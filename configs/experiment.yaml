@@ -1,0 +1,125 @@
+# Spotiflow for Bragg disk centers in unrotated CBED simulations: the one experiment configuration.
+# Brief: prompts/Spotiflow_Bragg_Detection_Master_Prompt.md. Every scientific constant lives here; code reads it only
+# through bragg_spotiflow.config.load_config. Environment variables override the three roots (see config.py).
+experiment_id: sf-bragg-v1
+
+paths:
+  # Read-only dataset root: the only source of training, validation and test examples.
+  data_root: /pscratch/sd/i/iman/1_datasets/simulated_Bragg/unrotated_data/ml-ai-4dstem-main-unrotated
+  # Scratch root for caches, checkpoints, raw predictions and logs (never under version control).
+  runs_root: /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs
+  # Read-only provenance from the earlier DINO projects.
+  prior_manifest: /pscratch/sd/i/iman/5_4DSTEM/17_DINOexplora/outputs/manifest/v1/frames.parquet
+  prior_split_record: /pscratch/sd/i/iman/5_4DSTEM/17_DINOexplora/outputs/manifest/v1/split.json
+  prior_pilot_v2_config: /pscratch/sd/i/iman/5_4DSTEM/19_DINOexploraNewDataset/configs/pilot_v2.yaml
+  v2_families: /pscratch/sd/i/iman/1_datasets/simulated_Bragg/dinov3_explora_physical_views_v2/registry/families_v2-cohort-v2.csv
+  v2_entities: /pscratch/sd/i/iman/1_datasets/simulated_Bragg/dinov3_explora_physical_views_v2/registry/entities_v2-cohort-v1.csv
+  v2_roles: /pscratch/sd/i/iman/1_datasets/simulated_Bragg/dinov3_explora_physical_views_v2/splits/v2-cohort-v2_roles.csv
+  # Legacy A7 regression fixtures (byte copies of 17_DINOexplora tests/fixtures/a7_expected.csv.gz).
+  a7_fixture_csv: /pscratch/sd/i/iman/5_4DSTEM/19_DINOexploraNewDataset/tests/fixtures/a7_expected.csv.gz
+  a7_reference_source: /pscratch/sd/i/iman/5_4DSTEM/19_DINOexploraNewDataset/src/dinoexplora_pilot/a7.py
+
+environment:
+  name: spotiflow                     # venv, VS Code interpreter entry and Jupyter kernel
+  prefix: /pscratch/sd/i/iman/0_conda/spotiflow
+  python: "3.12.12"
+  spotiflow_version: "0.6.5"
+  torch_version: "2.14.1+cu130"
+
+data:
+  catalog: master_simulation.pkl
+  shape: [256, 256]
+  energy_kV: 300
+  dq_inv_A: 0.02                      # reciprocal pixel size, both axes
+  q_zero_px: [128, 128]
+  alphas_mrad: [1, 2, 4]
+  n_depths: 25
+  # Nominal pyprismatic recipe every eligible catalog row must carry.
+  recipe: {E0: 300, probeDefocus: 0, numFP: 1, sliceThickness: 2, numSlices: 10, rotation_type: unrotated}
+
+split:
+  # Policy (PI approval pending): reuse the formula-grouped, system-stratified 17_DINOexplora split (seed 0), which
+  # partitions the transitive leakage families of v2-cohort-v1 one-to-one. Reserved holdouts of the DINO projects are
+  # withheld from this experiment entirely (no training, selection, labels or scoring).
+  policy: prior_17_split
+  prior_split_sha256: 84cad9ef89f644bfebfa0062e13c6a162c500b1e5f702f84b6d34eb4c6a382c1
+  prior_frames_sha256: 1022135c722dcd1f5bf2a20b46f1d05aa628ad4b3361f7bf4d85131cb42aa910
+  rename: {train: train, val: validation, test: test}
+  withheld_v2_roles: [fresh_test, fresh_validation]
+  # Fallback only if no compatible prior split exists (not used by the policy above).
+  fallback: {fractions: {train: 0.70, validation: 0.15, test: 0.15}, seed: 0}
+  family_keys: [pretty_formula, mat_id, composition, parent_uuid, alias]
+
+a7:
+  # Legacy fixtures (configs/pilot.yaml labels.legacy of 19_DINOexploraNewDataset).
+  fixtures:
+    - {sample_id: P46204, uuid: 9f854a25-26ba-4bae-9e00-229442d7b048, sim_id: 464f21ec-f0a6-4981-8b78-dc3ef9aa6332,
+       alpha_mrad: 1, t_index: 4, thickness_A: 100, accepted: 278}
+    - {sample_id: P37236, uuid: 7d8cfbb7-b2e4-43e0-9254-bf7376b25e67, sim_id: 84e91429-caf8-42cf-b194-968879f182a6,
+       alpha_mrad: 2, t_index: 11, thickness_A: 240, accepted: 579}
+  max_ulp: 1
+  label_version: a7-v1
+
+inputs:
+  # Historical fixed window (17_DINOexplora preprocess, views.log_window): w = clip(log1p(I/o)/log1p(L/o), 0, 1).
+  # o = (prod_alpha sum dataProbe_alpha)^(1/3) / 1e6; L = brightest clean training pixel (2.0196) rounded up.
+  log_offset: 7.55e-5
+  log_ceiling: 2.02
+  historical_train_max: 2.0196
+  dtype: float32
+
+model:
+  pretrained: [general, synth_complex]
+  # Fields that must agree between both official checkpoints and the random model.
+  compare_fields: [backbone, in_channels, out_channels, initial_fmaps, fmap_inc_factor, n_convs_per_level, levels,
+                   downsample_factors, kernel_sizes, padding, mode, background_remover, compute_flow, batch_norm,
+                   dropout, sigma, is_3d, grid]
+
+configurations:
+  A1: {init: general, dice: 0.0}
+  A2: {init: general, dice: 0.5}
+  B1: {init: synth_complex, dice: 0.0}
+  B2: {init: synth_complex, dice: 0.5}
+  C1: {init: random, dice: 0.0}
+  C2: {init: random, dice: 0.5}
+seeds: [0, 1]
+
+loss:
+  pos_weight: 10.0
+  positive_threshold: 0.01            # applied to the target and to the RAW LOGIT, as in the pinned trainer
+  dice_eps: 1.0e-6
+  sigma_px: 1.0
+
+train:
+  optimizer: adamw
+  lr: 1.0e-4
+  min_lr: 1.0e-6
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+  effective_batch: 16
+  microbatch: 16                      # frozen after the benchmark; accumulation = effective_batch / microbatch
+  epochs: 50
+  validate_every: 5                   # and the final epoch
+  precision: fp32                     # cuDNN/cuBLAS TF32 allowed (PyTorch defaults), recorded per fit
+  deterministic: true
+  tail: drop                          # incomplete final batch of an epoch is dropped (identical for all fits)
+  num_workers: 8
+  checkpoint_every_updates: 500
+
+decode:
+  nms_radius_px: 3.0                  # strict Euclidean suppression, priority: logit desc, row, col
+  max_offset_px: 1.4142135623730951   # upstream subpixel_offset zeroes offsets longer than sqrt(2)
+  near_duplicate_px: 1.0              # flag only: refined distance to a higher-ranked candidate
+
+evaluation:
+  match_radius_px: 2.0
+  sensitivity_radii_px: [1.0, 4.0]
+  fp_per_frame_cap: 50.0
+  weak_percentile: 0.75               # bottom quartile: within-frame strength percentile > 0.75
+  strong_percentile: 0.10             # top decile: percentile <= 0.10
+  set_agreement_scale_px: 2.0         # S credit max(0, 1 - d / 2)
+  bootstrap: {draws: 2000, seed: 0}
+  strength_bins: 4                    # training-frame I_G quantile bins for panels
+  overlay_frames_per_angle: 2
+
+# Scheduler settings (account, QOS, times) live in slurm/site.env (not in version control); see slurm/launch.sh.

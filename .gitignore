@@ -1,0 +1,21 @@
+# machine-specific
+slurm/site.env
+.vscode/
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+# data, checkpoints and large artifacts never enter version control (they live under the scratch runs root)
+*.h5
+*.pt
+*.ckpt
+*.zip
+*.npy
+*.npz
+*.f32
+*.parquet
+*.out
+*.log

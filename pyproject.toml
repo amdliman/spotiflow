@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bragg-spotiflow"
+version = "0.1.0"
+description = "Spotiflow fine-tuning for Bragg disk centers in unrotated simulated CBED: 3 initializations x 2 losses"
+requires-python = "==3.12.12"
+# Direct pins. Shared numerics, torch and py4DSTEM follow the verified 19_DINOexploraNewDataset lock where they
+# overlap, so the A7 labels run on the same py4DSTEM / scipy / numpy stack. uv.lock freezes the full closure.
+dependencies = [
+    "spotiflow==0.6.5",
+    "torch==2.14.1+cu130",
+    "torchvision==0.29.1+cu130",
+    # A7 labels (py4DSTEM 0.14.16 requires scikit-learn < 1.5)
+    "py4DSTEM==0.14.16",
+    "scikit-learn==1.4.2",
+    "numpy==2.5.4",
+    "scipy==1.18.1",
+    "pandas==3.1.1",
+    "h5py==3.16.0",
+    "pyarrow==26.0.1",
+    "pyyaml==6.0.3",
+    "matplotlib==3.11.2",
+    # Notebook kernel and headless execution
+    "ipykernel==7.4.0",
+    "jupyter-client==8.10.0",
+    "nbformat==5.11.1",
+    "nbclient==0.11.0",
+    "nbconvert==7.17.2",
+    # Development
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64' and implementation_name == 'cpython'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "data: reads the read-only simulated dataset (CPU, a few frames)",
+    "weights: needs the cached official Spotiflow checkpoints (CPU)",
+    "gpu: needs a CUDA device inside a Slurm allocation",
+    "slow: CPU training of a few updates on real frames (minutes)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "RUF", "ISC"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # scientific Unicode (σ, ×, Å) is intentional
