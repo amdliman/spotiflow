@@ -207,7 +207,7 @@ class Layout:
 
 
 def fit_ids(cfg: Mapping[str, Any]) -> list[tuple[str, int]]:
-    """All (configuration, seed) pairs in launcher order: seeds outer, configurations inner (array index order).
+    """All (configuration, seed) pairs in training order: seeds outer, configurations inner.
 
     .. code-block:: python
 

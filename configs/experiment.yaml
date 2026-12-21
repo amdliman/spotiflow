@@ -1,7 +1,11 @@
 # Spotiflow for Bragg disk centers in unrotated CBED simulations: the one experiment configuration.
 # Brief: prompts/Spotiflow_Bragg_Detection_Master_Prompt.md. Every scientific constant lives here; code reads it only
 # through bragg_spotiflow.config.load_config. Environment variables override the three roots (see config.py).
-experiment_id: sf-bragg-v1
+#
+# v2 = the v1 protocol (commit 6a5315e, never run) under a hard cap of 3 GPU-hours for the whole experiment: one
+# 1-GPU job trains all 12 fits for the same number of updates, sized on the allocated GPU before the first fit;
+# the final checkpoint of each fit is evaluated; prediction, lock, scoring and report run on CPU.
+experiment_id: sf-bragg-v2
 
 paths:
   # Read-only dataset root: the only source of training, validation and test examples.
@@ -97,14 +101,26 @@ train:
   weight_decay: 0.01
   betas: [0.9, 0.999]
   effective_batch: 16
-  microbatch: 16                      # frozen after the benchmark; accumulation = effective_batch / microbatch
-  epochs: 50
-  validate_every: 5                   # and the final epoch
+  microbatch: 16                      # accumulation = effective_batch / microbatch
+  # Every fit runs the same number of updates U with cosine decay over U; the final checkpoint is evaluated.
+  # "budget": the largest U for which all 12 fits finish inside the GPU job (see budget), measured on the allocated
+  # GPU and frozen before the first fit. An integer fixes U instead.
+  updates: budget
+  validations: 3                      # learning-curve points evenly spaced over U, plus update 0 (zero-shot)
+  validation_subset_per_angle: 256    # fixed hash-chosen validation frames per angle for those points (not selection)
   precision: fp32                     # cuDNN/cuBLAS TF32 allowed (PyTorch defaults), recorded per fit
   deterministic: true
   tail: drop                          # incomplete final batch of an epoch is dropped (identical for all fits)
   num_workers: 8
   checkpoint_every_updates: 500
+
+budget:
+  gpu_hours: 3.0                      # hard cap: one 1-GPU Slurm job with this time limit; no other job uses a GPU
+  reserve_minutes: 15                 # left free at the end of the job (Slurm signals the job 10 min before its end)
+  per_fit_overhead_s: 60              # model build, loader restarts, checkpoint writes
+  safety: 1.15                        # multiplies the measured seconds per update and per validation
+  calibration_updates: 40             # timed after 5 warm-up updates (random init, real loader)
+  min_updates: 1000                   # below this the job stops before training (results would not be interpretable)
 
 decode:
   nms_radius_px: 3.0                  # strict Euclidean suppression, priority: logit desc, row, col

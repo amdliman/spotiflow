@@ -1,12 +1,13 @@
 """Command line: ``python -m bragg_spotiflow ACTION [options]`` (the launcher ``slurm/launch.sh`` wraps it).
 
-Actions: ``env``, ``audit``, ``prepare``, ``benchmark``, ``smoke``, ``train``, ``status``, ``lock``, ``evaluate``,
-``report``.
+Actions: ``env``, ``audit``, ``prepare``, ``benchmark``, ``smoke``, ``freeze --check``, ``train``, ``status``,
+``lock``, ``evaluate``, ``report``.
 
 .. code-block:: bash
 
     python -m bragg_spotiflow audit --full --workers 32
-    python -m bragg_spotiflow train --array-index 3 --device cuda
+    python -m bragg_spotiflow train --device cuda --workers 16 --deadline 1767000000   # the whole GPU job
+    python -m bragg_spotiflow evaluate --device cpu --workers 48                        # predict, lock, score
 """
 
 from __future__ import annotations
@@ -15,8 +16,9 @@ import argparse
 import json
 import os
 import sys
+import time
 
-from bragg_spotiflow.config import Layout, fit_ids, load_config, write_json
+from bragg_spotiflow.config import Layout, load_config, write_json
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,15 +37,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--full", action="store_true", help="audit: read every plane (not only metadata)")
     p.add_argument("--subset-stacks", type=int, default=None, help="audit: bounded check on the first N stacks")
     p.add_argument("--split", choices=["train", "validation"], action="append")
-    p.add_argument("--fit", default=None, help="train: fit name such as A1-s0")
-    p.add_argument("--array-index", type=int, default=None, help="train: index into the 12 fits")
-    p.add_argument("--updates", type=int, default=60, help="benchmark: timed updates per setting")
-    p.add_argument("--microbatch", type=int, action="append", help="benchmark: microbatch sizes to try")
-    p.add_argument("--stage", choices=["predict", "score", "all"], default="all", help="evaluate stage")
+    p.add_argument("--fit", default=None, help="train: only this fit (e.g. A1-s0); default: all fits in order")
+    p.add_argument("--deadline", type=float, default=None,
+                   help="train: Unix time at which the GPU job ends (default: now + budget.gpu_hours)")
+    p.add_argument("--stage", choices=["predict-validation", "predict-test", "score", "all"], default="all",
+                   help="evaluate stage (all = validation predictions, lock, test predictions, scoring)")
     p.add_argument("--notebook", action="store_true", help="report: also execute the results notebook")
     p.add_argument("--chain", action="store_true", help="smoke: whole chain (12 tiny fits, lock, evaluate, report)")
-    p.add_argument("--check", action="store_true", help="freeze: only verify the frozen record matches")
-    p.add_argument("--incomplete-indices", action="store_true", help="status: print array indices of incomplete fits")
+    p.add_argument("--check", action="store_true", help="freeze: verify the frozen record matches (required)")
     a = p.parse_args(argv)
     cfg = load_config(a.config)
     layout = Layout.from_config(cfg)
@@ -79,9 +80,20 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(rec["window_check"], indent=2))
         return 0
     if a.action == "benchmark":
-        from bragg_spotiflow.benchmark import run_benchmark
+        from bragg_spotiflow.benchmark import calibrate, updates_for_budget
+        from bragg_spotiflow.config import fit_ids
+        from bragg_spotiflow.train import load_split, select_frames, validation_subset
 
-        rec = run_benchmark(cfg, layout, a.device, a.updates, a.microbatch or [16], a.workers)
+        # Calibration only (no freeze): what U the budget would allow if the GPU job started now.
+        train = load_split(cfg, layout, "train", workers=a.workers)
+        full = load_split(cfg, layout, "validation", workers=a.workers)
+        rec = calibrate(cfg, layout, a.device, train, select_frames(full, validation_subset(cfg, full.frames)),
+                        a.workers)
+        b = cfg["budget"]
+        rec["updates_per_fit_for_full_budget"] = updates_for_budget(
+            3600 * float(b["gpu_hours"]) - 60 * float(b["reserve_minutes"]), len(fit_ids(cfg)),
+            int(cfg["train"]["validations"]) + 1, rec["seconds_per_update"], rec["seconds_per_validation"],
+            float(b["per_fit_overhead_s"]), float(b["safety"]))
         print(json.dumps(rec, indent=2))
         return 0
     if a.action == "smoke":
@@ -91,40 +103,38 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(rec, indent=2, default=str))
         return 0
     if a.action == "freeze":
-        from bragg_spotiflow.benchmark import check_frozen, freeze_budget
+        from bragg_spotiflow.benchmark import check_frozen
 
-        if a.check:
-            check_frozen(cfg, layout)
-            print("frozen record matches")
-        else:
-            print(json.dumps(freeze_budget(cfg, layout)["shared"], indent=2))
+        if not a.check:
+            p.error("the budget is frozen inside the GPU job (`train`); only `freeze --check` is available")
+        check_frozen(cfg, layout)
+        print("frozen record matches")
         return 0
     if a.action == "train":
-        from bragg_spotiflow.benchmark import check_frozen
+        from bragg_spotiflow.benchmark import check_frozen, fit_updates, run_budget
         from bragg_spotiflow.prepare import environment_report
         from bragg_spotiflow.train import EXIT_PAUSED, FitSpec, run_fit
 
         environment_report(cfg)
-        check_frozen(cfg, layout)
-        ids = fit_ids(cfg)
-        if a.array_index is not None:
-            config_id, seed = ids[a.array_index]
-        elif a.fit:
-            config_id, seed = a.fit.split("-s")[0], int(a.fit.split("-s")[1])
+        deadline = a.deadline or time.time() + 3600 * float(cfg["budget"]["gpu_hours"])
+        if a.fit:
+            check_frozen(cfg, layout)
+            spec = FitSpec.from_config(cfg, a.fit.split("-s")[0], int(a.fit.split("-s")[1]))
+            rec = run_fit(cfg, layout, spec, a.device, fit_updates(cfg, layout), deadline=deadline - 9 * 60,
+                          decode_workers=a.workers, label_workers=a.workers)
         else:
-            p.error("train needs --fit or --array-index")
-        spec = FitSpec.from_config(cfg, config_id, seed)
-        rec = run_fit(cfg, layout, spec, a.device, decode_workers=a.workers, label_workers=a.workers)
+            rec = run_budget(cfg, layout, a.device, deadline, a.workers)
         print(json.dumps(rec, indent=2, default=str))
         return EXIT_PAUSED if rec.get("status") == "paused" else 0
     if a.action == "status":
         from bragg_spotiflow.evaluate import fit_status
 
         table = fit_status(cfg, layout)
-        if a.incomplete_indices:
-            print(" ".join(str(i) for i, st in enumerate(table["state"]) if st != "complete"))
-            return 0
         print(table.to_string(index=False))
+        frozen = layout.root / "frozen.json"
+        if frozen.is_file():
+            b = json.loads(frozen.read_text())["budget"]
+            print(f"budget: {b['updates_per_fit']} updates per fit (~{b['epochs_equivalent']:.2f} epochs)")
         print(f"lock: {'present' if layout.lock_path.is_file() else 'absent'}")
         return 0
     if a.action == "lock":
@@ -134,12 +144,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"chosen": lock["chosen_configuration"], "ranking": lock["ranking_val_irap_mean"]}, indent=2))
         return 0
     if a.action == "evaluate":
-        from bragg_spotiflow.evaluate import predict_all, score_all
+        from bragg_spotiflow.evaluate import evaluate_all, predict_all, score_all
 
-        if a.stage in ("predict", "all"):
-            predict_all(cfg, layout, a.device, a.workers)
-        if a.stage in ("score", "all"):
+        if a.stage == "all":
+            evaluate_all(cfg, layout, a.device, a.workers)
+        elif a.stage == "score":
             score_all(cfg, layout, a.device)
+        else:
+            predict_all(cfg, layout, a.device, a.workers, splits=(a.stage.removeprefix("predict-"),))
         return 0
     if a.action == "report":
         from bragg_spotiflow.report import build_report

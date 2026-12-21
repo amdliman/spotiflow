@@ -29,11 +29,11 @@ src/bragg_spotiflow/        package (python -m bragg_spotiflow ACTION)
   decode.py    local maxima + 3 px NMS + flow refinement (all candidates kept)
   matching.py  ranked greedy matcher, set agreement S
   metrics.py   AP, frame-balanced IR-AP, thresholds, operating points, family bootstrap
-  train.py     one fit (paired order, cosine AdamW, validation every 5 epochs, resume)
-  evaluate.py  lock, test prediction, scoring, paired effects
+  train.py     one fit (paired order, cosine AdamW over a fixed update count, learning-curve points, resume)
+  evaluate.py  validation prediction, lock, test prediction, scoring, paired effects (CPU)
   report.py    REPORT.md + figures from saved outputs
   prepare.py   environment report, audit, A7 fixture parity, caches
-  benchmark.py training-only benchmark, smoke runs, budget freeze
+  benchmark.py GPU calibration, budget freeze, the one-job runner of all fits, smoke runs
 tests/                      CPU tests (pytest); `-m slow` runs the interruption test on real frames
 slurm/                      launch.sh (single launcher), fit.sbatch, job.sbatch, site.env.example
 notebooks/                  Spotiflow_Bragg_Detection.ipynb (reads saved outputs only)
@@ -58,25 +58,46 @@ runs this check first.
 
 ## Running
 
-Copy `slurm/site.env.example` to `slurm/site.env` and set the account, prefix and runs root. Then, in order (the
-PI launches every compute step):
+The whole experiment uses at most **3 GPU-hours** (`budget.gpu_hours`): one 1-GPU job with a 3:00:00 time limit
+trains all 12 fits; everything else runs on CPU. One command, from a Perlmutter login node:
 
 ```bash
-slurm/launch.sh check                 # env report + CPU tests (login node, ~1 min)
-slurm/launch.sh audit                 # CPU job: full audit, split, A7 parity, train/validation caches
-slurm/launch.sh benchmark             # GPU job: training-only benchmark + GPU smoke (no fit written)
-# review <runs>/<id>/benchmark/benchmark_cuda.json, then:
-slurm/launch.sh freeze                # records the frozen budget/signature; training refuses without it
-slurm/launch.sh train                 # 12-task GPU array + dependent aggregation (lock, test, scoring, report)
-slurm/launch.sh status                # progress
-slurm/launch.sh resume                # after a failure: resubmits only incomplete fits, then aggregation
-slurm/launch.sh report                # regenerate REPORT.md and figures from saved outputs
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch.sh all
 ```
 
-Add `--dry-run` to print the `sbatch` commands without submitting. `audit --here` runs the audit in the current
-allocation, e.g. after `salloc -C cpu -q interactive -N 1 -t 3:00:00`. Fit jobs receive USR1 ten minutes before
-their time limit. They then save `resume.pt`, exit with code 75 and requeue themselves. A resumed fit is
-bit-identical to an uninterrupted one (tested).
+It runs the CPU tests on the login node (about 2 min) and submits nothing if any fails. It then submits three
+Slurm jobs, each starting only after the previous one succeeded:
+
+1. audit (CPU, ≤ 3 h): full data audit, split, A7 parity, train/validation label and input caches;
+2. training (GPU, exactly the budget, never requeued): times 40 real updates on the allocated GPU, freezes the
+   largest equal update count that lets all 12 fits finish inside the job (`frozen.json`), then trains A1..C2 for
+   seed 0 and then seed 1. It stops before training if fewer than 1,000 updates per fit would fit;
+3. evaluation (CPU, ≤ 12 h): predictions of every final checkpoint on validation, lock (thresholds and ranking
+   from validation only), test predictions, scoring, 2,000-draw family bootstrap, report.
+
+Expect roughly half a day plus queue waits. Running it is the PI's authorization of the split policy and of this
+compute: at most 3 GPU-hours, plus roughly 5–9 CPU half-node-hours (extrapolated from a login-node measurement of
+CPU inference; not yet measured on a compute node). If the evaluation job runs out of time, `aggregate` resumes it
+and skips predictions already written. When it finishes, the report is at `reports/sf-bragg-v2/REPORT.md`.
+
+```bash
+bash slurm/launch.sh status             # every fit, the frozen budget and the lock; `squeue --me` shows the jobs
+bash slurm/launch.sh resume 00:45:00    # only if training paused: continue in a new GPU job of exactly that length
+```
+
+`resume` is the only way to spend GPU time beyond the budget, and it needs the extra time spelled out. A failure
+cancels the jobs after it. If the chain stopped before training (audit failed), fix the cause and run `all` again;
+`all` refuses while `sfb-*` jobs are queued or once a budget is frozen. `aggregate` reruns the CPU evaluation alone.
+
+No setup file is needed. CPU jobs are charged to your default NERSC project and the GPU job to that project's
+`_g` account (NERSC charges GPU time only to `_g` accounts). Before submitting anything, `all` validates every
+request with `sbatch --test-only`; if an audit job of an earlier attempt is still queued or running, it is reused.
+`slurm/site.env` (copy `slurm/site.env.example`) is optional and overrides the accounts (`SBATCH_ACCOUNT`,
+`GPU_ACCOUNT`), QOS, CPU time limits and paths; it cannot change the GPU budget. Add
+`--dry-run` to print the `sbatch` commands without submitting. `audit --here` runs the audit in the current
+allocation, e.g. after `salloc -C cpu -q interactive -N 1 -t 3:00:00`. Ten minutes before the GPU limit Slurm sends
+USR1; the running fit saves `resume.pt` and the job ends. A resumed fit is bit-identical to an uninterrupted one
+(tested).
 
 Bounded checks without Slurm: `python -m bragg_spotiflow audit --full --subset-stacks 4` (a few stacks),
 `python -m bragg_spotiflow smoke --device cpu` (two short fits in a separate `-smoke` root), and
@@ -96,9 +117,11 @@ root). The numbers from these runs mean nothing; they only exercise the code pat
 - **Reference.** A7 detector on the paired `dataPots` plane. It reproduces the legacy fixtures exactly (P46204:
   278 peaks; P37236: 579 peaks; 0 ULP) and is bitwise identical to the source module. Targets use σ = 1 px. Beam,
   border and A7-ignored pixels are excluded from the loss at every level; centers are always kept.
-- **Training.** AdamW (lr 1e-4, wd 0.01), effective batch 16, 50 epochs, cosine decay to 1e-6. Validation every 5
-  epochs and at the end, with no early stopping. The checkpoint with the highest validation IR-AP is kept (ties go
-  to the earlier epoch).
+- **Training.** AdamW (lr 1e-4, wd 0.01), effective batch 16, cosine decay to 1e-6 over a fixed number of updates
+  that is identical for all 12 fits. The number is the largest that fits the 3 GPU-hour budget on the allocated GPU
+  (expected: roughly one to two passes over the 52,350 training frames). It is measured and frozen before the first
+  fit. The final checkpoint is evaluated. Learning-curve points (update 0, i.e. the initialization, and three evenly
+  spaced points) are scored on a fixed 768-frame validation subset; they are not used for selection.
 - **Decode and score.** Local maxima, 3 px NMS, flow refinement; all candidates are kept. Matching is ranked greedy
   at 2 px (1 and 4 px as sensitivity). Primary metric: frame-balanced linear IR-AP; AP is reported separately.
   Thresholds per fit come from validation: maximum F1, and maximum strength recall at ≤ 50 FP/frame. Also
@@ -108,7 +131,7 @@ root). The numbers from these runs mean nothing; they only exercise the code pat
 ## Tests
 
 ```bash
-python -m pytest -m "not slow and not gpu"        # 41 tests, ~1 min on CPU
+python -m pytest -m "not slow and not gpu"        # 43 tests, ~1–2 min on CPU
 python -m pytest -m slow                          # interruption equivalence on real frames (needs the smoke root)
 ```
 

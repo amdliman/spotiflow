@@ -75,7 +75,7 @@ def _fmt(x: Any, nd: int = 3) -> str:
 
 
 def fig_learning(cfg: Mapping[str, Any], layout: Layout, out: Path) -> Path:
-    """Training loss per epoch and validation IR-AP per validation epoch for all fits."""
+    """Training loss and validation-subset IR-AP against updates for all fits (update 0 = the initialization)."""
     plt = _plt()
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.6))
     for c, s in fit_ids(cfg):
@@ -84,15 +84,20 @@ def fig_learning(cfg: Mapping[str, Any], layout: Layout, out: Path) -> Path:
             continue
         h = pd.read_csv(path)
         st = style(cfg, c) | {"alpha": 1.0 if s == 0 else 0.55, "label": style(cfg, c)["label"] if s == 0 else None}
-        ax[0].plot(h["epoch"], h["train_loss"], **{k: v for k, v in st.items() if k not in ("marker", "mfc", "mec")})
-        v = h.dropna(subset=["val_irap"]) if "val_irap" in h else h.iloc[0:0]
-        ax[1].plot(v["epoch"], v["val_irap"], **st)
-    ax[0].set(xlabel="epoch", ylabel="training loss (masked)", yscale="log", title="Training loss")
-    ax[1].set(xlabel="epoch", ylabel="validation IR-AP", title="Validation IR-AP (selection metric)")
+        tl = h.dropna(subset=["train_loss"]) if "train_loss" in h else h.iloc[0:0]
+        ax[0].plot(tl["update"], tl["train_loss"], **st)
+        ax[1].plot(h["update"], h["val_irap"], **st)
+    ax[0].set(xlabel="update", ylabel="training loss (masked)", yscale="log",
+              title="Training loss (mean since the previous point)")
+    ax[1].set(xlabel="update", ylabel="validation-subset IR-AP",
+              title="Validation-subset IR-AP (update 0 = initialization)")
     for a in ax:
         _axes(a)
-    ax[1].legend(fontsize=7, loc="lower right", title="seed 0 solid opacity; seed 1 faded", title_fontsize=7)
-    fig.tight_layout()
+    # One legend below both panels so no data point is covered.
+    handles, labels = ax[1].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=6, fontsize=7, frameon=False,
+               title="seed 0 full opacity; seed 1 faded", title_fontsize=7)
+    fig.tight_layout(rect=(0, 0.12, 1, 1))
     path = out / "learning_curves.png"
     fig.savefig(path)
     plt.close(fig)
@@ -401,6 +406,9 @@ LIMITS = """\
 - **Three angles, one detector grid.** alpha in {1, 2, 4} mrad, thickness 20-500 Å, 256 x 256 at 0.02 Å⁻¹ per pixel.
 - **Test split previously inspected.** The test families were the 17_DINOexplora test split, already evaluated in that
   project; all results here are exploratory with respect to that prior inspection.
+- **Fixed small budget.** All 12 fits share 3 GPU-hours, so each sees roughly one to two passes over the training
+  frames. The comparisons hold at this budget; ranking at convergence may differ, most likely in favour of random
+  initialization catching up. The Budget section shows whether the learning curves were still rising.
 - **Uncertainty.** Intervals resample whole families (2,000 draws) and are conditional on the two training seeds;
   seed-to-seed variation is shown, not modelled.
 - **Overlap proxy is geometric** (another reference within twice the disk radius), not a measured overlap.
@@ -409,13 +417,51 @@ LIMITS = """\
 """
 
 
+def budget_md(cfg: Mapping[str, Any], layout: Layout, summary: Mapping[str, Any]) -> str:
+    """The budget actually used and, per configuration, zero-shot versus final validation-subset IR-AP.
+
+    .. code-block:: python
+
+        md = budget_md(cfg, layout, summary)
+    """
+    b, g = summary.get("budget", {}), summary.get("gpu_runs", {})
+    cal = b.get("calibration", {})
+    n = int(cfg["train"]["validations"])
+    last = {1: "whole run", 2: "last half", 3: "last third", 4: "last quarter"}.get(n, f"last 1/{n}")
+    lines = [(f"- Updates per fit: **{b.get('updates_per_fit', '–')}** (batch {cfg['train']['effective_batch']}, "
+              f"≈ {_fmt(b.get('epochs_equivalent'), 2)} passes over {b.get('train_frames', '–')} training frames), "
+              f"identical for all {b.get('fits', 12)} fits and fixed before the first fit ({b.get('mode', '–')})."),
+             (f"- GPU time used by training: {_fmt(g.get('seconds', np.nan) / 3600, 2)} h over "
+              f"{g.get('runs_ended', 0)} job(s) (cap {cfg['budget']['gpu_hours']} h); calibration "
+              f"{_fmt(cal.get('seconds_per_update'), 3)} s/update on {cal.get('gpu') or cal.get('device', '–')}, "
+              f"loader wait {_fmt(cal.get('loader_wait_fraction'), 2)} of update time."), "",
+             (f"| config | val-subset IR-AP at update 0 | at the end | change over the {last} "
+              "(seed mean; seed 0 / seed 1) |"), "|---|---|---|---|"]
+    for c in CONFIG_IDS:
+        rows = []
+        for s in cfg["seeds"]:
+            path = layout.fit_dir(c, s) / "history.csv"
+            if path.is_file():
+                h = pd.read_csv(path)
+                rows.append((h["val_irap"].iloc[0], h["val_irap"].iloc[-1],
+                             h["val_irap"].iloc[-1] - h["val_irap"].iloc[-2] if len(h) > 1 else np.nan))
+        if rows:
+            r = np.array(rows, dtype=float)
+            lines.append(f"| {c} | {np.mean(r[:, 0]):.4f} | {np.mean(r[:, 1]):.4f} | {np.mean(r[:, 2]):+.4f} "
+                         f"({' / '.join(f'{v:+.4f}' for v in r[:, 2])}) |")
+    lines += ["", (f"A clearly positive change over the {last} means training was still improving when the budget "
+                   "ran out: the comparison then describes this budget, not converged models. Update 0 of the "
+                   "pretrained configurations is the off-the-shelf model on Bragg frames (zero-shot).")]
+    return "\n".join(lines)
+
+
 def _status_md(cfg: Mapping[str, Any], layout: Layout) -> str:
     from bragg_spotiflow.evaluate import fit_status
 
     st = fit_status(cfg, layout)
-    lines = ["| fit | state | epochs done | best val IR-AP |", "|---|---|---|---|"]
+    lines = ["| fit | state | updates done | latest validation-subset IR-AP |", "|---|---|---|---|"]
     for _, r in st.iterrows():
-        lines.append(f"| {r['fit']} | {r['state']} | {r.get('epochs_done', '–')} | {_fmt(r.get('best_val_irap'))} |")
+        lines.append(f"| {r['fit']} | {r['state']} | {r.get('updates_done', '–')} | {_fmt(r.get('last_val_irap'))} |")
     return "\n".join(lines)
 
 
@@ -504,6 +550,7 @@ def build_report(cfg: Mapping[str, Any], layout: Layout, execute_notebook: bool 
         ("**Status: complete.** Test results are **exploratory**: the test families were evaluated in an earlier "
          "project (17_DINOexplora)."), "",
         answers(cfg, summary, effects, strata, lock), "",
+        "## Budget", "", budget_md(cfg, layout, summary), "",
         "## Run identity", "", *ident,
         (f"- Lock SHA-256: `{summary['lock_sha256']}`; chosen configuration (validation, before test): "
          f"**{summary['chosen_configuration']}**"),

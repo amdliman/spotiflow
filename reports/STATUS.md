@@ -1,105 +1,162 @@
-# Project record — Spotiflow Bragg detection (`sf-bragg-v1`)
+# Project record — Spotiflow Bragg detection (`sf-bragg-v2`, 3 GPU-hour budget)
 
-Stage: **implementation and bounded checks complete; no production compute run.** No scientific result exists yet.
+Stage: **v2 implemented and checked on CPU; no production compute run.** No scientific result exists yet.
+
+`sf-bragg-v2` replaces `sf-bragg-v1` (commit `6a5315e`, never run). v1 needed an estimated 60–175 GPU-hours. On
+2026-12-21 the PI capped the whole experiment at 3 GPU-hours, so v2 keeps the v1 questions, configurations, data,
+split, labels, loss, decoding and scoring, and changes only the training budget and where evaluation runs.
 
 ## Stage definition
 
-- **Hypotheses (untested).** H1: at an equal budget, fine-tuning from `general` or `synth_complex` weights gives
-  higher test IR-AP than random initialization. H2: adding 0.5 Soft Dice changes ranked detection (IR-AP/AP), as
-  opposed to only moving the operating point. H3: one configuration recovers weak / overlapping 4 mrad reflections
-  best without more FP/frame or worse MAE.
+- **Hypotheses (untested), at a 3 GPU-hour budget.** H1: fine-tuning from `general` or `synth_complex` weights gives
+  higher test IR-AP than random initialization at an equal number of updates. H2: adding 0.5 Soft Dice changes
+  ranked detection (IR-AP/AP), as opposed to only moving the operating point. H3: one configuration recovers weak /
+  overlapping 4 mrad reflections best without more FP/frame or worse MAE.
+- **Budget (new in v2).** One 1-GPU Slurm job with a 3:00:00 limit, never requeued, is the only GPU use. It times
+  40 real updates on the allocated GPU and freezes `U`, the largest update count per fit that lets all 12 fits
+  finish inside the job (15 min reserve, 60 s per-fit overhead, ×1.15 safety). `U` is identical for all fits and
+  recorded in `frozen.json` before the first fit. Below 1,000 updates per fit it stops without training. Expected
+  `U` ≈ 2,500–7,000 (0.08–0.20 s/update assumed), i.e. about 0.8–2.2 passes over the 52,350 training frames.
+- **Selection (changed).** v1 selected the checkpoint with the best validation IR-AP every 5 epochs. v2 evaluates the
+  final checkpoint of every fit (cosine decay to the end). Learning-curve points at update 0 (the initialization,
+  i.e. zero-shot for pretrained weights) and at U/3, 2U/3 and U are scored on a fixed 768-frame validation subset
+  (256 per angle, hash-chosen). They are diagnostics only.
+- **Evaluation device (changed).** Validation and test predictions, the lock, scoring and the bootstrap run on CPU
+  after training, so validation-chosen thresholds and test logits come from the same device.
 - **Physical assumptions and units.** 300 kV (λ = 0.019687 Å); detector 256 × 256 px at 0.02 Å⁻¹/px with the zero
   at pixel 128; disk radius α/(λ dq) = 2.54 / 5.08 / 10.16 px for 1 / 2 / 4 mrad; thickness 20–500 Å in 20 Å
   steps; coordinates are (row, col) detector pixels.
-- **Baseline.** Random initialization (C1/C2) with the same loss, data order and budget.
+- **Baseline.** Random initialization (C1/C2) with the same loss, data order and update count.
 - **Primary endpoint and acceptance.** Frame-balanced linear IR-AP at 2 px on test families. An effect counts as
   resolved when its 95 % whole-family bootstrap interval (2,000 draws, seed-mean paired difference) excludes 0. All
   test results are exploratory because the test families were evaluated in an earlier project.
+- **Reading the result.** The conclusions hold for this budget. If the validation-subset IR-AP is still clearly
+  rising over the last third of training (REPORT.md, Budget section), the ranking at convergence may differ;
+  random initialization is the configuration most likely to catch up.
 
 ## Handoff fields
 
 **Implementation**
-- Revision: uncommitted working tree on `fb61c26` (see *Source digest* below); nothing has been committed or pushed.
-- Scope: `src/bragg_spotiflow/` (15 modules), `configs/experiment.yaml`, `tests/` (42 tests), `slurm/`
-  (launcher + 2 job scripts + site template), `scripts/setup_env.sh`, `notebooks/Spotiflow_Bragg_Detection.ipynb`,
-  `README.md`, `pyproject.toml` + `uv.lock`.
-- Environment: `/pscratch/sd/i/iman/0_conda/spotiflow` (uv, Python 3.12.12, spotiflow 0.6.5,
-  torch 2.14.1+cu130, CUDA 13.0); Jupyter kernel `spotiflow` registered in `~/.local/share/jupyter/kernels/`;
-  local `.vscode/settings.json` (git-ignored) points VS Code at the same interpreter.
+- Revision: commit `6a5315e` plus uncommitted v2 changes (see *Source digest*); nothing committed or pushed since.
+- Scope of v2:
+  - `configs/experiment.yaml`: `experiment_id: sf-bragg-v2`; `train.updates: budget`, `validations: 3`,
+    `validation_subset_per_angle: 256`; new `budget` block (`gpu_hours: 3.0`, reserve, overhead, safety, 40
+    calibration updates, `min_updates: 1000`); `epochs` / `validate_every` removed.
+  - `train.py`: fixed-update fit loop with preloaded data and a deadline pause; learning-curve points; `final.pt`;
+    the resume file is removed when a fit completes.
+  - `benchmark.py`: `calibrate`, `updates_for_budget`, `freeze_budget` (budget or fixed), `run_budget` (the GPU job),
+    smoke runs.
+  - `evaluate.py`: validation predictions → lock → test predictions → scoring (`evaluate_all`); each prediction
+    table has a sidecar naming its checkpoint SHA-256; `gpu_runs` summary.
+  - `report.py`: Budget section (updates per fit, GPU time used, calibration, zero-shot versus final IR-AP and the
+    change over the last third per configuration), learning curves against updates, a budget item in Limits.
+  - `__main__.py`: `train` runs the whole GPU job (`--deadline`); `evaluate --stage …`; `benchmark` = calibration
+    only.
+  - `slurm/launch.sh` (`all`: tests → CPU audit → GPU job → CPU evaluation; `resume HH:MM:SS` is the only way to add
+    GPU time), `slurm/fit.sbatch` (the single GPU job; its deadline is the earlier of Slurm's end time and the
+    budget), `slurm/site.env.example` (cannot change the GPU budget), `README.md`.
+  - `slurm/launch.sh`, after the first submission attempt (see *PI approval*): the GPU job is charged to the
+    project's GPU allocation account (`<default account>_g`, or `GPU_ACCOUNT` in `site.env`); every request is
+    checked with `sbatch --test-only` before anything is submitted; a single queued `sfb-audit` job is reused
+    instead of submitting a second audit.
+  - `tests/test_training.py`: budget known-answer test, learning-curve point and validation-subset tests,
+    interruption test rewritten for the new loop.
+- Environment: `/pscratch/sd/i/iman/0_conda/spotiflow` (uv, Python 3.12.12, spotiflow 0.6.5, torch 2.14.1+cu130,
+  CUDA 13.0); Jupyter kernel `spotiflow`; local `.vscode/settings.json` (git-ignored).
 - Outcome: complete for this stage.
 
 **Static validation**
-- `ruff check src tests` (pinned rule set E, F, W, B, I, RUF, ISC; line length 120): all checks passed.
-- `bash -n` on `slurm/launch.sh`, `fit.sbatch`, `job.sbatch`: passed. Launcher `--dry-run` for audit, benchmark
-  and aggregate printed the expected `sbatch` lines. `train` correctly refused to submit without a frozen budget
-  record.
+- `ruff check src tests` (E, F, W, B, I, RUF, ISC; line length 120): passed.
+- `bash -n` on `slurm/launch.sh`, `fit.sbatch`, `job.sbatch`: passed.
+- `slurm/launch.sh all --dry-run`: tests passed on the login node (4 threads), then printed three chained `sbatch`
+  lines: CPU audit 3 h → GPU `-q shared --gpus=1 -c 32 -t 03:00:00 --export=ALL,GPU_SECONDS=10800` (afterok) →
+  CPU evaluation 12 h with `OMP_NUM_THREADS=32` (afterok). `train --dry-run` printed the GPU line alone.
+  `resume 00:30:00` without a frozen budget, and `resume` without a time, both refused (exit 2).
+- `sbatch --test-only` (creates no job) after the account fix: the GPU request without `-A` was rejected
+  ("allocation failure"), with the GPU allocation account it was accepted; the CPU audit and evaluation requests
+  were accepted. `launch.sh all --dry-run` reused the queued audit job and printed the GPU job (afterok on it) and
+  the evaluation job. With a deliberately invalid GPU account the pre-flight stopped with exit 1 and nothing was
+  submitted.
+- GPU-job deadline logic with a stub `squeue`: a Slurm end time 5 h away was capped at the 3 h budget, 1 h away was
+  used as is, and `N/A` or empty output fell back to the 3 h budget.
 
-**Runtime testing** (login node, CPU only, dev roots `…/20_spotiflow_runs/_dev*`; numbers are not evidence)
-- `pytest -m "not slow and not gpu"`: 41 passed (48 s). This includes scorer, matcher and decode parity with the
-  earlier project's modules, target parity with upstream `SpotsDataset`, loss parity with the upstream trainer
-  (relative difference 0), S = 0.8 / 0.5 / greedy-suboptimal cases, and the access guards.
-- `pytest -m slow` (interruption): passed. A fit paused at update 3 and resumed has the same final and best state
-  SHA-256 and the same history as the uninterrupted fit.
-- A7 on the original files (bounded 6-stack audit): P46204 → 278 and P37236 → 579 accepted peaks, 0 ULP against
-  the legacy export, bitwise identical to the source module. Thicknesses 100 Å and 240 Å match.
-- Families and split (whole catalog, metadata only): 950 families, 1:1 with the earlier family registries; train
-  665 families / 52,350 frames, validation 82 / 6,525, test 161 / 12,900, withheld 42 / 3,225. Disjointness
-  checks passed.
-- CPU smoke: 2 fits × 20 updates on real frames: train → resume → validate → select → done.
-- CPU chain smoke: 12 tiny fits → lock → test prediction → scoring → 50-draw bootstrap → report → notebook. It
-  was rerun in a fresh root (`_dev2`) with the final code: 9 min 23 s, exit 0. The results notebook ran on the
-  `spotiflow` kernel from saved outputs only. After the label-table refactor, the new tables were identical to the
-  old ones on 8 split/table comparisons, with 3–18× less memory.
-- Not run: full audit of all 3,000 stacks (plane digests, cross-split duplicate check over all frames, train-max
-  window check); full label/input caches; GPU benchmark; any production fit; aggregation at full scale. No GPU
-  tests exist.
+**Runtime testing** (login node, CPU only, dev root `…/20_spotiflow_runs/_dev3`; numbers are not evidence)
+- `pytest -m "not slow and not gpu"`: 43 passed (60 s).
+- `pytest -m slow`: passed. A fit paused at update 1 (mid-epoch) and at update 5 (after an epoch boundary), then
+  resumed, has the same final state SHA-256, final validation-subset scores and history as the uninterrupted fit;
+  the resume file is removed at completion.
+- `smoke --device cpu`: 2 fits × 6 updates on real frames, learning-curve points at updates 0, 3, 6 (1 min 49 s).
+- `smoke --chain --device cpu`, from a fresh root with the final code: 12 tiny fits with a frozen fixed budget →
+  validation predictions → lock → test predictions → scoring → 50-draw bootstrap → report; 117 effect rows, exit 0,
+  6 min 09 s.
+- Budget path (scratch script on a copy of the chain caches; `train.updates: budget`): calibration 2.11 s/update and
+  11.1 s/validation on CPU → freeze `U = 8` for a 600 s budget (predicted 47 s per fit) → `run_budget` trained all
+  12 fits in order in 312 s → evaluation → report. The estimate was conservative because the validation time is
+  measured with untrained weights (≈ 2,800 candidates per frame). With 480 s the freeze refused (`U = 0` < minimum)
+  and nothing was trained, as intended.
+- Bugs found and fixed by these runs: calibration drew all its batches from one epoch order and failed on a
+  training split smaller than 45 batches (now continues into the next epoch's order); report cosmetics (empty
+  training-loss panel with one point per fit, legend over data, truncated axis label, "on None" for CPU).
+- Not run: the full audit of all 3,000 stacks and full caches; any GPU code path (calibration, training and the
+  deadline pause on a GPU); CPU inference speed on a compute node (the 12 h evaluation limit rests on a login-node
+  measurement of 5 frames/s at 8 threads); any production fit. No GPU tests exist.
 
 **Scientific validation**
-- Unrun. No production fit exists, so H1–H3 are untested. Smoke metrics come from 20 or fewer updates on a few
-  frames and must not be read as results.
-- Known interpretation constraint, recorded before any result: with σ = 1 Gaussian targets, Soft Dice has a
-  positive floor even at p = y (≈ 0.38 measured on a synthetic frame). Dice therefore pushes probabilities toward
-  1 inside target support, and H2 effects mix detection with calibration.
+- Unrun. No production fit exists, so H1–H3 are untested. Smoke and budget-check metrics come from at most 8
+  updates on a few frames and must not be read as results.
+- Known interpretation constraints, recorded before any result: (a) with σ = 1 Gaussian targets Soft Dice has a
+  positive floor even at p = y (≈ 0.38 on a synthetic frame), so H2 effects mix detection with calibration; (b) at
+  about one to two passes over the training frames, H1 compares initializations at a low budget, which favours
+  pretrained weights relative to a converged comparison.
 
 **PI approval**
-- Pending. Decisions requested:
-  1. Split policy: reuse the 17_DINOexplora family split, withhold the 42 DINO V2 reserved holdout families
-     (fresh_test 28, fresh_validation 14), and label all test results exploratory (prior inspection).
-  2. Authorization to submit the CPU audit/caches job, then the GPU benchmark + GPU smoke job.
-  3. After reviewing the benchmark: accept the budget (50 epochs, effective batch 16, microbatch 16 or 8) and run
-     `slurm/launch.sh freeze`. Then authorize the 12-fit array with dependent aggregation.
-  4. QOS and account (`shared` by default; `holiday` at 0.5× is available until 2027-01-04).
-- No approval has been given in this session. No Slurm job has been submitted.
+- Given: the 3 GPU-hour cap for the whole experiment (2026-12-21, in conversation).
+- Pending: (1) the split policy (reuse the 17_DINOexplora family split, withhold the 42 DINO V2 reserved holdout
+  families, label all test results exploratory); (2) acceptance of the v2 changes above (final checkpoint instead of
+  best-of-validation, budget-derived update count, CPU evaluation); (3) authorization to submit the chain: one CPU
+  audit job, one 3:00:00 GPU job, one CPU evaluation job (shared QOS; CPU jobs on the default account, the GPU job
+  on the project's GPU allocation account). Running `slurm/launch.sh all` gives (1)–(3) at once.
+- 2026-12-21: the PI ran `slurm/launch.sh all`. Tests passed (43); CPU audit job 63636541 was submitted (shared QOS,
+  default account); the GPU job was rejected by Slurm ("Job request does not match any supported policy") because
+  it carried no GPU allocation account, so the evaluation job was not submitted either. No GPU time has been used.
+  Claude has not submitted, changed or cancelled any job.
+- 2026-12-21: the PI reran `slurm/launch.sh all` with the fixed launcher. Tests passed (43); all requests passed the
+  pre-flight; the queued audit job was reused. Chain: audit 63636541 (CPU, 3:00:00) → training 63637936 (GPU
+  allocation account, 3:00:00, `afterok:63636541`) → evaluation 63637937 (CPU, 12:00:00, `afterok:63637936`).
+  (1)–(3) above are approved by this run. All three jobs were pending at the time of writing.
 
-## Resource estimates (preliminary; the GPU benchmark replaces them)
+## Resource estimates
 
 | step | resources | estimate |
 |---|---|---|
-| audit + caches | 1 CPU job, shared QOS, 128 hw threads | 1–2 h; reads ~60 GB; writes ~19 GB inputs + ~3 GB labels |
-| benchmark + GPU smoke | 1 GPU, shared | < 1 h |
-| one fit | 1 GPU, 32 hw threads, 64 GB | 163,550 updates + 10 validations ≈ 5–15 h (0.1–0.3 s/update assumed) |
-| 12 fits | 12 GPUs concurrently (array) | 60–175 GPU-hours (≈ 15–44 GPU node-hours) |
-| aggregation | 1 GPU, shared | 2–6 h (prediction on 19,425 frames × 12 fits, scoring, bootstrap on GPU) |
-| disk | `$SCRATCH` runs root | ≈ 45–50 GB in total |
+| audit + caches | 1 CPU job, shared QOS, 128 hw threads, ≤ 3 h | 1–2 h; reads ~60 GB; writes ~19 GB inputs + ~3 GB labels |
+| training | 1 GPU job, shared QOS, 1 GPU + 32 hw threads, **3:00:00 hard limit** | ≤ 3 GPU-hours; likely ~2.5–2.8 h used (conservative estimate, unused time is not charged) |
+| evaluation | 1 CPU job, shared QOS, 128 hw threads, ≤ 12 h | 4–7 h: CPU inference on 233,100 frames (19,425 × 12 fits), A7 test labels, scoring, 2,000-draw bootstrap |
+| disk | `$SCRATCH` runs root | ≈ 25–30 GB |
 
 ## Artifact locations
 
-- Runs root: `$BRAGG_SPOTIFLOW_RUNS/sf-bragg-v1/` (default `/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs`):
-  `audit/`, `manifest/{frames.parquet,split.json}`, `labels/`, `inputs/`, `benchmark/`, `frozen.json`,
-  `fits/<config>-s<seed>/{fit.json,starts.jsonl,history.csv,resume.pt,best.pt,last.pt,done.json}`,
-  `lock/lock.json`, `evaluation/`, `report/REPORT.md`, `logs/`.
-- Compact report copy: `reports/sf-bragg-v1/` (written by `report`).
+- Runs root: `$BRAGG_SPOTIFLOW_RUNS/sf-bragg-v2/` (default `/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs`):
+  `audit/`, `manifest/{frames.parquet,split.json}`, `labels/`, `inputs/`, `benchmark/calibration_cuda.json`,
+  `frozen.json`, `gpu_runs.jsonl`, `fits/<config>-s<seed>/{fit.json,starts.jsonl,history.csv,final.pt,done.json}`,
+  `evaluation/candidates/*.{parquet,json}`, `lock/lock.json`, `evaluation/`, `report/REPORT.md`, `logs/`.
+- Compact report copy: `reports/sf-bragg-v2/` (written by `report`).
 - Checkpoint cache: `…/20_spotiflow_runs/cache/spotiflow/models/{general,synth_complex}` (spotiflow-models 0.6.0).
-- Dev roots from this session (safe to delete at the PI's discretion): `…/20_spotiflow_runs/_dev`, `…/_dev2`.
+- Dev roots (safe to delete at the PI's discretion): `…/20_spotiflow_runs/_dev`, `_dev2` (v1 code), `_dev3` (v2
+  checks, 1.5 GB).
 
 ## Source digest
 
-- Working tree: SHA-256 over `sha256sum` of the 39 tracked-candidate files (configs, src, tests, slurm, scripts,
-  notebooks, pyproject, uv.lock, README, .gitignore): `79a4f08468ab0ee03d291b330d297020e4c58fa53417d24ca33800bcedeb3ceb`.
+- Code revision (`bragg_spotiflow.config.code_revision`): commit `6a5315e7d2ef7d9019fb97558ca39a6bd4f75175`;
+  uncommitted changes to `README.md`, `configs/experiment.yaml`, `reports/STATUS.md`, `slurm/{fit.sbatch,launch.sh,
+  site.env.example}`, `src/bragg_spotiflow/{__main__,benchmark,config,evaluate,report,train}.py`,
+  `tests/test_training.py`; diff SHA-256 `5440778e3f38e372f41fcd85e8d4b0af99b0cfff474bc41442527b36889ba1c2`
+  (computed before this record was rewritten; every run records its own value at start).
 - Training path (`bragg_spotiflow.train.source_digest`, part of every fit signature):
-  `0237b996b71471f3bf8ad94c9c01ef34f138c49fc3b32ea99ad5970e94b220e5`.
+  `334359943c7a1fcd8a13f991a36bc76d33e5cc0aa04ef500eb71e71f8e5ecaea`.
 
 ## Next authorized action
 
-None. The PI reviews this record and the split policy. If approved, the PI runs `slurm/launch.sh check` and then
-`slurm/launch.sh audit`.
+None for Claude while the chain runs. When the evaluation job 63637937 has finished, Claude may read
+`reports/sf-bragg-v2/REPORT.md` and the saved outputs and evaluate them against H1–H3, without submitting or
+changing any job. If a job fails, the PI decides on any resubmission (`launch.sh resume HH:MM:SS` or `aggregate`).

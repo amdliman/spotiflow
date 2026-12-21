@@ -1,25 +1,28 @@
-"""Lock, frozen test evaluation, diagnostics and paired family bootstrap.
+"""Validation prediction, lock, frozen test evaluation, diagnostics and paired family bootstrap (CPU).
 
-Order of operations (enforced):
+Order of operations (enforced; :func:`evaluate_all` runs all four):
 
-1. :func:`write_lock` needs all 12 fits complete. From validation only it fixes each fit's checkpoint (max IR-AP,
-   ties earlier), both thresholds (max count F1; max strength recall at <= 50 FP/frame incl. the empty option), the
+1. :func:`predict_all` on validation decodes the final checkpoint (``final.pt``) of every complete fit on the whole
+   validation split.
+2. :func:`write_lock` needs all 12 fits complete and their validation predictions. From validation only it fixes both
+   thresholds of each fit (max count F1; max strength recall at <= 50 FP/frame incl. the empty option), the
    configuration ranking (mean validation IR-AP over seeds) and the chosen configuration. Hashes go to ``lock.json``.
-2. :func:`predict_all` opens the test split (inputs and A7 labels exist only after the lock) and decodes the locked
-   checkpoint of every fit on validation and test.
-3. :func:`score_all` scores saved candidates only: ranked metrics, operating points, set agreement, strata, weak-miss
+3. :func:`predict_all` on test opens the test split (inputs and A7 labels exist only after the lock) and decodes the
+   locked checkpoints.
+4. :func:`score_all` scores saved candidates only: ranked metrics, operating points, set agreement, strata, weak-miss
    diagnostics, anchor versus refined localization, and the 2,000-draw paired family bootstrap.
+
+Validation and test are predicted on the same device, so thresholds transfer without a numeric shift.
 
 .. code-block:: python
 
-    write_lock(cfg, layout)
-    predict_all(cfg, layout, "cuda", workers=16)
-    score_all(cfg, layout, device="cuda")
+    summary = evaluate_all(cfg, layout, "cpu", workers=48)
 """
 
 from __future__ import annotations
 
 import datetime
+import json
 from collections.abc import Mapping
 from typing import Any
 
@@ -43,6 +46,8 @@ from bragg_spotiflow.inputs import build_input_cache
 from bragg_spotiflow.labels import split_labels
 from bragg_spotiflow.model import build_model
 from bragg_spotiflow.train import FitSpec, SplitData, decode_pool, load_split, predict_split, shared_signature
+
+SPLITS = ("validation", "test")
 
 COMPARISONS = {
     "init": [("A1", "C1"), ("B1", "C1"), ("A2", "C2"), ("B2", "C2")],
@@ -70,7 +75,7 @@ def _refs(cfg: Mapping[str, Any], data: SplitData) -> pd.DataFrame:
 
 
 def fit_status(cfg: Mapping[str, Any], layout: Layout) -> pd.DataFrame:
-    """State of every fit: complete, partial (resume file) or not started, with the latest history row.
+    """State of every fit: complete, partial (resume file) or not started, with its latest learning-curve point.
 
     .. code-block:: python
 
@@ -83,9 +88,23 @@ def fit_status(cfg: Mapping[str, Any], layout: Layout) -> pd.DataFrame:
         row = {"fit": f"{c}-s{s}", "state": state}
         if (d / "history.csv").is_file():
             h = pd.read_csv(d / "history.csv")
-            row |= {"epochs_done": int(h["epoch"].max()), "best_val_irap": h.get("val_irap", pd.Series()).max()}
+            row |= {"updates_done": int(h["update"].max()), "last_val_irap": float(h["val_irap"].iloc[-1])}
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def gpu_runs(layout: Layout) -> dict[str, Any]:
+    """GPU wall time of the training job(s) from ``gpu_runs.jsonl`` (a start without an end counts as unknown).
+
+    .. code-block:: python
+
+        gpu_runs(layout)["seconds"]
+    """
+    path = layout.root / "gpu_runs.jsonl"
+    events = [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
+    ends = [e for e in events if e["event"] == "end"]
+    return {"runs_started": sum(e["event"] == "start" for e in events), "runs_ended": len(ends),
+            "seconds": float(sum(e["seconds"] for e in ends)), "jobs": [e.get("slurm_job_id") for e in ends]}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -94,7 +113,7 @@ def fit_status(cfg: Mapping[str, Any], layout: Layout) -> pd.DataFrame:
 
 
 def write_lock(cfg: Mapping[str, Any], layout: Layout) -> dict[str, Any]:
-    """Freeze checkpoints, thresholds and the configuration ranking from validation; refuses incomplete runs.
+    """Freeze thresholds and the configuration ranking from validation predictions; refuses incomplete runs.
 
     .. code-block:: python
 
@@ -118,21 +137,23 @@ def write_lock(cfg: Mapping[str, Any], layout: Layout) -> dict[str, Any]:
     refs = _refs(cfg, val)
     fits, rows = {}, []
     for c, s in fit_ids(cfg):
-        d = layout.fit_dir(c, s)
+        name, d = f"{c}-s{s}", layout.fit_dir(c, s)
         done = read_json(d / "done.json")
-        cand = pd.read_parquet(d / "best_validation_candidates.parquet")
-        ev = cand.copy()
+        final_sha = sha256_file(d / "final.pt")
+        cand_path = layout.evaluation / "candidates" / f"{name}_validation.parquet"
+        if not cand_path.is_file():
+            raise RuntimeError(f"cannot lock: no validation predictions for {name} (evaluate predicts them first)")
+        if read_json(cand_path.with_suffix(".json"))["checkpoint_sha256"] != final_sha:
+            raise RuntimeError(f"cannot lock: {name} validation predictions come from a different checkpoint")
+        ev = pd.read_parquet(cand_path)
         ri, dist = MT.match_split(ev, refs, float(cfg["evaluation"]["match_radius_px"]))
         ev["ref"], ev["dist"], ev["tp"] = ri, dist, ri >= 0
         point = MT.ranked_point(ev, refs, len(val.families))
-        if not np.isclose(point["irap"], done["best"]["irap"], rtol=0, atol=1e-12):
-            raise RuntimeError(f"{c}-s{s}: saved validation candidates do not reproduce the selection IR-AP")
         table = MT.threshold_table(ev, refs, len(val.frames), len(val.families))
         thr = MT.select_thresholds(table, float(cfg["evaluation"]["fp_per_frame_cap"]))
-        fits[f"{c}-s{s}"] = {"config": c, "seed": s, "best_epoch": done["best"]["epoch"],
-                             "val_irap": point["irap"], "val_ap": point["ap"], "thresholds": thr,
-                             "best_pt_sha256": sha256_file(d / "best.pt"),
-                             "best_state_sha256": done["best_state_sha256"], "signature": done["signature"]}
+        fits[name] = {"config": c, "seed": s, "updates": done["updates"], "val_irap": point["irap"],
+                      "val_ap": point["ap"], "thresholds": thr, "final_pt_sha256": final_sha,
+                      "final_state_sha256": done["final_state_sha256"], "signature": done["signature"]}
         rows.append({"config": c, "seed": s, "val_irap": point["irap"]})
     rank = pd.DataFrame(rows).groupby("config")["val_irap"].mean().sort_values(ascending=False, kind="stable")
     lock = {"created_utc": datetime.datetime.now(datetime.UTC).isoformat(), "fits": fits,
@@ -141,9 +162,9 @@ def write_lock(cfg: Mapping[str, Any], layout: Layout) -> dict[str, Any]:
             "shared_signature": shared_signature(cfg, layout),
             "scientific_config_sha256": json_sha256(scientific_config(cfg)),
             "code": code_revision(layout.project),
-            "rule": ("checkpoint: max validation IR-AP (ties earlier epoch); thresholds: max validation count F1 "
-                     "(ties higher) and max validation strength recall at FP/frame <= cap incl. empty; ranking: "
-                     "mean validation IR-AP over seeds. Nothing here used test data.")}
+            "rule": ("checkpoint: final (same update count for every fit, fixed before training); thresholds: max "
+                     "validation count F1 (ties higher) and max validation strength recall at FP/frame <= cap incl. "
+                     "empty; ranking: mean validation IR-AP over seeds. Nothing here used test data.")}
     write_json(layout.lock_path, lock)
     return lock
 
@@ -169,38 +190,65 @@ def overlay_frames(cfg: Mapping[str, Any], frames: pd.DataFrame) -> list[int]:
     return out
 
 
-def predict_all(cfg: Mapping[str, Any], layout: Layout, device: str, workers: int = 16) -> None:
-    """Candidates of the locked checkpoint of every fit on validation and test (skips existing outputs).
+def predict_all(cfg: Mapping[str, Any], layout: Layout, device: str, workers: int = 16,
+                splits: tuple[str, ...] = SPLITS) -> None:
+    """Candidates of every fit's final checkpoint on the given splits (skips outputs of the same checkpoint).
+
+    Test needs the lock and the locked checkpoints. Each table gets a ``.json`` sidecar naming its checkpoint.
 
     .. code-block:: python
 
-        predict_all(cfg, layout, "cuda", workers=16)
+        predict_all(cfg, layout, "cpu", workers=48, splits=("validation",))
     """
-    lock = read_json(layout.lock_path)
+    lock = read_json(layout.lock_path) if layout.lock_path.is_file() else None
+    if "test" in splits and lock is None:
+        raise PermissionError("test predictions need the evaluation lock")
     manifest = pd.read_parquet(layout.manifest_path)
-    if not (layout.inputs / "test.json").is_file():
-        build_input_cache(cfg, layout, manifest, "test", workers=workers)
-    split_labels(cfg, layout, manifest, "test", workers=workers)
-    data = {s: load_split(cfg, layout, s, workers=workers) for s in ("validation", "test")}
+    if "test" in splits:
+        if not (layout.inputs / "test.json").is_file():
+            build_input_cache(cfg, layout, manifest, "test", workers=workers)
+        split_labels(cfg, layout, manifest, "test", workers=workers)
+    data = {s: load_split(cfg, layout, s, workers=workers) for s in splits}
     keep = {s: set(overlay_frames(cfg, d.frames)) for s, d in data.items()}
     out = layout.evaluation / "candidates"
     out.mkdir(parents=True, exist_ok=True)
     with decode_pool(workers) as pool:
-        for name, info in lock["fits"].items():
-            d = layout.fit_dir(info["config"], info["seed"])
-            if sha256_file(d / "best.pt") != info["best_pt_sha256"]:
-                raise RuntimeError(f"{name}: best.pt changed after the lock")
-            spec = FitSpec.from_config(cfg, info["config"], info["seed"])
+        for c, seed in fit_ids(cfg):
+            name, d = f"{c}-s{seed}", layout.fit_dir(c, seed)
+            sha = sha256_file(d / "final.pt")
+            if lock is not None and sha != lock["fits"][name]["final_pt_sha256"]:
+                raise RuntimeError(f"{name}: final.pt changed after the lock")
+            spec = FitSpec.from_config(cfg, c, seed)
+            model = None
             for split, sd in data.items():
                 path = out / f"{name}_{split}.parquet"
-                if path.is_file():
+                meta = path.with_suffix(".json")
+                if path.is_file() and meta.is_file() and read_json(meta)["checkpoint_sha256"] == sha:
                     continue
-                model, _ = build_model(cfg, spec.init, spec.seed)
-                model.load_state_dict(torch.load(d / "best.pt", map_location="cpu", weights_only=False)["state_dict"])
-                model.to(device)
+                if model is None:
+                    model, _ = build_model(cfg, spec.init, spec.seed)
+                    model.load_state_dict(torch.load(d / "final.pt", map_location="cpu",
+                                                     weights_only=False)["state_dict"])
+                    model.to(device)
                 cand, maps = predict_split(cfg, model, sd, device, pool, keep_maps=keep[split].__contains__)
                 cand.to_parquet(path, compression="zstd")
                 np.savez_compressed(out / f"{name}_{split}_maps.npz", **{str(k): v for k, v in maps.items()})
+                write_json(meta, {"checkpoint_sha256": sha, "device": device, "frames": len(sd.frames),
+                                  "torch_threads": torch.get_num_threads(),
+                                  "utc": datetime.datetime.now(datetime.UTC).isoformat()})
+
+
+def evaluate_all(cfg: Mapping[str, Any], layout: Layout, device: str = "cpu", workers: int = 16) -> dict[str, Any]:
+    """Validation predictions, lock, test predictions and scoring, in that order.
+
+    .. code-block:: python
+
+        evaluate_all(cfg, layout, "cpu", workers=48)["chosen_configuration"]
+    """
+    predict_all(cfg, layout, device, workers, splits=("validation",))
+    write_lock(cfg, layout)
+    predict_all(cfg, layout, device, workers, splits=("test",))
+    return score_all(cfg, layout, device)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -387,7 +435,7 @@ def score_all(cfg: Mapping[str, Any], layout: Layout, device: str = "cpu") -> di
             cand = pd.read_parquet(out / "candidates" / f"{name}_{split}.parquet")
             res = score_fit(cfg, name, split, cand, d, refs[split], info["thresholds"])
             row = {"fit": name, "config": info["config"], "seed": info["seed"], "split": split,
-                   "best_epoch": info["best_epoch"], **res["ranked"], **res["agreement"]}
+                   "updates": info["updates"], **res["ranked"], **res["agreement"]}
             for op, vals in res["ops"].items():
                 row |= {f"{op}_{k}": v for k, v in vals.items()}
             rows.append(row)
@@ -413,7 +461,9 @@ def score_all(cfg: Mapping[str, Any], layout: Layout, device: str = "cpu") -> di
     boot = bootstrap_effects(cfg, layout, lock, data["test"], refs["test"], results, device)
     shared_loc = shared_localization(cfg, lock, results, refs["test"])
     shared_loc.to_csv(out / "shared_localization.csv", index=False)
+    frozen = read_json(layout.root / "frozen.json") if (layout.root / "frozen.json").is_file() else {}
     summary = {"lock_sha256": sha256_file(layout.lock_path), "split_sha256": lock["split_sha256"],
+               "budget": frozen.get("budget", {}), "gpu_runs": gpu_runs(layout),
                "chosen_configuration": lock["chosen_configuration"], "ranking_val_irap_mean":
                lock["ranking_val_irap_mean"], "families": {s: len(d.families) for s, d in data.items()},
                "frames": {s: len(d.frames) for s, d in data.items()}, "effects": boot["effects"],

@@ -1,22 +1,24 @@
-"""One fit: data, paired order, masked objective, cosine AdamW, validation every five epochs, resume and selection.
+"""One fit: data, paired order, masked objective, cosine AdamW over a fixed number of updates, resume.
+
+Budget. Every fit runs the same number of updates ``U`` (frozen before the first fit, see
+:mod:`bragg_spotiflow.benchmark`) with cosine decay over ``U``; the final checkpoint ``final.pt`` is the one evaluated.
+Learning-curve points (update 0, i.e. the initialization itself, and ``validations`` evenly spaced points) are scored on
+a fixed hash-chosen validation subset; they are diagnostics, not a selection rule.
 
 Pairing and streams. For seed ``s`` the example order of epoch ``e`` is a permutation drawn from the stream
 ``order:s:e`` (independent of the initialization stream ``init:s:random``), so all six configurations of a seed see
 identical batches; the two fits of a loss pair start from the identical model state. Optimizer, schedule and history
 are created fresh for every fit and restored only from that fit's own resume file.
 
-Resume. ``resume.pt`` holds model, optimizer, update counter, epoch, position in the epoch, history and the best
-record. It is written atomically every ``checkpoint_every_updates`` updates, at the end of every epoch and on SIGUSR1
-/ SIGTERM (then the process exits 75). A resume file whose fit signature differs (configuration, data, code of the
+Resume. ``resume.pt`` holds model, optimizer, update counter, history and timing. It is written atomically every
+``checkpoint_every_updates`` updates, at every learning-curve point, and on SIGUSR1 / SIGTERM or a passed deadline
+(then the fit returns ``paused``). A resume file whose fit signature differs (configuration, budget, data, code of the
 training path) is refused.
-
-Selection. The checkpoint with maximum validation IR-AP is ``best.pt`` (ties: earlier epoch, i.e. replaced only on a
-strict improvement). Its validation candidates are saved for threshold selection. No early stopping.
 
 .. code-block:: python
 
     fit = FitSpec.from_config(cfg, "A2", 0)
-    run_fit(cfg, layout, fit, device="cuda")
+    run_fit(cfg, layout, fit, "cuda", updates=4000)
 """
 
 from __future__ import annotations
@@ -165,6 +167,14 @@ class SplitData:
     families: list[str]
 
 
+def _assemble(frames: pd.DataFrame, refs: pd.DataFrame, ignore: pd.DataFrame, inputs: np.ndarray) -> SplitData:
+    families = sorted(frames["family_id"].unique())
+    frames = frames.reset_index(drop=True)
+    frames["frame"] = np.arange(len(frames))
+    frames["family"] = frames["family_id"].map({f: i for i, f in enumerate(families)}).to_numpy(np.int64)
+    return SplitData(frames, refs.reset_index(drop=True), ignore.reset_index(drop=True), inputs, families)
+
+
 def load_split(cfg: Mapping[str, Any], layout: Layout, split: str, workers: int = 1,
                subset: int | None = None) -> SplitData:
     """Read one split (labels from the cache, inputs as a memmap); ``subset`` keeps the first frames (smoke only).
@@ -177,15 +187,49 @@ def load_split(cfg: Mapping[str, Any], layout: Layout, split: str, workers: int 
     frames = manifest[manifest["split"] == split].reset_index(drop=True)
     inputs = open_inputs(layout, split, frames)
     refs, ignore = split_labels(cfg, layout, manifest, split, workers=workers)
-    if subset is not None:
-        frames = frames.iloc[:subset].copy()
-        inputs = inputs[:subset]
-        keep = set(frames["frame_id"])
-        refs, ignore = refs[refs["frame_id"].isin(keep)], ignore[ignore["frame_id"].isin(keep)]
-    families = sorted(frames["family_id"].unique())
-    frames["frame"] = np.arange(len(frames))
-    frames["family"] = frames["family_id"].map({f: i for i, f in enumerate(families)}).to_numpy(np.int64)
-    return SplitData(frames, refs.reset_index(drop=True), ignore.reset_index(drop=True), inputs, families)
+    data = _assemble(frames, refs, ignore, inputs)
+    return select_frames(data, np.arange(min(subset, len(frames)))) if subset is not None else data
+
+
+def select_frames(data: SplitData, positions: np.ndarray) -> SplitData:
+    """The split restricted to the given frame positions, renumbered, with its inputs loaded into memory.
+
+    .. code-block:: python
+
+        sub = select_frames(val, validation_subset(cfg, val.frames))
+    """
+    positions = np.asarray(positions, dtype=np.int64)
+    frames = data.frames.iloc[positions].drop(columns=["frame", "family"])
+    keep = set(frames["frame_id"])
+    refs = data.references[data.references["frame_id"].isin(keep)]
+    ignore = data.ignore[data.ignore["frame_id"].isin(keep)]
+    return _assemble(frames, refs, ignore, np.asarray(data.inputs[positions]))
+
+
+def validation_subset(cfg: Mapping[str, Any], frames: pd.DataFrame) -> np.ndarray:
+    """Positions of the fixed learning-curve frames: per angle, the first ``k`` frames ordered by a hash of the ID.
+
+    .. code-block:: python
+
+        pos = validation_subset(cfg, val.frames)   # 3 x 256 positions, sorted
+    """
+    k = int(cfg["train"]["validation_subset_per_angle"])
+    key = np.array([json_sha256(["validation_subset", cfg["experiment_id"], f]) for f in frames["frame_id"]])
+    out: list[int] = []
+    for alpha in sorted(frames["alpha_mrad"].unique()):
+        idx = np.flatnonzero(frames["alpha_mrad"].to_numpy() == alpha)
+        out.extend(idx[np.argsort(key[idx], kind="stable")][:k].tolist())
+    return np.sort(np.asarray(out, dtype=np.int64))
+
+
+def validation_points(total: int, n: int) -> list[int]:
+    """Updates after which the learning curve is scored (update 0 is always scored first).
+
+    .. code-block:: python
+
+        validation_points(4000, 3)   # [1333, 2667, 4000]
+    """
+    return sorted({max(1, round(total * k / n)) for k in range(1, n + 1)})
 
 
 def _decode_chunk(args: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, float]]) -> list[dict]:
@@ -316,16 +360,18 @@ def _atomic_save(obj: Any, path: Path) -> None:
     os.replace(tmp, path)
 
 
-def run_fit(cfg: Mapping[str, Any], layout: Layout, spec: FitSpec, device: str, *, train_subset: int | None = None,
-            val_subset: int | None = None, out_dir: Path | None = None, max_updates: int | None = None,
+def run_fit(cfg: Mapping[str, Any], layout: Layout, spec: FitSpec, device: str, updates: int, *,
+            data: tuple[SplitData, SplitData] | None = None, train_subset: int | None = None,
+            out_dir: Path | None = None, max_updates: int | None = None, deadline: float | None = None,
             decode_workers: int = 8, label_workers: int = 1) -> dict[str, Any]:
-    """Train (or resume) one fit to completion; returns the completion record (also ``done.json``).
+    """Train (or resume) one fit for ``updates`` updates; returns the completion record (also ``done.json``).
 
-    ``max_updates`` stops early after that many total updates with a resume file (tests of interruption only).
+    ``data`` is a preloaded (train, validation subset) pair reused across fits. ``max_updates`` (interruption tests)
+    and ``deadline`` (Unix time) pause the fit with a resume file and return ``{"status": "paused"}``.
 
     .. code-block:: python
 
-        record = run_fit(cfg, layout, FitSpec.from_config(cfg, "B1", 0), "cuda", decode_workers=16)
+        record = run_fit(cfg, layout, FitSpec.from_config(cfg, "B1", 0), "cuda", 4000, decode_workers=16)
     """
     fit_dir = Path(out_dir) if out_dir is not None else layout.fit_dir(spec.config_id, spec.seed)
     fit_dir.mkdir(parents=True, exist_ok=True)
@@ -337,65 +383,91 @@ def run_fit(cfg: Mapping[str, Any], layout: Layout, spec: FitSpec, device: str, 
     if eff % micro:
         raise ValueError("effective_batch must be a multiple of microbatch")
     accum = eff // micro
-    train = load_split(cfg, layout, "train", workers=label_workers, subset=train_subset)
-    val = load_split(cfg, layout, "validation", workers=label_workers, subset=val_subset)
+    if data is None:
+        train = load_split(cfg, layout, "train", workers=label_workers, subset=train_subset)
+        full = load_split(cfg, layout, "validation", workers=label_workers)
+        val = select_frames(full, validation_subset(cfg, full.frames))
+    else:
+        train, val = data
+    total = int(updates)
+    n_batches = len(train.frames) // eff
+    if total < 1 or n_batches < 1:
+        raise ValueError(f"{spec.name}: needs at least one update and one full batch")
+    points = validation_points(total, int(t_cfg["validations"]))
     shared = shared_signature(cfg, layout)
-    signature = json_sha256({"shared": shared, "fit": asdict(spec), "train_subset": train_subset,
-                             "val_subset": val_subset})
+    signature = json_sha256({"shared": shared, "fit": asdict(spec), "updates": total, "train_subset": train_subset})
     model, init_info = build_model(cfg, spec.init, spec.seed)
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=t_cfg["lr"], betas=tuple(t_cfg["betas"]),
                             weight_decay=t_cfg["weight_decay"])
-    n_batches = len(train.frames) // eff
-    total = n_batches * int(t_cfg["epochs"])
-    state = {"update": 0, "epoch": 0, "step": 0, "history": [], "best": {"irap": -math.inf, "epoch": None},
-             "epoch_sums": {}, "epoch_count": 0, "wall": 0.0}
+    state: dict[str, Any] = {"update": 0, "history": [], "sums": {}, "count": 0, "wall": 0.0, "val_wall": 0.0}
     resume = fit_dir / "resume.pt"
     if resume.is_file():
         ck = torch.load(resume, map_location="cpu", weights_only=False)
         if ck["signature"] != signature:
-            raise RuntimeError(f"{spec.name}: resume file from a different configuration, data or code")
+            raise RuntimeError(f"{spec.name}: resume file from a different configuration, budget, data or code")
         model.load_state_dict(ck["model"])
         opt.load_state_dict(ck["optimizer"])
         state = ck["state"]
     else:
         write_json(fit_dir / "fit.json", {"fit": asdict(spec), "signature": signature, "shared": shared,
                                           "init": init_info, "numerics": numerics, "updates_total": total,
+                                          "epochs_equivalent": total * eff / len(train.frames),
                                           "batches_per_epoch": n_batches, "accumulation": accum,
-                                          "train_frames": len(train.frames), "val_frames": len(val.frames)})
+                                          "validation_points": points, "train_frames": len(train.frames),
+                                          "val_subset_frames": len(val.frames)})
     ds = FrameDataset(train.inputs, train.frames, train.references, train.ignore, model.config.levels,
                       cfg["loss"]["sigma_px"])
     # Append-only record of every start or resume of this fit.
     start = {"utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "update": state["update"],
-             "epoch": state["epoch"], "host": socket.gethostname(), "command": sys.argv,
-             "code": code_revision(layout.project),
-             "slurm": {k: os.environ.get(k) for k in ("SLURM_JOB_ID", "SLURM_ARRAY_JOB_ID", "SLURM_ARRAY_TASK_ID",
-                                                      "SLURM_RESTART_COUNT")}}
+             "host": socket.gethostname(), "command": sys.argv, "code": code_revision(layout.project),
+             "slurm_job_id": os.environ.get("SLURM_JOB_ID")}
     with open(fit_dir / "starts.jsonl", "a") as fh:
         fh.write(json.dumps(start) + "\n")
     for sig in (signal.SIGUSR1, signal.SIGTERM):
         signal.signal(sig, _Stop.handler)
-    validate_every = int(t_cfg["validate_every"])
-    epochs = int(t_cfg["epochs"])
+    every = int(t_cfg["checkpoint_every_updates"])
     pool = decode_pool(decode_workers) if decode_workers > 1 else None
 
     def save_resume() -> None:
         _atomic_save({"signature": signature, "model": model.state_dict(), "optimizer": opt.state_dict(),
                       "state": state}, resume)
 
+    def learning_curve_point() -> None:
+        # Score the current weights on the fixed validation subset; train_* are means since the previous point.
+        tv = time.time()
+        cand, _ = predict_split(cfg, model, val, device, pool)
+        scores = validation_scores(cfg, cand, val)
+        u = state["update"]
+        row = {"update": u, "epoch": u / n_batches, "lr": lr_at(cfg, u - 1, total) if u else np.nan,
+               **{f"train_{k}": v / state["count"] for k, v in state["sums"].items()},
+               "val_irap": scores["irap"], "val_ap": scores["ap"], **validation_loss(cfg, model, val, device, spec),
+               "val_candidates_per_frame": len(cand) / max(1, len(val.frames)), "val_seconds": time.time() - tv,
+               "train_seconds_cumulative": state["wall"]}
+        if device.startswith("cuda"):
+            row["gpu_peak_bytes"] = int(torch.cuda.max_memory_allocated())
+        state["history"].append(row)
+        state["val_wall"] += row["val_seconds"]
+        state["sums"], state["count"] = {}, 0
+        pd.DataFrame(state["history"]).to_csv(fit_dir / "history.csv", index=False)
+        model.train()
+
     try:
-        while state["epoch"] < epochs:
-            epoch = state["epoch"]
+        if not state["history"]:
+            learning_curve_point()          # update 0: the initialization itself (zero-shot for pretrained weights)
+            save_resume()
+        while state["update"] < total:
+            epoch, step = divmod(state["update"], n_batches)
+            stop = min(n_batches, step + total - state["update"])
             order = epoch_order(cfg, spec.seed, epoch, len(train.frames))
-            start = state["step"] * eff
             loader = torch.utils.data.DataLoader(
-                torch.utils.data.Subset(ds, order[start:].tolist()), batch_size=micro, shuffle=False,
+                torch.utils.data.Subset(ds, order[step * eff:stop * eff].tolist()), batch_size=micro, shuffle=False,
                 num_workers=int(t_cfg["num_workers"]), collate_fn=collate, pin_memory=device.startswith("cuda"),
                 persistent_workers=False)
             it = iter(loader)
             model.train()
             t0 = time.time()
-            while state["step"] < n_batches:
+            for _ in range(stop - step):
                 mbs = [next(it) for _ in range(accum)]
                 den = merge_denominators([denominators(mb, model.config.levels) for mb in mbs])
                 for g in opt.param_groups:
@@ -414,48 +486,33 @@ def run_fit(cfg: Mapping[str, Any], layout: Layout, spec: FitSpec, device: str, 
                     raise FloatingPointError(f"{spec.name}: non-finite loss at update {state['update']}: {logs}")
                 opt.step()
                 state["update"] += 1
-                state["step"] += 1
                 for k, v in logs.items():
-                    state["epoch_sums"][k] = state["epoch_sums"].get(k, 0.0) + v
-                state["epoch_count"] += 1
-                every = int(t_cfg["checkpoint_every_updates"])
-                if _Stop.flag or (max_updates is not None and state["update"] >= max_updates):
+                    state["sums"][k] = state["sums"].get(k, 0.0) + v
+                state["count"] += 1
+                if state["update"] in points:
+                    state["wall"] += time.time() - t0
+                    learning_curve_point()
+                    save_resume()
+                    t0 = time.time()
+                elif every and state["update"] % every == 0:
+                    save_resume()
+                late = deadline is not None and time.time() >= deadline
+                if _Stop.flag or late or (max_updates is not None and state["update"] >= max_updates):
                     state["wall"] += time.time() - t0
                     save_resume()
                     return {"status": "paused", "update": state["update"]}
-                if every and state["update"] % every == 0:
-                    save_resume()
-            del it, loader
             state["wall"] += time.time() - t0
-            row = {"epoch": epoch + 1, "update": state["update"], "lr_last": lr_at(cfg, state["update"] - 1, total),
-                   **{f"train_{k}": v / max(1, state["epoch_count"]) for k, v in state["epoch_sums"].items()},
-                   "epoch_seconds": time.time() - t0}
-            if device.startswith("cuda"):
-                row["gpu_peak_bytes"] = int(torch.cuda.max_memory_allocated())
-            if (epoch + 1) % validate_every == 0 or epoch + 1 == epochs:
-                tv = time.time()
-                cand, _ = predict_split(cfg, model, val, device, pool)
-                scores = validation_scores(cfg, cand, val)
-                row |= {"val_irap": scores["irap"], "val_ap": scores["ap"],
-                        **validation_loss(cfg, model, val, device, spec), "val_seconds": time.time() - tv,
-                        "val_candidates_per_frame": len(cand) / max(1, len(val.frames))}
-                if scores["irap"] > state["best"]["irap"]:
-                    state["best"] = {"irap": scores["irap"], "ap": scores["ap"], "epoch": epoch + 1,
-                                     "update": state["update"]}
-                    _atomic_save({"state_dict": model.state_dict(), "epoch": epoch + 1}, fit_dir / "best.pt")
-                    cand.to_parquet(fit_dir / "best_validation_candidates.parquet", compression="zstd")
-                model.train()
-            state["history"].append(row)
-            pd.DataFrame(state["history"]).to_csv(fit_dir / "history.csv", index=False)
-            state.update(epoch=epoch + 1, step=0, epoch_sums={}, epoch_count=0)
-            save_resume()
+            del it, loader
     finally:
         if pool is not None:
             pool.shutdown()
-    best = torch.load(fit_dir / "best.pt", map_location="cpu", weights_only=False)
-    record = {"fit": asdict(spec), "status": "complete", "signature": signature, "best": state["best"],
-              "best_state_sha256": state_sha256(best["state_dict"]), "final_state_sha256": state_sha256(model),
-              "updates": state["update"], "train_seconds": state["wall"], "init": init_info, "numerics": numerics}
-    _atomic_save({"state_dict": model.state_dict(), "epoch": epochs}, fit_dir / "last.pt")
+    _atomic_save({"state_dict": model.state_dict(), "update": total}, fit_dir / "final.pt")
+    last = state["history"][-1]
+    record = {"fit": asdict(spec), "status": "complete", "signature": signature, "updates": total,
+              "final_state_sha256": state_sha256(model), "final_val_subset": {"irap": last["val_irap"],
+                                                                             "ap": last["val_ap"]},
+              "train_seconds": state["wall"], "validation_seconds": state["val_wall"], "init": init_info,
+              "numerics": numerics}
     write_json(fit_dir / "done.json", record)
+    resume.unlink()
     return record

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# One of the 12 fits (array index 0..11 = seeds outer, configurations inner: A1-s0 .. C2-s1).
-# Ten minutes before the time limit Slurm sends USR1 to this shell; it is forwarded to Python, which saves
-# resume.pt and exits 75; the task then requeues itself and continues from the resume file.
-#SBATCH --job-name=sfb-fit
+# The only GPU job of the experiment: calibrate on the allocated GPU, freeze the equal update count, then train the
+# 12 fits in order (seed 0 A1..C2, then seed 1). Its time limit is the whole GPU budget; it is never requeued.
+# Ten minutes before the limit Slurm sends USR1 to this shell; it is forwarded to Python, which saves resume.pt for
+# the running fit and exits 75 (the fits are then incomplete and the aggregation job does not start).
+#SBATCH --job-name=sfb-train
 #SBATCH --signal=B:USR1@600
-#SBATCH --requeue
+#SBATCH --no-requeue
 #SBATCH --open-mode=append
 set -uo pipefail
 # launch.sh exports the settings (sbatch passes the submission environment); site.env is optional.
@@ -14,10 +15,16 @@ export BRAGG_SPOTIFLOW_RUNS PYTHONNOUSERSITE=1 OMP_NUM_THREADS=8
 unset PYTHONPATH
 PY="$SPOTIFLOW_PREFIX/bin/python"
 cd "${PROJECT_DIR:?}"
-TASK="${SLURM_ARRAY_TASK_ID:?run as an array task}"
-echo "fit task $TASK job ${SLURM_ARRAY_JOB_ID}_${TASK} restart ${SLURM_RESTART_COUNT:-0} on $(hostname) at $(date -Is)"
+# The deadline is the earlier of the job's end time as Slurm records it and now + GPU_SECONDS (the budget).
+DEADLINE=$(( $(date +%s) + ${GPU_SECONDS:?submit through slurm/launch.sh} ))
+END=$(squeue -h -j "${SLURM_JOB_ID:?run under Slurm}" -o %e 2>/dev/null || true)
+if [[ "$END" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T ]]; then
+    SLURM_END=$(date -d "$END" +%s)
+    (( SLURM_END < DEADLINE )) && DEADLINE=$SLURM_END
+fi
+echo "GPU job ${SLURM_JOB_ID} on $(hostname) at $(date -Is); ends $(date -d "@$DEADLINE" -Is)"
 "$PY" -m bragg_spotiflow env > /dev/null || exit 1
-"$PY" -m bragg_spotiflow train --array-index "$TASK" --device cuda --workers 16 &
+"$PY" -m bragg_spotiflow train --device cuda --workers 16 --deadline "$DEADLINE" &
 pid=$!
 trap 'kill -USR1 "$pid" 2>/dev/null' USR1
 trap 'kill -USR1 "$pid" 2>/dev/null' TERM
@@ -27,8 +34,5 @@ while true; do
     rc=$?
     kill -0 "$pid" 2>/dev/null || break
 done
-if [[ $rc -eq 75 ]]; then
-    echo "paused at $(date -Is); requeueing ${SLURM_ARRAY_JOB_ID}_${TASK}"
-    scontrol requeue "${SLURM_ARRAY_JOB_ID}_${TASK}"
-fi
+[[ $rc -eq 75 ]] && echo "paused at $(date -Is): fits incomplete; continuing needs more GPU time (launch.sh resume)"
 exit $rc

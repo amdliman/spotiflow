@@ -178,7 +178,9 @@ def test_tiny_overfit(cfg: dict[str, Any], weights_available: bool) -> None:
     opt = torch.optim.AdamW(m.parameters(), lr=1e-3, weight_decay=0.0)
     lc = cfg["loss"]
     first = last = None
-    for _ in range(30):
+    # 60 updates: at 30 the recovered fraction varied 0.6-1.0 with the CPU thread count; from 45 on it was 1.0 for
+    # 1-16 threads.
+    for _ in range(60):
         opt.zero_grad()
         parts = spotiflow_loss(m(batch["img"]), batch, lc["pos_weight"], lc["positive_threshold"], 0.5,
                                lc["dice_eps"])
@@ -213,14 +215,50 @@ def test_interrupted_equals_uninterrupted(cfg: dict[str, Any], tmp_path: Path, w
     if not layout.manifest_path.is_file():
         pytest.skip("run `python -m bragg_spotiflow smoke` first (builds the smoke root)")
     spec = FitSpec.from_config(scfg, "C2", 0)
-    kw = {"train_subset": 8, "val_subset": 4, "decode_workers": 1}
-    full = run_fit(scfg, layout, spec, "cpu", out_dir=tmp_path / "full", **kw)
-    paused = run_fit(scfg, layout, spec, "cpu", out_dir=tmp_path / "split", max_updates=3, **kw)
-    assert paused["status"] == "paused"
-    resumed = run_fit(scfg, layout, spec, "cpu", out_dir=tmp_path / "split", **kw)
+    # 8 frames at batch 4 = 2 updates per epoch: pauses fall mid-epoch (1) and after an epoch boundary (5).
+    kw = {"train_subset": 8, "decode_workers": 1}
+    u = int(scfg["train"]["updates"])
+    full = run_fit(scfg, layout, spec, "cpu", u, out_dir=tmp_path / "full", **kw)
+    for stop in (1, 5):
+        paused = run_fit(scfg, layout, spec, "cpu", u, out_dir=tmp_path / "split", max_updates=stop, **kw)
+        assert paused == {"status": "paused", "update": stop}
+    resumed = run_fit(scfg, layout, spec, "cpu", u, out_dir=tmp_path / "split", **kw)
     assert resumed["final_state_sha256"] == full["final_state_sha256"]
-    assert resumed["best_state_sha256"] == full["best_state_sha256"]
+    assert resumed["final_val_subset"] == full["final_val_subset"]
     timing = [c for c in pd.read_csv(tmp_path / "full" / "history.csv").columns if "seconds" in c]
     pd.testing.assert_frame_equal(pd.read_csv(tmp_path / "full" / "history.csv").drop(columns=timing),
                                   pd.read_csv(tmp_path / "split" / "history.csv").drop(columns=timing))
     assert json.loads((tmp_path / "split" / "fit.json").read_text())["signature"] == full["signature"]
+    assert not (tmp_path / "split" / "resume.pt").exists()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Budget
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def test_budget_arithmetic_known_answer() -> None:
+    from bragg_spotiflow.benchmark import updates_for_budget
+
+    # 9000 s for 12 fits: 750 - 60 overhead - 4 x 15 x 1.15 validation = 621 s at 0.15 x 1.15 s per update.
+    assert updates_for_budget(9000, 12, 4, 0.15, 15, 60, 1.15) == 3600
+    assert updates_for_budget(100, 12, 4, 0.15, 15, 60, 1.15) == 0
+    # The chosen count is the largest whose predicted cost fits the available time.
+    u = updates_for_budget(10_000, 12, 4, 0.0937, 11.3, 60, 1.15)
+    cost = lambda n: 12 * (60 + 1.15 * (4 * 11.3 + n * 0.0937))  # noqa: E731
+    assert cost(u) <= 10_000 < cost(u + 1)
+
+
+def test_learning_curve_points_and_validation_subset(cfg: dict[str, Any]) -> None:
+    from bragg_spotiflow.train import validation_points, validation_subset
+
+    assert validation_points(4000, 3) == [1333, 2667, 4000]
+    assert validation_points(2, 3) == [1, 2]
+    frames = pd.DataFrame({"frame_id": [f"f{i}" for i in range(900)], "alpha_mrad": np.repeat([1, 2, 4], 300)})
+    k = int(cfg["train"]["validation_subset_per_angle"])
+    pos = validation_subset(cfg, frames)
+    assert len(pos) == 3 * k and np.all(np.diff(pos) > 0)
+    assert all((frames["alpha_mrad"].to_numpy()[pos] == a).sum() == k for a in (1, 2, 4))
+    # Chosen by frame identity, not by position in the table.
+    shuffled = frames.sample(frac=1.0, random_state=0).reset_index(drop=True)
+    assert set(shuffled["frame_id"].to_numpy()[validation_subset(cfg, shuffled)]) == set(frames["frame_id"][pos])
