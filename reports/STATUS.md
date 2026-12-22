@@ -124,6 +124,13 @@ split, labels, loss, decoding and scoring, and changes only the training budget 
   pre-flight; the queued audit job was reused. Chain: audit 63636541 (CPU, 3:00:00) → training 63637936 (GPU
   allocation account, 3:00:00, `afterok:63636541`) → evaluation 63637937 (CPU, 12:00:00, `afterok:63637936`).
   (1)–(3) above are approved by this run. All three jobs were pending at the time of writing.
+- 2026-12-21: audit 63636541 COMPLETED (exit 0) in 5 min 36 s on code revision `a7748a4` (the PI's commit of the
+  v2 changes; training-path digest unchanged, `334359…`). 3,000 of 3,000 stacks passed; 950 families; split
+  665 / 82 / 161 / 42 families (52,350 / 6,525 / 12,900 / 3,225 frames), as planned. Training labels: 23,205,891
+  references, mean 443 per frame, 3 frames without references; validation 2,738,484 references, 59 frames without
+  references (these carry no recall weight in IR-AP and their candidates still count in precision, as defined in
+  `metrics.py`). Training maximum intensity 2.0196 equals the historical value; no pixels clipped. Outputs: inputs
+  15 GB, labels 1.1 GB. The 1–2 h estimate was about 15× too pessimistic. Training job 63637936 became eligible.
 
 ## Resource estimates
 
