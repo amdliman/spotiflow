@@ -102,8 +102,25 @@ split, labels, loss, decoding and scoring, and changes only the training budget 
   measurement of 5 frames/s at 8 threads); any production fit. No GPU tests exist.
 
 **Scientific validation**
-- Unrun. No production fit exists, so H1–H3 are untested. Smoke and budget-check metrics come from at most 8
-  updates on a few frames and must not be read as results.
+- Run on 2026-12-22 (evaluation job 63669013). Evidence: `reports/sf-bragg-v2/REPORT.md`, `effects.csv`,
+  `fit_metrics.csv`; runs root `evaluation/{strata,shared_localization}.csv`. Test, 161 families, seed means, 95 %
+  family-bootstrap intervals conditional on two seeds; exploratory.
+- H1 rejected at this budget, in the opposite direction: random initialization has higher IR-AP in all four paired
+  contrasts and both seeds (A1-C1 -0.083 [-0.092, -0.074]; B1-C1 -0.053 [-0.060, -0.046]; A2-C2 -0.084
+  [-0.094, -0.074]; B2-C2 -0.056 [-0.063, -0.048]). It led at every learning-curve point after update 0. Cause unknown.
+- H2: small gain in ranked detection, IR-AP +0.003 to +0.006 (all three intervals exclude 0), with MAE worse by
+  0.004-0.009 px. AP is not resolved for B2-B1. The effect is about a tenth of the initialization effect.
+- H3 not met in full: C2 has the highest weak recall at 4 mrad (0.092 of the lowest strength quartile; C1 0.088, A1
+  0.025) and overlap recall (0.339), but with more FP/frame at 4 mrad than A1 (101.6 against 85.0).
+- Localization: the lower MAE of pretrained fits at their own thresholds reflects which spots they find. On
+  references found by both fits, random initialization is closer by 0.05-0.09 px (`shared_localization.csv`).
+- Not established: ranking at convergence (validation-subset IR-AP still rose by about 0.01 over the last third in
+  every configuration); any advantage over another detector (none was compared); experimental data. In the six
+  overlay frames many false positives lie on regular rows between references, so some may be reflections missing from
+  the A7 references; this is a visual impression, not measured.
+- Known wording defects in REPORT.md (numbers unaffected): the Q1 answer opens with "No ... difference is resolved"
+  although random is resolved as better; Limits says random may catch up although it already leads; the effects
+  table reads the lower pretrained MAE as "better" without the shared-spot caveat.
 - Known interpretation constraints, recorded before any result: (a) with σ = 1 Gaussian targets Soft Dice has a
   positive floor even at p = y (≈ 0.38 on a synthetic frame), so H2 effects mix detection with calibration; (b) at
   about one to two passes over the training frames, H1 compares initializations at a low budget, which favours
@@ -131,6 +148,23 @@ split, labels, loss, decoding and scoring, and changes only the training budget 
   references (these carry no recall weight in IR-AP and their candidates still count in precision, as defined in
   `metrics.py`). Training maximum intensity 2.0196 equals the historical value; no pixels clipped. Outputs: inputs
   15 GB, labels 1.1 GB. The 1–2 h estimate was about 15× too pessimistic. Training job 63637936 became eligible.
+- 2026-12-21: training 63637936 COMPLETED (exit 0) in 2:01:38 on `a7748a4`: 12 of 12 fits, 4,973 updates each (1.52
+  passes over the training frames), one start per fit, finite losses.
+- 2026-12-21/22: evaluation 63637937 ran 4:51:22 on `236f7e3` and was cancelled by the PI. All 24 prediction tables
+  (12 fits x validation, test) and `lock/lock.json` were complete; scoring had finished 1 of 12 fits. Cause:
+  `metrics.match_split` converted the whole split's candidate and reference tables inside its per-frame loop (cost
+  ~ frames x candidates; the smoke runs were too small to show it). Projected end of scoring about 10:07, after the
+  07:17 time limit.
+- Fix, after the lock and after the test predictions: those two conversions moved out of the loop
+  (`src/bragg_spotiflow/metrics.py`, uncommitted); no metric definition, threshold or ranking changed. For A1-s0 the
+  fixed code reproduces the cancelled job's saved results exactly: the full validation event table (12,191,057 rows,
+  18 columns) and the 2 px test matches (23,866,033 candidates, reference index and distance). Validation IR-AP
+  agrees with the lock to 1e-16. Tests: 43 fast and 1 slow passed; ruff and `bash -n` passed.
+- The restart (`launch.sh aggregate`) reuses the lock and all predictions (24 of 24 sidecars match the locked
+  `final.pt` SHA-256).
+- 2026-12-22: the PI submitted evaluation 63669013: COMPLETED (exit 0) in 2:06:48 on `236f7e3` plus the uncommitted
+  `metrics.py` fix; scoring, 2,000-draw bootstrap and report finished for all 12 fits. PI decision on the results:
+  pending.
 
 ## Resource estimates
 
@@ -160,10 +194,11 @@ split, labels, loss, decoding and scoring, and changes only the training budget 
   `tests/test_training.py`; diff SHA-256 `5440778e3f38e372f41fcd85e8d4b0af99b0cfff474bc41442527b36889ba1c2`
   (computed before this record was rewritten; every run records its own value at start).
 - Training path (`bragg_spotiflow.train.source_digest`, part of every fit signature):
-  `334359943c7a1fcd8a13f991a36bc76d33e5cc0aa04ef500eb71e71f8e5ecaea`.
+  `334359943c7a1fcd8a13f991a36bc76d33e5cc0aa04ef500eb71e71f8e5ecaea` for all 12 fits and the lock. `metrics.py` is
+  part of this digest, so after the scoring fix the working tree gives
+  `a6197bf4828616f0455647d27e1645b73d386ed067fdac7cbb119854c6ddc313`. `freeze --check` and `resume` would
+  therefore refuse; neither is needed because every fit is complete, and evaluation does not check it.
 
 ## Next authorized action
 
-None for Claude while the chain runs. When the evaluation job 63637937 has finished, Claude may read
-`reports/sf-bragg-v2/REPORT.md` and the saved outputs and evaluate them against H1–H3, without submitting or
-changing any job. If a job fails, the PI decides on any resubmission (`launch.sh resume HH:MM:SS` or `aggregate`).
+None for Claude. The PI reviews the results and decides whether to advance. No further run is planned or authorized.

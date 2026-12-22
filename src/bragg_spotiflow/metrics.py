@@ -121,12 +121,13 @@ def match_split(cand: pd.DataFrame, refs: pd.DataFrame, radius: float, coords: s
     ref_index = np.full(len(cand), -1, np.int64)
     dist = np.full(len(cand), np.nan)
     ref_groups = refs.groupby("frame").indices
+    # Convert once: converting inside the loop copies the whole split for every frame.
+    cand_rc, ref_rc = cand[rc].to_numpy(np.float64), refs[["row", "col"]].to_numpy(np.float64)
     for frame, idx in cand.groupby("frame", sort=False).indices.items():
         ridx = ref_groups.get(frame)
         if ridx is None:
             continue
-        ri, d = ranked_match(cand[rc].to_numpy(np.float64)[idx], refs[["row", "col"]].to_numpy(np.float64)[ridx],
-                             radius)
+        ri, d = ranked_match(cand_rc[idx], ref_rc[ridx], radius)
         hit = ri >= 0
         ref_index[idx[hit]] = ridx[ri[hit]]
         dist[idx[hit]] = d[hit]
