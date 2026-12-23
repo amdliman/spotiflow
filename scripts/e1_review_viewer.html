@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>E1 · Six-frame CBED review</title>
+<style>
+:root{color-scheme:dark;font:15px/1.45 system-ui,sans-serif;color:#e6edf1;background:#10171a}
+*{box-sizing:border-box}body{margin:0}main{max-width:1500px;margin:auto;padding:24px clamp(14px,3vw,48px) 40px}
+h1,h2,h3,p,figure{margin:0}h1{font:500 clamp(26px,4vw,43px)/1.2 Georgia,serif;letter-spacing:-.03em}
+h2{font-size:20px;font-weight:550}h3{font-size:16px}.top,.meta,.controls,.metrics{display:flex;gap:16px;flex-wrap:wrap}
+.top{justify-content:space-between;align-items:center;border-bottom:1px solid #486064;padding-bottom:16px}
+.meta{padding:16px 0;align-items:flex-start}.meta>div{flex:1;min-width:260px}p,small,figcaption{color:#afc1c5}
+.meta p{margin-top:4px}#warning{color:#f4ce83}label{display:inline-flex;align-items:center;gap:5px}
+select,button,input[type=number]{font:inherit;color:inherit;background:#243236;border:1px solid #556e72;border-radius:4px;padding:4px 8px}
+button{cursor:pointer}button:hover,button:focus{background:#33484e}input,select{accent-color:#8fdad2}
+.controls{padding:10px 0;border-top:1px solid #35474b;align-items:center;gap:8px 15px}.controls input[type=range]{width:95px}
+#white{width:100px}.tp{color:#77e781}.fp{color:#ff8d82}.fn{color:#8db6ff}.rej{color:#ffcf5e}
+.panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:10px 0}
+canvas{width:100%;height:auto;display:block;background:black;image-rendering:pixelated;border:1px solid #405154;cursor:crosshair}
+figcaption{font-size:12px;margin:3px 0;min-height:1.5em}.metrics{margin-top:14px;padding-top:12px;border-top:1px solid #35474b}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:3px 10px;border-bottom:1px solid #304044}
+td:first-child,th:first-child{text-align:left}#cursor{min-height:24px;font-variant-numeric:tabular-nums}
+.code{font:12px/1.55 monospace;overflow-wrap:anywhere}output{font-variant-numeric:tabular-nums}
+@media(max-width:950px){.panels{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.panels{grid-template-columns:1fr}.metrics{overflow:auto}}
+</style>
+<main>
+<header class="top"><h1>Six-frame CBED review</h1><label>Test frame <select id="frame"></select></label></header>
+<section class="meta"><div><h2 id="identity"></h2><p id="composition"></p><p id="acquisition"></p></div>
+<div><h3 id="counts"></h3><p id="symmetry"></p><p id="warning"></p><p class="code" id="fid"></p></div></section>
+<div class="controls">
+<label>Linear white <input type="number" step="any" min="0" id="white"></label>
+<label>Exposure <input type="range" min="0" max="6" step=".01" value="0" id="exposure"></label>
+<button id="reset">Reset exposure</button><small id="clip"></small>
+</div>
+<div class="controls">
+<label><input id="markers" type="checkbox"> Show markers</label>
+<label class="tp"><input id="TP" type="checkbox" checked> ○ TP</label>
+<label class="fp"><input id="FP" type="checkbox" checked> × FP</label>
+<label class="fn"><input id="FN" type="checkbox" checked> □ FN</label>
+<label class="rej"><input id="rejected" type="checkbox"> ○ Rejected A7 (4 ≤ z &lt; 7)</label>
+</div>
+<div class="controls"><label>Crop width <select id="size"><option>256</option><option>128</option><option>72</option><option>32</option></select> px</label>
+<label>Top row <input type="range" id="toprow" min="0" value="0" max="0"><output id="rv">0</output></label>
+<label>Left column <input type="range" id="left" min="0" value="0" max="0"><output id="cv">0</output></label>
+<button id="weak">Original weak-rich crop</button><button id="full">Full frame</button></div>
+<section class="panels">
+<figure><h3>Original linear CBED</h3><canvas id="linear" width="512" height="512"></canvas><figcaption id="linearcap"></figcaption></figure>
+<figure><h3>Fixed network input</h3><canvas id="fixed" width="512" height="512"></canvas><figcaption>Log window [0, 1] · offset 7.55 × 10⁻⁵ · ceiling 2.02</figcaption></figure>
+<figure><h3>Adaptive CBED</h3><canvas id="adaptive" width="512" height="512"></canvas><figcaption id="adaptivecap"></figcaption></figure>
+<figure><h3>Projected potential · dataPots</h3><canvas id="pots" width="512" height="512"></canvas><figcaption id="potscap"></figcaption></figure>
+</section>
+<p id="cursor">Move the pointer over a view to read the original detector pixel.</p>
+<section class="metrics"><div><h2>Radial comparison</h2><label>Boundary <input id="radius" type="range" min="0" max="182" value="96"> <output id="radiusvalue"></output></label>
+<label><input id="ring" type="checkbox"> Draw ring</label><p id="denom"></p></div>
+<table><thead><tr><th>Region</th><th>TP</th><th>FP</th><th>FN</th><th>Precision</th><th>Recall</th><th>Σ I<sub>G</sub> share</th><th>CBED share</th></tr></thead><tbody id="radial"></tbody></table>
+</section><p><small>TP and FN use the A7 radius. FP uses the refined prediction radius. All assignments are fixed at the locked F1 cutoff, within 2 px. In CBED views, TP markers use prediction positions. On the potential, they use A7 positions.</small></p>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const frames=JSON.parse(document.getElementById("data").textContent);
+const el=id=>document.getElementById(id), names=["linear","fixed","adaptive","pots"];
+const globalWhite=Math.max(...frames.map(f=>f.maximum));
+let current, planes, background, currentFrame=-1;
+const fmt=x=>Number(x).toPrecision(4);
+const pct=(a,b)=>b? (100*a/b).toFixed(2)+"%":"—";
+const sub=text=>text.replace(/_(\d)/g,(_,s)=>"₀₁₂₃₄₅₆₇₈₉"[s]);
+const clamp=x=>Math.max(0, Math.min(1, x));
+const decode=base64=>new Float32Array(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer);
+frames.forEach((f,i)=>el("frame").add(new Option(f.crystal.case+"  ·  "+f.crystal.source_formula,i)));
+function selectFrame(){
+ const index=Number(el("frame").value);currentFrame=index;current=frames[index];const c=current.crystal;
+ planes={linear:decode(current.linear),fixed:decode(current.fixed),pots:decode(current.pots)};
+ el("identity").textContent=c.source_formula+"  ·  "+c.material_id;
+ el("composition").textContent=Object.entries(c.atomic_percent).map(([s,p])=>s+" "+p.toFixed(2)+"%").join("   /   ")+"  ·  parent atom count";
+ el("acquisition").textContent=c.semiangle_mrad+" mrad  ·  "+c.thickness_A+" Å ("+c.thickness_nm+" nm)  ·  "+c.energy_kV+" kV  ·  "+c.dq_inv_A+" Å⁻¹/px";
+ el("counts").textContent=(current.counts.TP+current.counts.FN)+" A7 centers   ·   "+current.counts.TP+" TP   /   "+current.counts.FP+" FP   /   "+current.counts.FN+" FN";
+ el("symmetry").textContent="Catalog parent: "+c.crystal_system+" · "+sub(c.sg_symbol)+" (No. "+c.sg_number+")";
+ const p=c.parent_cell;
+ el("warning").textContent=p&&p.written_periodic_sg_number!==c.sg_number?"Legacy simulation geometry: "+sub(p.written_periodic_sg_symbol)+" (No. "+p.written_periodic_sg_number+"), from the transposed periodic cell.":"";
+ el("fid").textContent=c.frame_id;
+ el("adaptivecap").textContent="Per-frame log input 1–99.8% outside beam · ["+current.adaptive_limits.map(fmt).join(", ")+"]";
+ el("potscap").textContent="log(1 + dataPots), per-frame ["+current.pots_limits.map(fmt).join(", ")+"] · A7 reference positions";
+ el("denom").textContent="CBED denominator: summed native intensity at r > "+fmt(current.beam)+" px.";
+ el("cursor").textContent="Move the pointer over a view to read the original detector pixel.";
+ buildImages();draw();radial();
+}
+function buildImages(){
+ const white=Number(el("white").value);if(!(white>0))return;
+ const clipped=planes.linear.reduce((n,v)=>n+(v>white),0);
+ el("linearcap").textContent="Shared scale [0, "+fmt(white)+"] · global maximum "+fmt(globalWhite);
+ el("clip").textContent=clipped+" / 65,536 pixels above white in this frame ("+pct(clipped,65536)+")";
+ background={};
+ for(const name of names){
+  const c=document.createElement("canvas");c.width=c.height=256;
+  const ctx=c.getContext("2d"),im=ctx.createImageData(256,256);
+  for(let i=0;i<65536;i++){
+   let v;
+   if(name==="linear")v=planes.linear[i]/white;
+   if(name==="fixed")v=planes.fixed[i];
+   if(name==="adaptive")v=(planes.fixed[i]-current.adaptive_limits[0])/(current.adaptive_limits[1]-current.adaptive_limits[0]);
+   if(name==="pots")v=(Math.log1p(Math.max(0,planes.pots[i]))-current.pots_limits[0])/(current.pots_limits[1]-current.pots_limits[0]);
+   const g=Math.round(255*clamp(v));im.data.set([g,g,g,255],4*i);
+  }
+  ctx.putImageData(im,0,0);background[name]=c;
+ }
+}
+function draw(){
+ const size=+el("size").value,top=+el("toprow").value,left=+el("left").value;
+ el("rv").value=top;el("cv").value=left;
+ for(const name of names){
+  const ctx=el(name).getContext("2d"),scale=512/size;ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(background[name],left,top,size,size,0,0,512,512);
+  const mark=(kind,r,c)=>{
+   const x=(c-left+.5)*scale,y=(r-top+.5)*scale,m=Math.max(3,1.6*scale);
+   if(x < -m || x>512+m || y < -m || y>512+m)return;
+   ctx.strokeStyle={TP:"#55ec72",FP:"#ff5555",FN:"#519dff",rejected:"#ffd24c"}[kind];
+   ctx.lineWidth=1.5;ctx.beginPath();
+   if(kind==="FP"){ctx.moveTo(x-m,y-m);ctx.lineTo(x+m,y+m);ctx.moveTo(x-m,y+m);ctx.lineTo(x+m,y-m);}
+   else if(kind==="FN")ctx.rect(x-m,y-m,m*2,m*2);
+   else ctx.arc(x,y,m,0,2*Math.PI);
+   ctx.stroke();
+  };
+  if(el("markers").checked){
+   for(const [k,pr,pc,rr,rc] of current.spots)if(el(k).checked){
+    const ref=k==="FN"||(k==="TP"&&name==="pots");mark(k,ref?rr:pr,ref?rc:pc);
+   }
+   if(el("rejected").checked)for(const [r,c] of current.rejected)mark("rejected",r,c);
+  }
+  if(el("ring").checked){ctx.save();ctx.strokeStyle="#d9f4f1";ctx.setLineDash([6,5]);ctx.beginPath();
+   ctx.arc((128.5-left)*scale,(128.5-top)*scale,+el("radius").value*scale,0,2*Math.PI);ctx.stroke();ctx.restore();}
+ }
+}
+function crop(size,top,left){
+ el("size").value=String(size);
+ for(const [id,value] of [["toprow",top],["left",left]]){
+  el(id).max=String(256-size);el(id).value=Math.max(0,Math.min(256-size,value));el(id).disabled=size===256;
+ }
+ draw();
+}
+function radial(){
+ const radius=+el("radius").value;
+ el("radiusvalue").value=radius+" px · "+(radius*.02).toFixed(2)+" Å⁻¹";
+ const regions=[{TP:0,FP:0,FN:0,str:0,int:0},{TP:0,FP:0,FN:0,str:0,int:0}];
+ for(const [k,pr,pc,rr,rc,str] of current.spots){
+  const g=regions[Number(Math.hypot((rr??pr)-128,(rc??pc)-128)>=radius)];g[k]++;g.str+=str??0;
+ }
+ for(let r=0;r<256;r++)for(let c=0;c<256;c++){
+  const d=Math.hypot(r-128,c-128);if(d>current.beam)regions[Number(d>=radius)].int+=planes.linear[r*256+c];
+ }
+ el("radial").replaceChildren();
+ regions.forEach((g,i)=>{
+  const tr=el("radial").insertRow();
+  for(const t of [i?"Outer (≥ r)":"Inner (< r)",g.TP,g.FP,g.FN,pct(g.TP,g.TP+g.FP),pct(g.TP,g.TP+g.FN),
+                  pct(g.str,regions[0].str+regions[1].str),pct(g.int,regions[0].int+regions[1].int)])tr.insertCell().textContent=t;
+ });
+}
+for(const id of names)el(id).onpointermove=e=>{
+ const b=el(id).getBoundingClientRect(),size=+el("size").value;
+ const p=(v,origin,extent,offset)=>offset+Math.max(0,Math.min(size-1,Math.floor((v-origin)*size/extent)));
+ const r=p(e.clientY,b.top,b.height,+el("toprow").value),c=p(e.clientX,b.left,b.width,+el("left").value);
+ const d=Math.hypot(r-128,c-128);
+ el("cursor").textContent="Row "+r+" · column "+c+" · r "+d.toFixed(2)+" px · |q| "+(d*.02).toFixed(4)+" Å⁻¹ · native CBED "+planes.linear[r*256+c].toPrecision(9)+" · native potential "+planes.pots[r*256+c].toPrecision(9);
+};
+el("white").value=globalWhite;el("frame").onchange=selectFrame;
+el("white").oninput=()=>{if(+el("white").value>0){el("exposure").value=Math.log10(globalWhite/+el("white").value);buildImages();draw();}};
+el("exposure").oninput=()=>{el("white").value=globalWhite*10**(-el("exposure").value);buildImages();draw();};
+el("reset").onclick=()=>{el("exposure").value=0;el("white").value=globalWhite;buildImages();draw();};
+for(const id of ["markers","TP","FP","FN","rejected","ring","toprow","left"])el(id).oninput=draw;
+el("radius").oninput=()=>{radial();draw();};
+el("size").onchange=()=>crop(+el("size").value,+el("toprow").value,+el("left").value);
+el("weak").onclick=()=>crop(current.crop[2],current.crop[0],current.crop[1]);el("full").onclick=()=>crop(256,0,0);
+selectFrame();crop(256,0,0);
+</script>
+</html>

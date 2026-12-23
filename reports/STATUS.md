@@ -1,3 +1,34 @@
+# E1 six-frame crystal and CBED audit · 2026-12-23
+
+**Implementation** — At `d7bcd91ea128ffbcc87365198637ad356596e1e6`, the local exporter, viewer and tests implement
+the six-frame audit in `prompts/Spotiflow_E1_Six_Frame_Crystal_and_CBED_Audit.md`. The six audit source hashes
+and the exact reproduction command are in [checks.json](sf-bragg-round2/e1_six_frame_review/checks.json).
+
+**Static validation** — At that revision plus the hashed audit sources, Ruff passed on the exporter, both helpers
+and the Python test. Python compilation passed and Node accepted the browser test script. The files checked are
+listed under `audit_sources` in [checks.json](sf-bragg-round2/e1_six_frame_review/checks.json).
+
+**Runtime testing** — Two focused tests passed, covering inclusive matching across a ring, tied logits, half-open
+bands, detector corners, the direct-beam exclusion and undefined denominators. The same source set ran the six-case
+extraction on Perlmutter. TIFF, NPZ, fixed input cache, ledger and browser readback passed. The offline WebKitGTK
+test covered all six cases and their four views. All 36 ZIP members passed CRC checks. The ZIP SHA-256 is
+`0a3b85a83c4bd81dcc777ee1ae9c664ebd15b5b8bc89129255203e4f35c9e6b1`.
+[Per-case evidence](sf-bragg-round2/e1_six_frame_review/checks.json)
+
+**Scientific validation** — All six frame IDs and TP/FP/FN triples reproduced the `0fa7e7a` overlay baseline at
+the locked E1 seed-0 epoch-7 cutoff. The five families occur only in test. Periodic parent symmetry and parent CIF
+readback agreed with the catalog for all five specimens. The legacy periodic simulation geometry differs for cases
+01, 05 and 06. At ≥96 px the six frames contain 500 FP, 593 FN and 506 TP, carrying 11.5% of total A7 strength and
+6.6% of off-beam CBED intensity in that region. These are descriptive results for the selected examples.
+[Crystal and radial evidence](sf-bragg-round2/e1_six_frame_review/README.md)
+
+**PI approval** — The 2026-12-23 request to execute the audit at `d7bcd91` authorized read-only extraction, verification
+and handoff for the six named examples. The PI's assessment of the scientific importance of the outer peaks is pending.
+
+**Next authorized action** — PI inspection of the [offline comparison](sf-bragg-round2/e1_six_frame_review/E1_CBED_Crystal_Review.html).
+
+---
+
 # Project record — Round 2: weak reflections and false detections (`sf-bragg-round2`)
 
 Stage: **production run completed on 2026-12-22; results await the PI's decision.**

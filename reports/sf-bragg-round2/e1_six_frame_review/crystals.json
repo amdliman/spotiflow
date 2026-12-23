@@ -1,0 +1,926 @@
+[
+  {
+    "case": "01",
+    "frame_id": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69/229aced2-1551-4987-9480-f6e01fe7d7f9/t02",
+    "uuid": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69",
+    "sim_id": "229aced2-1551-4987-9480-f6e01fe7d7f9",
+    "family": "fam-de4f56bb7b23",
+    "test_index": 852,
+    "material_id": "mp-1203147",
+    "catalog_row": 300,
+    "stack": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69/229aced2-1551-4987-9480-f6e01fe7d7f9_training.h5",
+    "structure": "unrotated/181/1a3e904f-1530-4acd-b5f2-c7e0669eeb69.xyz",
+    "archived_xyz": "structures/1a3e904f-1530-4acd-b5f2-c7e0669eeb69.xyz",
+    "xyz_sha256": "deaa032539ed52ac1100680b6bc8f9ea440a5a892cfdec070c8e3eff2b31c2ea",
+    "recipe_ok": true,
+    "depth_index": 2,
+    "thickness_A": 60,
+    "thickness_nm": 6.0,
+    "semiangle_mrad": 1,
+    "energy_kV": 300,
+    "dq_inv_A": 0.02,
+    "rotation_type": "unrotated",
+    "simulation_seed": 81917530,
+    "orientation": null,
+    "source_formula": "Na3Gd(PO4)2",
+    "full_formula": "Na18Gd6P12O48",
+    "reduced_formula": "Na3GdP2O8",
+    "elements": [
+      "Na",
+      "Gd",
+      "P",
+      "O"
+    ],
+    "ratio": {
+      "Na": 3,
+      "Gd": 1,
+      "P": 2,
+      "O": 8
+    },
+    "catalog_counts": {
+      "Na": 18,
+      "Gd": 6,
+      "P": 12,
+      "O": 48
+    },
+    "atomic_percent": {
+      "Na": 21.428571428571427,
+      "Gd": 7.142857142857143,
+      "P": 14.285714285714286,
+      "O": 57.142857142857146
+    },
+    "xyz_counts": {
+      "Na": 21569,
+      "P": 14204,
+      "O": 56733,
+      "Gd": 7056
+    },
+    "xyz_atomic_percent": {
+      "Na": 21.66388782868966,
+      "P": 14.266487213997308,
+      "O": 56.98258371667905,
+      "Gd": 7.087041240633977
+    },
+    "xyz_occupancy": 1,
+    "thermal_rms_A": 0.078,
+    "xyz_site_count": 99562,
+    "crystal_system": "monoclinic",
+    "sg_number": 15,
+    "sg_symbol": "C2/c",
+    "centering": "C",
+    "prototype": null,
+    "parent_cell": {
+      "generation_shard": "unrotated/unrotated_ad9fb980-f14c-492f-a47b-a96b3cda4e3a_dataframe.pkl",
+      "uuid_column": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69",
+      "material_id": "mp-1203147",
+      "archived_cif": "structures/1a3e904f-1530-4acd-b5f2-c7e0669eeb69_parent.cif",
+      "cif_sha256": "ffcd54d7a5cb5ba294f21fc3d6eb9f99cb00742a47befeb5d9cfc9c4bd440a6b",
+      "metadata_prefix_bytes": 392076,
+      "metadata_prefix_sha256": "f1e95e4987455dc04ff7813dba04239aa7930d289315737589236ad1faf6c52a",
+      "local_evidence_sha256": {
+        "manifest.csv": "23934c416c5f013e809de8ed4271e023c2e70e8416d1cad120201db64c21f924",
+        "lattice_audit.csv": "147dd0f2e791397c3180d9ee2e85fc7bbb880142ac3e187557c09d48f2aec851",
+        "lattice_scan.csv": "65dc2da1fffb41b59d4c7fac3a232d56a9719d5f6c5445327cbb563b27fe69f3"
+      },
+      "derived_legacy_beam_line_uvw": [
+        0,
+        0,
+        1
+      ],
+      "legacy_beam_line_off_deg": 0.0,
+      "zone_evidence": "local lattice_scan.csv + angle of uvw @ M.T to simulation Cartesian z; line unsigned",
+      "source_setting": "as stored in generation shard",
+      "source_lattice_rows_A": [
+        [
+          2.685869,
+          13.932424,
+          0.0
+        ],
+        [
+          -2.685869,
+          13.932424,
+          0.0
+        ],
+        [
+          0.0,
+          0.320655,
+          14.06065
+        ]
+      ],
+      "source_lengths_A": [
+        14.188951011295266,
+        14.188951011295266,
+        14.064305814775397
+      ],
+      "source_angles_deg": [
+        88.71721159965685,
+        88.71721159965685,
+        21.82305388812621
+      ],
+      "setting": "spglib standardized conventional",
+      "lengths_A": [
+        27.864848,
+        5.371738,
+        14.064305814775398
+      ],
+      "angles_deg": [
+        90.0,
+        91.3064114538441,
+        90.0
+      ],
+      "sg_symbol": "C2/c",
+      "sg_number": 15,
+      "hall_symbol": "-C 2yc",
+      "setting_choice": "b1",
+      "symprec_A": 0.01,
+      "angle_tolerance_deg": 5,
+      "spglib": "2.7.0",
+      "pymatgen": "2026.5.4",
+      "catalog_agreement": true,
+      "cif_readback_verified": true,
+      "cif_site_roundtrip_tol_A": 1e-06,
+      "written_periodic_sg_symbol": "P-1",
+      "written_periodic_sg_number": 2,
+      "legacy_transpose_fit_fraction": 1.0,
+      "legacy_source_fit_fraction": 0.00125,
+      "metric_change": 0.9288470371247124,
+      "legacy_evidence": "18_GenerateData/lattice_audit/lattice_audit.csv, exact UUID",
+      "xyz_coordinate_outliers_in_prior_audit": 0
+    },
+    "zone_axis": null,
+    "provenance": {
+      "identity": "test manifest + master_simulation.pkl joined on uuid and sim_id",
+      "acquisition": "master_simulation.pkl; HDF5 thicknesses, qx and qy",
+      "parent_symmetry": "catalog space_group_system, space_group_number, space_group_symbol",
+      "stoichiometry": "catalog atomic_numbers and full_formula; percent by atom count",
+      "simulation_composition": "occupied sites in finite Prismatic XYZ; crop can alter ratios",
+      "centering": "initial lattice letter of catalog Hermann–Mauguin symbol",
+      "parent_cell": "generation shard parent sites, spglib symmetry and CIF readback"
+    },
+    "tiff": "images/case01_229aced2-1551-4987-9480-f6e01fe7d7f9.tif",
+    "npz": "case01_229aced2-1551-4987-9480-f6e01fe7d7f9.npz"
+  },
+  {
+    "case": "02",
+    "frame_id": "0853fce4-8ea1-4738-870d-0359b275db55/3ec19ab3-5f6d-44ee-87f5-0c2650d3a3e1/t03",
+    "uuid": "0853fce4-8ea1-4738-870d-0359b275db55",
+    "sim_id": "3ec19ab3-5f6d-44ee-87f5-0c2650d3a3e1",
+    "family": "fam-b0f7af6fe6e9",
+    "test_index": 378,
+    "material_id": "mp-1208587",
+    "catalog_row": 85,
+    "stack": "0853fce4-8ea1-4738-870d-0359b275db55/3ec19ab3-5f6d-44ee-87f5-0c2650d3a3e1_training.h5",
+    "structure": "unrotated/117/0853fce4-8ea1-4738-870d-0359b275db55.xyz",
+    "archived_xyz": "structures/0853fce4-8ea1-4738-870d-0359b275db55.xyz",
+    "xyz_sha256": "ec2c2c8a91d324b54b974da2aa24690d179f5055a6aeedad9ba8342326a4daf4",
+    "recipe_ok": true,
+    "depth_index": 3,
+    "thickness_A": 80,
+    "thickness_nm": 8.0,
+    "semiangle_mrad": 2,
+    "energy_kV": 300,
+    "dq_inv_A": 0.02,
+    "rotation_type": "unrotated",
+    "simulation_seed": 51555443,
+    "orientation": null,
+    "source_formula": "Ta11(SiSe4)2",
+    "full_formula": "Ta22Si4Se16",
+    "reduced_formula": "Ta11Si2Se8",
+    "elements": [
+      "Ta",
+      "Si",
+      "Se"
+    ],
+    "ratio": {
+      "Ta": 11,
+      "Si": 2,
+      "Se": 8
+    },
+    "catalog_counts": {
+      "Ta": 22,
+      "Si": 4,
+      "Se": 16
+    },
+    "atomic_percent": {
+      "Ta": 52.38095238095238,
+      "Si": 9.523809523809524,
+      "Se": 38.095238095238095
+    },
+    "xyz_counts": {
+      "Ta": 33404,
+      "Si": 6076,
+      "Se": 23660
+    },
+    "xyz_atomic_percent": {
+      "Ta": 52.90465631929047,
+      "Si": 9.623059866962306,
+      "Se": 37.472283813747225
+    },
+    "xyz_occupancy": 1,
+    "thermal_rms_A": 0.078,
+    "xyz_site_count": 63140,
+    "crystal_system": "orthorhombic",
+    "sg_number": 58,
+    "sg_symbol": "Pnnm",
+    "centering": "P",
+    "prototype": null,
+    "parent_cell": {
+      "generation_shard": "unrotated/unrotated_7b96ad54-6230-4d66-b894-48b47a859646_dataframe.pkl",
+      "uuid_column": "0853fce4-8ea1-4738-870d-0359b275db55",
+      "material_id": "mp-1208587",
+      "archived_cif": "structures/0853fce4-8ea1-4738-870d-0359b275db55_parent.cif",
+      "cif_sha256": "db896bf25f20397cb0738ef927eaedb5f36a2a2cb9e6a62e3d2f18d57971690c",
+      "metadata_prefix_bytes": 435322,
+      "metadata_prefix_sha256": "f363f7bda25610abca3e450d87b3b13e37d6ed0b6cea6a5a8c46b8c901068e69",
+      "local_evidence_sha256": {
+        "manifest.csv": "23934c416c5f013e809de8ed4271e023c2e70e8416d1cad120201db64c21f924",
+        "lattice_audit.csv": "147dd0f2e791397c3180d9ee2e85fc7bbb880142ac3e187557c09d48f2aec851",
+        "lattice_scan.csv": "65dc2da1fffb41b59d4c7fac3a232d56a9719d5f6c5445327cbb563b27fe69f3"
+      },
+      "derived_legacy_beam_line_uvw": [
+        0,
+        0,
+        1
+      ],
+      "legacy_beam_line_off_deg": 0.0,
+      "zone_evidence": "local lattice_scan.csv + angle of uvw @ M.T to simulation Cartesian z; line unsigned",
+      "source_setting": "as stored in generation shard",
+      "source_lattice_rows_A": [
+        [
+          3.49357,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          11.982734,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          19.5339
+        ]
+      ],
+      "source_lengths_A": [
+        3.49357,
+        11.982734,
+        19.5339
+      ],
+      "source_angles_deg": [
+        90.0,
+        90.0,
+        90.0
+      ],
+      "setting": "spglib standardized conventional",
+      "lengths_A": [
+        11.982734,
+        19.5339,
+        3.49357
+      ],
+      "angles_deg": [
+        90.0,
+        90.0,
+        90.0
+      ],
+      "sg_symbol": "Pnnm",
+      "sg_number": 58,
+      "hall_symbol": "-P 2 2n",
+      "setting_choice": "",
+      "symprec_A": 0.01,
+      "angle_tolerance_deg": 5,
+      "spglib": "2.7.0",
+      "pymatgen": "2026.5.4",
+      "catalog_agreement": true,
+      "cif_readback_verified": true,
+      "cif_site_roundtrip_tol_A": 1e-06,
+      "written_periodic_sg_symbol": "Pnnm",
+      "written_periodic_sg_number": 58,
+      "legacy_transpose_fit_fraction": 1.0,
+      "legacy_source_fit_fraction": 1.0,
+      "metric_change": 0.0,
+      "legacy_evidence": "18_GenerateData/lattice_audit/lattice_audit.csv, exact UUID",
+      "xyz_coordinate_outliers_in_prior_audit": 0
+    },
+    "zone_axis": null,
+    "provenance": {
+      "identity": "test manifest + master_simulation.pkl joined on uuid and sim_id",
+      "acquisition": "master_simulation.pkl; HDF5 thicknesses, qx and qy",
+      "parent_symmetry": "catalog space_group_system, space_group_number, space_group_symbol",
+      "stoichiometry": "catalog atomic_numbers and full_formula; percent by atom count",
+      "simulation_composition": "occupied sites in finite Prismatic XYZ; crop can alter ratios",
+      "centering": "initial lattice letter of catalog Hermann–Mauguin symbol",
+      "parent_cell": "generation shard parent sites, spglib symmetry and CIF readback"
+    },
+    "tiff": "images/case02_3ec19ab3-5f6d-44ee-87f5-0c2650d3a3e1.tif",
+    "npz": "case02_3ec19ab3-5f6d-44ee-87f5-0c2650d3a3e1.npz"
+  },
+  {
+    "case": "03",
+    "frame_id": "1e57c765-36bb-4e94-b251-d65ffe6bd697/a390ab41-6adb-4ff5-b425-d3e13d01bfd2/t18",
+    "uuid": "1e57c765-36bb-4e94-b251-d65ffe6bd697",
+    "sim_id": "a390ab41-6adb-4ff5-b425-d3e13d01bfd2",
+    "family": "fam-1cc52be0a2a9",
+    "test_index": 968,
+    "material_id": "mp-505531",
+    "catalog_row": 350,
+    "stack": "1e57c765-36bb-4e94-b251-d65ffe6bd697/a390ab41-6adb-4ff5-b425-d3e13d01bfd2_training.h5",
+    "structure": "unrotated/124/1e57c765-36bb-4e94-b251-d65ffe6bd697.xyz",
+    "archived_xyz": "structures/1e57c765-36bb-4e94-b251-d65ffe6bd697.xyz",
+    "xyz_sha256": "158b130993c8747d4b9691e1e8b7fdbb492f51268ec5e54669fdf10d508dfa5b",
+    "recipe_ok": true,
+    "depth_index": 18,
+    "thickness_A": 380,
+    "thickness_nm": 38.0,
+    "semiangle_mrad": 4,
+    "energy_kV": 300,
+    "dq_inv_A": 0.02,
+    "rotation_type": "unrotated",
+    "simulation_seed": 12484953,
+    "orientation": null,
+    "source_formula": "FeS",
+    "full_formula": "Fe2S2",
+    "reduced_formula": "FeS",
+    "elements": [
+      "Fe",
+      "S"
+    ],
+    "ratio": {
+      "Fe": 1,
+      "S": 1
+    },
+    "catalog_counts": {
+      "Fe": 2,
+      "S": 2
+    },
+    "atomic_percent": {
+      "Fe": 50.0,
+      "S": 50.0
+    },
+    "xyz_counts": {
+      "Fe": 36064,
+      "S": 35868
+    },
+    "xyz_atomic_percent": {
+      "Fe": 50.13623978201635,
+      "S": 49.86376021798365
+    },
+    "xyz_occupancy": 1,
+    "thermal_rms_A": 0.078,
+    "xyz_site_count": 71932,
+    "crystal_system": "tetragonal",
+    "sg_number": 129,
+    "sg_symbol": "P4/nmm",
+    "centering": "P",
+    "prototype": null,
+    "parent_cell": {
+      "generation_shard": "unrotated/unrotated_646f951a-e39e-4d46-8d25-c794894c0ce5_dataframe.pkl",
+      "uuid_column": "1e57c765-36bb-4e94-b251-d65ffe6bd697",
+      "material_id": "mp-505531",
+      "archived_cif": "structures/1e57c765-36bb-4e94-b251-d65ffe6bd697_parent.cif",
+      "cif_sha256": "6005375d38cd935851ba60465e76dfb314c24333b91c8bac5986d4066ba34d36",
+      "metadata_prefix_bytes": 426634,
+      "metadata_prefix_sha256": "48c189e0ce3b60111466f6fb7e0c98df989f7a36a3756a9d1a965dfbb5cf50a0",
+      "local_evidence_sha256": {
+        "manifest.csv": "23934c416c5f013e809de8ed4271e023c2e70e8416d1cad120201db64c21f924",
+        "lattice_audit.csv": "147dd0f2e791397c3180d9ee2e85fc7bbb880142ac3e187557c09d48f2aec851",
+        "lattice_scan.csv": "65dc2da1fffb41b59d4c7fac3a232d56a9719d5f6c5445327cbb563b27fe69f3"
+      },
+      "derived_legacy_beam_line_uvw": [
+        0,
+        0,
+        1
+      ],
+      "legacy_beam_line_off_deg": 0.0,
+      "zone_evidence": "local lattice_scan.csv + angle of uvw @ M.T to simulation Cartesian z; line unsigned",
+      "source_setting": "as stored in generation shard",
+      "source_lattice_rows_A": [
+        [
+          3.595555,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.595555,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          5.454435
+        ]
+      ],
+      "source_lengths_A": [
+        3.595555,
+        3.595555,
+        5.454435
+      ],
+      "source_angles_deg": [
+        90.0,
+        90.0,
+        90.0
+      ],
+      "setting": "spglib standardized conventional",
+      "lengths_A": [
+        3.595555,
+        3.595555,
+        5.454435
+      ],
+      "angles_deg": [
+        90.0,
+        90.0,
+        90.0
+      ],
+      "sg_symbol": "P4/nmm",
+      "sg_number": 129,
+      "hall_symbol": "P 4ab 2ab -1ab",
+      "setting_choice": "1",
+      "symprec_A": 0.01,
+      "angle_tolerance_deg": 5,
+      "spglib": "2.7.0",
+      "pymatgen": "2026.5.4",
+      "catalog_agreement": true,
+      "cif_readback_verified": true,
+      "cif_site_roundtrip_tol_A": 1e-06,
+      "written_periodic_sg_symbol": "P4/nmm",
+      "written_periodic_sg_number": 129,
+      "legacy_transpose_fit_fraction": 1.0,
+      "legacy_source_fit_fraction": 1.0,
+      "metric_change": 0.0,
+      "legacy_evidence": "18_GenerateData/lattice_audit/lattice_audit.csv, exact UUID",
+      "xyz_coordinate_outliers_in_prior_audit": 0
+    },
+    "zone_axis": null,
+    "provenance": {
+      "identity": "test manifest + master_simulation.pkl joined on uuid and sim_id",
+      "acquisition": "master_simulation.pkl; HDF5 thicknesses, qx and qy",
+      "parent_symmetry": "catalog space_group_system, space_group_number, space_group_symbol",
+      "stoichiometry": "catalog atomic_numbers and full_formula; percent by atom count",
+      "simulation_composition": "occupied sites in finite Prismatic XYZ; crop can alter ratios",
+      "centering": "initial lattice letter of catalog Hermann–Mauguin symbol",
+      "parent_cell": "generation shard parent sites, spglib symmetry and CIF readback"
+    },
+    "tiff": "images/case03_a390ab41-6adb-4ff5-b425-d3e13d01bfd2.tif",
+    "npz": "case03_a390ab41-6adb-4ff5-b425-d3e13d01bfd2.npz"
+  },
+  {
+    "case": "04",
+    "frame_id": "999c4d1a-269c-4149-bbcc-53b6093d9e5b/502cd13c-b490-41f3-a0e7-7d5aa84cdff2/t15",
+    "uuid": "999c4d1a-269c-4149-bbcc-53b6093d9e5b",
+    "sim_id": "502cd13c-b490-41f3-a0e7-7d5aa84cdff2",
+    "family": "fam-4c9fd3d0f456",
+    "test_index": 7240,
+    "material_id": "mp-1209240",
+    "catalog_row": 1812,
+    "stack": "999c4d1a-269c-4149-bbcc-53b6093d9e5b/502cd13c-b490-41f3-a0e7-7d5aa84cdff2_training.h5",
+    "structure": "unrotated/7/999c4d1a-269c-4149-bbcc-53b6093d9e5b.xyz",
+    "archived_xyz": "structures/999c4d1a-269c-4149-bbcc-53b6093d9e5b.xyz",
+    "xyz_sha256": "31d9fb2b874c8ab69a0c7809c733da76be8d018637dbcbc658ab02363a49e67d",
+    "recipe_ok": true,
+    "depth_index": 15,
+    "thickness_A": 320,
+    "thickness_nm": 32.0,
+    "semiangle_mrad": 1,
+    "energy_kV": 300,
+    "dq_inv_A": 0.02,
+    "rotation_type": "unrotated",
+    "simulation_seed": 82111707,
+    "orientation": null,
+    "source_formula": "SO5",
+    "full_formula": "S4O20",
+    "reduced_formula": "SO5",
+    "elements": [
+      "S",
+      "O"
+    ],
+    "ratio": {
+      "S": 1,
+      "O": 5
+    },
+    "catalog_counts": {
+      "S": 4,
+      "O": 20
+    },
+    "atomic_percent": {
+      "S": 16.666666666666668,
+      "O": 83.33333333333333
+    },
+    "xyz_counts": {
+      "O": 63180,
+      "S": 13162
+    },
+    "xyz_atomic_percent": {
+      "O": 82.75916271515024,
+      "S": 17.240837284849754
+    },
+    "xyz_occupancy": 1,
+    "thermal_rms_A": 0.078,
+    "xyz_site_count": 76342,
+    "crystal_system": "orthorhombic",
+    "sg_number": 19,
+    "sg_symbol": "P2_12_12_1",
+    "centering": "P",
+    "prototype": null,
+    "parent_cell": {
+      "generation_shard": "unrotated/unrotated_e12e11a1-28e7-4f14-9951-9dbc48f0083a_dataframe.pkl",
+      "uuid_column": "999c4d1a-269c-4149-bbcc-53b6093d9e5b",
+      "material_id": "mp-1209240",
+      "archived_cif": "structures/999c4d1a-269c-4149-bbcc-53b6093d9e5b_parent.cif",
+      "cif_sha256": "17cfd8afd18ca51cc43c40ce005cb6c400f25b3658ce420727236096f5837165",
+      "metadata_prefix_bytes": 391665,
+      "metadata_prefix_sha256": "99ebd44e1e8cbba2e4f92aeabd2cdecc2abea2ce9dd691b88b14d18aa6ae8ef5",
+      "local_evidence_sha256": {
+        "manifest.csv": "23934c416c5f013e809de8ed4271e023c2e70e8416d1cad120201db64c21f924",
+        "lattice_audit.csv": "147dd0f2e791397c3180d9ee2e85fc7bbb880142ac3e187557c09d48f2aec851",
+        "lattice_scan.csv": "65dc2da1fffb41b59d4c7fac3a232d56a9719d5f6c5445327cbb563b27fe69f3"
+      },
+      "derived_legacy_beam_line_uvw": [
+        0,
+        0,
+        1
+      ],
+      "legacy_beam_line_off_deg": 0.0,
+      "zone_evidence": "local lattice_scan.csv + angle of uvw @ M.T to simulation Cartesian z; line unsigned",
+      "source_setting": "as stored in generation shard",
+      "source_lattice_rows_A": [
+        [
+          6.683902,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          6.890562,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          8.555347
+        ]
+      ],
+      "source_lengths_A": [
+        6.683902,
+        6.890562,
+        8.555347
+      ],
+      "source_angles_deg": [
+        90.0,
+        90.0,
+        90.0
+      ],
+      "setting": "spglib standardized conventional",
+      "lengths_A": [
+        6.683902,
+        6.890562,
+        8.555347
+      ],
+      "angles_deg": [
+        90.0,
+        90.0,
+        90.0
+      ],
+      "sg_symbol": "P2_12_12_1",
+      "sg_number": 19,
+      "hall_symbol": "P 2ac 2ab",
+      "setting_choice": "",
+      "symprec_A": 0.01,
+      "angle_tolerance_deg": 5,
+      "spglib": "2.7.0",
+      "pymatgen": "2026.5.4",
+      "catalog_agreement": true,
+      "cif_readback_verified": true,
+      "cif_site_roundtrip_tol_A": 1e-06,
+      "written_periodic_sg_symbol": "P2_12_12_1",
+      "written_periodic_sg_number": 19,
+      "legacy_transpose_fit_fraction": 1.0,
+      "legacy_source_fit_fraction": 1.0,
+      "metric_change": 0.0,
+      "legacy_evidence": "18_GenerateData/lattice_audit/lattice_audit.csv, exact UUID",
+      "xyz_coordinate_outliers_in_prior_audit": 0
+    },
+    "zone_axis": null,
+    "provenance": {
+      "identity": "test manifest + master_simulation.pkl joined on uuid and sim_id",
+      "acquisition": "master_simulation.pkl; HDF5 thicknesses, qx and qy",
+      "parent_symmetry": "catalog space_group_system, space_group_number, space_group_symbol",
+      "stoichiometry": "catalog atomic_numbers and full_formula; percent by atom count",
+      "simulation_composition": "occupied sites in finite Prismatic XYZ; crop can alter ratios",
+      "centering": "initial lattice letter of catalog Hermann–Mauguin symbol",
+      "parent_cell": "generation shard parent sites, spglib symmetry and CIF readback"
+    },
+    "tiff": "images/case04_502cd13c-b490-41f3-a0e7-7d5aa84cdff2.tif",
+    "npz": "case04_502cd13c-b490-41f3-a0e7-7d5aa84cdff2.npz"
+  },
+  {
+    "case": "05",
+    "frame_id": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69/10321242-1664-41ee-9f13-36f15c8ef69f/t20",
+    "uuid": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69",
+    "sim_id": "10321242-1664-41ee-9f13-36f15c8ef69f",
+    "family": "fam-de4f56bb7b23",
+    "test_index": 845,
+    "material_id": "mp-1203147",
+    "catalog_row": 301,
+    "stack": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69/10321242-1664-41ee-9f13-36f15c8ef69f_training.h5",
+    "structure": "unrotated/181/1a3e904f-1530-4acd-b5f2-c7e0669eeb69.xyz",
+    "archived_xyz": "structures/1a3e904f-1530-4acd-b5f2-c7e0669eeb69.xyz",
+    "xyz_sha256": "deaa032539ed52ac1100680b6bc8f9ea440a5a892cfdec070c8e3eff2b31c2ea",
+    "recipe_ok": true,
+    "depth_index": 20,
+    "thickness_A": 420,
+    "thickness_nm": 42.0,
+    "semiangle_mrad": 2,
+    "energy_kV": 300,
+    "dq_inv_A": 0.02,
+    "rotation_type": "unrotated",
+    "simulation_seed": 93293828,
+    "orientation": null,
+    "source_formula": "Na3Gd(PO4)2",
+    "full_formula": "Na18Gd6P12O48",
+    "reduced_formula": "Na3GdP2O8",
+    "elements": [
+      "Na",
+      "Gd",
+      "P",
+      "O"
+    ],
+    "ratio": {
+      "Na": 3,
+      "Gd": 1,
+      "P": 2,
+      "O": 8
+    },
+    "catalog_counts": {
+      "Na": 18,
+      "Gd": 6,
+      "P": 12,
+      "O": 48
+    },
+    "atomic_percent": {
+      "Na": 21.428571428571427,
+      "Gd": 7.142857142857143,
+      "P": 14.285714285714286,
+      "O": 57.142857142857146
+    },
+    "xyz_counts": {
+      "Na": 21569,
+      "P": 14204,
+      "O": 56733,
+      "Gd": 7056
+    },
+    "xyz_atomic_percent": {
+      "Na": 21.66388782868966,
+      "P": 14.266487213997308,
+      "O": 56.98258371667905,
+      "Gd": 7.087041240633977
+    },
+    "xyz_occupancy": 1,
+    "thermal_rms_A": 0.078,
+    "xyz_site_count": 99562,
+    "crystal_system": "monoclinic",
+    "sg_number": 15,
+    "sg_symbol": "C2/c",
+    "centering": "C",
+    "prototype": null,
+    "parent_cell": {
+      "generation_shard": "unrotated/unrotated_ad9fb980-f14c-492f-a47b-a96b3cda4e3a_dataframe.pkl",
+      "uuid_column": "1a3e904f-1530-4acd-b5f2-c7e0669eeb69",
+      "material_id": "mp-1203147",
+      "archived_cif": "structures/1a3e904f-1530-4acd-b5f2-c7e0669eeb69_parent.cif",
+      "cif_sha256": "ffcd54d7a5cb5ba294f21fc3d6eb9f99cb00742a47befeb5d9cfc9c4bd440a6b",
+      "metadata_prefix_bytes": 392076,
+      "metadata_prefix_sha256": "f1e95e4987455dc04ff7813dba04239aa7930d289315737589236ad1faf6c52a",
+      "local_evidence_sha256": {
+        "manifest.csv": "23934c416c5f013e809de8ed4271e023c2e70e8416d1cad120201db64c21f924",
+        "lattice_audit.csv": "147dd0f2e791397c3180d9ee2e85fc7bbb880142ac3e187557c09d48f2aec851",
+        "lattice_scan.csv": "65dc2da1fffb41b59d4c7fac3a232d56a9719d5f6c5445327cbb563b27fe69f3"
+      },
+      "derived_legacy_beam_line_uvw": [
+        0,
+        0,
+        1
+      ],
+      "legacy_beam_line_off_deg": 0.0,
+      "zone_evidence": "local lattice_scan.csv + angle of uvw @ M.T to simulation Cartesian z; line unsigned",
+      "source_setting": "as stored in generation shard",
+      "source_lattice_rows_A": [
+        [
+          2.685869,
+          13.932424,
+          0.0
+        ],
+        [
+          -2.685869,
+          13.932424,
+          0.0
+        ],
+        [
+          0.0,
+          0.320655,
+          14.06065
+        ]
+      ],
+      "source_lengths_A": [
+        14.188951011295266,
+        14.188951011295266,
+        14.064305814775397
+      ],
+      "source_angles_deg": [
+        88.71721159965685,
+        88.71721159965685,
+        21.82305388812621
+      ],
+      "setting": "spglib standardized conventional",
+      "lengths_A": [
+        27.864848,
+        5.371738,
+        14.064305814775398
+      ],
+      "angles_deg": [
+        90.0,
+        91.3064114538441,
+        90.0
+      ],
+      "sg_symbol": "C2/c",
+      "sg_number": 15,
+      "hall_symbol": "-C 2yc",
+      "setting_choice": "b1",
+      "symprec_A": 0.01,
+      "angle_tolerance_deg": 5,
+      "spglib": "2.7.0",
+      "pymatgen": "2026.5.4",
+      "catalog_agreement": true,
+      "cif_readback_verified": true,
+      "cif_site_roundtrip_tol_A": 1e-06,
+      "written_periodic_sg_symbol": "P-1",
+      "written_periodic_sg_number": 2,
+      "legacy_transpose_fit_fraction": 1.0,
+      "legacy_source_fit_fraction": 0.00125,
+      "metric_change": 0.9288470371247124,
+      "legacy_evidence": "18_GenerateData/lattice_audit/lattice_audit.csv, exact UUID",
+      "xyz_coordinate_outliers_in_prior_audit": 0
+    },
+    "zone_axis": null,
+    "provenance": {
+      "identity": "test manifest + master_simulation.pkl joined on uuid and sim_id",
+      "acquisition": "master_simulation.pkl; HDF5 thicknesses, qx and qy",
+      "parent_symmetry": "catalog space_group_system, space_group_number, space_group_symbol",
+      "stoichiometry": "catalog atomic_numbers and full_formula; percent by atom count",
+      "simulation_composition": "occupied sites in finite Prismatic XYZ; crop can alter ratios",
+      "centering": "initial lattice letter of catalog Hermann–Mauguin symbol",
+      "parent_cell": "generation shard parent sites, spglib symmetry and CIF readback"
+    },
+    "tiff": "images/case05_10321242-1664-41ee-9f13-36f15c8ef69f.tif",
+    "npz": "case05_10321242-1664-41ee-9f13-36f15c8ef69f.npz"
+  },
+  {
+    "case": "06",
+    "frame_id": "7cd61186-a414-49e3-98c4-4fad3fc9cffe/a2f1f88f-934a-4ec4-827c-f2e964d714bd/t02",
+    "uuid": "7cd61186-a414-49e3-98c4-4fad3fc9cffe",
+    "sim_id": "a2f1f88f-934a-4ec4-827c-f2e964d714bd",
+    "family": "fam-7d2e28b950fb",
+    "test_index": 5527,
+    "material_id": "mp-1187218",
+    "catalog_row": 1478,
+    "stack": "7cd61186-a414-49e3-98c4-4fad3fc9cffe/a2f1f88f-934a-4ec4-827c-f2e964d714bd_training.h5",
+    "structure": "unrotated/136/7cd61186-a414-49e3-98c4-4fad3fc9cffe.xyz",
+    "archived_xyz": "structures/7cd61186-a414-49e3-98c4-4fad3fc9cffe.xyz",
+    "xyz_sha256": "d5b5e84a5b293284726e92552d72f47d24f481aea1f57d27b9a33f4665323d96",
+    "recipe_ok": true,
+    "depth_index": 2,
+    "thickness_A": 60,
+    "thickness_nm": 6.0,
+    "semiangle_mrad": 4,
+    "energy_kV": 300,
+    "dq_inv_A": 0.02,
+    "rotation_type": "unrotated",
+    "simulation_seed": 81734982,
+    "orientation": null,
+    "source_formula": "Ta3C",
+    "full_formula": "Ta6C2",
+    "reduced_formula": "Ta3C",
+    "elements": [
+      "Ta",
+      "C"
+    ],
+    "ratio": {
+      "Ta": 3,
+      "C": 1
+    },
+    "catalog_counts": {
+      "Ta": 6,
+      "C": 2
+    },
+    "atomic_percent": {
+      "Ta": 75.0,
+      "C": 25.0
+    },
+    "xyz_counts": {
+      "Ta": 61692,
+      "C": 20564
+    },
+    "xyz_atomic_percent": {
+      "Ta": 75.0,
+      "C": 25.0
+    },
+    "xyz_occupancy": 1,
+    "thermal_rms_A": 0.078,
+    "xyz_site_count": 82256,
+    "crystal_system": "hexagonal",
+    "sg_number": 194,
+    "sg_symbol": "P6_3/mmc",
+    "centering": "P",
+    "prototype": null,
+    "parent_cell": {
+      "generation_shard": "unrotated/unrotated_646f951a-e39e-4d46-8d25-c794894c0ce5_dataframe.pkl",
+      "uuid_column": "7cd61186-a414-49e3-98c4-4fad3fc9cffe",
+      "material_id": "mp-1187218",
+      "archived_cif": "structures/7cd61186-a414-49e3-98c4-4fad3fc9cffe_parent.cif",
+      "cif_sha256": "76350be39b42751e6f8137794e7d39d1fc7ccf49edd475868c18070c1f74785d",
+      "metadata_prefix_bytes": 426634,
+      "metadata_prefix_sha256": "48c189e0ce3b60111466f6fb7e0c98df989f7a36a3756a9d1a965dfbb5cf50a0",
+      "local_evidence_sha256": {
+        "manifest.csv": "23934c416c5f013e809de8ed4271e023c2e70e8416d1cad120201db64c21f924",
+        "lattice_audit.csv": "147dd0f2e791397c3180d9ee2e85fc7bbb880142ac3e187557c09d48f2aec851",
+        "lattice_scan.csv": "65dc2da1fffb41b59d4c7fac3a232d56a9719d5f6c5445327cbb563b27fe69f3"
+      },
+      "derived_legacy_beam_line_uvw": [
+        0,
+        0,
+        1
+      ],
+      "legacy_beam_line_off_deg": 0.0,
+      "zone_evidence": "local lattice_scan.csv + angle of uvw @ M.T to simulation Cartesian z; line unsigned",
+      "source_setting": "as stored in generation shard",
+      "source_lattice_rows_A": [
+        [
+          2.724089,
+          -4.71826,
+          0.0
+        ],
+        [
+          2.724089,
+          4.71826,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          4.703156
+        ]
+      ],
+      "source_lengths_A": [
+        5.448177521659972,
+        5.448177521659972,
+        4.703156
+      ],
+      "source_angles_deg": [
+        90.0,
+        90.0,
+        119.99999419131959
+      ],
+      "setting": "spglib standardized conventional",
+      "lengths_A": [
+        5.448177760829987,
+        5.448177760829986,
+        4.703156
+      ],
+      "angles_deg": [
+        90.0,
+        90.0,
+        120.00000000000001
+      ],
+      "sg_symbol": "P6_3/mmc",
+      "sg_number": 194,
+      "hall_symbol": "-P 6c 2c",
+      "setting_choice": "",
+      "symprec_A": 0.01,
+      "angle_tolerance_deg": 5,
+      "spglib": "2.7.0",
+      "pymatgen": "2026.5.4",
+      "catalog_agreement": true,
+      "cif_readback_verified": true,
+      "cif_site_roundtrip_tol_A": 1e-06,
+      "written_periodic_sg_symbol": "P2_1/m",
+      "written_periodic_sg_number": 11,
+      "legacy_transpose_fit_fraction": 1.0,
+      "legacy_source_fit_fraction": 0.00125,
+      "metric_change": 0.499999912201824,
+      "legacy_evidence": "18_GenerateData/lattice_audit/lattice_audit.csv, exact UUID",
+      "xyz_coordinate_outliers_in_prior_audit": 0
+    },
+    "zone_axis": null,
+    "provenance": {
+      "identity": "test manifest + master_simulation.pkl joined on uuid and sim_id",
+      "acquisition": "master_simulation.pkl; HDF5 thicknesses, qx and qy",
+      "parent_symmetry": "catalog space_group_system, space_group_number, space_group_symbol",
+      "stoichiometry": "catalog atomic_numbers and full_formula; percent by atom count",
+      "simulation_composition": "occupied sites in finite Prismatic XYZ; crop can alter ratios",
+      "centering": "initial lattice letter of catalog Hermann–Mauguin symbol",
+      "parent_cell": "generation shard parent sites, spglib symmetry and CIF readback"
+    },
+    "tiff": "images/case06_a2f1f88f-934a-4ec4-827c-f2e964d714bd.tif",
+    "npz": "case06_a2f1f88f-934a-4ec4-827c-f2e964d714bd.npz"
+  }
+]
