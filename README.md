@@ -128,10 +128,64 @@ root). The numbers from these runs mean nothing; they only exercise the code pat
   reported: the set agreement S, weak-miss reasons, anchor versus refined localization, and an overlap proxy.
   Intervals use 2,000 paired whole-family bootstrap draws.
 
+## Round 2: weak reflections and false detections (`sf-bragg-round2`)
+
+Round 2 compares two training recipes for v2's best configuration (C2: random initialization, Spotiflow loss + 0.5 Soft
+Dice). **E1** is C2 trained longer. **E2** adds a joint peak-strength head, 1.5× weight on the centers of weak
+reflections, and a second copy of the loss at confident false detections that are clearly not Bragg positions. Both
+start from the same weights and see the same frames in the same order. The brief is
+`prompts/Spotiflow_Bragg_Detection_Round_2.md`; every setting is in `configs/round2.yaml`. v2's run is only read.
+
+```bash
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round2.sh all
+```
+
+The command runs the CPU tests on the login node (about 4 min) and submits nothing if one fails. It then chains three
+Slurm jobs, each starting only after the previous one succeeded: audit (CPU), training (one GPU, at most **3
+GPU-hours** in total), evaluation and report (CPU). The training job measures its own speed, fixes the number of epochs
+and seeds before the first fit, and stops without training if the cap cannot pay for a paired comparison longer than
+v2.
+
+```bash
+bash slurm/launch_round2.sh status                 # stages, GPU time used, state of every fit
+bash slurm/launch_round2.sh resume                 # after a pause; uses only what is left of the cap
+bash slurm/launch_round2.sh resume --gpu-hours 5   # the only way to raise the cap (recorded)
+bash slurm/launch_round2.sh evaluate               # repeat or finish the CPU evaluation
+bash slurm/launch_round2.sh report                 # rebuild report, figures and notebook from saved outputs (~2 min)
+bash slurm/launch_round2.sh smoke                  # isolated end-to-end run on 90 frames, no Slurm (~8 min)
+bash slurm/launch_round2.sh all --dry-run          # print the sbatch commands
+```
+
+If the shared CPU queue is long, `CPU_QOS=regular CPU_CPUS=256` in front of the command requests whole CPU nodes (twice
+the CPU charge).
+
+Results: `reports/sf-bragg-round2/REPORT.md` (compact copy) and `<runs>/sf-bragg-round2/report/` (executed notebook,
+epoch animations, blind review panels). `notebooks/Spotiflow_Bragg_Round_2.ipynb` reads the same saved outputs and
+shows the status of an unfinished run.
+
+The primary comparison is fixed before training: weak recall (weakest quarter of each frame's references) of E2 minus
+E1 at the last epoch both completed, at each model's validation cutoff with at most 50 false detections per frame, on
+the test families, with 95% whole-family bootstrap intervals. Cutoffs and the learned filter use validation only.
+
+```
+src/bragg_spotiflow/round2/   python -m bragg_spotiflow.round2 ACTION
+  settings, sources, ledger   configuration, verification of the v2 caches, GPU cap and time ledger
+  network, batches, objective strength head on shared features, weak and negative masks, the two objectives
+  training, plan              one fit (resume, early stopping), calibration, frozen plan, the GPU job
+  lineage, scoring            candidates traced through every decoding step, cutoffs, per-frame scores, intervals
+  munshi, agreement           FCU-Net-style intensity accuracy, strength-aware agreement S_int
+  verifier                    learned filter on confidence and predicted strength (E2, secondary)
+  evidence, lattice, review   audit of the A7 labels, kinematic check against the structures, blind panels
+  evaluate, strata            predictions, lock, scoring of all models
+  figures, report             REPORT.md, figures, animations
+  smoke                       isolated small copy of the chain
+```
+
 ## Tests
 
 ```bash
-python -m pytest -m "not slow and not gpu"        # 43 tests, ~1–2 min on CPU
+python -m pytest -m "not slow and not gpu"        # v2 and Round 2, ~3–4 min on CPU
+python -m pytest -m gpu                           # Round 2 calibration, training, resume on synthetic frames
 python -m pytest -m slow                          # interruption equivalence on real frames (needs the smoke root)
 ```
 

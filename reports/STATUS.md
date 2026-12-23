@@ -1,3 +1,116 @@
+# Project record — Round 2: weak reflections and false detections (`sf-bragg-round2`)
+
+Stage: **implemented and checked; production jobs submitted by the PI on 2026-12-22.** No Round 2 result exists yet.
+The record of v2 follows unchanged below; its closing "Next authorized action" concerns v2 only.
+
+Brief: `prompts/Spotiflow_Bragg_Detection_Round_2.md` (commit `6b122b1`). Usage: README, *Round 2*.
+
+## Stage definition
+
+- **Arms.** E1: v2's C2 (random initialization, Spotiflow loss + 0.5 Soft Dice) trained longer. E2: E1 plus a joint
+  peak-strength head (weight 0.1), 1.5× weight on weak centers and mined hard negatives. Same initial weights, frames
+  and order. E1 carries the same strength head on detached features, so its detector is plain C2.
+- **Primary hypothesis (untested).** At the last epoch both arms completed, E2 has higher weak recall than E1 (weakest
+  quarter of each frame's references) at validation cutoffs with at most 50 FP/frame, on the test families.
+- **Acceptance.** The 95% whole-family bootstrap interval (2,000 draws) of E2 - E1 lies above 0, and the achieved
+  FP/frame are comparable. Both FP and FN must fall at the F1 cutoff before "fewer errors of both kinds" is claimed.
+- **Selection.** Cutoffs, the learned filter, checkpoints and test frame IDs come from validation or the manifest and
+  are locked before Round 2 opens the test split. A7 with z ≥ 7 stays the official reference. The 42 withheld families
+  stay closed.
+- **Units.** 0.02 Å⁻¹/px; matching at 2 px (official), 1 and 4 px (sensitivity), 2.5 px = 0.05 Å⁻¹ (FCU-Net-style
+  accuracy); strength `u = (I_G / s)^0.25`, with `s` from training references only.
+
+## Handoff fields
+
+**Implementation**
+- Revision: commit `6b122b1d516c65bb10f65384013665897817ed41` plus uncommitted files; nothing committed or pushed.
+  SHA-256 of `configs/round2.yaml`, the three `slurm/*round2*` scripts and `src/bragg_spotiflow/round2/*.py`,
+  concatenated in that order: `9fc4fbf8f219…`. Experiment hash (both configurations): `6fafb320b76e…`.
+- Scope: `src/bragg_spotiflow/round2/`, `configs/round2.yaml`, `slurm/{launch_round2.sh,round2_cpu.sbatch,
+  round2_gpu.sbatch}`, `notebooks/Spotiflow_Bragg_Round_2.ipynb`, `tests/*round2*`; a new section in `README.md`. No
+  v2 source, configuration, script, test or notebook was changed (v2 source digest still `a6197bf48286…`).
+- Outcome: complete for this stage.
+
+**Static validation**
+- Revision: as above. `ruff check src tests` and `bash -n` on the three scripts: passed.
+- `launch_round2.sh all --dry-run`: prints three chained requests (audit, GPU training, evaluation) and leaves no
+  files behind.
+- `sbatch --test-only` (creates no job): all three requests were accepted on 2026-12-22.
+
+**Runtime testing** (login node, revision as above; none of these numbers is scientific evidence)
+- Round 2 CPU tests: 52 passed (training 13, metrics 18, audit 12, pipeline and launcher 9).
+- v2 tests: 43 fast tests and the slow interruption test passed (the latter with the smoke root in `_dev3`).
+- 2026-12-22, first `launch_round2.sh all` by the PI: 94 passed, 1 failed (`test_training.py::test_tiny_overfit`), so
+  the launcher stopped and submitted nothing. Cause: two Round 2 test files set 8 CPU threads and did not restore the
+  value, and that v2 test then recovers 67% of its spots at update 60 (100% with the launcher's 4 threads;
+  reproduced). The files had only been run separately, and the launcher rehearsal had skipped this test because its
+  runs root had no cached weights. Fix: both files restore the thread count. No source or v2 test changed.
+  After the fix `launch_round2.sh check` (the same test step, one process, same environment): 95 passed.
+- GPU functional test (`tests/test_round2_gpu.py`, synthetic frames, 49 s on the login node's A100, memory capped at
+  8 GB): calibration, training, pause and resume of both arms passed. After it only the evaluation-time forecast in
+  `plan.py` changed on the GPU job's code path. It was not repeated because another process was using that GPU.
+- Launcher, `all`, with stand-in `sbatch`/`squeue`: tests, pre-flight, then three submissions chained with `afterok`.
+  GPU batch script with a stand-in interpreter: the warning signal is forwarded and the job reports a pause.
+- `launch_round2.sh smoke` (90 real frames, 18 updates per arm, CPU): audit → plan → training → lock → test → report →
+  notebook, 7 min 21 s. Its models are untrained in practice; its scores mean nothing.
+- Report rebuilt twice from the saved smoke outputs: all 50 files (report, figures, animations, tables, review panels)
+  byte-identical.
+- Scoring at scale, on v2's saved C2-s0 validation candidates (7.6 million): time is linear in frames between 400 and
+  1,600; extrapolated to about 8 min per validation and 17 min per test table. v2's quadratic slowdown is absent.
+- Not run: the GPU job at production batch size and duration; the audit of all training and validation frames; CPU
+  inference of Round 2 models at scale.
+
+**Scientific validation**
+- Unrun. Neither hypothesis has been tested.
+- Exploratory only, from the smoke audit of v2's saved C2-s0 predictions on 36 validation frames (6,212 FP): FP lie
+  on pixels ignored in training more often than matched random sites (14.5% against 3.9%) and are more often supported
+  by the kinematic lattice (27.0% against 11.1%). The production audit repeats this on all 6,525 validation frames.
+  Evidence: `<runs>/sf-bragg-round2-smoke/run/audit/C2-s0/`.
+
+**PI approval**
+- Given: implementation and verification of the brief. The brief sets a cap of 3 GPU-hours.
+- 2026-12-22: the PI ran `launch_round2.sh all`, which authorizes two CPU jobs and one GPU job of at most 3 GPU-hours.
+  Tests passed (95) and Slurm accepted all requests. Chain: audit 63707328 (CPU, 2:00:00) → training 63707331 (GPU,
+  3:00:00, `afterok:63707328`) → evaluation and report 63707336 (CPU, 12:00:00, `afterok:63707331`). All three were
+  pending at the time of writing. Claude has submitted, changed or cancelled no job.
+- Pending: the PI's decision on the results.
+
+## Resource estimates
+
+| step | request | expected |
+|---|---|---|
+| audit | 1 CPU job, shared QOS, 128 hw threads, ≤ 2 h | under 1 h |
+| training | 1 GPU job, shared QOS, 1 GPU + 32 hw threads, **3:00:00 hard limit** | up to 3 GPU-hours; one paired seed, about 7 epochs (E1) and 12 (E2) |
+| evaluation, report | 1 CPU job, shared QOS, 128 hw threads, ≤ 12 h | about 6 h |
+| disk | `$SCRATCH` runs root | about 6–10 GB |
+
+The training job times itself first, then freezes epochs and seeds in `plan.json`. If the cap cannot pay for a paired
+comparison longer than v2, it stops with exit code 76 and trains nothing.
+
+## Limits known before the run
+
+- At 3 GPU-hours one paired seed is likely, so variation between seeds is not measured. A second seed needs a higher
+  cap (`--gpu-hours`).
+- E2 changes three things at once; the primary contrast cannot say which one acts.
+- v2 already used these test families, so all test results are exploratory.
+- The lattice check is kinematic and ignores dynamical scattering. It can support, not prove, a missing label.
+
+## Artifact locations
+
+- Runs root: `/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round2/` (`audit/`, `plan.json`, `fits/`,
+  `lock/`, `evaluation/`, `tables/`, `report/`, `logs/slurm/`). Compact copy: `reports/sf-bragg-round2/`.
+- Smoke root (780 MB, safe to delete, `launch_round2.sh smoke` rebuilds it): `…/sf-bragg-round2-smoke/`.
+
+## Next authorized action
+
+None for Claude while the jobs are pending or running, except reading their status. After job 63707336 completes:
+check the outputs and present the results to the PI. No further run is authorized.
+
+Source files and configurations should stay unedited until the chain ends: a changed training file makes `resume`
+refuse.
+
+---
+
 # Project record — Spotiflow Bragg detection (`sf-bragg-v2`, 3 GPU-hour budget)
 
 Stage: **v2 implemented and checked on CPU; no production compute run.** No scientific result exists yet.

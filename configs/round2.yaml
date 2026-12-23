@@ -1,0 +1,90 @@
+# Round 2: recover weak Bragg reflections and control false detections. Brief: prompts/Spotiflow_Bragg_Detection_Round_2.md.
+#
+# Data, split, labels, inputs, network, base loss, optimizer and decoding come unchanged from the v2 configuration
+# (configs/experiment.yaml); this file holds only what Round 2 adds. Every value here is fixed before training: its
+# hash is stored in the training plan and in the evaluation lock.
+experiment_id: sf-bragg-round2
+
+source:
+  # Read-only v2 run: manifest, split record, label cache, input caches, C2 predictions.
+  experiment_id: sf-bragg-v2
+  # Random streams (initialization, example order, validation panel) use the v2 names, so E1 and E2 start from the
+  # v2 C2 state of the same seed and see the v2 example order.
+  streams: sf-bragg-v2
+  split_sha256: 3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437
+  manifest_sha256: 3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9
+  frames: {train: 52350, validation: 6525, test: 12900, withheld: 3225}
+  families: {train: 665, validation: 82, test: 161, withheld: 42}
+  baseline: C2                        # v2 configuration re-scored for the descriptive comparison
+
+arms:
+  E1: {strength: detached, weak_boost: 1.0, mining: false}
+  E2: {strength: joint, weak_boost: 1.5, mining: true}
+seeds: [0, 1]                         # both only if the budget allows a meaningful paired run (see budget)
+dice: 0.5                             # C2 objective
+
+strength:                             # nonnegative map u on the finest shared features; I_G_hat = s * u^4
+  power: 0.25                         # s = median positive training I_G (computed on train, saved with its hash)
+  hidden: 32
+  smooth_l1_beta: 1.0
+  coefficient: 0.1                    # weight of the strength loss in E2 (E1 trains its readout separately)
+  absolute_bin_quantiles: [0.0, 0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 1.0]   # train I_G quantiles -> fixed bins
+
+weak:
+  boost_radius_px: 1.0                # finest-level positive pixels within 1 px of a weak center (percentile > 0.75)
+
+mining:                               # extra copy of the finest-level BCE at detached local maxima (E2 only)
+  warmup_epochs: 1
+  max_per_frame: 16
+  min_logit: -2.0                     # "high score": sigmoid > 0.12, below both v2 operating thresholds
+  accepted_exclusion_px: 3.0
+  rejected_exclusion_px: 2.0
+  extra_copies: 1.0
+
+training:
+  max_epochs: 30
+  historical_update: 4973             # v2 update count: extra panel point and checkpoint
+  patience_epochs: 5
+  min_improvement: 0.001
+  min_epochs: 5
+  checkpoint_every_updates: 500
+  panel_batch: 32
+  map_epochs: [1, 5, 10, 20, 30]      # raw maps of the visualization frames (plus best and last)
+
+budget:
+  gpu_hours: 3.0                      # total GPU cap of this round; raised only with launch_round2.sh --gpu-hours H
+  e1_share: 0.35
+  reserve_minutes: 12
+  fit_overhead_s: 60
+  safety: 1.10
+  calibration_updates: 30
+  two_seed_min_epochs: 5              # two paired seeds only if E1 reaches this many epochs per seed
+  min_common_updates: 4974            # below this the job stops and reports the budget it would need
+
+evaluation:
+  fp_marks: [10, 25, 50, 100]
+  bootstrap: {draws: 2000, seed: 0}
+  munshi_radius_inv_A: 0.05           # 2.5 px, inclusive
+  munshi_sensitivity_px: 2.0
+
+verifier:                             # E2 only: logistic model on (logit, u_hat); family-disjoint halves of validation
+  split_salt: round2-verifier-v1
+  fit_fraction: 0.5
+  C: 1.0
+
+audit:
+  z_minima: [4, 5, 6, 7, 8, 9, 10]
+  near_rejected_px: [1.0, 2.0]
+  control_seed: 0
+  control_radial_bin_px: 8.0
+  control_density_radius_px: 8.0
+  min_spacing_frames: 90              # validation frames re-run with the A7 spacing rule removed
+  review_panels: 60                   # blind crops for the PI, balanced over agreements, disagreements, controls
+  review_crop_px: 48
+  policy: f1                          # operating point whose TP/FP/FN are audited (the one with most disagreements)
+
+figures:
+  frames_per_angle: 4                 # fixed validation frames: thickness and crowding tertiles, chosen by hash
+  epochs: [1, 5, 10, 20, 30]          # plus best and last
+  crop_px: 72
+  test_frames_per_angle: 2
