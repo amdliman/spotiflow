@@ -1,6 +1,7 @@
 # Project record — Round 2: weak reflections and false detections (`sf-bragg-round2`)
 
-Stage: **implemented and checked; production jobs submitted by the PI on 2026-12-22.** No Round 2 result exists yet.
+Stage: **production run completed on 2026-12-22; results await the PI's decision.**
+Report: `reports/sf-bragg-round2/REPORT.md`.
 The record of v2 follows unchanged below; its closing "Next authorized action" concerns v2 only.
 
 Brief: `prompts/Spotiflow_Bragg_Detection_Round_2.md` (commit `6b122b1`). Usage: README, *Round 2*.
@@ -10,7 +11,8 @@ Brief: `prompts/Spotiflow_Bragg_Detection_Round_2.md` (commit `6b122b1`). Usage:
 - **Arms.** E1: v2's C2 (random initialization, Spotiflow loss + 0.5 Soft Dice) trained longer. E2: E1 plus a joint
   peak-strength head (weight 0.1), 1.5× weight on weak centers and mined hard negatives. Same initial weights, frames
   and order. E1 carries the same strength head on detached features, so its detector is plain C2.
-- **Primary hypothesis (untested).** At the last epoch both arms completed, E2 has higher weak recall than E1 (weakest
+- **Primary hypothesis (tested; acceptance criterion not met, see Scientific validation).** At the last
+  epoch both arms completed, E2 has higher weak recall than E1 (weakest
   quarter of each frame's references) at validation cutoffs with at most 50 FP/frame, on the test families.
 - **Acceptance.** The 95% whole-family bootstrap interval (2,000 draws) of E2 - E1 lies above 0, and the achieved
   FP/frame are comparable. Both FP and FN must fall at the F1 cutoff before "fewer errors of both kinds" is claimed.
@@ -23,7 +25,8 @@ Brief: `prompts/Spotiflow_Bragg_Detection_Round_2.md` (commit `6b122b1`). Usage:
 ## Handoff fields
 
 **Implementation**
-- Revision: commit `6b122b1d516c65bb10f65384013665897817ed41` plus uncommitted files; nothing committed or pushed.
+- Revision: the jobs ran from commit `6b122b1d516c65bb10f65384013665897817ed41` plus uncommitted files, which the PI
+  committed unchanged, with the results, as `51eaa7e` on 2026-12-23.
   SHA-256 of `configs/round2.yaml`, the three `slurm/*round2*` scripts and `src/bragg_spotiflow/round2/*.py`,
   concatenated in that order: `9fc4fbf8f219…`. Experiment hash (both configurations): `6fafb320b76e…`.
 - Scope: `src/bragg_spotiflow/round2/`, `configs/round2.yaml`, `slurm/{launch_round2.sh,round2_cpu.sbatch,
@@ -57,22 +60,33 @@ Brief: `prompts/Spotiflow_Bragg_Detection_Round_2.md` (commit `6b122b1`). Usage:
   byte-identical.
 - Scoring at scale, on v2's saved C2-s0 validation candidates (7.6 million): time is linear in frames between 400 and
   1,600; extrapolated to about 8 min per validation and 17 min per test table. v2's quadratic slowdown is absent.
-- Not run: the GPU job at production batch size and duration; the audit of all training and validation frames; CPU
-  inference of Round 2 models at scale.
+- Production run (revision as above; hash of configuration, scripts and source unchanged at the end): audit 63707328
+  (22 min), training 63707331 (1 h 53 min, 1.88 of 3 GPU-hours) and evaluation 63707336 (3 h 42 min) all ended
+  `COMPLETED`, exit code 0. E1 ran its 7 planned epochs; E2 stopped early at epoch 10 of 15. One paired seed.
+- Checks of the saved outputs on 2026-12-23: 19 checkpoints and 10 prediction tables match their recorded SHA-256; no
+  non-finite loss; both arms share initial weights and data order; the lock (2026-12-23T01:46Z) precedes the first
+  test prediction (02:56Z); the notebook ran 12 of 12 code cells without error; no broken figure link in the report.
+  Known answer: v2's C2 re-scored on test gives its published seed means (IR-AP 0.714, AP 0.480, 137.8 FP/frame).
 
-**Scientific validation**
-- Unrun. Neither hypothesis has been tested.
-- Exploratory only, from the smoke audit of v2's saved C2-s0 predictions on 36 validation frames (6,212 FP): FP lie
-  on pixels ignored in training more often than matched random sites (14.5% against 3.9%) and are more often supported
-  by the kinematic lattice (27.0% against 11.1%). The production audit repeats this on all 6,525 validation frames.
-  Evidence: `<runs>/sf-bragg-round2-smoke/run/audit/C2-s0/`.
+**Scientific validation** (test: 12,900 frames, 161 families; evidence: `reports/sf-bragg-round2/REPORT.md`, `tables/`)
+- Primary contrast E2 - E1, epoch 7, cutoffs at ≤ 50 validation FP/frame: weak recall 20.6% → 21.1%, +0.5 points
+  [-0.0, +1.1]; FP/frame -0.1 [-1.7, +1.7]. **Acceptance criterion not met.** FP and FN at the F1 cutoffs do not
+  clearly differ. E2 predicts strength better (S_int +0.040 [+0.036, +0.044]).
+- 4 mrad, same cutoffs: weak recall -0.9 points [-1.4, -0.5] with 6.1 fewer FP/frame. At an equal 50 FP/frame the arms
+  are close (15.8% and 16.4%, descriptive), so the drop reflects a stricter effective cutoff, not a worse detector.
+- Longer training (validation, within E1): IR-AP +0.057 [+0.044, +0.071] from v2's update count to epoch 7, with no
+  further rise after epoch 5. E1 against v2's C2 on test is descriptive: weak recall 11.1% → 20.6%.
+- Learned filter: moves the operating point (fewer FP, more FN); AP unchanged.
+- Label audit (validation, F1 cutoff): about 25% of extra detections have lattice support and a rejected potential
+  maximum, against about 4% of matched random sites; 64% of missed references stay unresolved. Evidence, not proof.
+- Limits: one seed, so seed variation is unmeasured; test families already used in v2, so results are exploratory.
 
 **PI approval**
 - Given: implementation and verification of the brief. The brief sets a cap of 3 GPU-hours.
 - 2026-12-22: the PI ran `launch_round2.sh all`, which authorizes two CPU jobs and one GPU job of at most 3 GPU-hours.
   Tests passed (95) and Slurm accepted all requests. Chain: audit 63707328 (CPU, 2:00:00) → training 63707331 (GPU,
-  3:00:00, `afterok:63707328`) → evaluation and report 63707336 (CPU, 12:00:00, `afterok:63707331`). All three were
-  pending at the time of writing. Claude has submitted, changed or cancelled no job.
+  3:00:00, `afterok:63707328`) → evaluation and report 63707336 (CPU, 12:00:00, `afterok:63707331`). All three
+  completed. Claude has submitted, changed or cancelled no job.
 - Pending: the PI's decision on the results.
 
 ## Resource estimates
@@ -103,11 +117,8 @@ comparison longer than v2, it stops with exit code 76 and trains nothing.
 
 ## Next authorized action
 
-None for Claude while the jobs are pending or running, except reading their status. After job 63707336 completes:
-check the outputs and present the results to the PI. No further run is authorized.
-
-Source files and configurations should stay unedited until the chain ends: a changed training file makes `resume`
-refuse.
+None until the PI decides on the results. No further run is authorized. Open for the PI: the blind review of 60 panels
+(`<runs>/sf-bragg-round2/report/review/`, answers in `response.csv`; open `review_key/` only afterwards).
 
 ---
 
