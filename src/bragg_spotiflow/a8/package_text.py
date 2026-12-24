@@ -166,6 +166,8 @@ More labels alone do not show better detection.
 - Planes have no header and hold float32 values as the shortest text that restores them: read as float64, cast to
   float32. Nothing is clipped, scaled, log-transformed or rendered. Masks hold 0 and 1.
 - Empty cells mean "not available" or "does not apply"; JSON uses null.
+- A case can be empty. Where a simulated slice holds no atoms, all three planes are zero, there are no sites or masks,
+  and its site tables hold only their header.
 - Radial bands: 0, 32, 64, 96, 128 px, half-open; the last includes the corners. The outer subtotal is >= 96 px.
 
 ## Files

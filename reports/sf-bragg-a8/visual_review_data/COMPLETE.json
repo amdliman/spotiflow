@@ -1,0 +1,9 @@
+{
+  "completed_utc": "2026-12-24T17:53:00Z",
+  "coverage": "complete",
+  "failed_checks": [],
+  "manifest_sha256": "48f5a2c964a5aad53b73eedd7c5a85cf5b3f643c0443c680878f94d117a409c1",
+  "note": "written after every file was read back and recomputed from a clean copy",
+  "status": "complete",
+  "verified": "580 indexed files, 28 cases recomputed from their three planes, all IDs, profiles, matches and summaries reconciled"
+}

@@ -1,7 +1,7 @@
 # Project record — A8 labels from the mean of three angles (`sf-bragg-a8-v1`)
 
-Stage: **implemented and preflighted on 2026-12-23; the job awaits submission by the PI.** No full-cohort label and no
-reviewed test frame has been computed yet.
+Stage: **completed on 2026-12-24 by the second job; the visual review is pending.** All 19,625 triplets are labelled and
+the review package is published and verified. Whether the added labels are real peaks is not decided yet.
 
 Brief: `prompts/Spotiflow_A8_Implementation_and_Visual_Review.md` (commit `f7ef7b9`). Usage: README, *A8 labels*.
 
@@ -17,11 +17,46 @@ Brief: `prompts/Spotiflow_A8_Implementation_and_Visual_Review.md` (commit `f7ef7
 - **Data policy.** Labels for training and validation only (19,625 triplets, 58,875 files). Six reviewed test frames open
   after the rule is locked. Withheld families stay closed. No training and no inference.
 
+## Attempt 1: job 63806632, failed
+
+- 2026-12-24 01:03–01:07 on nid004110, exit code 1, source digest `da41a779b5f7…` (committed later as `d7e53e9`). The
+  73 tests and the quick comparison passed. The label stage stopped with `KeyError: 0` after 465 of 785 specimens.
+- Cause: specimen `6705f9af-d004-4fd2-843a-880541611384` (MoW₃Se₈, train) has a potential of exactly zero at 20 Å for
+  all three angles. Its `dataMeas` there is the undeflected probe (total intensity equal to the probe sum within 10⁻⁵),
+  so this slice holds no atoms. A7 rightly finds nothing, and the code expected at least one A7 row per plane. These are
+  the only 3 of 58,875 planes without A7 rows.
+- Decision: it is a valid frame with zero labels, not a rejected one. The rule and all other labels are unchanged.
+- The preflight missed it because its six specimens held no such plane. A second fault would have stopped the job later:
+  the export failed on a case without sites, and this frame is selected as D22 (`nearly_empty`).
+- Fixed in `cohort.py` and `export.py`; the end-to-end test now contains this specimen as an exported case.
+
+## Attempt 2: job 63829718, complete
+
+- 2026-12-24 09:46–09:53 on nid004114, exit code 0, 6 min 38 s, source digest `db0aecb865ee…`. Status `complete`, no
+  failed check. 58,875 files labelled, 0 rejected; label content `1c08e8ce0fba…`; 28 cases, 583 files, 169.5 MB.
+- Archived E1 detections of the six cases, same positions and cutoffs, only the reference changed:
+
+| | old TP | old FP | old FN | FP → TP | FP → ignored | FP → FP | new TP | new FP | new FN |
+|---|---|---|---|---|---|---|---|---|---|
+| case 04 | 440 | 377 | 124 | 164 | 118 | 95 | 604 | 95 | 213 |
+| all six | 1,838 | 1,102 | 987 | 567 | 238 | 297 | 2,400 | 300 | 2,115 |
+
+- Five old TP lose that status (2 ignored, 3 FP). Precision without ignored detections goes from 62.5 % to 88.9 %,
+  recall from 65.1 % to 53.2 %, because A8 has 4,515 reference peaks where A7 had 2,825.
+- Exploratory, not in the package: when the old FP are shifted together by 6–12 px in random directions (100 draws),
+  about 83 of 1,102 lie within 2 px of a free A8 peak, against 567 unshifted. This speaks against chance matches. It does
+  not prove that the peaks are real: E1 was trained on labels from the same potential maps.
+- Checked after the job: all checksums; the rule, masks, counts and all E1 outcomes of the 28 cases recounted from the
+  CSVs by separate code without a difference; 60 random training-cache frames relabelled from the source without a
+  difference; no test or withheld specimen among the labels.
+- Known false alarm: the verifier reports `index and files differ: ['COMPLETE.json']` when it is run on the finished
+  package, because it was written to run before that file exists. Without that file it finds 0 problems.
+
 ## Handoff fields
 
 **Implementation**
-- Revision: `f7ef7b9` plus uncommitted files. SHA-256 over the 25 source, configuration and batch files:
-  `da41a779b5f7…`; over what decides a label: `847adcc8e0a0…` (both from `python -m bragg_spotiflow.a8 env`).
+- Revision: `d7e53e9` plus uncommitted changes. SHA-256 over the 25 source, configuration and batch files:
+  `db0aecb865ee…`; over what decides a label: `431ee5c75efc…` (both from `python -m bragg_spotiflow.a8 env`).
 - Scope: `src/bragg_spotiflow/a8/`, `configs/a8.yaml`, `slurm/{launch_a8.sh,a8_cpu.sbatch}`, `tests/*a8*`, one new
   section and two test lines in `README.md`, this record. No existing source, configuration, script or test changed.
 - Outcome: complete for this stage.
@@ -31,30 +66,34 @@ Brief: `prompts/Spotiflow_A8_Implementation_and_Visual_Review.md` (commit `f7ef7
 - `launch_a8.sh submit --test-only` (creates no job): accepted (shared QOS, 128 hardware threads, 1:00:00).
 
 **Runtime testing** (login node, revision as above; no number here is scientific evidence)
-- A8 tests in one process, as in the job: 73 passed (2 min 8 s). Existing fast tests: 97 passed.
-- Whole chain on six training and validation specimens (150 triplets) with made-up detections in place of the archived
-  ones: completed, package verified with 0 problems. The batch script ran on the same input with exit code 0.
+- A8 tests: 74 passed (two processes). Existing fast tests: 97 passed at the first revision; the code they cover is
+  unchanged since. The batch script ran with exit code 0 at the first revision and is unchanged.
+- Whole chain on 466 specimens (11,650 triplets, 34,950 files): the 465 finished by attempt 1 plus the empty one, with
+  made-up detections in place of the archived ones. Completed; 28 cases, 574 files, 0 problems in the package. Only the
+  package README text changed afterwards.
+- The other 319 specimens: labels computed for the 20 Å and 500 Å triplets without a problem; none is empty.
 - Changed numbers, labels and files in a copy of the package are all detected, even with corrected checksums.
-- Against the label study on those specimens: 84 triplets with 372,551 candidates bit-identical to its functions; A7
-  bit-identical on 252 planes; 249 of 252 published files identical. The other 3 differ by 2 masked pixels, because the
-  study stored coordinates as float32; with that storage our areas equal the published ones.
+- Against the label study: 532 triplets with 2,045,843 candidates bit-identical to its functions; A7 bit-identical on
+  1,596 planes; counts equal in all 1,596 published files. The masked area differs in 15 of them, by at most 2 pixels,
+  because the study stored coordinates as float32; with that storage our areas equal the published ones.
 - Archived ledger: the TP / FP / FN of all six cases follow from `spots.csv` alone. No test plane was opened.
-- Unrun: full cohort, the six reviewed test frames, the published review package.
+- Attempt 2 ran the complete cohort, the six reviewed test frames and the published package (above). Unrun: training on
+  the A8 caches.
 
 **Scientific validation**
-- Pending. It needs the job's output and the visual review.
+- Technical acceptance met (attempt 2). Whether the added labels are real peaks: pending, needs the visual review.
 
 **PI approval**
 - Given: implementation, tests and preflight (2026-12-23 request). The PI submits the job and decides on commits.
-- Pending: submission, and any use of A8 for training or scoring.
+- Both jobs were submitted by the PI. Pending: commit of the package, and any use of A8 for training or scoring.
 
 ## Resource estimates
 
 | step | request | expected |
 |---|---|---|
-| whole job | 1 CPU job, shared QOS, 128 hardware threads, 1:00:00 | about 10 min, extrapolated from 8 workers on a login node |
+| whole job | 1 CPU job, shared QOS, 128 hardware threads, 1:00:00 | under 10 min; attempt 1 reached 465 specimens in 4 min 12 s, tests included |
 | disk | `$SCRATCH` runs root | about 2 GB |
-| package | `reports/sf-bragg-a8/visual_review_data/` | 28 cases, about 180 MB as text (about 60 MB compressed), each file < 1 MB |
+| package | `reports/sf-bragg-a8/visual_review_data/` | 28 cases, about 165 MB as text, each file < 1 MB |
 
 ## Limits known before the run
 
@@ -70,8 +109,8 @@ Brief: `prompts/Spotiflow_A8_Implementation_and_Visual_Review.md` (commit `f7ef7
 
 ## Next authorized action
 
-The PI submits `slurm/launch_a8.sh submit`. After `COMPLETE.json` exists, the PI reviews `summaries/checks.csv` and
-decides what to commit. Nothing else is authorized.
+The PI commits the paths in `commit_paths.txt`; the visual review is then prepared from the package. No training or
+scoring with A8 is authorized.
 
 ---
 

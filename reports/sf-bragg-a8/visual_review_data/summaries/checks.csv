@@ -1,0 +1,16 @@
+affected,affected_count,check,detail,stage,status
+,0,study_checkout,unmodified checkout at the reviewed revision,quick,pass
+,0,quick_function_parity,"6 triplets, every candidate value compared",quick,pass
+,0,triplet_coverage,"19625 triplets labelled, 0 rejected (summaries/failures.csv)",labels,pass
+,0,study_checkout,unmodified checkout at the reviewed revision,reference,pass
+,0,closed_specimens,"453 of 2049 published files belong to specimens that our split keeps closed (test or withheld); not opened, not compared",reference,unavailable
+,0,published_counts,"1596 files compared on A7 count, peaks, unresolved, prominence failures and background count; 0 not labelled here",reference,pass
+,0,function_parity,"532 triplets, 2045843 candidates: coordinates, score, strength, ring, neighbor distance, dip and class equal bit for bit to the reference functions",reference,pass
+,0,a7_unchanged,A7 recomputed on 1596 planes equals the v2 label cache bit for bit,reference,pass
+,0,published_mask_area,"areas recomputed from float32 coordinates equal the published ones; with our float64 coordinates 15 files differ, by at most 2 px",reference,pass
+00fa9deb-c82f-4a5d-9610-03d57303d901 80 A | 1c7fc79e-7058-4b29-a03a-7cca6cb26eff 320 A | 362445aa-0bf1-46f5-8693-49caa88715d0 100 A | 604d05d8-1e04-48a1-95c7-180446f377cf 100 A,4,float32_storage_measured,"sites whose class, nearest pixel or beam eligibility would change if coordinates and scores were stored as float32 first (we do not): {'float32_label_changes': 0, 'float32_pixel_changes': 5, 'float32_beam_changes': 0}",reference,pass
+,0,published_site_arrays,"532 triplets (504999 sites): the block of neighbor distances, dips and classes occurs exactly once, in the study's order, with every value equal",reference,pass
+,0,development_cases_match_cohort,22 development cases recomputed for export equal the frozen labels and ignore masks,review,pass
+,0,archived_a7_reproduced,"A7 recomputed on 6 reviewed planes equals the archived reference centers, scores and strengths",review,pass
+,0,anchor_case_totals,"case 04: {'a7': 564, 'TP': 440, 'FP': 377, 'FN': 124}",review,pass
+,0,archived_transitions_reconcile,original totals reproduced and every original detection accounted for in 6 cases,review,pass

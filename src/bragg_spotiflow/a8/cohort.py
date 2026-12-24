@@ -314,7 +314,7 @@ def label_specimen(args: tuple[Settings, pd.DataFrame, str]) -> dict[str, Any]:
         t = time.perf_counter()
         for a, stack in zip(ANGLES, stacks, strict=True):
             table, cached = a7_stack_table(s, triplets, a, stack)
-            tables[a] = ({d: g for d, g in table.groupby("depth_index")}, cached)
+            tables[a] = (table, cached)
         clock["a7"] = time.perf_counter() - t
     for triplet in triplets.to_dict("records"):
         depth = int(triplet["depth_index"])
@@ -335,7 +335,8 @@ def label_specimen(args: tuple[Settings, pd.DataFrame, str]) -> dict[str, Any]:
             strict, study = frame_masks(sites, a, s.a8["rule"]["ignore_radius_px"])
             packed[depth, k] = np.packbits(strict, axis=1)
             t3 = time.perf_counter()
-            reference = tables[a][0][depth]
+            # Empty for a plane without any A7 center or ignored pixel (a simulated slice without atoms).
+            reference = tables[a][0][tables[a][0]["depth_index"] == depth]
             a7_rc = reference.loc[reference["kind"] == "peak", ["row", "col"]].to_numpy(np.float64)
             old = reference.loc[reference["kind"] == "ignore", ["row", "col"]].to_numpy(np.int64)
             geometry = geometric_mask(a)

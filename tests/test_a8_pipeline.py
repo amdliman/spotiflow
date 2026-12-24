@@ -25,12 +25,14 @@ from bragg_spotiflow.config import read_json, sha256_file
 from bragg_spotiflow.targets import build_targets, valid_masks
 
 pytestmark = [pytest.mark.data, pytest.mark.slow]
+# Its first 20 A hold no atoms: the three potential planes are zero, without A7 rows and without A8 candidates.
+EMPTY = {"uuid": "6705f9af-d004-4fd2-843a-880541611384", "thickness_A": 20, "alpha_mrad": 1, "category": "no_atoms"}
 
 
 @pytest.fixture(scope="module")
 def done(data_root: Path, tmp_path_factory: pytest.TempPathFactory) -> tuple[Settings, dict[str, Any]]:
     """One complete run."""
-    s = load_settings(small_config(tmp_path_factory.mktemp("a8")))
+    s = load_settings(small_config(tmp_path_factory.mktemp("a8"), followup=[EMPTY]))
     s.root.mkdir(parents=True)
     return s, run(s, 8)
 
@@ -49,6 +51,20 @@ def test_run_completes_and_marks_the_package(done: tuple[Settings, dict[str, Any
     assert not (s.root / "package.tmp").exists() and (s.root / "commit_paths.txt").is_file()
     for path in s.package.rglob("*"):
         assert path.suffix in ("", ".csv", ".json", ".md") and not path.is_symlink()
+
+
+def test_a_plane_without_atoms_is_an_empty_frame(done: tuple[Settings, dict[str, Any]]) -> None:
+    s, _ = done
+    frames = pd.read_parquet(s.root / "tables" / "frames.parquet")
+    empty = frames[(frames["uuid"] == EMPTY["uuid"]) & (frames["depth_index"] == 0)]
+    assert len(empty) == 3 and (empty[["candidates", "a7", "peaks", "unresolved", "ignored_px"]] == 0).all().all()
+    assert pd.read_csv(s.root / "tables" / "rejected.csv").empty
+    cases = pd.read_csv(s.package / "cases.csv").set_index("category")
+    assert cases.loc["no_atoms", ["uuid", "depth_index", "a7", "peaks"]].tolist() == [EMPTY["uuid"], 0, 0, 0]
+    cache = LabelCache(s.root / "training_cache" / "train")
+    index = int(np.flatnonzero(cache.array("has_labels") & (np.diff(cache.array("peak_offsets")) == 0))[0])
+    points, _, ignored = cache.frame(index)
+    assert points.shape == (0, 2) and not len(ignored) and cache.batch([index])["n_points"].tolist() == [0]
 
 
 def test_finished_specimens_are_reused_and_damaged_ones_redone(done: tuple[Settings, dict[str, Any]]) -> None:

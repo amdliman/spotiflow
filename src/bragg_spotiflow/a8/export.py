@@ -191,14 +191,15 @@ def export_case(args: tuple[Settings, dict[str, Any], Path]) -> dict[str, Any]:
         fates = a7_fates(sites, points, a, s.a8["association_px"])
         radius = np.hypot(points[:, 0] - a7.CENTER[0], points[:, 1] - a7.CENTER[1])
         partner = fates["partner"].to_numpy()
-        names = [f"a7_{a}mrad_{k:04d}" for k in range(len(old))]
+        # Text also when there are no centers: an empty list would become a numeric column.
+        names = pd.Series([f"a7_{a}mrad_{k:04d}" for k in range(len(old))], dtype=object)
         a7_parts.append(pd.DataFrame({
             "a7_id": names, "alpha_mrad": a, "ordinal": np.arange(len(old)), "row": old["row"], "col": old["col"],
             "radius_px": radius, "q_inv_A": radius * a7.DQ, "radial_band": band_index(radius, edges), "z": old["z"],
             "I_G": old["I_G"], "fate": fates["fate"],
             "a8_site_id": sites["site_id"].reindex(partner).reset_index(drop=True).where(partner >= 0),
             "displacement_px": fates["displacement_px"], "ambiguous": fates["ambiguous"]}))
-        reverse = pd.Series(names, index=partner, dtype=object)
+        reverse = pd.Series(names.to_numpy(), index=partner, dtype=object)
         sites[f"a7_id_{a}mrad"] = reverse[reverse.index >= 0].reindex(sites.index)
         counts = frame_counts(s, sites, points, a)
         geometry_rows.append({"case_id": case["case_id"], "alpha_mrad": a, "selected": a == alpha,

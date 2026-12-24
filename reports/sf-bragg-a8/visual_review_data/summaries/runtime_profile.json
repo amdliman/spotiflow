@@ -1,0 +1,41 @@
+{
+  "labels": {
+    "gigabytes_read": 15.434,
+    "parallel_efficiency": 0.943,
+    "pool_wall_s": 109.31,
+    "specimens_computed": 785,
+    "specimens_reused": 0,
+    "triplets_per_s": 179.53,
+    "wall_s": 116.2,
+    "worker_busy_s": 6599.76,
+    "worker_max_rss_mb": 759.7,
+    "worker_seconds_by_step": {
+      "a7": 72.24,
+      "compare": 562.04,
+      "label": 5366.08,
+      "masks": 397.85,
+      "read": 62.1,
+      "write": 34.28
+    },
+    "workers": 64
+  },
+  "note": "wall seconds; export and verification run after this file is written and are in the local run log",
+  "stages": {
+    "labels": {
+      "main_process_max_rss_mb": 812.0,
+      "wall_s": 116.22
+    },
+    "quick_check": {
+      "main_process_max_rss_mb": 794.2,
+      "wall_s": 10.26
+    },
+    "study_comparison": {
+      "main_process_max_rss_mb": 1923.6,
+      "wall_s": 27.15
+    },
+    "training_cache": {
+      "main_process_max_rss_mb": 1923.6,
+      "wall_s": 18.67
+    }
+  }
+}

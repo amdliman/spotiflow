@@ -6,6 +6,7 @@ a test plane.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -90,7 +91,7 @@ def surrogate_review(folder: Path, uuids: list[str], seed: int = 0) -> dict[str,
     return anchor
 
 
-def small_config(folder: Path, uuids: list[str] | None = None) -> Path:
+def small_config(folder: Path, uuids: list[str] | None = None, followup: Sequence[dict[str, Any]] = ()) -> Path:
     """An A8 configuration that labels a few specimens and writes everything, including the package, to ``folder``.
 
     .. code-block:: python
@@ -98,6 +99,7 @@ def small_config(folder: Path, uuids: list[str] | None = None) -> Path:
         s = load_settings(small_config(tmp_path))
     """
     config = yaml.safe_load(DEFAULT_A8.read_text())
+    config["development"]["followup"] += followup
     uuids = uuids or list(dict.fromkeys(f["uuid"] for f in config["development"]["followup"]))
     config |= {"experiment_id": str(folder / "run"), "package": str(folder / "published" / "visual_review_data"),
                "only_uuids": uuids}
