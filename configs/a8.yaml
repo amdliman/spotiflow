@@ -1,0 +1,57 @@
+# A8 Bragg-center labels from the mean of the three dataPots maps of a specimen and thickness.
+# Brief: prompts/Spotiflow_A8_Implementation_and_Visual_Review.md. A7 (src/bragg_spotiflow/a7.py) and the v2 and
+# Round 2 runs are only read. Paths, split policy and geometry come from configs/experiment.yaml.
+experiment_id: sf-bragg-a8-v1
+
+source:                               # the v2 run that holds manifest, split record and A7 label cache
+  experiment_id: sf-bragg-v2
+  split_sha256: 3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437
+  manifest_sha256: 3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9
+
+splits: [train, validation]           # labelled in full; withheld families stay closed, test only as in `review`
+
+rule:                                 # frozen before any test plane is read (lock/lock.json)
+  version: a8-v1
+  min_spacing_px: 1                   # candidate spacing (A7: 3)
+  peak_z: 5.0                         # inclusive
+  unresolved_z: 3.0                   # inclusive
+  prominence_within_px: 5.0           # inclusive distance to the nearest strictly brighter candidate with z >= peak_z
+  min_dip: 2.0                        # strict: a dip of exactly 2 fails
+  ignore_radius_px: 2.0               # inclusive
+
+scoring: {match_radius_px: 2.0, ignore_radius_px: 2.0}      # inclusive, for archived predictions
+association_px: 0.75                  # inclusive, between A7 and A8 label lists (not prediction matching)
+radial_edges_px: [0, 32, 64, 96, 128] # half-open bands; the last one includes all corners
+outer_px: 96
+
+review:                               # the six historical test frames; nothing else of the test split is read
+  directory: reports/sf-bragg-round2/e1_six_frame_review
+  same_crystal: ["01", "05"]
+  anchor: {case: "04", material_id: mp-1209240, alpha_mrad: 1, thickness_A: 320, depth_index: 15, a7: 564,
+           TP: 440, FP: 377, FN: 124}
+
+development:                          # training/validation frames for visual review; never chosen from predictions
+  near_threshold_margin: 0.25         # |z - 5|, |z - 3| or |dip - 2| at most this
+  thickness_groups_A: {thin: [20, 100], medium: [120, 300], thick: [320, 500]}
+  followup:                           # examples of the label study that our split policy allows
+    - {uuid: 00fa9deb-c82f-4a5d-9610-03d57303d901, thickness_A: 20, alpha_mrad: 1, category: same_crystal_thin}
+    - {uuid: 00fa9deb-c82f-4a5d-9610-03d57303d901, thickness_A: 400, alpha_mrad: 1, category: same_crystal_thick}
+    - {uuid: 1124c3ea-257a-4f86-be11-82fba028d908, thickness_A: 200, alpha_mrad: 2, category: close_pairs_and_shoulders}
+    - {uuid: 3c0ba991-5924-483d-a2ba-91d00aa6f82f, thickness_A: 100, alpha_mrad: 2, category: surviving_close_pair}
+    - {uuid: 43d25b07-c7e6-49d1-8a3c-0fb03bda1f40, thickness_A: 100, alpha_mrad: 1, category: failed_shoulder}
+    - {uuid: 5b748475-c568-4413-bce1-6cb85e6bf9b7, thickness_A: 200, alpha_mrad: 4, category: sparse_pattern}
+    - {uuid: 151e7407-e9f9-4e46-97c9-7d36b8b2ac7d, thickness_A: 200, alpha_mrad: 1, category: dense_texture}
+  targeted:                           # frame closest to this quantile of the count, over all labelled frames
+    - {category: outer_additions, column: added_outer, quantile: 0.95}
+    - {category: near_threshold_sites, column: near_threshold, quantile: 0.95}
+    - {category: a7_moved_to_unresolved, column: a7_moved_to_unresolved, quantile: 0.99}
+    - {category: a7_without_a8_support, column: a7_unsupported, quantile: 1.0}
+    - {category: heavily_ignored, column: ignored_px, quantile: 0.99}
+    - {category: nearly_empty, column: peaks, quantile: 0.0}
+  examples_per_kind: 3
+
+checks:
+  quick_triplets: 6                   # study triplets compared with the reference functions before the full run
+  max_file_bytes: 1000000             # every portable file stays below GitHub's 1 MB contents limit
+  cohort_rows_per_file: 3000
+  background_rows_per_file: 2000

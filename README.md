@@ -181,10 +181,54 @@ src/bragg_spotiflow/round2/   python -m bragg_spotiflow.round2 ACTION
   smoke                       isolated small copy of the chain
 ```
 
+## A8 labels
+
+A8 labels one specimen and thickness from the mean of its three `dataPots` maps (1, 2, 4 mrad) and sorts candidates into
+peak, unresolved and background. A7 stays the production reference and is unchanged; v2 and Round 2 are only read. Brief:
+`prompts/Spotiflow_A8_Implementation_and_Visual_Review.md`. Rule and case selection: `configs/a8.yaml`.
+
+```bash
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_a8.sh submit
+```
+
+One CPU job runs the A8 tests, labels all training and validation triplets, builds the training caches, compares with
+the label study, locks the rule, and only then opens the six reviewed test frames and writes the review package.
+
+```bash
+bash slurm/launch_a8.sh status                 # finished stages, timing, state of the job
+bash slurm/launch_a8.sh submit --test-only     # let Slurm validate the request, submit nothing
+```
+
+A repeated submission reuses finished specimens. `CPU_QOS`, `CPU_CPUS` and `A8_TIME` in front of the command change the
+request.
+
+| Output | Content |
+|---|---|
+| `reports/sf-bragg-a8/visual_review_data/` | portable CSV/JSON package; valid only with its `COMPLETE.json` |
+| `<runs>/sf-bragg-a8-v1/sites`, `ignore`, `frames` | label cache per specimen |
+| `<runs>/sf-bragg-a8-v1/training_cache/<split>/` | flat arrays for PyTorch, in the frame order of the v2 input caches |
+| `<runs>/sf-bragg-a8-v1/labels.json`, `profile.json`, `checks/` | coverage, timing, results of every check |
+| `<runs>/sf-bragg-a8-v1/commit_paths.txt` | files to commit |
+
+Reading the labels for training (no training code uses them yet):
+
+```python
+from torch.utils.data import DataLoader
+from bragg_spotiflow.a8.training_cache import LabelCache, unpack_mask
+
+cache = LabelCache(runs / "sf-bragg-a8-v1" / "training_cache" / "train")
+frames = cache.array("has_labels").nonzero()[0].tolist()          # leaves out rejected triplets
+loader = DataLoader(frames, batch_size=16, shuffle=True, collate_fn=cache.batch, num_workers=8, pin_memory=True)
+batch = {k: v.cuda(non_blocking=True) for k, v in next(iter(loader)).items()}
+supervised = unpack_mask(batch["geometry_bits"]) & ~unpack_mask(batch["ignore_bits"])      # on the GPU
+points, strength, ignore_rc = cache.frame(0)                      # or: input of targets.build_targets
+```
+
 ## Tests
 
 ```bash
-python -m pytest -m "not slow and not gpu"        # v2 and Round 2, ~3–4 min on CPU
+python -m pytest -m "not slow and not gpu"        # v2, Round 2 and A8, ~4–5 min on CPU
+python -m pytest tests/test_a8_*.py               # A8 with its end-to-end run on six specimens, ~3 min
 python -m pytest -m gpu                           # Round 2 calibration, training, resume on synthetic frames
 python -m pytest -m slow                          # interruption equivalence on real frames (needs the smoke root)
 ```

@@ -1,3 +1,80 @@
+# Project record — A8 labels from the mean of three angles (`sf-bragg-a8-v1`)
+
+Stage: **implemented and preflighted on 2026-12-23; the job awaits submission by the PI.** No full-cohort label and no
+reviewed test frame has been computed yet.
+
+Brief: `prompts/Spotiflow_A8_Implementation_and_Visual_Review.md` (commit `f7ef7b9`). Usage: README, *A8 labels*.
+
+## Stage definition
+
+- **Question.** Does A8 recover distinct weak peaks that A7 missed, above all far from the beam, while it moves shoulders
+  of stronger peaks to the unresolved class? More labels alone do not answer this.
+- **Baseline.** A7 (z ≥ 7, 3 px spacing, one map at a time), unchanged.
+- **Rule and units.** `configs/a8.yaml`: z and dip in units of the local ring spread, distances in pixels (0.02 Å⁻¹/px).
+- **Acceptance for this stage (technical).** The rule equals the reference functions on shared inputs, A7 is reproduced
+  bit for bit, case 04 reproduces 440 TP / 377 FP / 124 FN, its 377 false positives are fully accounted for, and the
+  package is verified from its own files. Whether the added labels are real peaks is decided in the later visual review.
+- **Data policy.** Labels for training and validation only (19,625 triplets, 58,875 files). Six reviewed test frames open
+  after the rule is locked. Withheld families stay closed. No training and no inference.
+
+## Handoff fields
+
+**Implementation**
+- Revision: `f7ef7b9` plus uncommitted files. SHA-256 over the 25 source, configuration and batch files:
+  `da41a779b5f7…`; over what decides a label: `847adcc8e0a0…` (both from `python -m bragg_spotiflow.a8 env`).
+- Scope: `src/bragg_spotiflow/a8/`, `configs/a8.yaml`, `slurm/{launch_a8.sh,a8_cpu.sbatch}`, `tests/*a8*`, one new
+  section and two test lines in `README.md`, this record. No existing source, configuration, script or test changed.
+- Outcome: complete for this stage.
+
+**Static validation**
+- Revision: as above. `ruff check src tests` and `bash -n` on both scripts: passed.
+- `launch_a8.sh submit --test-only` (creates no job): accepted (shared QOS, 128 hardware threads, 1:00:00).
+
+**Runtime testing** (login node, revision as above; no number here is scientific evidence)
+- A8 tests in one process, as in the job: 73 passed (2 min 8 s). Existing fast tests: 97 passed.
+- Whole chain on six training and validation specimens (150 triplets) with made-up detections in place of the archived
+  ones: completed, package verified with 0 problems. The batch script ran on the same input with exit code 0.
+- Changed numbers, labels and files in a copy of the package are all detected, even with corrected checksums.
+- Against the label study on those specimens: 84 triplets with 372,551 candidates bit-identical to its functions; A7
+  bit-identical on 252 planes; 249 of 252 published files identical. The other 3 differ by 2 masked pixels, because the
+  study stored coordinates as float32; with that storage our areas equal the published ones.
+- Archived ledger: the TP / FP / FN of all six cases follow from `spots.csv` alone. No test plane was opened.
+- Unrun: full cohort, the six reviewed test frames, the published review package.
+
+**Scientific validation**
+- Pending. It needs the job's output and the visual review.
+
+**PI approval**
+- Given: implementation, tests and preflight (2026-12-23 request). The PI submits the job and decides on commits.
+- Pending: submission, and any use of A8 for training or scoring.
+
+## Resource estimates
+
+| step | request | expected |
+|---|---|---|
+| whole job | 1 CPU job, shared QOS, 128 hardware threads, 1:00:00 | about 10 min, extrapolated from 8 workers on a login node |
+| disk | `$SCRATCH` runs root | about 2 GB |
+| package | `reports/sf-bragg-a8/visual_review_data/` | 28 cases, about 180 MB as text (about 60 MB compressed), each file < 1 MB |
+
+## Limits known before the run
+
+- 453 of the study's 2,049 published files belong to specimens that our split keeps closed. They are not compared.
+- The study's per-site arrays lack their coordinate table. Blocks are located by content and accepted only if unique.
+- Crystal system and space group describe the parent structure in the simulation catalog, not the simulated cell.
+
+## Artifact locations
+
+- Runs root: `<runs>/sf-bragg-a8-v1/` (`sites/`, `ignore/`, `frames/`, `training_cache/`, `checks/`, `lock/`,
+  `profile.json`, `logs/slurm/`, `commit_paths.txt`). Reference checkout: `<runs>/reference/label_study/`.
+- Portable package: `reports/sf-bragg-a8/visual_review_data/`, valid only with its `COMPLETE.json`.
+
+## Next authorized action
+
+The PI submits `slurm/launch_a8.sh submit`. After `COMPLETE.json` exists, the PI reviews `summaries/checks.csv` and
+decides what to commit. Nothing else is authorized.
+
+---
+
 # E1 six-frame crystal and CBED audit · 2026-12-23
 
 **Implementation** — At `d7bcd91ea128ffbcc87365198637ad356596e1e6`, the local exporter, viewer and tests implement
