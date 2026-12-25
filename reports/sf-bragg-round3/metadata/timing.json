@@ -1,0 +1,54 @@
+{
+  "E6-s0": {
+    "1": {
+      "decode_seconds_per_frame": 0.006420550984330475,
+      "gpu_peak_bytes": 284552192,
+      "latency_seconds": 0.01201254001352936,
+      "network_seconds_per_frame": 0.005573943955823779,
+      "seconds_per_frame": 0.01201254001352936
+    },
+    "32": {
+      "decode_seconds_per_frame": 0.007219673625513678,
+      "gpu_peak_bytes": 2202471936,
+      "latency_seconds": 0.3082939999876544,
+      "network_seconds_per_frame": 0.0024110559352266137,
+      "seconds_per_frame": 0.0096341874996142
+    }
+  },
+  "FCUNet": {
+    "1": {
+      "decode_seconds_per_frame": 0.9899269849993289,
+      "gpu_peak_bytes": 308781056,
+      "latency_seconds": 1.0379918159451336,
+      "network_seconds_per_frame": 0.048064830945804715,
+      "seconds_per_frame": 1.0379918159451336
+    },
+    "32": {
+      "decode_seconds_per_frame": 1.0310700570626068,
+      "gpu_peak_bytes": 2974261248,
+      "latency_seconds": 33.31955204589758,
+      "network_seconds_per_frame": 0.01016476046788739,
+      "seconds_per_frame": 1.0412360014342994
+    }
+  },
+  "boundary": "raw planes in memory to final peak list, one process; file reading and model loading excluded",
+  "decode_threads": 1,
+  "device": "NVIDIA A100-SXM4-40GB",
+  "fcunet_route": "gpu",
+  "frame_ids_sha256": "f788cc0ff0af10037d0cea2a609c693773332675be1361db6a7380e46249aee1",
+  "frames": 32,
+  "identity": [
+    "E6",
+    {
+      "E4-s0": "ec69a4da119cab5aafca43406c1b0b9a73f7035bfcff885895a611a4cf699e21",
+      "E4-s1": "161bd6a98d190974c62e70c8ddc30145dd478e82cb89930b31a6519a9d6ca84c",
+      "E5-s0": "474e9738f4f2292f489316bd0a220ea17bf2970efd9fd858face57f54864f412",
+      "E5-s1": "1ba14041479ecb6ec5ec3283e9b1a460e343f0c877bc99a83fc3cf4f12eaee6c",
+      "E6-s0": "84b4cdd9c674f48d7c80f4574204d65f02376a260b39cf04e8239088a89f23a8",
+      "E6-s1": "4f41323c21be8eea377b7f591900fa1a5f648840d1821475b0bf47cb14097ea8"
+    },
+    "00f27029478e2297d2880c7e35dc41a01c838da799524718a9915e6c25855046"
+  ],
+  "job": "63857607",
+  "utc": "2026-12-25T14:32:02Z"
+}

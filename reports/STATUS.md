@@ -1,3 +1,129 @@
+# Project record — Round 3: A8 training and the frozen FCU-Net benchmark (`sf-bragg-round3`)
+
+Stage: **run completed on 2026-12-25; the preregistered win criterion was not met (`win: false`). PI review is pending.**
+
+Brief: `prompts/Spotiflow_Round_3_A8_and_FCU_Net.md` (commit `bbc2f83`), approved by the PI as the plan of this stage. It
+supersedes the sentence "No training or scoring with A8 is authorized" in the A8 record below. Usage: README, *Round 3*.
+
+## Stage definition
+
+- **Hypotheses.** (1) Weighting strong peaks (E5) or the weakest quarter of a frame (E6) changes what the A8 detector (E4)
+  finds. (2) The Spotiflow arm chosen on validation finds more weak peaks than the frozen, published FCU-Net at the same
+  number of false positives.
+- **Physical assumptions and units.** A8 peaks are the reference; unresolved A8 sites count neither way. Distances are in
+  detector pixels (0.02 Å⁻¹/px), strengths are relative within a frame, thickness is in Å.
+- **Baselines.** E4 for the weighting; FCU-Net (release 2022-04-11, inference only) for the system comparison.
+- **Acceptance (win).** Weak-quarter recall at least 3 points higher, its paired 95% family-bootstrap interval above 0,
+  count AP at most 0.01 lower, realized FP per frame within 10%. A missed criterion does not show equivalence.
+- **Data.** 52,350 training, 6,525 validation, 12,900 test frames; 3,225 withheld frames stay closed. Test inputs and
+  test labels open only after the shared lock. The test split was used in earlier rounds: conclusions are exploratory.
+
+## Result (2026-12-25, test split, 12,900 frames)
+
+Validation selected E6 at 2 px NMS and, for FCU-Net, the `contrast` score at 3 px. Thresholds were frozen on validation at
+50 FP per frame. **One of the four win checks failed, so the verdict is no win.**
+
+| Check | Spotiflow E6 (mean of 2 seeds) | FCU-Net | Difference (95% interval) | Passed |
+|---|---|---|---|---|
+| Weak-quarter recall gain at least 3 points, interval above 0 | 0.264 | 0.048 | +21.7 points [18.4, 25.4] | yes (2 checks) |
+| Count AP at most 0.01 lower | 0.684 | 0.448 | +0.236 [0.208, 0.263] | yes |
+| Realized FP per frame within 10% | 59.7 | 48.9 | 22% apart | **no** |
+
+- **At matched FP rates** (descriptive, `tables/common_rate.csv`): weak recall 0.230 against 0.048 at 48.9 FP per frame,
+  and 0.264 against 0.054 at 59.7. This does not change the verdict.
+- **The frozen thresholds did not carry over.** Set at 50 FP per frame on validation, they gave 57.5 to 60.0 on test for
+  the Spotiflow fits and 48.9 for FCU-Net. The cause has not been investigated.
+- **Weighting, frozen thresholds:** E5 − E4 weak recall −1.26 points [−1.64, −0.89]; E6 − E4 +0.18 points
+  [−0.22, +0.59] with AP −0.006 [−0.010, −0.002]. E5 ran at 2 fewer FP per frame than E4. At matched rates (post hoc
+  interpolation of `tables/test_curves.csv` at 48.9 and 59.5, no interval) E5 − E4 is −0.5 to −0.7 points and E6 − E4
+  +0.1 to +0.15. No evidence that the E6 weighting helps.
+- **Sensitivity:** without the inspected families the gain over FCU-Net is +21.9 points [18.6, 25.6]. The two E6 seeds
+  give weak recall 0.265 and 0.264.
+- **Limits:** exploratory. The test split was used in earlier rounds and has now been used again; FCU-Net has probably
+  seen these materials; the A8 reference is what Spotiflow was trained on and FCU-Net was not; two seeds; this dataset
+  only. A missed criterion does not show equivalence.
+
+## Decisions the PI should know about
+
+- **Three FCU-Net check definitions were corrected before any benchmark scoring.** Each failed on a development panel and
+  turned out to test the wrong thing. No limit was loosened. Reasons and first results: `fcunet.amendments` in
+  `configs/round3.yaml`. The production run is judged on a third panel that nobody has evaluated.
+  1. *Orientation*: crystals that equal their own mirror image are left out of the comparison (first result 0.61, limit
+     0.75). Where the image differs, the right direction won 47 of 47 times on the second panel.
+  2. *Synthetic peaks*: counts peaks with a candidate within 1 px instead of the refined position within 0.6 px (first
+     result 374 of 400). All 400 were extracted; the refinement error is reported separately.
+  3. *Release parity*: now requires bit-identical layers at equal precision. The first definition (limit 0.02, result
+     0.0204 on one of 12 processes) measured float16 rounding.
+- **FCU-Net has probably seen these materials.** All 170 test, 87 validation and 690 training materials occur in its
+  parent library, also in other orientations. Which patterns were used for its training is not published.
+- **The report folder holds 169.5 MB** in 1,280 files (the A8 package has 169 MB).
+
+## Handoff fields
+
+**Implementation**
+- Revision: `bbc2f83` plus uncommitted, unstaged changes. SHA-256 over the listed new files: `728e65c8b57c…`
+  (`cat configs/round3.yaml src/bragg_spotiflow/round3/*.py slurm/*round3* tests/*round3* | sha256sum`).
+- Scope: `configs/round3.yaml`, `src/bragg_spotiflow/round3/`, `slurm/{launch_round3.sh,round3_cpu.sbatch,
+  round3_gpu.sbatch}`, `tests/*round3*`, one new section and two small edits in `README.md`, this record. No existing
+  source, configuration, script or test changed; earlier runs are only read.
+- The SHA-256 still matched after the run (checked 2026-12-25), so the jobs ran these files.
+- Outcome: complete for this stage. The HTML report is left to another agent, as requested.
+
+**Static validation**
+- Revision: as above. `ruff check src tests` and `bash -n` on the three scripts passed.
+- `launch_round3.sh preflight`: Slurm accepted all ten requests (`sbatch --test-only`; no job was created).
+
+**Runtime testing** (revision as above)
+- Production: jobs 63857555, 63857557, 63857563, 63857568, 63857570, 63857578, 63857586, 63857596, 63857607 and
+  63857610 all `COMPLETED` with exit 0 (`sacct`). Logs: `<runs>/sf-bragg-round3/logs/slurm/`.
+- In those jobs: 78 Round 3 tests passed, 19 of 19 FCU-Net acceptance checks passed (GPU route), six fits finished 8 epochs.
+- Report folder: published after its own recount passed; `sha256sum -c SHA256SUMS` passed on 2026-12-25.
+
+Before submission (login node; no number here is scientific evidence):
+- Round 3 tests: 78 passed. Existing fast tests: 159 passed. Slow and GPU-marked tests of earlier rounds: not run.
+- Whole chain on 75 training and validation frames (the smoke "test" split is made of validation families):
+  completed, also through `launch_round3.sh smoke`. The report folder passes its own recount. The late A8 labels equal
+  the frozen ones bit for bit on all 24 frames.
+- Both batch scripts ran outside Slurm. A fit stopped by USR1 (exit 75) and resumed gives bit-identical weights and
+  metrics. Before the lock, test access is refused; after it, changed evaluation code or settings are refused.
+- FCU-Net port on the second development panel (36 frames): relative difference 8 × 10⁻⁶ without dropout; all 86 layers
+  of the release rebuilt exactly; panel AP 0.210–0.219 (port) and 0.213–0.220 (release). CPU route: 24 frames, distance
+  to the port as expected from the pass-to-pass noise.
+- Scoring at one tenth of the test size: 35 s and 4.5 GB for the largest pipeline.
+- Production manifest, A8 caches and rule digest agree with the frozen hashes.
+
+**Scientific validation**
+- Run on 2026-12-25 on the full training set and the test split: win criterion not met (see *Result*). Evidence:
+  `reports/sf-bragg-round3/headline.json` and `tables/`, lock `d318b348662d…`. Unrun: the HTML report.
+
+**PI approval**
+- Given: the experimental plan and its implementation (2026-12-24 request). The job chain was submitted from the PI's
+  account on 2026-12-24 at 17:41 (`sacct`).
+- Pending: review and acceptance of the result. Not given: commit, push or any further stage.
+
+## Resource estimates and use
+
+| Item | Limit | Expected | Used |
+|---|---|---|---|
+| Spotiflow calibration and six fits | 7 GPU-hours together | 6–7 GPU-hours, about 8 epochs | 5.27 GPU-hours, 8 epochs |
+| FCU-Net acceptance and validation, test inference, timing | 1:30 + 2:00 | about 1 GPU-hour | 0.95 GPU-hours |
+| CPU jobs (128 hardware threads, half a node) | 16.5 h in total | 2–3 h | 39 min in 5 jobs; the last peaked at 67 GB |
+| Storage in the runs root | | about 15 GB | 15 GB |
+| Wall time | | 6–8 h without queue waits | 3 h 52 min running on the slowest path; 15 h 43 min from submission to end |
+
+## Artifact locations
+
+- Run: `<runs>/sf-bragg-round3/`. Report folder: `reports/sf-bragg-round3/` (written by the last job).
+- Development outputs, not part of the run: `<runs>/_dev_round3`, `_dev_round3b`, `_dev_round3c`, `sf-bragg-round3-smoke`.
+
+## Next authorized action
+
+The PI reviews this result. No further job, rerun, change of criterion, commit or push is authorized. A verdict at matched
+FP rates would be a new protocol with its own experiment ID, declared before scoring, on a test split whose results are
+now known.
+
+---
+
 # Project record — A8 labels from the mean of three angles (`sf-bragg-a8-v1`)
 
 Stage: **completed on 2026-12-24 by the second job; the visual review is pending.** All 19,625 triplets are labelled and

@@ -1,0 +1,37 @@
+{
+  "bulk": [
+    "heatmaps_test.npz",
+    "heatmaps_train.npz",
+    "heatmaps_validation.npz"
+  ],
+  "consistency": {
+    "test": {
+      "detections_equal_to_scored_tables": 30778,
+      "frames": 15,
+      "largest_logit_difference_cpu_vs_scored": 0.03354763984680176
+    },
+    "train": {
+      "detections_equal_to_scored_tables": 0,
+      "frames": 6,
+      "largest_logit_difference_cpu_vs_scored": 0.0
+    },
+    "validation": {
+      "detections_equal_to_scored_tables": 39158,
+      "frames": 21,
+      "largest_logit_difference_cpu_vs_scored": 0.02843165397644043
+    }
+  },
+  "epochs": [
+    1,
+    2,
+    4,
+    6,
+    8
+  ],
+  "frames": 42,
+  "identity": [
+    "d318b348662d116c888292c55d1f794e78caec0d0e1b7dc865270fbda6a10aac",
+    "61e0a5704e7839005419ec8592b1bcf56cc354557174ba5c94e98c61a01c4176"
+  ],
+  "utc": "2026-12-25T17:24:07Z"
+}

@@ -1,0 +1,317 @@
+{
+  "bulk_outside_git": {
+    "examples/heatmaps_test.npz": {
+      "bytes": 48658874,
+      "sha256": "88df1fbc9bba064a339aa5cb6f1eddbd0c3c4cfb4a148022c60e7c940a825ebe"
+    },
+    "examples/heatmaps_train.npz": {
+      "bytes": 19793781,
+      "sha256": "962a8030c4cac55f13c0379d5b7fc77912b51721aa4729fb84530f9203d717ef"
+    },
+    "examples/heatmaps_validation.npz": {
+      "bytes": 67465067,
+      "sha256": "f2f93b355b06f0c9e60b39b1dad8d14cdd80c3e76de51e9f2379380410729e76"
+    },
+    "maxima/E4-s0_test.parquet": {
+      "bytes": 272537456,
+      "sha256": "706386740f13ec0b5d7578ad19b65c8d791d35c1c98ba3b95dbc4e56bb191150"
+    },
+    "maxima/E4-s0_validation.parquet": {
+      "bytes": 135295345,
+      "sha256": "72955e0a25cf7e9173fe36bbd822a1b0f061cd583b1e6c6acb18d43962ab79e7"
+    },
+    "maxima/E4-s1_test.parquet": {
+      "bytes": 276535846,
+      "sha256": "cd7a380691b7b8b9fba8e1aec61c1f9f5e2b2a4ba4b6a44f553c0aaf690e1402"
+    },
+    "maxima/E4-s1_validation.parquet": {
+      "bytes": 135767938,
+      "sha256": "42e5073bffeb34711bda4b6b4a8b759f293bf01e9ff8adcb482db0760d0faf45"
+    },
+    "maxima/E5-s0_test.parquet": {
+      "bytes": 270065454,
+      "sha256": "4208e06a65829f382c46d586b428be45df9315849bc360022d42ffbf8da83a3d"
+    },
+    "maxima/E5-s0_validation.parquet": {
+      "bytes": 133182372,
+      "sha256": "4195b23df1a40a1326fa58568188359308cb496115695a8073ced57adc3b0af4"
+    },
+    "maxima/E5-s1_test.parquet": {
+      "bytes": 265613486,
+      "sha256": "35979e95f668bce78860613e3444c448dc8e9317a8a4e5bc2229ad0478cc7be2"
+    },
+    "maxima/E5-s1_validation.parquet": {
+      "bytes": 132116731,
+      "sha256": "7905ad610e04a3b4e9a07b7f07f477c60ddce02f2acc29a4d69ed75ffdb7338e"
+    },
+    "maxima/E6-s0_test.parquet": {
+      "bytes": 288744500,
+      "sha256": "f2c206f3ef7bb6dc51f8fe458a2704d0ee1b9f4b2a11b6df3cb0926ba1402587"
+    },
+    "maxima/E6-s0_validation.parquet": {
+      "bytes": 140906799,
+      "sha256": "7fe6858ea986d824c9b6d3370262d38eab832474e13581d24170b9af8bd812b8"
+    },
+    "maxima/E6-s1_test.parquet": {
+      "bytes": 273574727,
+      "sha256": "b3eddee2aebbecb9effb981d049e24927df25ce422d8454e36833c8f4a769438"
+    },
+    "maxima/E6-s1_validation.parquet": {
+      "bytes": 133883408,
+      "sha256": "d1db41f425188892473f7dde5eda96487dc1e0b6e35eae0ed0e9de6a25d2b7a8"
+    },
+    "maxima/FCUNet_examples.parquet": {
+      "bytes": 827932,
+      "sha256": "53a0225f4b19adb4911bce195361c48d35fd24212acb93aef1729702be48a1eb"
+    },
+    "maxima/FCUNet_test.parquet": {
+      "bytes": 1302749004,
+      "sha256": "716416c09b29424936f98d37c2a5c846fba5a1fb50bf29e5a81b0302e77ef2b8"
+    },
+    "maxima/FCUNet_validation.parquet": {
+      "bytes": 661341678,
+      "sha256": "a13413690cc79f92fd1b7f7dddef8d8c95114160b098b6daa7c11a86cd570a68"
+    }
+  },
+  "code": {
+    "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+    "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+    "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+  },
+  "experiment_id": "sf-bragg-round3",
+  "exported_utc": "2026-12-25T17:24:11Z",
+  "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+  "source_sha256": {
+    "configs/experiment.yaml": "de9fbeed8cc7bc9960158e21bf328827f3970f25a31c86d6badfc1d82f08790b",
+    "configs/round3.yaml": "19bed87901ee18ebf7d373fb99d599e46771eb629213519db701b870ee0c521f",
+    "slurm/launch_round3.sh": "ed27fc40c927bdeefba46be32bea2abd8c4b5811672b4b412e8676907823bedb",
+    "slurm/round3_cpu.sbatch": "ebf38405b0e659f71b9dbe8f75e23dfbefb675c894ce92534dd4d73ad42e8fed",
+    "slurm/round3_gpu.sbatch": "0a9bf52f99b4554b3e327ae616eb1867f5add493d900a86a7df5c15afafec218",
+    "src/bragg_spotiflow/__init__.py": "30848b13fb3914a09d9e3fef312cc9815a31ede4e6bdda058c777772002169a3",
+    "src/bragg_spotiflow/__main__.py": "e37183b43d69e24dbe48556700142c54b7e89f633d6518afcdb22f35b98c1bfb",
+    "src/bragg_spotiflow/a7.py": "0dbdd9256896984e403ed6ddeec714cada6af66c36fd18bf3d33f8f1a16df9f8",
+    "src/bragg_spotiflow/a8/__init__.py": "083a848ee11f8d7c2d26139b2e99dbfd2a9bf48d17e00d0ff6f07f15d4f003d4",
+    "src/bragg_spotiflow/a8/__main__.py": "f63a6310c04f504621f4d6d03870893ba74f5bf858417df6ba9de71eebee8096",
+    "src/bragg_spotiflow/a8/archived.py": "c9bac2f0d56a61e2e0e9a9a17c532e7cc4be39aa13f222e7c566c5f6276fcee7",
+    "src/bragg_spotiflow/a8/cases.py": "65803051ea1f42fd47b2110c92360784c236e748aa60725a65bfe940dac2ec83",
+    "src/bragg_spotiflow/a8/checks.py": "c5930c8b3821cbc2570b7d80bcb7b9a937d533c4e700240bf1971f504d7c299d",
+    "src/bragg_spotiflow/a8/cohort.py": "08c07fd0c9f96258a3e70c7587ddec08665df8e56e05094cd2163541de873239",
+    "src/bragg_spotiflow/a8/examples.py": "2e99d131019359e86949771033ad6ebce8c0591042f3aa893f7831b0838455c2",
+    "src/bragg_spotiflow/a8/export.py": "fa7829304c613af9b63ba6d3f71255e8f1069896a69f483edbb96f5f8d90e54c",
+    "src/bragg_spotiflow/a8/package_text.py": "2c9a6a2415ee7b6828774b0e5ecf1887ef97a18b17a7fd72ce2c0ba309433f34",
+    "src/bragg_spotiflow/a8/reference.py": "8ba2ddb92485fd197e1d73314e66d57f7d388811679a512b221a3fd482849a7f",
+    "src/bragg_spotiflow/a8/rule.py": "fdb56cf087f85f0e8b4f49656ad5ced2ed9c014595463dedd4bf16321f82bcee",
+    "src/bragg_spotiflow/a8/scoring.py": "9645e9ca0701b6b0dd963bf20eab6d15e5d76bc19ba57692f4fadf8fba09f15b",
+    "src/bragg_spotiflow/a8/settings.py": "b27441a805d212eb488813f0ada196721d5e4bb0c23d99a55b917b3c4280a432",
+    "src/bragg_spotiflow/a8/training_cache.py": "6db0dedce02d8acf5108a5b2c5de1622cd001ad966d5a0315f2de414f33c8a24",
+    "src/bragg_spotiflow/a8/verify.py": "73df8a88af34c77e785db27c030440da8f67c9d1c08731a826e8f3f68c685de2",
+    "src/bragg_spotiflow/benchmark.py": "6e0e3c355f58192a2c3e46fb200d19254d157a50862ead228b294635a748cf18",
+    "src/bragg_spotiflow/config.py": "825b7cde72cd6d1838fae6222325708ec38479a8b72a6e64226ecdab9d0dc067",
+    "src/bragg_spotiflow/data.py": "d74c95bba520ebb833f5d3e99fabbf16e6d15d4791fc941858479a1cbdb489a9",
+    "src/bragg_spotiflow/decode.py": "326fbd348f46875405e1988560dd23a6cf6c85ac4cdbd7bb6506e05623d07158",
+    "src/bragg_spotiflow/evaluate.py": "605e966accb276808e58f44a09693b3412d6fa7f9c8bc37f28b5ce0a8560cd86",
+    "src/bragg_spotiflow/inputs.py": "6ca8c6395958b8f49c65f2bacc7b4cd92b41d5dd0ed35d3fcd066d72306dfc60",
+    "src/bragg_spotiflow/labels.py": "4792bfcef7b511411f0271e5cbd80fa862c29b56fdf619a359d0d937613cb606",
+    "src/bragg_spotiflow/loss.py": "6d24f2179aa65a1bc66692414cad94b3dbb532ded86a019b98581f0d1569909d",
+    "src/bragg_spotiflow/matching.py": "1423b534357825b2692118b572accc01db64517139130faddab74c74debae4de",
+    "src/bragg_spotiflow/metrics.py": "eee659801219c0be165a3768278c8070288b1db88a0e0d7420ac4f30aab9a810",
+    "src/bragg_spotiflow/model.py": "fdc276d28119b7f97aa083ed2a4707b397c996a5fde5b588ff92c17a18128e5d",
+    "src/bragg_spotiflow/prepare.py": "8c4737e1f32266650f8f5da67c60a69ad3784ef067dd4d9525245d4cd96f0a2b",
+    "src/bragg_spotiflow/report.py": "257081a357367645c57a9674c259a5079d30cecbc78a0407fefb146634a3a852",
+    "src/bragg_spotiflow/round2/__init__.py": "577b77b7ce4e3307d70bbae36e8ce6386df8e6328f3bca1df3e8d998b7a73532",
+    "src/bragg_spotiflow/round2/__main__.py": "0a586f4b8ccc59680ba3580d73c2412a9d478e20eb49e8462407c7e0bc6fda50",
+    "src/bragg_spotiflow/round2/agreement.py": "f5dcf501af19f97f9fd7fa06de099f17c954680f9c38105c80be7d7dd7a3e9bd",
+    "src/bragg_spotiflow/round2/batches.py": "8d127c313c95011cd9f3208cf7828a4c528c563cbd5344aaf11403131c7f8685",
+    "src/bragg_spotiflow/round2/evaluate.py": "ed704c885b53ba63bc6366c57d276956f6f42b69eabcb2516878ced1a4b6d4ae",
+    "src/bragg_spotiflow/round2/evidence.py": "d6419f3f702865c2c7faffcaaf5c62d39d228e820e91c4817086106fdb982025",
+    "src/bragg_spotiflow/round2/figures.py": "7e19a79e001ccb615b28538d77078fd4a493a4440010e1130f16fec8378b4361",
+    "src/bragg_spotiflow/round2/lattice.py": "e4bac5a4a58596ea74fa1971cf4de7e0a3b1d68d9840ecfc585435f23bae2d7f",
+    "src/bragg_spotiflow/round2/ledger.py": "30f361c977aaf37901388da2c046a720a3cad71342c22d421383776de755dbb6",
+    "src/bragg_spotiflow/round2/lineage.py": "b4c6f5e9194b6783c9a2ad969bc57169a26c98cba4414dbc1ea666963f4f9fc4",
+    "src/bragg_spotiflow/round2/munshi.py": "436be5882cb74919ade6963d848a8e73f54d458a6646fcae9af0f2bd08f8b159",
+    "src/bragg_spotiflow/round2/network.py": "93b259bc6554be27e67636dd5f6a693504381c1e467c1df4dbfdf6f8be0c55b0",
+    "src/bragg_spotiflow/round2/objective.py": "37bcbbaedf06625e4fb5bce950edf314834a795485772220a0aee6cd5e32b607",
+    "src/bragg_spotiflow/round2/plan.py": "6421d9d0761f2deddd30bc71fbbba03883b1f38e1adbb24749e360d63c9df542",
+    "src/bragg_spotiflow/round2/report.py": "7b8e504b4fae9bc2bba665e314107a7fa4d8148f410dd14215b7cfa0c6e053e9",
+    "src/bragg_spotiflow/round2/review.py": "178e8071c3f6e42e11a78d11dffb6089013e8a91a5b37bcd845f5558c2f907cb",
+    "src/bragg_spotiflow/round2/scoring.py": "e11740b0afc481080768058e684e986d3966f34d6e97b7b42931e58be3772341",
+    "src/bragg_spotiflow/round2/settings.py": "73a805ecfe22bf3eaaf7a29a3fd482023ced09b425a4cc950b854c82b6e567f7",
+    "src/bragg_spotiflow/round2/smoke.py": "10918535a966dbe3e4e69c3696e19fd9c33b44288697fb82794df6cad0f520b9",
+    "src/bragg_spotiflow/round2/sources.py": "a76ff09ca6a8c6763d5db4ff54ef7fd78e1dc95fd197ecc5aa9b7ae625ae5326",
+    "src/bragg_spotiflow/round2/strata.py": "02015ffd180ec4ef0f1378533056a3b0b7fee985a9296ce3dc6a24271c0f12ca",
+    "src/bragg_spotiflow/round2/training.py": "a47aa9a900b9d3d6a7b22cfc4bd3e0cbbaf5cc606ac2e24c27d996dca84e09fe",
+    "src/bragg_spotiflow/round2/verifier.py": "c10ff7dcaf368aee7d410b0d1833c14e43dbc0623c9f4e3edbf7000ecbfae7cb",
+    "src/bragg_spotiflow/round3/__init__.py": "78a246a7e7de81822cca7a56cee4181ab64d84320bb1251262735bcd2aedc3c3",
+    "src/bragg_spotiflow/round3/__main__.py": "8c3aedf203200db8eed24e564eb949d49281633bb6fc91ab46b6735d8f2201a9",
+    "src/bragg_spotiflow/round3/batches.py": "0a5bf4c27aefa3a354ca1cc5039a8dc2284e25b4bc8deb86bcc9cf7e974bd3c7",
+    "src/bragg_spotiflow/round3/diagnosis.py": "4864e130776f66f2649099737c054dceeb0f813af1d2958ab2f686b319e1fbda",
+    "src/bragg_spotiflow/round3/evaluation.py": "bd48287f21b4dcce0a6c203c3cc555fe4f2152be180f54a93e5f8e756c330006",
+    "src/bragg_spotiflow/round3/examples.py": "d702ce44a8e52bb0b983eac4cb09675b36c59b3f6e90c6bf2923e690caf66962",
+    "src/bragg_spotiflow/round3/export.py": "30042fb51192d34be43e57427c874250b05633ca47fd827c690d6d562222d01a",
+    "src/bragg_spotiflow/round3/fcunet.py": "67f4af0cbbbf9aeaedcd4ff2fbda874bf8721a1b87c7609b234490e838d78729",
+    "src/bragg_spotiflow/round3/fcunet_checks.py": "10544eed5c1706060965ba2cba67266c676ec645766c6b30bb8950c1d1d074e3",
+    "src/bragg_spotiflow/round3/fcunet_port.py": "b4feee46a713f6e1824a37a3daa574f77aa209a5cb1f8c227bfb18c4ced8e4ef",
+    "src/bragg_spotiflow/round3/fcunet_tf.py": "9c39835a7868c80b530604c96f981a32d0932f2f55c58754eaaa43c693b7826f",
+    "src/bragg_spotiflow/round3/fields.py": "29697052c7c6deaa065e56554a7b0a4d79b9d9f65f017b5761caedb23e7f4ba8",
+    "src/bragg_spotiflow/round3/figures.py": "7ae5cd699f549356b6b89cf10214cd49ffbf92e20e8de68952a28f4c3fa8911f",
+    "src/bragg_spotiflow/round3/frames.py": "7b8fbb7d3dabb081de764966d986815e9a13a8bed5f6bd64dad1c3c1d58092a6",
+    "src/bragg_spotiflow/round3/maxima.py": "d22b5c14016655457d89d0379fab07fa93492fc628c38ac7c5d7bde6b75b97a1",
+    "src/bragg_spotiflow/round3/objective.py": "4a7809bcf7178256129f093f92762ec035e89a39471b4a00154eab6fa9903ce9",
+    "src/bragg_spotiflow/round3/plan.py": "673c3b70e6d49b28ff76cd0cf25fdb4aa99d8a5ad51052ce70b7dc68a380893f",
+    "src/bragg_spotiflow/round3/predict.py": "4165e4c6adfae680f1bf3a5defc4738f9ed8f870632fd4e7809fc128dfb45d45",
+    "src/bragg_spotiflow/round3/scoring.py": "594bdac40907f0ff75e9e5eb92c35ad73b270fc76d833b3a8fdb78c982392c44",
+    "src/bragg_spotiflow/round3/settings.py": "fdcf97adbbce657ee5f1fb4a65a28f46a1b564d21dc4a6736ca7d125495f649f",
+    "src/bragg_spotiflow/round3/smoke.py": "eae55cf3d18ce377f5723148e267f4b2c174a90c1eff8127ba537a69d8025907",
+    "src/bragg_spotiflow/round3/stages.py": "c22df317cd4e4a53f1ebf22248303fc873df7497dc3fe940fc7938b81f3d564b",
+    "src/bragg_spotiflow/round3/test_labels.py": "dd1cf9289bcc1e2a232294d48c1babeaca17567019f5ff561690c4e521de304e",
+    "src/bragg_spotiflow/round3/training.py": "a9b5352a5a0636782198bdbd40d1709012672070bfe2f8beb2f04050eb4e1341",
+    "src/bragg_spotiflow/targets.py": "e4bec7612f92d50aa783ef4421049de63068b4840084e3bd2c7bfd081ce9199f",
+    "src/bragg_spotiflow/train.py": "0e7bb8bda8ffc4c5b0d240718e05ee3fdde94f2d3ec8a9ea0dc2948953771c37"
+  },
+  "stages": [
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid003213",
+      "job": "63857557",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "stage": "calibrate",
+      "utc": "2026-12-25T04:06:11Z"
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid004101",
+      "job": "63857555",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "stage": "checks",
+      "train": {
+        "families": 665,
+        "frames_without_peaks": 3,
+        "inputs_shape": [
+          52350,
+          256,
+          256
+        ],
+        "median_peaks": 568.0
+      },
+      "utc": "2026-12-25T03:38:01Z",
+      "validation": {
+        "families": 82,
+        "frames_without_peaks": 0,
+        "inputs_shape": [
+          6525,
+          256,
+          256
+        ],
+        "median_peaks": 529.0
+      },
+      "withheld": {
+        "frames": 3225,
+        "opened": false
+      }
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid004109",
+      "job": "63857578",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "stage": "fcunet-prepare",
+      "utc": "2026-12-25T06:32:15Z"
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid002512",
+      "job": "63857586",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "route": "gpu",
+      "stage": "fcunet",
+      "utc": "2026-12-25T06:54:41Z"
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid004115",
+      "job": "63857596",
+      "lock": "d318b348662d116c888292c55d1f794e78caec0d0e1b7dc865270fbda6a10aac",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "selected": {
+        "arm": "E6",
+        "fcunet": "FCUNet-contrast@nms3",
+        "nms_px": 2.0,
+        "spotiflow": [
+          "E6-s0@nms2",
+          "E6-s1@nms2"
+        ]
+      },
+      "stage": "lock",
+      "utc": "2026-12-25T13:52:18Z"
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid002257",
+      "job": "63857607",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "stage": "test",
+      "utc": "2026-12-25T14:32:02Z"
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid002685",
+      "job": "63857563",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "stage": "train-s0",
+      "utc": "2026-12-25T07:16:21Z"
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid002909",
+      "job": "63857568",
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "stage": "train-s1",
+      "utc": "2026-12-25T07:17:10Z"
+    },
+    {
+      "code": {
+        "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+        "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+        "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+      },
+      "host": "nid004111",
+      "job": "63857570",
+      "pipelines": 12,
+      "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+      "stage": "validate",
+      "utc": "2026-12-25T10:49:14Z"
+    }
+  ]
+}

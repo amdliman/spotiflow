@@ -1,0 +1,53 @@
+{
+  "exposure": "unknown: the list of training patterns of the released weights is not published",
+  "library": "1625776961_master_rotation_dataframe.pkl",
+  "library_orientations": {
+    "free": 5000,
+    "unrotated": 1000,
+    "zone": 5425
+  },
+  "library_rows": 11425,
+  "membership": "measured by identifier",
+  "reading": "a better FCU-Net score could reflect familiar materials; no result here establishes performance on unseen materials for FCU-Net",
+  "splits": {
+    "test": {
+      "compositions_in_library": 172,
+      "families": 161,
+      "families_in_library": 161,
+      "families_in_library_other_orientation": 161,
+      "materials": 170,
+      "materials_in_library": 170,
+      "materials_in_library_free": 170,
+      "materials_in_library_unrotated": 170,
+      "materials_in_library_zone": 170,
+      "structures": 172,
+      "structures_in_library": 172
+    },
+    "train": {
+      "compositions_in_library": 698,
+      "families": 665,
+      "families_in_library": 665,
+      "families_in_library_other_orientation": 665,
+      "materials": 690,
+      "materials_in_library": 690,
+      "materials_in_library_free": 690,
+      "materials_in_library_unrotated": 690,
+      "materials_in_library_zone": 690,
+      "structures": 698,
+      "structures_in_library": 698
+    },
+    "validation": {
+      "compositions_in_library": 87,
+      "families": 82,
+      "families_in_library": 82,
+      "families_in_library_other_orientation": 82,
+      "materials": 87,
+      "materials_in_library": 87,
+      "materials_in_library_free": 87,
+      "materials_in_library_unrotated": 87,
+      "materials_in_library_zone": 87,
+      "structures": 87,
+      "structures_in_library": 87
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "archive": {
+    "bytes": 239066887,
+    "file": "1qzh69ZWRedpihTyLVsMWZl8RqqRZIubO.zip",
+    "note": "the registry calls it the latest weights; that it is the paper's exact checkpoint is not documented",
+    "sha256": "4ae62aaf212c032958329053f007d292182f985ec30545480beb56325da242c1",
+    "source": "py4DSTEM registry, Google Drive file 1qzh69ZWRedpihTyLVsMWZl8RqqRZIubO"
+  },
+  "cpu_batch": 1,
+  "cpu_seconds_per_pass": 1.0344149589538574,
+  "cpu_threads_per_process": 8,
+  "identity": {
+    "fcunet_sha256": "041340e84f63bf435a5fa9ad846f7bc73ca1f99732ab1d9c870c2d840efef768",
+    "tf_code_sha256": "696de13267125e5de911da9f691b9b3f6d309ea0e14fd75fe6ac680922a2e065"
+  },
+  "sha256": {
+    "panel.npz": "90fcf9fcd544d7b7ebfcc077611ec50ba1cb05385cbda0d3c872ad9610cc5cb6",
+    "reference.npz": "0e8fde57d839a52c4f70b39f6b6f921f03b97b258c0534fdf7494c8ceff072a1",
+    "weights.npz": "e88aa28a1e02b62b37e147738e10c12271931d1aa7e99d8b05d7cc60d8e0bb3d"
+  },
+  "utc": "2026-12-25T06:32:15Z",
+  "versions": {
+    "crystal4D": "0.1.7",
+    "host": "nid004109",
+    "machine": "x86_64",
+    "numpy": "1.19.5",
+    "python": "3.8.20",
+    "tensorflow": "2.4.4"
+  }
+}

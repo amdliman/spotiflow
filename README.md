@@ -210,7 +210,7 @@ request.
 | `<runs>/sf-bragg-a8-v1/labels.json`, `profile.json`, `checks/` | coverage, timing, results of every check |
 | `<runs>/sf-bragg-a8-v1/commit_paths.txt` | files to commit |
 
-Reading the labels for training (no training code uses them yet):
+Reading the labels for training (Round 3 does this in `round3/batches.py`):
 
 ```python
 from torch.utils.data import DataLoader
@@ -224,11 +224,59 @@ supervised = unpack_mask(batch["geometry_bits"]) & ~unpack_mask(batch["ignore_bi
 points, strength, ignore_rc = cache.frame(0)                      # or: input of targets.build_targets
 ```
 
+## Round 3: A8 training and the frozen FCU-Net benchmark (`sf-bragg-round3`)
+
+Round 3 trains three detectors on the A8 labels, all from random initialization, without Dice, with seeds 0 and 1:
+**E4** without extra weights, **E5** with more weight on strong peaks, **E6** with 1.5× weight on the weakest quarter of
+each frame. The best one on validation is compared with the published FCU-Net (py4DSTEM release of 2022-04-11, never
+retrained; five seeded passes averaged). Brief: `prompts/Spotiflow_Round_3_A8_and_FCU_Net.md`; settings:
+`configs/round3.yaml`; code: `src/bragg_spotiflow/round3/`. The v2, Round 2 and A8 runs are only read.
+
+```bash
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round3.sh all
+```
+
+The command validates all requests with `sbatch --test-only` and then submits ten jobs, each waiting for the ones it
+needs. Repeating it after a failure or a paused fit submits only what is missing.
+
+| Stage | Node, limit | Work |
+|---|---|---|
+| `checks` | CPU 1:30 | Round 3 tests, input hashes, strength scale, diagnosis of missed peaks |
+| `calibrate` | GPU 0:30 | update time, gradient comparison, one common number of epochs in `plan.json` |
+| `train-s0`, `train-s1` | GPU 3:15 each | E4, E5, E6 of one seed and their validation maxima |
+| `validate` | CPU 2:00 | Spotiflow settings on validation; needs nothing from FCU-Net |
+| `fcunet-prepare` | CPU 1:00 | archive, provenance, released model on a fixed panel |
+| `fcunet` | GPU 1:30 | acceptance of the PyTorch port, validation inference |
+| `lock` | CPU 4:00 | FCU-Net settings on validation, choice of both systems, one shared lock |
+| `test` | GPU 2:00 | test inference of both systems, timing comparison |
+| `final` | CPU 8:00 | A8 labels of the test split, scoring, bootstrap, examples, figures, report folder |
+
+Calibration and the six fits together use at most 7 GPU-hours. `calibrate` refuses to start training if fewer than five
+common epochs fit; `--gpu-hours H` is the only way to change the ceiling. If the port fails its checks, the released
+TensorFlow model runs on CPU instead (this is what the long CPU limits are for). If the input checks fail, the comparator
+is blocked: lock, test and final wait, while Spotiflow training and validation finish.
+
+```bash
+bash slurm/launch_round3.sh status              # stages, GPU time, fits, choice, verdict
+bash slurm/launch_round3.sh preflight           # let Slurm validate every request, submit nothing
+bash slurm/launch_round3.sh smoke               # whole chain on a few train/validation frames, needs a GPU, ~11 min
+```
+
+| Output | Content |
+|---|---|
+| `reports/sf-bragg-round3/` | tables, `FIELDS.csv`, figures, aligned examples, metadata, `SHA256SUMS`; start with its `README.md` |
+| `<runs>/sf-bragg-round3/fits/<arm>-s<seed>/` | checkpoints per epoch and `history.csv` |
+| `<runs>/sf-bragg-round3/maxima/`, `fcunet/` | every raw maximum of every system; averaged FCU-Net maps and acceptance |
+| `<runs>/sf-bragg-round3/lock/`, `evaluation/`, `evaluation_only/` | shared lock, scores, late A8 test labels |
+
+Any change of the configuration or of the evaluation code after the lock stops the test stages.
+
 ## Tests
 
 ```bash
 python -m pytest -m "not slow and not gpu"        # v2, Round 2 and A8, ~4–5 min on CPU
 python -m pytest tests/test_a8_*.py               # A8 with its end-to-end run on six specimens, ~3 min
+bash slurm/launch_round3.sh check                 # environment and the Round 3 tests, ~4 min
 python -m pytest -m gpu                           # Round 2 calibration, training, resume on synthetic frames
 python -m pytest -m slow                          # interruption equivalence on real frames (needs the smoke root)
 ```

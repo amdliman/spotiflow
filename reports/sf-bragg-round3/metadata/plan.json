@@ -1,0 +1,56 @@
+{
+  "arms": [
+    "E4",
+    "E5",
+    "E6"
+  ],
+  "calibration": {
+    "checkpoint_bytes": 127969763,
+    "device": "NVIDIA A100-SXM4-40GB",
+    "gpu_peak_bytes": 11860741120,
+    "gradient_batches": 8,
+    "gradient_checks": {
+      "baseline_gradients_nonzero": true,
+      "e4_unchanged": true,
+      "e5_e6_change_gradients": true,
+      "e5_favors_strong": true,
+      "e6_favors_weak": true,
+      "finite": true,
+      "frame_weight_preserved": true
+    },
+    "gradient_warmup_updates": 300,
+    "host": "nid003213",
+    "seconds_per_checkpoint": 0.23789215087890625,
+    "seconds_per_panel": 22.57748818397522,
+    "seconds_per_update": {
+      "E4": 0.11525263624676203,
+      "E6": 0.1152875304222107
+    },
+    "updates_per_epoch": 3271,
+    "utc": "2026-12-25T04:06:07Z"
+  },
+  "calibration_gpu_seconds": 132.61266946792603,
+  "code": {
+    "commit": "bbc2f83e4ba662a7d7f78290d5593d1af2b0749f",
+    "diff_sha256": "ff57d10df5db64a833d3305bfe721e66c65219d229cb6f487a968b8da50467ef",
+    "status": "M README.md\n M reports/STATUS.md\n?? configs/round3.yaml\n?? slurm/launch_round3.sh\n?? slurm/round3_cpu.sbatch\n?? slurm/round3_gpu.sbatch\n?? src/bragg_spotiflow/round3/\n?? tests/round3_helpers.py\n?? tests/test_round3_decoding.py\n?? tests/test_round3_guards.py\n?? tests/test_round3_launcher.py\n?? tests/test_round3_scoring.py\n?? tests/test_round3_training.py"
+  },
+  "created_utc": "2026-12-25T04:06:11Z",
+  "epoch_seconds_with_safety": 441.74475114226345,
+  "epochs": 8,
+  "fixed_seconds_per_fit": 114.83523700237274,
+  "gpu_hours_ceiling": 7.0,
+  "identity": {
+    "round3_sha256": "2b924d53e378ebebc4d1a338a191fbb1988a37a60f6cf4d0f86c99b9d07a4edb",
+    "strength_scale": 19.557350158691406,
+    "training_code_sha256": "08593b9cc6cbaf79eb6ab01b1b0924ee6a8159e5cfba6cc1328f80ada1943caa"
+  },
+  "predicted_gpu_hours": 6.451492262864114,
+  "seconds_per_job_cap": 12533.693665266037,
+  "seeds": [
+    0,
+    1
+  ],
+  "updates": 26168,
+  "updates_per_epoch": 3271
+}

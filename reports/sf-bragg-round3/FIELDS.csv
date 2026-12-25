@@ -1,0 +1,370 @@
+table,column,meaning,unit
+training_curves,,validation panel and training losses per epoch of the six fits (epoch 0 = before training),54 rows
+training_curves,epoch,epoch,
+training_curves,update,optimizer updates,
+training_curves,lr,learning rate,
+training_curves,val_ap,val panel or training value of `ap` (losses are unitless),fraction
+training_curves,val_irap,val panel or training value of `irap` (losses are unitless),fraction
+training_curves,val_weak_recall,val panel or training value of `weak_recall` (losses are unitless),fraction
+training_curves,val_recall,val panel or training value of `recall` (losses are unitless),fraction
+training_curves,val_fp_per_frame,val panel or training value of `fp_per_frame` (losses are unitless),per frame
+training_curves,val_threshold,val panel or training value of `threshold` (losses are unitless),
+training_curves,val_candidates_per_frame,val panel or training value of `candidates_per_frame` (losses are unitless),
+training_curves,val_heatmap_lv0,val panel or training value of `heatmap_lv0` (losses are unitless),
+training_curves,val_heatmap_lv1,val panel or training value of `heatmap_lv1` (losses are unitless),
+training_curves,val_heatmap_lv2,val panel or training value of `heatmap_lv2` (losses are unitless),
+training_curves,val_heatmap_lv3,val panel or training value of `heatmap_lv3` (losses are unitless),
+training_curves,val_heatmap,val panel or training value of `heatmap` (losses are unitless),
+training_curves,val_flow,val panel or training value of `flow` (losses are unitless),
+training_curves,val_base,val panel or training value of `base` (losses are unitless),
+training_curves,val_loss,val panel or training value of `loss` (losses are unitless),
+training_curves,val_strength,val panel or training value of `strength` (losses are unitless),
+training_curves,train_seconds_cumulative,training time so far,s
+training_curves,val_seconds,validation time,s
+training_curves,gpu_peak_bytes,peak allocated GPU memory,byte
+training_curves,train_heatmap_lv0,train panel or training value of `heatmap_lv0` (losses are unitless),
+training_curves,train_heatmap_lv1,train panel or training value of `heatmap_lv1` (losses are unitless),
+training_curves,train_heatmap_lv2,train panel or training value of `heatmap_lv2` (losses are unitless),
+training_curves,train_heatmap_lv3,train panel or training value of `heatmap_lv3` (losses are unitless),
+training_curves,train_heatmap,train panel or training value of `heatmap` (losses are unitless),
+training_curves,train_flow,train panel or training value of `flow` (losses are unitless),
+training_curves,train_base,train panel or training value of `base` (losses are unitless),
+training_curves,train_loss,train panel or training value of `loss` (losses are unitless),
+training_curves,train_strength,train panel or training value of `strength` (losses are unitless),
+training_curves,fit,arm and seed,
+training_curves,arm,"E4 no weights, E5 more weight on strong peaks, E6 more weight on the weakest quarter",
+training_curves,seed,training seed,
+training_curves,val_heatmap_new,val panel or training value of `heatmap_new` (losses are unitless),
+training_curves,train_heatmap_new,train panel or training value of `heatmap_new` (losses are unitless),
+gradients,,calibration: gradient of the shared parameters on identical batches for the three arms,24 rows
+gradients,batch,"calibration batch, or frames per batch in timing",
+gradients,arm,"E4 no weights, E5 more weight on strong peaks, E6 more weight on the weakest quarter",
+gradients,weight_redistributed,share of the summed weight that moved between pixels,fraction
+gradients,largest_frame_weight_error,largest relative change of a frame's summed weight,fraction
+gradients,grad_heatmap,gradient norm: heatmap,
+gradients,grad_flow,gradient norm: flow,
+gradients,grad_change,gradient norm: change,
+gradients,change_over_heatmap,gradient change relative to the heatmap gradient,
+gradients,change_over_flow,gradient change relative to the flow gradient,
+gradients,change_over_total,gradient change relative to the total gradient,
+gradients,cosine_change_heatmap,cosine between the change and the heatmap gradient,
+gradient_regions,,calibration: weights and logit gradients by strength quarter of the nearest peak,144 rows
+gradient_regions,batch,"calibration batch, or frames per batch in timing",
+gradient_regions,arm,"E4 no weights, E5 more weight on strong peaks, E6 more weight on the weakest quarter",
+gradient_regions,region,"strength quarter of the nearest peak, or background",
+gradient_regions,pixels,finest pixels,count
+gradient_regions,target_mass,sum of the target,
+gradient_regions,weight_base,summed pixel weight without the arm's multipliers,
+gradient_regions,weight_new,summed pixel weight with them,
+gradient_regions,logit_gradient_base,summed |dL/dlogit| before,
+gradient_regions,logit_gradient_new,summed |dL/dlogit| after,
+diagnosis_synthetic,,"ideal two-peak targets decoded by the unchanged decoder, one row per geometry and phase",1280 rows
+diagnosis_synthetic,direction_deg,pair direction,degree
+diagnosis_synthetic,separation_px,center separation,px
+diagnosis_synthetic,phase_row,subpixel phase of the first center,px
+diagnosis_synthetic,phase_col,subpixel phase of the first center,px
+diagnosis_synthetic,raw_maxima,maxima before NMS,count
+diagnosis_synthetic,two_raw_maxima,pair keeps two distinct raw maxima,count or flag
+diagnosis_synthetic,survivors_nms_2,ideal pair after 2 px NMS: survivors,
+diagnosis_synthetic,both_nms_2,ideal pair after 2 px NMS: both,
+diagnosis_synthetic,both_close_nms_2,ideal pair after 2 px NMS: both_close,
+diagnosis_synthetic,survivors_nms_3,ideal pair after 3 px NMS: survivors,
+diagnosis_synthetic,both_nms_3,ideal pair after 3 px NMS: both,
+diagnosis_synthetic,both_close_nms_3,ideal pair after 3 px NMS: both_close,
+diagnosis_stages,,"where A8 peaks are lost: ideal targets of real frames, and the E1 replay (descriptive)",36 rows
+diagnosis_stages,nms_px,anchor NMS radius,px
+diagnosis_stages,alpha_mrad,"convergence semiangle, 0 = all",mrad
+diagnosis_stages,found,found peaks (pairs in pair groups),count
+diagnosis_stages,matched_elsewhere,lost: the detection matched another peak,count
+diagnosis_stages,below_cutoff,lost: the best maximum lies below the threshold,count
+diagnosis_stages,suppressed_by_nms,lost: removed by a stronger neighbor,count
+diagnosis_stages,moved_by_refinement,lost: refinement moved it out of the radius,count
+diagnosis_stages,no_raw_maximum,lost: no raw maximum near the peak,count
+diagnosis_stages,references,A8 peaks (pairs in pair groups),count
+diagnosis_stages,subset,all peaks or the weakest quarter,
+diagnosis_stages,source,frames and maxima the row describes,
+diagnosis_pairs,,close pairs of the same sources by separation bin,84 rows
+diagnosis_pairs,alpha_mrad,"convergence semiangle, 0 = all",mrad
+diagnosis_pairs,bin,separation bin index of evaluation.pair_edges_px,
+diagnosis_pairs,pairs,close pairs,count
+diagnosis_pairs,two_raw_maxima,pair keeps two distinct raw maxima,count or flag
+diagnosis_pairs,both_matched,both members matched,count
+diagnosis_pairs,both,"both sides, or both pair members, found",count
+diagnosis_pairs,nms_px,anchor NMS radius,px
+diagnosis_pairs,source,frames and maxima the row describes,
+fcunet_checks,,technical acceptance checks of the FCU-Net benchmark with their limits,19 rows
+fcunet_checks,check,acceptance check,
+fcunet_checks,value,point value,as the metric
+fcunet_checks,limit,limit fixed beforehand,
+fcunet_checks,passed,whether the check passed,
+fcunet_contract_panel,,input-contract measurements per panel frame,36 rows
+fcunet_contract_panel,frame_id,see fcunet_checks and metadata/fcunet_acceptance.json: frame id,
+fcunet_contract_panel,alpha_mrad,see fcunet_checks and metadata/fcunet_acceptance.json: alpha mrad,
+fcunet_contract_panel,thickness_A,see fcunet_checks and metadata/fcunet_acceptance.json: thickness A,
+fcunet_contract_panel,probe_offset_px,see fcunet_checks and metadata/fcunet_acceptance.json: probe offset px,
+fcunet_contract_panel,correlation,see fcunet_checks and metadata/fcunet_acceptance.json: correlation,
+fcunet_contract_panel,correlation_transpose,see fcunet_checks and metadata/fcunet_acceptance.json: correlation transpose,
+fcunet_contract_panel,truth_self_correlation_transpose,see fcunet_checks and metadata/fcunet_acceptance.json: truth self correlation transpose,
+fcunet_contract_panel,correlation_flip_rows,see fcunet_checks and metadata/fcunet_acceptance.json: correlation flip rows,
+fcunet_contract_panel,truth_self_correlation_flip_rows,see fcunet_checks and metadata/fcunet_acceptance.json: truth self correlation flip rows,
+fcunet_contract_panel,correlation_flip_cols,see fcunet_checks and metadata/fcunet_acceptance.json: correlation flip cols,
+fcunet_contract_panel,truth_self_correlation_flip_cols,see fcunet_checks and metadata/fcunet_acceptance.json: truth self correlation flip cols,
+fcunet_contract_panel,best_shift_row,see fcunet_checks and metadata/fcunet_acceptance.json: best shift row,
+fcunet_contract_panel,best_shift_col,see fcunet_checks and metadata/fcunet_acceptance.json: best shift col,
+fcunet_contract_panel,correlation_wrong_probe,see fcunet_checks and metadata/fcunet_acceptance.json: correlation wrong probe,
+fcunet_contract_panel,probe_gain,see fcunet_checks and metadata/fcunet_acceptance.json: probe gain,
+fcunet_contract_panel,map_min,see fcunet_checks and metadata/fcunet_acceptance.json: map min,
+fcunet_contract_panel,map_max,see fcunet_checks and metadata/fcunet_acceptance.json: map max,
+fcunet_contract_panel,finite,see fcunet_checks and metadata/fcunet_acceptance.json: finite,
+fcunet_overlap,,overlap of our splits with the parent simulation library,33 rows
+fcunet_overlap,split,data split,
+fcunet_overlap,item,quantity,
+fcunet_overlap,value,point value,as the metric
+timing,,warm inference time from raw planes in memory to the final peak list,4 rows
+timing,system,"system, or crystal system",
+timing,batch,"calibration batch, or frames per batch in timing",
+timing,device,device,
+timing,decode_seconds_per_frame,peak extraction in one process,s
+timing,gpu_peak_bytes,peak allocated GPU memory,byte
+timing,latency_seconds,time per batch,s
+timing,network_seconds_per_frame,"preprocessing, network (five passes for FCU-Net) and transfer",s
+timing,seconds_per_frame,time per frame at this batch size,s
+compute,,GPU time per stage and inference time per split,20 rows
+compute,stage,job stage,
+compute,gpu_hours,charged GPU time,h
+compute,system,"system, or crystal system",
+compute,split,data split,
+compute,frames,frames,count
+compute,seconds,wall time,s
+compute,device,device,
+validation_settings,,all validated settings at every FP mark; the choice was made at mark 50,72 rows
+validation_settings,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+validation_settings,score,ranking score,
+validation_settings,nms_px,anchor NMS radius,px
+validation_settings,ap,count AP: area under precision-recall over the whole ranking,fraction
+validation_settings,irap,"strength-weighted AP (IR-AP): the gain of a peak is its share of the strength, families weigh the same",fraction
+validation_settings,candidates_per_frame,maxima that survive NMS,per frame
+validation_settings,fp_mark,FP budget per frame that fixed the threshold on validation,per frame
+validation_settings,threshold,score cutoff: detections with score >= threshold,score
+validation_settings,fp_per_frame,"counted false positives per frame, empty frames included",per frame
+validation_settings,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+validation_settings,recall,found A8 peaks / all A8 peaks,fraction
+validation_settings,precision,TP / (TP + counted FP); ignored detections are left out,fraction
+validation_settings,f1,harmonic mean of precision and recall,fraction
+validation_settings,strength_recall,"found share of the A8 strength, families weigh the same",fraction
+validation_settings,selected,chosen on validation,
+validation_operating,,"all metrics of every validated setting at its mark-50 threshold, 2 px and 1 px matching",36 rows
+validation_operating,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+validation_operating,matching_px,match radius for A8 peaks; the ignore radius is always 2 px,px
+validation_operating,ap,count AP: area under precision-recall over the whole ranking,fraction
+validation_operating,irap,"strength-weighted AP (IR-AP): the gain of a peak is its share of the strength, families weigh the same",fraction
+validation_operating,detections_per_frame,detections before exclusions,per frame
+validation_operating,duplicate_per_frame,FP within the match radius of an already claimed peak,per frame
+validation_operating,duplicate_rate,duplicates / detections,fraction
+validation_operating,f1,harmonic mean of precision and recall,fraction
+validation_operating,fn,missed A8 peaks,count
+validation_operating,fn_per_frame,missed peaks per frame,per frame
+validation_operating,fp,counted false positives,count
+validation_operating,fp_per_frame,"counted false positives per frame, empty frames included",per frame
+validation_operating,ignored_per_frame,detections that claimed an unresolved A8 site,per frame
+validation_operating,ignored_score_3_to_5_per_frame,ignored because the site has 3 <= z < 5,per frame
+validation_operating,ignored_shoulder_per_frame,ignored because the site is a shoulder without a dip,per frame
+validation_operating,mae_px,mean distance of matched detections,px
+validation_operating,matched_fraction_before_exclusions,"TP / all detections, ignored ones included",fraction
+validation_operating,n_ref,A8 peaks,count
+validation_operating,near_duplicate_rate,detections within 1 px of a higher-ranked one / detections,fraction
+validation_operating,pair_n,close pairs,count
+validation_operating,pair_recall,"close pairs (<= 5 px) with both members matched within min(2 px, half the separation)",fraction
+validation_operating,precision,TP / (TP + counted FP); ignored detections are left out,fraction
+validation_operating,recall,found A8 peaks / all A8 peaks,fraction
+validation_operating,rmse_px,root mean square distance of matches,px
+validation_operating,strength_recall,"found share of the A8 strength, families weigh the same",fraction
+validation_operating,strong_recall,recall of the strongest tenth of each frame,fraction
+validation_operating,tp,true positives,count
+validation_operating,tp_per_frame,true positives per frame,per frame
+validation_operating,weak_n,weak-quarter peaks,count
+validation_operating,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+validation_curves,,recall and precision against counted FP per frame on validation (thinned),7196 rows
+validation_curves,fp_per_frame,"counted false positives per frame, empty frames included",per frame
+validation_curves,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+validation_curves,recall,found A8 peaks / all A8 peaks,fraction
+validation_curves,precision,TP / (TP + counted FP); ignored detections are left out,fraction
+validation_curves,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+selection_spotiflow,,ranked Spotiflow settings (seed means); the first row was chosen,6 rows
+selection_spotiflow,ap,count AP: area under precision-recall over the whole ranking,fraction
+selection_spotiflow,ap_s0,`ap` of seed 0,fraction
+selection_spotiflow,ap_s1,`ap` of seed 1,fraction
+selection_spotiflow,arm,"E4 no weights, E5 more weight on strong peaks, E6 more weight on the weakest quarter",
+selection_spotiflow,eligible,within 0.01 count AP of the system's best,
+selection_spotiflow,irap,"strength-weighted AP (IR-AP): the gain of a peak is its share of the strength, families weigh the same",fraction
+selection_spotiflow,nms_px,anchor NMS radius,px
+selection_spotiflow,order,"fixed configuration order, last tie-break",
+selection_spotiflow,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+selection_spotiflow,weak_recall_s0,`weak_recall` of seed 0,fraction
+selection_spotiflow,weak_recall_s1,`weak_recall` of seed 1,fraction
+selection_fcunet,,ranked FCU-Net settings; the first row was chosen,6 rows
+selection_fcunet,ap,count AP: area under precision-recall over the whole ranking,fraction
+selection_fcunet,eligible,within 0.01 count AP of the system's best,
+selection_fcunet,irap,"strength-weighted AP (IR-AP): the gain of a peak is its share of the strength, families weigh the same",fraction
+selection_fcunet,nms_px,anchor NMS radius,px
+selection_fcunet,order,"fixed configuration order, last tie-break",
+selection_fcunet,score,ranking score,
+selection_fcunet,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+test_metrics,,locked pipelines on test: every metric with its own 95% family-bootstrap interval,441 rows
+test_metrics,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+test_metrics,metric,"metric, see this dictionary",
+test_metrics,matching_px,match radius for A8 peaks; the ignore radius is always 2 px,px
+test_metrics,value,point value,as the metric
+test_metrics,low,2.5% bootstrap percentile,as the metric
+test_metrics,high,97.5% bootstrap percentile,as the metric
+test_operating_points,,all frozen validation thresholds applied to test,28 rows
+test_operating_points,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+test_operating_points,fp_mark,FP budget per frame that fixed the threshold on validation,per frame
+test_operating_points,f1,harmonic mean of precision and recall,fraction
+test_operating_points,fp_per_frame,"counted false positives per frame, empty frames included",per frame
+test_operating_points,precision,TP / (TP + counted FP); ignored detections are left out,fraction
+test_operating_points,recall,found A8 peaks / all A8 peaks,fraction
+test_operating_points,strength_recall,"found share of the A8 strength, families weigh the same",fraction
+test_operating_points,threshold,score cutoff: detections with score >= threshold,score
+test_operating_points,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+test_curves,,"recall and precision against counted FP per frame on test (thinned, descriptive)",2800 rows
+test_curves,fp_per_frame,"counted false positives per frame, empty frames included",per frame
+test_curves,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+test_curves,recall,found A8 peaks / all A8 peaks,fraction
+test_curves,precision,TP / (TP + counted FP); ignored detections are left out,fraction
+test_curves,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+test_missed_by_stage,,where A8 peaks of the test split are lost at the primary threshold,42 rows
+test_missed_by_stage,alpha_mrad,"convergence semiangle, 0 = all",mrad
+test_missed_by_stage,found,found peaks (pairs in pair groups),count
+test_missed_by_stage,matched_elsewhere,lost: the detection matched another peak,count
+test_missed_by_stage,below_cutoff,lost: the best maximum lies below the threshold,count
+test_missed_by_stage,suppressed_by_nms,lost: removed by a stronger neighbor,count
+test_missed_by_stage,moved_by_refinement,lost: refinement moved it out of the radius,count
+test_missed_by_stage,no_raw_maximum,lost: no raw maximum near the peak,count
+test_missed_by_stage,references,A8 peaks (pairs in pair groups),count
+test_missed_by_stage,subset,all peaks or the weakest quarter,
+test_missed_by_stage,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+test_frames,,counts per test frame and pipeline at the primary threshold (parts in manifest order),12900 rows
+test_frames,frame_id,frame identifier <uuid>/<sim>/t<depth>,
+test_frames,alpha_mrad,"convergence semiangle, 0 = all",mrad
+test_frames,thickness_A,specimen thickness,angstrom
+test_frames,family,crystal family index within the split (bootstrap unit),
+test_frames,crystal_system,crystal system,
+test_frames,n_ref,A8 peaks,count
+test_frames,weak_n,weak-quarter peaks,count
+test_frames,pair_n,close pairs,count
+test_frames,E4-s0@nms2|tp,`tp` of pipeline E4-s0@nms2 in this frame,
+test_frames,E4-s0@nms2|fp,`fp` of pipeline E4-s0@nms2 in this frame,
+test_frames,E4-s0@nms2|ignored,`ignored` of pipeline E4-s0@nms2 in this frame,
+test_frames,E4-s0@nms2|weak_tp,`weak_tp` of pipeline E4-s0@nms2 in this frame,
+test_frames,E4-s0@nms2|pair_both,`pair_both` of pipeline E4-s0@nms2 in this frame,
+test_frames,E4-s1@nms2|tp,`tp` of pipeline E4-s1@nms2 in this frame,
+test_frames,E4-s1@nms2|fp,`fp` of pipeline E4-s1@nms2 in this frame,
+test_frames,E4-s1@nms2|ignored,`ignored` of pipeline E4-s1@nms2 in this frame,
+test_frames,E4-s1@nms2|weak_tp,`weak_tp` of pipeline E4-s1@nms2 in this frame,
+test_frames,E4-s1@nms2|pair_both,`pair_both` of pipeline E4-s1@nms2 in this frame,
+test_frames,E5-s0@nms2|tp,`tp` of pipeline E5-s0@nms2 in this frame,
+test_frames,E5-s0@nms2|fp,`fp` of pipeline E5-s0@nms2 in this frame,
+test_frames,E5-s0@nms2|ignored,`ignored` of pipeline E5-s0@nms2 in this frame,
+test_frames,E5-s0@nms2|weak_tp,`weak_tp` of pipeline E5-s0@nms2 in this frame,
+test_frames,E5-s0@nms2|pair_both,`pair_both` of pipeline E5-s0@nms2 in this frame,
+test_frames,E5-s1@nms2|tp,`tp` of pipeline E5-s1@nms2 in this frame,
+test_frames,E5-s1@nms2|fp,`fp` of pipeline E5-s1@nms2 in this frame,
+test_frames,E5-s1@nms2|ignored,`ignored` of pipeline E5-s1@nms2 in this frame,
+test_frames,E5-s1@nms2|weak_tp,`weak_tp` of pipeline E5-s1@nms2 in this frame,
+test_frames,E5-s1@nms2|pair_both,`pair_both` of pipeline E5-s1@nms2 in this frame,
+test_frames,E6-s0@nms2|tp,`tp` of pipeline E6-s0@nms2 in this frame,
+test_frames,E6-s0@nms2|fp,`fp` of pipeline E6-s0@nms2 in this frame,
+test_frames,E6-s0@nms2|ignored,`ignored` of pipeline E6-s0@nms2 in this frame,
+test_frames,E6-s0@nms2|weak_tp,`weak_tp` of pipeline E6-s0@nms2 in this frame,
+test_frames,E6-s0@nms2|pair_both,`pair_both` of pipeline E6-s0@nms2 in this frame,
+test_frames,E6-s1@nms2|tp,`tp` of pipeline E6-s1@nms2 in this frame,
+test_frames,E6-s1@nms2|fp,`fp` of pipeline E6-s1@nms2 in this frame,
+test_frames,E6-s1@nms2|ignored,`ignored` of pipeline E6-s1@nms2 in this frame,
+test_frames,E6-s1@nms2|weak_tp,`weak_tp` of pipeline E6-s1@nms2 in this frame,
+test_frames,E6-s1@nms2|pair_both,`pair_both` of pipeline E6-s1@nms2 in this frame,
+test_frames,FCUNet-contrast@nms3|tp,`tp` of pipeline FCUNet-contrast@nms3 in this frame,
+test_frames,FCUNet-contrast@nms3|fp,`fp` of pipeline FCUNet-contrast@nms3 in this frame,
+test_frames,FCUNet-contrast@nms3|ignored,`ignored` of pipeline FCUNet-contrast@nms3 in this frame,
+test_frames,FCUNet-contrast@nms3|weak_tp,`weak_tp` of pipeline FCUNet-contrast@nms3 in this frame,
+test_frames,FCUNet-contrast@nms3|pair_both,`pair_both` of pipeline FCUNet-contrast@nms3 in this frame,
+contrasts,,paired differences A - B (seed mean) with 95% intervals from shared family resamples,104 rows
+contrasts,contrast,A - B; primary = selected Spotiflow - selected FCU-Net,
+contrasts,matching_px,match radius for A8 peaks; the ignore radius is always 2 px,px
+contrasts,metric,"metric, see this dictionary",
+contrasts,a,value or pipeline A (seed mean),as the metric
+contrasts,b,value or pipeline B,as the metric
+contrasts,difference,"A - B, seed mean",as the metric
+contrasts,low,2.5% bootstrap percentile,as the metric
+contrasts,high,97.5% bootstrap percentile,as the metric
+contrasts,undefined_draws,draws in which the metric is undefined; the bounds then leave them out,count
+contrasts,draws,bootstrap draws,
+contrasts,difference_seed0,`difference` of seed 0,
+contrasts,difference_seed1,`difference` of seed 1,
+strata,,both sides and paired differences in every analysis group; alpha 0 = all angles,1000 rows
+strata,group,analysis group,
+strata,level,level of the group; ranges are half-open,
+strata,alpha,"angle, 0 = all",mrad
+strata,references,A8 peaks (pairs in pair groups),count
+strata,weak_references,weak-quarter A8 peaks,count
+strata,frames,frames,count
+strata,families,crystal families that contribute,count
+strata,found_a,"`found`: side a (a, b), their difference, or its 95% bounds",
+strata,found_b,"`found`: side b (a, b), their difference, or its 95% bounds",
+strata,fp_a,"`fp`: side a (a, b), their difference, or its 95% bounds",
+strata,fp_b,"`fp`: side b (a, b), their difference, or its 95% bounds",
+strata,recall_a,"`recall`: side a (a, b), their difference, or its 95% bounds",fraction
+strata,recall_b,"`recall`: side b (a, b), their difference, or its 95% bounds",fraction
+strata,recall_difference,"`recall`: side difference (a, b), their difference, or its 95% bounds",fraction
+strata,recall_low,"`recall`: side low (a, b), their difference, or its 95% bounds",fraction
+strata,recall_high,"`recall`: side high (a, b), their difference, or its 95% bounds",fraction
+strata,weak_recall_a,"`weak_recall`: side a (a, b), their difference, or its 95% bounds",fraction
+strata,weak_recall_b,"`weak_recall`: side b (a, b), their difference, or its 95% bounds",fraction
+strata,weak_recall_difference,"`weak_recall`: side difference (a, b), their difference, or its 95% bounds",fraction
+strata,weak_recall_low,"`weak_recall`: side low (a, b), their difference, or its 95% bounds",fraction
+strata,weak_recall_high,"`weak_recall`: side high (a, b), their difference, or its 95% bounds",fraction
+strata,fp_per_frame_a,"`fp_per_frame`: side a (a, b), their difference, or its 95% bounds",per frame
+strata,fp_per_frame_b,"`fp_per_frame`: side b (a, b), their difference, or its 95% bounds",per frame
+strata,fp_per_frame_difference,"`fp_per_frame`: side difference (a, b), their difference, or its 95% bounds",per frame
+strata,fp_per_frame_low,"`fp_per_frame`: side low (a, b), their difference, or its 95% bounds",per frame
+strata,fp_per_frame_high,"`fp_per_frame`: side high (a, b), their difference, or its 95% bounds",per frame
+strata,contrast,A - B; primary = selected Spotiflow - selected FCU-Net,
+recovered_and_missed,,"A8 peaks found by both, one or neither side of a contrast, per seed",64 rows
+recovered_and_missed,contrast,A - B; primary = selected Spotiflow - selected FCU-Net,
+recovered_and_missed,a,value or pipeline A (seed mean),as the metric
+recovered_and_missed,b,value or pipeline B,as the metric
+recovered_and_missed,subset,all peaks or the weakest quarter,
+recovered_and_missed,alpha_mrad,"convergence semiangle, 0 = all",mrad
+recovered_and_missed,frames,frames,count
+recovered_and_missed,references,A8 peaks (pairs in pair groups),count
+recovered_and_missed,both,"both sides, or both pair members, found",count
+recovered_and_missed,only_a,found by A only,count
+recovered_and_missed,only_b,found by B only,count
+recovered_and_missed,neither,found by neither,count
+recovered_and_missed,recovered_per_frame,found by A only,per frame
+recovered_and_missed,missed_per_frame,found by B only,per frame
+common_rate,,"descriptive: both systems at each other's realized FP rate, cutoffs read from test",6 rows
+common_rate,rate,which FP rate both systems were set to,
+common_rate,pipeline,"system, seed or score, and NMS radius: <system>@nms<px>",
+common_rate,fp_per_frame,"counted false positives per frame, empty frames included",per frame
+common_rate,precision,TP / (TP + counted FP); ignored detections are left out,fraction
+common_rate,recall,found A8 peaks / all A8 peaks,fraction
+common_rate,threshold,score cutoff: detections with score >= threshold,score
+common_rate,weak_recall,"recall of the peaks in the weakest strength quarter of their frame, all frames pooled; primary metric",fraction
+seed_sensitivity,,single-seed values and their range (not a confidence interval),24 rows
+seed_sensitivity,metric,"metric, see this dictionary",
+seed_sensitivity,pipelines,group of seeds,
+seed_sensitivity,range,largest - smallest seed value,as the metric
+seed_sensitivity,seed0,value of seed 0,
+seed_sensitivity,seed1,value of seed 1,
+without_inspected_families,,primary contrast without the families of the six previously inspected frames,17 rows
+without_inspected_families,a,value or pipeline A (seed mean),as the metric
+without_inspected_families,b,value or pipeline B,as the metric
+without_inspected_families,difference,"A - B, seed mean",as the metric
+without_inspected_families,difference_seed0,`difference` of seed 0,
+without_inspected_families,difference_seed1,`difference` of seed 1,
+without_inspected_families,draws,bootstrap draws,
+without_inspected_families,high,97.5% bootstrap percentile,as the metric
+without_inspected_families,low,2.5% bootstrap percentile,as the metric
+without_inspected_families,metric,"metric, see this dictionary",
+without_inspected_families,undefined_draws,draws in which the metric is undefined; the bounds then leave them out,count

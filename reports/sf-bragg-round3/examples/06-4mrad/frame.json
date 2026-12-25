@@ -1,0 +1,185 @@
+{
+  "a8": {
+    "peaks": 588,
+    "unresolved": 69,
+    "weakest_quarter": 147
+  },
+  "alpha_mrad": 4,
+  "case_id": "06",
+  "composition_z_count": "6:1;73:3",
+  "counts_at_primary_threshold": [
+    {
+      "FN": 199,
+      "FP": 12,
+      "TP": 389,
+      "duplicates": 0,
+      "ignored": 5,
+      "pipeline": "E4-s0@nms2",
+      "weak_found": 41
+    },
+    {
+      "FN": 159,
+      "FP": 4,
+      "TP": 429,
+      "duplicates": 0,
+      "ignored": 5,
+      "pipeline": "E4-s1@nms2",
+      "weak_found": 58
+    },
+    {
+      "FN": 284,
+      "FP": 1,
+      "TP": 304,
+      "duplicates": 0,
+      "ignored": 0,
+      "pipeline": "E5-s0@nms2",
+      "weak_found": 12
+    },
+    {
+      "FN": 155,
+      "FP": 20,
+      "TP": 433,
+      "duplicates": 0,
+      "ignored": 8,
+      "pipeline": "E5-s1@nms2",
+      "weak_found": 52
+    },
+    {
+      "FN": 275,
+      "FP": 2,
+      "TP": 313,
+      "duplicates": 0,
+      "ignored": 3,
+      "pipeline": "E6-s0@nms2",
+      "weak_found": 15
+    },
+    {
+      "FN": 189,
+      "FP": 5,
+      "TP": 399,
+      "duplicates": 0,
+      "ignored": 6,
+      "pipeline": "E6-s1@nms2",
+      "weak_found": 43
+    },
+    {
+      "FN": 473,
+      "FP": 103,
+      "TP": 115,
+      "duplicates": 1,
+      "ignored": 0,
+      "pipeline": "FCUNet-contrast@nms3",
+      "weak_found": 1
+    }
+  ],
+  "crystal_system": "hexagonal",
+  "depth_index": 2,
+  "display": {
+    "heatmaps": {
+      "epochs_left_to_right": [
+        1,
+        2,
+        4,
+        6,
+        8
+      ],
+      "value": "sigmoid(logit) x 255"
+    },
+    "masks": "0 excluded by geometry, 128 unresolved zone (2 px), 255 counted",
+    "measured": "the log window of the network input",
+    "overlay_scale": 4,
+    "potential": "sqrt(clip(x / potential_high, 0, 1)); the same window for the three potentials, their mean and the FCU-Net map",
+    "potential_high": 141.562744140625,
+    "probe": "x / max"
+  },
+  "example_id": "06-4mrad",
+  "family_id": "fam-7d2e28b950fb",
+  "formula": "Ta3C",
+  "frame_id": "7cd61186-a414-49e3-98c4-4fad3fc9cffe/a2f1f88f-934a-4ec4-827c-f2e964d714bd/t02",
+  "geometry": {
+    "axes": "zero-based (row, col); row down = qx; col right = qy; pixel centers are integers",
+    "center_row_col": [
+      128.0,
+      128.0
+    ],
+    "dq_inv_A": 0.02,
+    "energy_kV": 300.0,
+    "excluded_beam_radius_px": 11.158736276390995,
+    "shape": [
+      256,
+      256
+    ]
+  },
+  "group": "historical test",
+  "lock": "d318b348662d116c888292c55d1f794e78caec0d0e1b7dc865270fbda6a10aac",
+  "material_id": "mp-1187218",
+  "planes": {
+    "fcunet_map": "FCU-Net, mean of five passes, linear",
+    "format": "gzip of little-endian float32, 256 x 256, row order",
+    "measured": "dataMeas, linear, unclipped",
+    "potential_1mrad": "dataPots of the 1 mrad simulation, linear",
+    "potential_2mrad": "dataPots of the 2 mrad simulation, linear",
+    "potential_4mrad": "dataPots of the 4 mrad simulation, linear",
+    "potential_mean": "mean of the three dataPots planes (input of the A8 rule)",
+    "probe": "dataProbe, linear"
+  },
+  "selected": {
+    "arm": "E6",
+    "fcunet": "FCUNet-contrast@nms3",
+    "nms_px": 2.0,
+    "spotiflow": [
+      "E6-s0@nms2",
+      "E6-s1@nms2"
+    ]
+  },
+  "selection": "previously reviewed test frame, kept in its original order",
+  "space_group_number": 194,
+  "split": "test",
+  "thickness_A": 60.0,
+  "thresholds": {
+    "E4-s0@nms2": {
+      "10": 1.5121651887893677,
+      "100": 0.13436107337474823,
+      "25": 1.0074816942214966,
+      "50": 0.5616297125816345
+    },
+    "E4-s1@nms2": {
+      "10": 1.5067516565322876,
+      "100": 0.10636521875858307,
+      "25": 0.9770049452781677,
+      "50": 0.5100284218788147
+    },
+    "E5-s0@nms2": {
+      "10": 1.5042500495910645,
+      "100": 0.13220469653606415,
+      "25": 0.9979460835456848,
+      "50": 0.5595128536224365
+    },
+    "E5-s1@nms2": {
+      "10": 1.504515290260315,
+      "100": 0.0854702740907669,
+      "25": 0.959426999092102,
+      "50": 0.49142715334892273
+    },
+    "E6-s0@nms2": {
+      "10": 1.5563054084777832,
+      "100": 0.20230838656425476,
+      "25": 1.062924861907959,
+      "50": 0.6484072804450989
+    },
+    "E6-s1@nms2": {
+      "10": 1.4997838735580444,
+      "100": 0.13905420899391174,
+      "25": 1.0026803016662598,
+      "50": 0.5712694525718689
+    },
+    "FCUNet-contrast@nms3": {
+      "10": 9.3701171875,
+      "100": 2.9571783542633057,
+      "25": 6.051835536956787,
+      "50": 4.269112586975098
+    }
+  },
+  "uuid": "7cd61186-a414-49e3-98c4-4fad3fc9cffe",
+  "weak_recall_difference": NaN
+}

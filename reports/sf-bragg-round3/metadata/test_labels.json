@@ -1,0 +1,8 @@
+{
+  "content_sha256": "bf0c6324b3dd0156ad7261bcbc0c3de63c9d841cba208f1b556c97eecfcb1726",
+  "frame_order_sha256": "72adb69471a65d0f535fb6b28b968508df671ba53792dd7b79d57af848ec4582",
+  "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+  "lock": "d318b348662d116c888292c55d1f794e78caec0d0e1b7dc865270fbda6a10aac",
+  "scope": "evaluation only; never read by training, calibration or selection",
+  "triplets": 4300
+}

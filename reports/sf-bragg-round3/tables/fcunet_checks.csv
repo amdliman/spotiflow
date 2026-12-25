@@ -1,0 +1,20 @@
+check,value,limit,passed
+correct_probe_each_angle,"{""1"": 1.0, ""2"": 1.0, ""4"": 0.6666666666666666}",0.5,True
+correct_probe_fraction,0.8888888888888888,0.75,True
+map_max_z,0.3522283134362579,3.0,True
+map_mean_z,0.326896951034628,3.0,True
+orientation_fraction,0.9272727272727272,0.75,True
+origin_fraction,1.0,0.9,True
+output_finite,True,True,True
+peak_ap_difference,0.0011544102142461432,0.01,True
+port_relative_l2,6.838225344801409e-06,0.001,True
+port_weights_unchanged,True,True,True
+probe_center_px,0.0,0.02,True
+registration_px,0.0022125244140625,0.25,True
+release_dropout_active,True,True,True
+release_input_layer_parity,True,True,True
+release_layer_parity,True,True,True
+release_weights_unchanged,True,True,True
+repeat_distance_ratio,0.9972199429796365,1.1,True
+spread_ratio,0.9842849660553046,"[0.9, 1.1]",True
+synthetic_peaks,400,400,True

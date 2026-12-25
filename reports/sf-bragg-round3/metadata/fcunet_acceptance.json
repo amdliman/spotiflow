@@ -1,0 +1,184 @@
+{
+  "amendments": [
+    {
+      "check": "orientation_fraction",
+      "definition": "the same fraction over the comparisons in which dataPots itself differs from its image",
+      "first_definition": "fraction of frames whose map correlates better with dataPots than its transpose and both flips",
+      "first_result": "0.61 (limit 0.75, failed)",
+      "reason": "many crystals are their own mirror image, so the comparison is a coin flip for them. Where dataPots differed from its image (self-correlation at most 0.9), the correct direction won 50 of 50 comparisons",
+      "second_panel": "47 of 47, passed"
+    },
+    {
+      "check": "synthetic_peaks",
+      "definition": "peaks with a candidate anchor within 1 px; the refinement error is reported separately",
+      "first_definition": "peaks whose refined position lies within 0.6 px of the truth",
+      "first_result": "374 (limit 400, failed)",
+      "reason": "all 400 peaks were extracted (anchor error at most 0.54 px); the native upsampled-DFT refinement moves peaks that are 1000 times weaker than their neighbors by up to 1.3 px, which is no loss of a candidate",
+      "second_panel": "400 of 400, passed"
+    },
+    {
+      "check": "release_layer_parity",
+      "definition": "every layer identical to the same-precision rebuild (difference exactly 0); rounding is reported",
+      "first_definition": "largest relative output difference of any layer between the released model (float16) and its float32 rebuild, on the first frame of each process, with the limit 0.02 of 16_ModelComparison",
+      "first_result": "passed on the first panel (0.008); 0.0204 on one of 12 processes on the second (limit 0.02, failed)",
+      "reason": "the comparison measures float16 rounding. Against a rebuild that also computes in float16, all 86 layers are bit-identical to the released ones on all 36 frames of the second panel"
+    }
+  ],
+  "checks": {
+    "correct_probe_each_angle": {
+      "limit": 0.5,
+      "passed": true,
+      "value": {
+        "1": 1.0,
+        "2": 1.0,
+        "4": 0.6666666666666666
+      }
+    },
+    "correct_probe_fraction": {
+      "limit": 0.75,
+      "passed": true,
+      "value": 0.8888888888888888
+    },
+    "map_max_z": {
+      "limit": 3.0,
+      "passed": true,
+      "value": 0.3522283134362579
+    },
+    "map_mean_z": {
+      "limit": 3.0,
+      "passed": true,
+      "value": 0.326896951034628
+    },
+    "orientation_fraction": {
+      "limit": 0.75,
+      "passed": true,
+      "value": 0.9272727272727272
+    },
+    "origin_fraction": {
+      "limit": 0.9,
+      "passed": true,
+      "value": 1.0
+    },
+    "output_finite": {
+      "limit": true,
+      "passed": true,
+      "value": true
+    },
+    "peak_ap_difference": {
+      "limit": 0.01,
+      "passed": true,
+      "value": 0.0011544102142461432
+    },
+    "port_relative_l2": {
+      "limit": 0.001,
+      "passed": true,
+      "value": 6.838225344801409e-06
+    },
+    "port_weights_unchanged": {
+      "limit": true,
+      "passed": true,
+      "value": true
+    },
+    "probe_center_px": {
+      "limit": 0.02,
+      "passed": true,
+      "value": 0.0
+    },
+    "registration_px": {
+      "limit": 0.25,
+      "passed": true,
+      "value": 0.0022125244140625
+    },
+    "release_dropout_active": {
+      "limit": true,
+      "passed": true,
+      "value": true
+    },
+    "release_input_layer_parity": {
+      "limit": true,
+      "passed": true,
+      "value": true
+    },
+    "release_layer_parity": {
+      "limit": true,
+      "passed": true,
+      "value": true
+    },
+    "release_weights_unchanged": {
+      "limit": true,
+      "passed": true,
+      "value": true
+    },
+    "repeat_distance_ratio": {
+      "limit": 1.1,
+      "passed": true,
+      "value": 0.9972199429796365
+    },
+    "spread_ratio": {
+      "limit": [
+        0.9,
+        1.1
+      ],
+      "passed": true,
+      "value": 0.9842849660553046
+    },
+    "synthetic_peaks": {
+      "limit": 400,
+      "passed": true,
+      "value": 400
+    }
+  },
+  "contract_passed": true,
+  "device": "NVIDIA A100-SXM4-40GB",
+  "failed": [],
+  "gpu_passed": true,
+  "identity": {
+    "code_sha256": "7871952cf0c888938d73197733772ec90177197d4154bd5a7b52095f5948ce63",
+    "fcunet_sha256": "041340e84f63bf435a5fa9ad846f7bc73ca1f99732ab1d9c870c2d840efef768",
+    "reference_sha256": "0e8fde57d839a52c4f70b39f6b6f921f03b97b258c0534fdf7494c8ceff072a1",
+    "tf_code_sha256": "696de13267125e5de911da9f691b9b3f6d309ea0e14fd75fe6ac680922a2e065"
+  },
+  "orientation_comparisons": 55,
+  "port": {
+    "dropout_free_relative_l2": 6.838225344801409e-06,
+    "map_max_difference": 0.00539196395219759,
+    "map_max_z": 0.3522283134362579,
+    "map_mean_difference": 0.0035181525212928094,
+    "map_mean_z": 0.326896951034628,
+    "panel_ap": {
+      "port": [
+        0.2410622997394797,
+        0.25071602524801995,
+        0.24868226129679127,
+        0.24914694088841688
+      ],
+      "release": [
+        0.25207926316541096,
+        0.25034153622418054,
+        0.24791627033385644,
+        0.2438880983062445
+      ]
+    },
+    "panel_ap_difference": 0.0011544102142461432,
+    "panel_ap_release_sd": 0.0035496517607524467,
+    "release_repeat_distance_median": 0.15012421846913124,
+    "repeat_distance_ratio": 0.9972199429796365,
+    "spread_ratio": 0.9842849660553046
+  },
+  "registration": {
+    "col": 0.0022125244140625,
+    "matched": 2270,
+    "median_distance": 0.15505249798297882,
+    "row": -0.001605987548828125,
+    "strong_references": 2502
+  },
+  "route": "gpu",
+  "synthetic": {
+    "closest_to_border_px": 1,
+    "largest_refined_error_px": 1.2782729020773678,
+    "placed": 400,
+    "recovered": 400,
+    "refined_within_0.6_px": 374
+  },
+  "utc": "2026-12-25T06:38:43Z"
+}

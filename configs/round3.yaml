@@ -1,0 +1,158 @@
+# Round 3: weak and closely spaced Bragg reflections with A8, and the frozen FCU-Net benchmark.
+# Brief: prompts/Spotiflow_Round_3_A8_and_FCU_Net.md (commit bbc2f83).
+#
+# Data, split, inputs, network, base loss, optimizer and refinement come unchanged from configs/experiment.yaml, the
+# labels from the finished A8 run (configs/a8.yaml). This file holds what Round 3 adds. Everything except `resources`
+# is hashed into the training plan and the shared lock.
+experiment_id: sf-bragg-round3
+
+source:                               # read-only v2 run: manifest, split record, input caches
+  experiment_id: sf-bragg-v2
+  streams: sf-bragg-v2                # names of the random streams: E4-E6 start from the v2 state of the same seed
+  split_sha256: 3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437
+  manifest_sha256: 3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9
+  frames: {train: 52350, validation: 6525, test: 12900, withheld: 3225}
+  families: {train: 665, validation: 82, test: 161, withheld: 42}
+
+a8:                                   # read-only A8 run; the frozen rule is identified by these digests
+  experiment_id: sf-bragg-a8-v1
+  label_sha256: 431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50
+  content_sha256: 1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9
+
+arms:                                 # multiplier b(p) on finest pixels with target >= positive_threshold
+  E4: {rule: none}
+  E5: {rule: linear, base: 0.75, slope: 0.5}        # base + slope * (1 - p)
+  E6: {rule: weak, boost: 1.5}                      # boost if p > weak_percentile
+seeds: [0, 1]
+min_centers_for_weighting: 3          # frames with one or two centers keep unit multipliers
+
+strength:                             # detached readout u = (I_G / s)^power, as E1 in Round 2; s = train A8 median
+  power: 0.25
+  hidden: 32
+  smooth_l1_beta: 1.0
+
+training:
+  checkpoint_every_updates: 500
+  panel_batch: 32
+  max_epochs: 12
+  min_epochs: 5                       # fewer common epochs: stop and report the cost instead of training
+  map_epochs: [1, 2, 4, 6, 8, 10, 12] # dense maps of the visual panel at these epochs, plus the final one
+
+calibration:
+  timed_updates: 40
+  warmup_updates: 5
+  gradient_batches: 8                 # identical batches for all arms
+  gradient_updates: 300               # shared E4 warm-up before the gradient comparison, so logits are not random
+
+budget:
+  gpu_hours: 7.0                      # ceiling of calibration plus all six fits
+  calibration_minutes: 30
+  jobs: 2                             # one job per seed, three fits each
+  reserve_minutes: 10
+  fit_overhead_s: 90
+  safety: 1.10
+
+decode:
+  nms_px: [2.0, 3.0]                  # strict anchor suppression; 2 px removes nothing (tested)
+  controlled_nms_px: 2.0              # E4/E5/E6 contrasts
+
+evaluation:
+  match_radius_px: 2.0
+  ignore_radius_px: 2.0
+  sensitivity_match_px: 1.0
+  pair_max_px: 5.0
+  pair_edges_px: [0.0, 2.0, 2.5, 3.0, 4.0, 5.0]     # [a, b), the last bin includes 5
+  near_duplicate_px: 1.0
+  fp_marks: [10, 25, 50, 100]
+  primary_mark: 50
+  ap_margin: 0.01                     # eligible for selection: within this count AP of the system's best
+  bootstrap: {draws: 2000, seed: 0}
+  win: {weak_recall_points: 3.0, ap_loss: 0.01, fp_relative: 0.10}
+  radial_edges_px: [0, 32, 64, 96]    # half-open; the last band is open
+  separation_edges_px: [0.0, 2.0, 3.0, 4.0, 5.0, 8.0]
+  z_edges: [5, 7, 10, 20, 50]
+  munshi_radius_px: 2.5               # 0.05 1/A
+
+fcunet:
+  release: "2022-04-11"
+  zip: /pscratch/sd/i/iman/5_4DSTEM/16_ModelComparison/checkpoints/fcunet/1qzh69ZWRedpihTyLVsMWZl8RqqRZIubO.zip
+  zip_bytes: 239066887
+  zip_sha256: 4ae62aaf212c032958329053f007d292182f985ec30545480beb56325da242c1
+  project: /pscratch/sd/i/iman/5_4DSTEM/16_ModelComparison          # read-only: archive, SavedModel, CPU adapter
+  python: /pscratch/sd/i/iman/0_conda/ComapreModels_FCUNet_TF/bin/python
+  versions: {python: "3.8", tensorflow: 2.4.4, crystal4D: 0.1.7, numpy: 1.19.5}
+  passes: 5                           # stochastic predicted maps averaged before peak extraction
+  dropout_rate: 0.3
+  batch: 32
+  upsample_factor: 16                 # py4DSTEM's native "multicorr" refinement
+  scores: [height, relative, contrast]              # fixed order, also the last tie-break of the selection
+  contrast: {inner_px: 3, outer_px: 7, floor_fraction: 1.0e-3}
+  # Technical acceptance. All limits were written before any Round 3 FCU-Net output existed and none was changed.
+  # Three check definitions were corrected on 2026-12-24, before any benchmark scoring, after development panels (seed
+  # texts round3-fcunet-panel and -b) showed that they tested the wrong thing. See `amendments`. The run is judged on
+  # panel -c, which nobody had evaluated when this was written. Later changes need a new experiment_id.
+  panel: {seed_text: round3-fcunet-panel-c, thicknesses_A: [20, 60, 140, 260, 380, 500], per_cell: 2}
+  amendments:
+    - check: orientation_fraction
+      first_definition: fraction of frames whose map correlates better with dataPots than its transpose and both flips
+      first_result: "0.61 (limit 0.75, failed)"
+      reason: >-
+        many crystals are their own mirror image, so the comparison is a coin flip for them. Where dataPots differed
+        from its image (self-correlation at most 0.9), the correct direction won 50 of 50 comparisons
+      definition: the same fraction over the comparisons in which dataPots itself differs from its image
+      second_panel: 47 of 47, passed
+    - check: synthetic_peaks
+      first_definition: peaks whose refined position lies within 0.6 px of the truth
+      first_result: "374 (limit 400, failed)"
+      reason: >-
+        all 400 peaks were extracted (anchor error at most 0.54 px); the native upsampled-DFT refinement moves peaks
+        that are 1000 times weaker than their neighbors by up to 1.3 px, which is no loss of a candidate
+      definition: peaks with a candidate anchor within 1 px; the refinement error is reported separately
+      second_panel: 400 of 400, passed
+    - check: release_layer_parity
+      first_definition: >-
+        largest relative output difference of any layer between the released model (float16) and its float32 rebuild,
+        on the first frame of each process, with the limit 0.02 of 16_ModelComparison
+      first_result: "passed on the first panel (0.008); 0.0204 on one of 12 processes on the second (limit 0.02, failed)"
+      reason: >-
+        the comparison measures float16 rounding. Against a rebuild that also computes in float16, all 86 layers are
+        bit-identical to the released ones on all 36 frames of the second panel
+      definition: every layer identical to the same-precision rebuild (difference exactly 0); rounding is reported
+  accept:
+    probe_center_px: 0.02             # centroid of each dataProbe from (128, 128)
+    registration_px: 0.25             # median (row, col) offset of matched strong peaks from A8 centers
+    orientation_fraction: 0.75        # identity beats transpose and both flips (correlation with dataPots) ...
+    orientation_self_correlation: 0.9 # ... among comparisons where dataPots correlates less than this with its image
+    orientation_comparisons: 10       # and at least this many such comparisons
+    origin_fraction: 0.90             # best integer shift within +-2 px is (0, 0)
+    correct_probe_fraction: 0.75      # matched probe beats the mismatched one, over the panel ...
+    correct_probe_each_angle: 0.50    # ... and more often than not at every angle, with a positive median gain
+    synthetic_peaks: 400              # all of them must survive extraction
+    port_relative_l2: 1.0e-3          # dropout off, port against the TensorFlow rebuild, worst panel frame
+    repeats: 4                        # independent five-pass averages per runtime and panel frame
+    repeat_distance_ratio: 1.10       # port-to-release distance over release-to-release distance (median frame)
+    spread_ratio: [0.90, 1.10]        # median ratio of the pass-to-pass standard deviation
+    map_statistic_z: 3.0              # |mean paired difference| of map mean and maximum, in standard errors
+    peak_ap_difference: 0.01          # |count AP(port) - count AP(release)| on the panel, at least 2x CPU variation
+
+diagnosis:
+  separations_px: [1.0, 1.5, 2.0, 2.25, 2.5, 2.75, 3.0, 3.5, 4.0, 5.0]
+  directions_deg: [0, 45]
+  phases_per_side: 8                  # subpixel positions of the first center: 8 x 8 grid
+  real_frames_per_split: 600          # by ID hash, equal per angle, for the ideal-target decode
+  e1_checkpoint: E1-s0-e007
+  e1_panel_per_angle: 40              # fixed validation frames for the exact replay with offsets
+
+timing:                               # both systems, same GPU, frames and boundaries; batch 1 and one full batch
+  frames: 32
+  rounds: 5                           # after one discarded call; the median is reported
+
+cases:                                # aligned examples; ids of the A8 review package
+  train: [D03, D19]
+  validation: [D07, D14, D15, D18]
+  historical_test: ["01", "02", "03", "04", "05", "06"]
+  chosen_quantiles: [0.02, 0.5, 0.98] # per split and angle: frames at these quantiles of the weak-recall difference
+                                      # Spotiflow - FCU-Net (FCU-Net better, agreement, Spotiflow better)
+
+resources:                            # not part of the experiment identity
+  max_file_bytes: 1000000

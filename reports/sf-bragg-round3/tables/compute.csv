@@ -1,0 +1,21 @@
+stage,gpu_hours,system,split,frames,seconds,device
+calibration,0.0368368526,,,,,
+train-s0,2.60847767,,,,,
+train-s1,2.621997,,,,,
+fcunet,0.3134904,,,,,
+test,0.635975017,,,,,
+inference,,E4-s0,test,12900,68.0190444,cuda
+inference,,E4-s0,validation,6525,15.0874243,cuda
+inference,,E4-s1,test,12900,32.2093573,cuda
+inference,,E4-s1,validation,6525,37.0076871,cuda
+inference,,E5-s0,test,12900,32.2927823,cuda
+inference,,E5-s0,validation,6525,13.9905393,cuda
+inference,,E5-s1,test,12900,32.2017882,cuda
+inference,,E5-s1,validation,6525,14.0838492,cuda
+inference,,E6-s0,test,12900,32.1056602,cuda
+inference,,E6-s0,validation,6525,14.0279973,cuda
+inference,,E6-s1,test,12900,32.1868708,cuda
+inference,,E6-s1,validation,6525,14.235491,cuda
+inference,,FCUNet,examples,6,7.12006354,cuda
+inference,,FCUNet,test,12900,1742.94257,NVIDIA A100-SXM4-40GB
+inference,,FCUNet,validation,6525,943.096962,NVIDIA A100-SXM4-40GB

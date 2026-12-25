@@ -1,0 +1,268 @@
+{
+  "caches": {
+    "train": {
+      "frames": 52350,
+      "frames_with_labels": 52350,
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+      "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9",
+      "peaks": 31145433,
+      "unresolved": 7485952
+    },
+    "validation": {
+      "frames": 6525,
+      "frames_with_labels": 6525,
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+      "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9",
+      "peaks": 3742089,
+      "unresolved": 996249
+    }
+  },
+  "frames": {
+    "train": {
+      "families": 665,
+      "frames_without_peaks": 3,
+      "inputs_shape": [
+        52350,
+        256,
+        256
+      ],
+      "median_peaks": 568.0
+    },
+    "validation": {
+      "families": 82,
+      "frames_without_peaks": 0,
+      "inputs_shape": [
+        6525,
+        256,
+        256
+      ],
+      "median_peaks": 529.0
+    },
+    "withheld": {
+      "frames": 3225,
+      "opened": false
+    }
+  },
+  "split": {
+    "checks": {
+      "duplicate_meas_planes_total": 0,
+      "family_id_in_one_split": true,
+      "frame_id_in_one_split": true,
+      "no_cross_split_duplicate_meas": true,
+      "uuid_in_one_split": true
+    },
+    "config_split_sha256": "5d97715856c97fc5cd9a172ccf3b886dee18805cfba9d917913a9bb973a29217",
+    "counts": {
+      "test": {
+        "families": 161,
+        "frames": 12900,
+        "specimens": 172,
+        "stacks": 516,
+        "systems": {
+          "cubic": 31,
+          "hexagonal": 16,
+          "monoclinic": 24,
+          "orthorhombic": 37,
+          "tetragonal": 22,
+          "triclinic": 10,
+          "trigonal": 21
+        }
+      },
+      "train": {
+        "families": 665,
+        "frames": 52350,
+        "specimens": 698,
+        "stacks": 2094,
+        "systems": {
+          "cubic": 120,
+          "hexagonal": 66,
+          "monoclinic": 108,
+          "orthorhombic": 147,
+          "tetragonal": 95,
+          "triclinic": 49,
+          "trigonal": 80
+        }
+      },
+      "validation": {
+        "families": 82,
+        "frames": 6525,
+        "specimens": 87,
+        "stacks": 261,
+        "systems": {
+          "cubic": 15,
+          "hexagonal": 6,
+          "monoclinic": 15,
+          "orthorhombic": 21,
+          "tetragonal": 12,
+          "triclinic": 5,
+          "trigonal": 8
+        }
+      },
+      "withheld": {
+        "families": 42,
+        "frames": 3225,
+        "specimens": 43,
+        "stacks": 129,
+        "systems": {
+          "cubic": 6,
+          "hexagonal": 6,
+          "monoclinic": 6,
+          "orthorhombic": 6,
+          "tetragonal": 6,
+          "triclinic": 6,
+          "trigonal": 6
+        }
+      }
+    },
+    "excluded_stacks": [],
+    "family_ratios_scored": {
+      "test": 0.17731277533039647,
+      "train": 0.7323788546255506,
+      "validation": 0.09030837004405286
+    },
+    "manifest_sha256": "3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9",
+    "notes": [
+      "test families are the 17_DINOexplora test split, previously inspected in that project's evaluation: results on them are labelled exploratory with respect to prior inspection",
+      "withheld families are reserved DINO V2 holdouts and are never labelled, fitted or scored here"
+    ],
+    "policy": "prior_17_split",
+    "prior_exposure_by_17_split": [
+      {
+        "families": 161,
+        "prior_17_split": "test",
+        "split": "test"
+      },
+      {
+        "families": 665,
+        "prior_17_split": "train",
+        "split": "train"
+      },
+      {
+        "families": 82,
+        "prior_17_split": "val",
+        "split": "validation"
+      },
+      {
+        "families": 29,
+        "prior_17_split": "test",
+        "split": "withheld"
+      },
+      {
+        "families": 13,
+        "prior_17_split": "val",
+        "split": "withheld"
+      }
+    ],
+    "prior_v2_roles": [
+      {
+        "families": 2,
+        "split": "test",
+        "v2_role": "ineligible"
+      },
+      {
+        "families": 138,
+        "split": "test",
+        "v2_role": "reserve_fresh"
+      },
+      {
+        "families": 8,
+        "split": "test",
+        "v2_role": "reserve_used"
+      },
+      {
+        "families": 5,
+        "split": "test",
+        "v2_role": "train_expansion"
+      },
+      {
+        "families": 5,
+        "split": "test",
+        "v2_role": "v1_test_retired"
+      },
+      {
+        "families": 3,
+        "split": "test",
+        "v2_role": "v1_validation"
+      },
+      {
+        "families": 6,
+        "split": "train",
+        "v2_role": "ineligible"
+      },
+      {
+        "families": 575,
+        "split": "train",
+        "v2_role": "reserve_fresh"
+      },
+      {
+        "families": 18,
+        "split": "train",
+        "v2_role": "reserve_used"
+      },
+      {
+        "families": 34,
+        "split": "train",
+        "v2_role": "train_expansion"
+      },
+      {
+        "families": 7,
+        "split": "train",
+        "v2_role": "v1_test_retired"
+      },
+      {
+        "families": 21,
+        "split": "train",
+        "v2_role": "v1_train"
+      },
+      {
+        "families": 4,
+        "split": "train",
+        "v2_role": "v1_validation"
+      },
+      {
+        "families": 1,
+        "split": "validation",
+        "v2_role": "ineligible"
+      },
+      {
+        "families": 66,
+        "split": "validation",
+        "v2_role": "reserve_fresh"
+      },
+      {
+        "families": 10,
+        "split": "validation",
+        "v2_role": "reserve_used"
+      },
+      {
+        "families": 3,
+        "split": "validation",
+        "v2_role": "train_expansion"
+      },
+      {
+        "families": 2,
+        "split": "validation",
+        "v2_role": "v1_test_retired"
+      },
+      {
+        "families": 28,
+        "split": "withheld",
+        "v2_role": "fresh_test"
+      },
+      {
+        "families": 14,
+        "split": "withheld",
+        "v2_role": "fresh_validation"
+      }
+    ],
+    "split_hash_columns": [
+      "frame_id",
+      "uuid",
+      "sim_id",
+      "depth_index",
+      "family_id",
+      "split"
+    ],
+    "split_sha256": "3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437"
+  }
+}
