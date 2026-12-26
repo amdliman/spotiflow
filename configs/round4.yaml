@@ -1,0 +1,131 @@
+# Spotiflow Round 4: can microscope information improve Bragg center detection?
+# Brief: prompts/Spotiflow_Round_4_Agent_Prompt.md, shortened by the PI (2026-12-25) to at most 4 GPU-hours:
+# screen every arm for 2 epochs with one seed, then train only the winner (and M0) to 4 epochs with both seeds.
+#
+# Data, split, inputs, masks, targets, base loss, optimizer, schedule and decoder come unchanged from
+# configs/experiment.yaml and configs/round3.yaml, labels from the finished A8 run, and the M0 reference from the two
+# archived E4 fits of sf-bragg-round3. This file holds what Round 4 adds. Everything except `resources` is part of the
+# run identity (protocol.json).
+experiment_id: sf-bragg-round4-short   # revised protocol, its own run
+
+round3:
+  config: configs/round3.yaml
+  experiment_id: sf-bragg-round3        # read-only: E4 checkpoints, archived validation maxima and plan
+  reuse_arm: E4                          # M0
+
+seeds: [0, 1]
+angles: [1, 2, 4]
+
+schedule:                                # the Round 3 E4 schedule, stopped early
+  epochs: 8                              # horizon of the learning-rate cosine, unchanged, so E4 epoch N is comparable
+  updates_per_epoch: 3271                # 52,350 training frames, effective batch 16, drop-last
+  screen_epochs: 2                       # every arm stops here first, against E4's checkpoint of the same epoch
+  confirm_epochs: 4                      # only the screen's winner and M0 go on, with both seeds
+  capture_epochs: [1, 2, 4]              # dense maps of the fixed development panel during training
+
+screen:
+  seed: 0
+  parent_pool: [M0, M1, M2, M3, M4, M5]  # architecture that M6 and M7 add their auxiliary term to
+  candidates: [M1, M2, M3, M4, M5, M6, M7]   # the best on validation is the challenger
+
+arms:                                    # parent: the arm whose only intended change this is
+  M0: {encoder: unet, condition: none, levels: 4}
+  M1: {encoder: unet, condition: none, levels: 2, parent: M0}
+  M2: {encoder: unet, condition: angle, levels: 2, parent: M1}
+  M3: {encoder: unet, condition: angle_probe, levels: 2, parent: M2}
+  M4: {encoder: compact, condition: angle_probe, fusion: equal, levels: 2, parent: M3}
+  M5: {encoder: compact, condition: angle_probe, fusion: gated, levels: 2, parent: M4}
+
+stage2:                                  # added to the parent P, started from P's original initialization
+  M6: {coverage: true}
+  M7: {consistency: true}                # teacher: the parent's predictions at the screen epoch
+
+conditioning:
+  angle_reference_mrad: 2.0              # the scalar is log2(alpha / reference)
+  angle_hidden: 16
+  embedding: 32                          # angle and probe embeddings each
+  probe_widths: [8, 16, 32]
+  probe_pool: 4
+  probe_registration_px: 0.02            # centroid of every accepted probe from the pattern center
+
+compact:                                 # M4 and M5
+  widths: [16, 32, 64, 96, 128]          # 256, 128, 64, 32, 16
+  depths: [1, 1, 2, 2, 1]
+  expansion: 2
+  branch_level: 1                        # the 128 x 128 stage
+  dilation: 5
+  gate_hidden: 16
+
+coverage:
+  weight: 0.10                           # lambda_cov
+  footprint_fraction: 0.5                # component of the probe maximum at >= this fraction of the peak
+  classes: 4                             # 0, 1, 2, >= 3
+  max_weight_ratio: 5.0
+
+consistency:
+  weight: 0.10                           # lambda_cons
+  beta_px: 0.5
+  window: 5
+  unique_px: 1.0
+  temperature: 1.0
+
+selection:
+  ap_margin: 0.010
+  recall_tie: 0.002
+
+evaluation:
+  match_radius_px: 2.0
+  ignore_radius_px: 2.0
+  sensitivity_match_px: 1.0
+  budget: 50                             # primary FP per frame
+  fp_marks: [10, 25, 50, 100]
+  pair_max_px: 5.0
+  pair_edges_px: [0.0, 2.0, 2.5, 3.0, 4.0, 5.0]
+  near_duplicate_px: 1.0
+  munshi_radius_px: 2.5
+  bootstrap: {draws: 2000, seed: 0}
+  min_valid_fraction: 0.99
+  z_edges: [5, 7, 10, 20, 50]
+  separation_edges_px: [0.0, 2.0, 3.0, 4.0, 5.0, 8.0]
+  thickness_bands_A: [[20, 100], [120, 300], [320, 500]]
+
+decision:                                # fractions; no rounding before a decision
+  min_gain: 0.030
+  ap_margin: 0.010
+  alert_4mrad: -0.010
+  fp_band: [45.0, 55.0]
+  fp_relative: 0.10
+
+examples:
+  train: [D03, D19]
+  validation: [D07, D14, D15, D18]
+  report_case: D15
+  report_seed: 0
+  quantiles: [0.02, 0.5, 0.98]
+  min_weak: 10
+
+parity:                                  # M0 replay of the archived E4 validation maxima, fixed in advance
+  score_tolerance: 1.0e-3                # largest |logit| difference of a matched raw maximum
+  position_tolerance_px: 1.0e-3
+  missing_fraction: 1.0e-4               # raw maxima present on one side only
+  outcome_tolerance: 1.0e-4              # |difference| of weak recall at 50 FP/frame and of count AP
+
+timing:                                  # same GPU, frames and boundaries for every arm
+  frames: 32
+  rounds: 7
+  warmup_rounds: 2
+
+resources:                               # not part of the identity
+  gpu_cpus: 32                           # hardware threads that come with one shared GPU
+  cpu_cpus: 64                           # hardware threads of the CPU job
+  score_workers: 8                       # decode and matching processes beside training
+  background_workers: 6                  # processes of the validation scoring that runs beside the next fit
+  cpu_score_workers: 24
+  train_frames: 52350                    # manifest count, for the forecast before any data are read
+  timed_updates: 30                      # per architecture, inside the first GPU job before the full fits
+  gpu_hours_ceiling: 4                   # nothing is requested or started beyond this without --gpu-hours
+  max_step_ratio: 2.0                    # stop before the fits if a step costs more than this times M0's
+  max_job_hours: 4                       # walltime limit of the GPU job
+  walltime_margin: 1.35
+  reserve_minutes: 10                    # no unit starts if it cannot finish this long before the job ends
+  cpu_walltime: "02:00:00"

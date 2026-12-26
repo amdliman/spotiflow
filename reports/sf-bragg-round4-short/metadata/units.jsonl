@@ -1,0 +1,70 @@
+{"utc": "2026-12-26T08:01:14Z", "time": 1798272074.6041307, "unit": "preflight", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T08:18:12Z", "time": 1798273092.6240332, "unit": "gpu-smoke", "state": "passed", "job": "63931518", "seconds": 1006}
+{"utc": "2026-12-26T08:19:55Z", "time": 1798273195.6591032, "unit": "preflight", "state": "complete", "job": "63931518", "worst_gpu_hours": 4.01987456113939}
+{"utc": "2026-12-26T08:19:55Z", "time": 1798273195.6961021, "unit": "m0", "state": "verify", "job": "63931518"}
+{"utc": "2026-12-26T08:22:18Z", "time": 1798273338.0647151, "unit": "m0", "state": "E4 accepted", "job": "63931518"}
+{"utc": "2026-12-26T08:24:05Z", "time": 1798273445.8530936, "unit": "screen-validate-M0-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T08:24:21Z", "time": 1798273461.5049858, "unit": "screen-validate-M0-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T08:24:23Z", "time": 1798273463.2934496, "unit": "screen-fit-M1-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T08:37:01Z", "time": 1798274221.6065774, "unit": "screen-fit-M1-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.1114964387133303}
+{"utc": "2026-12-26T08:37:01Z", "time": 1798274221.6081786, "unit": "screen-validate-M1-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T08:37:17Z", "time": 1798274237.657045, "unit": "screen-validate-M1-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T08:37:19Z", "time": 1798274239.4270346, "unit": "screen-fit-M2-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T08:50:29Z", "time": 1798275029.9761255, "unit": "screen-fit-M2-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.11639262532211159}
+{"utc": "2026-12-26T08:50:29Z", "time": 1798275029.977556, "unit": "screen-validate-M2-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T08:50:46Z", "time": 1798275046.5856364, "unit": "screen-validate-M2-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T08:50:48Z", "time": 1798275048.38411, "unit": "screen-fit-M3-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:04:16Z", "time": 1798275856.943273, "unit": "screen-fit-M3-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.1191910450628357}
+{"utc": "2026-12-26T09:04:16Z", "time": 1798275856.9448466, "unit": "screen-validate-M3-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:04:33Z", "time": 1798275873.7555325, "unit": "screen-validate-M3-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T09:04:35Z", "time": 1798275875.5538297, "unit": "screen-fit-M4-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:20:11Z", "time": 1798276811.8068318, "unit": "screen-fit-M4-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.13811298762939275}
+{"utc": "2026-12-26T09:20:11Z", "time": 1798276811.8098364, "unit": "screen-validate-M4-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:20:34Z", "time": 1798276834.2960448, "unit": "screen-validate-M4-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T09:20:36Z", "time": 1798276836.1198015, "unit": "screen-fit-M5-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:36:20Z", "time": 1798277780.5614536, "unit": "screen-fit-M5-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.1397503821793699}
+{"utc": "2026-12-26T09:36:20Z", "time": 1798277780.563223, "unit": "screen-validate-M5-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:36:43Z", "time": 1798277803.9583027, "unit": "screen-validate-M5-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T09:38:21Z", "time": 1798277901.8213024, "unit": "controls-M2-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T09:38:43Z", "time": 1798277923.3214512, "unit": "controls-M3-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T09:39:10Z", "time": 1798277950.9017642, "unit": "controls-M5-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T09:39:46Z", "time": 1798277986.1267915, "unit": "parent", "state": "M2", "job": "63931518"}
+{"utc": "2026-12-26T09:39:46Z", "time": 1798277986.1283922, "unit": "teacher-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:42:51Z", "time": 1798278171.4065106, "unit": "teacher-s0", "state": "complete", "job": "63931518", "targets": 18626937}
+{"utc": "2026-12-26T09:42:53Z", "time": 1798278173.3950775, "unit": "screen-fit-M6-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:56:54Z", "time": 1798279014.4043598, "unit": "screen-fit-M6-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.12406002447460085}
+{"utc": "2026-12-26T09:56:54Z", "time": 1798279014.4113405, "unit": "screen-validate-M6-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T09:57:11Z", "time": 1798279031.9763088, "unit": "screen-validate-M6-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T09:57:14Z", "time": 1798279034.8256805, "unit": "screen-fit-M7-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:10:25Z", "time": 1798279825.3469248, "unit": "screen-fit-M7-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.11642161012606969}
+{"utc": "2026-12-26T10:10:25Z", "time": 1798279825.3493648, "unit": "screen-validate-M7-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:10:41Z", "time": 1798279841.9069467, "unit": "screen-validate-M7-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T10:12:52Z", "time": 1798279972.0764623, "unit": "challenger", "state": "M7", "job": "63931518", "preference_including_m0": "M7"}
+{"utc": "2026-12-26T10:12:53Z", "time": 1798279973.8307698, "unit": "screen-fit-M2-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:26:06Z", "time": 1798280766.8341167, "unit": "screen-fit-M2-s1", "state": "complete", "job": "63931518", "seconds_per_update": 0.11663254044975063}
+{"utc": "2026-12-26T10:26:06Z", "time": 1798280766.8402035, "unit": "screen-validate-M2-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:26:24Z", "time": 1798280784.4466906, "unit": "screen-validate-M2-s1", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T10:27:49Z", "time": 1798280869.4744601, "unit": "teacher-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:30:55Z", "time": 1798281055.6692307, "unit": "teacher-s1", "state": "complete", "job": "63931518", "targets": 18299148}
+{"utc": "2026-12-26T10:30:55Z", "time": 1798281055.6782365, "unit": "validate-M0-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:31:11Z", "time": 1798281071.357535, "unit": "validate-M0-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T10:31:11Z", "time": 1798281071.3727875, "unit": "validate-M0-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:31:27Z", "time": 1798281087.1169746, "unit": "validate-M0-s1", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T10:31:29Z", "time": 1798281089.3154016, "unit": "fit-M7-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:44:42Z", "time": 1798281882.5182736, "unit": "fit-M7-s0", "state": "complete", "job": "63931518", "seconds_per_update": 0.11666395362820767}
+{"utc": "2026-12-26T10:44:42Z", "time": 1798281882.5209663, "unit": "validate-M7-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T10:44:59Z", "time": 1798281899.0514517, "unit": "validate-M7-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T10:45:01Z", "time": 1798281901.8063314, "unit": "fit-M7-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T11:11:30Z", "time": 1798283490.593327, "unit": "fit-M7-s1", "state": "complete", "job": "63931518", "seconds_per_update": 0.11705893063100607}
+{"utc": "2026-12-26T11:11:30Z", "time": 1798283490.5957642, "unit": "validate-M7-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T11:11:47Z", "time": 1798283507.545216, "unit": "validate-M7-s1", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T11:15:12Z", "time": 1798283712.7379029, "unit": "lock", "state": "frozen", "job": "63931518", "sha256": "57f2d7587cee4b1441c7fb68af59551881264ce34e36d2c43fd84e72d2feba62"}
+{"utc": "2026-12-26T11:15:12Z", "time": 1798283712.884249, "unit": "test-M0-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T11:16:07Z", "time": 1798283767.422168, "unit": "test-M0-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T11:16:07Z", "time": 1798283767.4231198, "unit": "test-M0-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T11:16:37Z", "time": 1798283797.7059255, "unit": "test-M0-s1", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T11:16:37Z", "time": 1798283797.7069354, "unit": "test-M7-s0", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T11:17:23Z", "time": 1798283843.1099327, "unit": "test-M7-s0", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T11:17:23Z", "time": 1798283843.110962, "unit": "test-M7-s1", "state": "start", "job": "63931518"}
+{"utc": "2026-12-26T11:17:54Z", "time": 1798283874.7301142, "unit": "test-M7-s1", "state": "complete", "job": "63931518"}
+{"utc": "2026-12-26T11:17:54Z", "time": 1798283874.7343318, "unit": "gpu", "state": "complete", "job": "63931518"}

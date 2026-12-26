@@ -1,0 +1,284 @@
+{
+  "challenger": "M7",
+  "content_sha256": "0a2902ae002c2324cd54ba50da7fff29c83ebb35d30f82d0ff0b893dd9e7362f",
+  "created_utc": "2026-12-26T10:12:52Z",
+  "preference_including_m0": "M7",
+  "rows": [
+    {
+      "ap": 0.6259838551046748,
+      "ap_seeds": [
+        0.6259838551046748
+      ],
+      "arm": "M1",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 4.109116445761174,
+      "parameters": 9483396,
+      "selected": false,
+      "weak50": 0.20337630040855462,
+      "weak50_seeds": [
+        0.20337630040855462
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6652943028142544,
+      "ap_seeds": [
+        0.6652943028142544
+      ],
+      "arm": "M2",
+      "defined": true,
+      "eligible": true,
+      "excluded": "",
+      "latency_ms": 4.741883953101933,
+      "parameters": 9500612,
+      "selected": false,
+      "weak50": 0.2192134093229208,
+      "weak50_seeds": [
+        0.2192134093229208
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6596065784512596,
+      "ap_seeds": [
+        0.6596065784512596
+      ],
+      "arm": "M3",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 5.192609038203955,
+      "parameters": 9523028,
+      "selected": false,
+      "weak50": 0.21922839037189384,
+      "weak50_seeds": [
+        0.21922839037189384
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.45635289293223025,
+      "ap_seeds": [
+        0.45635289293223025
+      ],
+      "arm": "M4",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 6.738111551385373,
+      "parameters": 3202436,
+      "selected": false,
+      "weak50": 0.09187342297707686,
+      "weak50_seeds": [
+        0.09187342297707686
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.46670172199196724,
+      "ap_seeds": [
+        0.46670172199196724
+      ],
+      "arm": "M5",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 6.857899541500956,
+      "parameters": 3204039,
+      "selected": false,
+      "weak50": 0.0960242436175381,
+      "weak50_seeds": [
+        0.0960242436175381
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6548583973873553,
+      "ap_seeds": [
+        0.6548583973873553
+      ],
+      "arm": "M6",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 4.746668506413698,
+      "parameters": 9500612,
+      "selected": false,
+      "weak50": 0.2275963762982684,
+      "weak50_seeds": [
+        0.2275963762982684
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6699683142840787,
+      "ap_seeds": [
+        0.6699683142840787
+      ],
+      "arm": "M7",
+      "defined": true,
+      "eligible": true,
+      "excluded": "",
+      "latency_ms": 4.738722986076027,
+      "parameters": 9500612,
+      "selected": true,
+      "weak50": 0.23314578486785645,
+      "weak50_seeds": [
+        0.23314578486785645
+      ],
+      "within_tie": true
+    }
+  ],
+  "rows_including_m0": [
+    {
+      "ap": 0.6260465422109079,
+      "ap_seeds": [
+        0.6260465422109079
+      ],
+      "arm": "M0",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 4.112333001103252,
+      "parameters": 9483396,
+      "selected": false,
+      "weak50": 0.2057422360713697,
+      "weak50_seeds": [
+        0.2057422360713697
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6259838551046748,
+      "ap_seeds": [
+        0.6259838551046748
+      ],
+      "arm": "M1",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 4.109116445761174,
+      "parameters": 9483396,
+      "selected": false,
+      "weak50": 0.20337630040855462,
+      "weak50_seeds": [
+        0.20337630040855462
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6652943028142544,
+      "ap_seeds": [
+        0.6652943028142544
+      ],
+      "arm": "M2",
+      "defined": true,
+      "eligible": true,
+      "excluded": "",
+      "latency_ms": 4.741883953101933,
+      "parameters": 9500612,
+      "selected": false,
+      "weak50": 0.2192134093229208,
+      "weak50_seeds": [
+        0.2192134093229208
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6596065784512596,
+      "ap_seeds": [
+        0.6596065784512596
+      ],
+      "arm": "M3",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 5.192609038203955,
+      "parameters": 9523028,
+      "selected": false,
+      "weak50": 0.21922839037189384,
+      "weak50_seeds": [
+        0.21922839037189384
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.45635289293223025,
+      "ap_seeds": [
+        0.45635289293223025
+      ],
+      "arm": "M4",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 6.738111551385373,
+      "parameters": 3202436,
+      "selected": false,
+      "weak50": 0.09187342297707686,
+      "weak50_seeds": [
+        0.09187342297707686
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.46670172199196724,
+      "ap_seeds": [
+        0.46670172199196724
+      ],
+      "arm": "M5",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 6.857899541500956,
+      "parameters": 3204039,
+      "selected": false,
+      "weak50": 0.0960242436175381,
+      "weak50_seeds": [
+        0.0960242436175381
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6548583973873553,
+      "ap_seeds": [
+        0.6548583973873553
+      ],
+      "arm": "M6",
+      "defined": true,
+      "eligible": false,
+      "excluded": "count AP more than 0.01 below the best 0.669968",
+      "latency_ms": 4.746668506413698,
+      "parameters": 9500612,
+      "selected": false,
+      "weak50": 0.2275963762982684,
+      "weak50_seeds": [
+        0.2275963762982684
+      ],
+      "within_tie": false
+    },
+    {
+      "ap": 0.6699683142840787,
+      "ap_seeds": [
+        0.6699683142840787
+      ],
+      "arm": "M7",
+      "defined": true,
+      "eligible": true,
+      "excluded": "",
+      "latency_ms": 4.738722986076027,
+      "parameters": 9500612,
+      "selected": true,
+      "weak50": 0.23314578486785645,
+      "weak50_seeds": [
+        0.23314578486785645
+      ],
+      "within_tie": true
+    }
+  ],
+  "rules": {
+    "ap_margin": 0.01,
+    "recall_tie": 0.002
+  }
+}

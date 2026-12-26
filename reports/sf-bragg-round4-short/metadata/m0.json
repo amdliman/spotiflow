@@ -1,0 +1,162 @@
+{
+  "checks": [
+    {
+      "checkpoint": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round3/fits/E4-s0/epochs/e008.pt",
+      "checkpoint_sha256": "ec69a4da119cab5aafca43406c1b0b9a73f7035bfcff885895a611a4cf699e21",
+      "checks": {
+        "archived_maxima": {
+          "detail": "archived validation maxima of this checkpoint",
+          "passed": true
+        },
+        "checkpoint": {
+          "detail": "sha256 ec69a4da119c, matches its record and the Round 3 lock",
+          "passed": true
+        },
+        "epoch_checkpoints": {
+          "detail": "checkpoints of epochs [2, 4] match their records",
+          "passed": true
+        },
+        "fit": {
+          "detail": "E4-s0: complete after 26168 updates",
+          "passed": true
+        },
+        "frame_order": {
+          "detail": "frame order of 8 epochs reproduced from the seed",
+          "passed": true
+        },
+        "initial_state": {
+          "detail": "initial detector and readout rebuilt from the seed streams",
+          "passed": true
+        },
+        "plan": {
+          "detail": "plan of 8 epochs and 26168 updates, training code 08593b9cc6cb",
+          "passed": true
+        },
+        "strength_scale": {
+          "detail": "train strength scale 19.557350158691406 and present 19.557350158691406",
+          "passed": true
+        }
+      },
+      "detector_sha256": "6b8fba6b552ba33ace4ce344319bd29779cf54b81942eddb60a5365ec3700ed4",
+      "passed": true,
+      "problems": [],
+      "seed": 0
+    },
+    {
+      "checkpoint": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round3/fits/E4-s1/epochs/e008.pt",
+      "checkpoint_sha256": "161bd6a98d190974c62e70c8ddc30145dd478e82cb89930b31a6519a9d6ca84c",
+      "checks": {
+        "archived_maxima": {
+          "detail": "archived validation maxima of this checkpoint",
+          "passed": true
+        },
+        "checkpoint": {
+          "detail": "sha256 161bd6a98d19, matches its record and the Round 3 lock",
+          "passed": true
+        },
+        "epoch_checkpoints": {
+          "detail": "checkpoints of epochs [2, 4] match their records",
+          "passed": true
+        },
+        "fit": {
+          "detail": "E4-s1: complete after 26168 updates",
+          "passed": true
+        },
+        "frame_order": {
+          "detail": "frame order of 8 epochs reproduced from the seed",
+          "passed": true
+        },
+        "initial_state": {
+          "detail": "initial detector and readout rebuilt from the seed streams",
+          "passed": true
+        },
+        "plan": {
+          "detail": "plan of 8 epochs and 26168 updates, training code 08593b9cc6cb",
+          "passed": true
+        },
+        "strength_scale": {
+          "detail": "train strength scale 19.557350158691406 and present 19.557350158691406",
+          "passed": true
+        }
+      },
+      "detector_sha256": "33138e8e129bc28e6c71d1b453ce489d63cf932d7fa18008d6e09967d193ee38",
+      "passed": true,
+      "problems": [],
+      "seed": 1
+    }
+  ],
+  "content_sha256": "9fd16e65c4c47936ee8417c65ce7c1b497036be765672c163531e1f4a5040784",
+  "created_utc": "2026-12-26T08:22:18Z",
+  "exact": true,
+  "parity": [
+    {
+      "maxima": {
+        "exact": true,
+        "matched": 7944797,
+        "missing": 0,
+        "missing_fraction": 0.0,
+        "passed": true,
+        "position_difference_at_quantile": 0.0,
+        "position_difference_max": 0.0,
+        "quantile": 0.9999,
+        "rows_archived": 7944797,
+        "rows_new": 7944797,
+        "score_difference_at_quantile": 0.0,
+        "score_difference_max": 0.0
+      },
+      "outcomes": {
+        "archived": {
+          "ap": 0.7115210815515856,
+          "weak50": 0.24900643543060885
+        },
+        "difference": {
+          "ap": 0.0,
+          "weak50": 0.0
+        },
+        "passed": true,
+        "replayed": {
+          "ap": 0.7115210815515856,
+          "weak50": 0.24900643543060885
+        },
+        "tolerance": 0.0001
+      },
+      "passed": true,
+      "seed": 0
+    },
+    {
+      "maxima": {
+        "exact": true,
+        "matched": 8002754,
+        "missing": 0,
+        "missing_fraction": 0.0,
+        "passed": true,
+        "position_difference_at_quantile": 0.0,
+        "position_difference_max": 0.0,
+        "quantile": 0.9999,
+        "rows_archived": 8002754,
+        "rows_new": 8002754,
+        "score_difference_at_quantile": 0.0,
+        "score_difference_max": 0.0
+      },
+      "outcomes": {
+        "archived": {
+          "ap": 0.7233391345177984,
+          "weak50": 0.26452466201683444
+        },
+        "difference": {
+          "ap": 0.0,
+          "weak50": 0.0
+        },
+        "passed": true,
+        "replayed": {
+          "ap": 0.7233391345177984,
+          "weak50": 0.26452466201683444
+        },
+        "tolerance": 0.0001
+      },
+      "passed": true,
+      "seed": 1
+    }
+  ],
+  "reuse": true
+}

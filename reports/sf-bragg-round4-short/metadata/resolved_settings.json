@@ -1,0 +1,760 @@
+{
+  "round3": {
+    "a8": {
+      "content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9",
+      "experiment_id": "sf-bragg-a8-v1",
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50"
+    },
+    "arms": {
+      "E4": {
+        "rule": "none"
+      },
+      "E5": {
+        "base": 0.75,
+        "rule": "linear",
+        "slope": 0.5
+      },
+      "E6": {
+        "boost": 1.5,
+        "rule": "weak"
+      }
+    },
+    "budget": {
+      "calibration_minutes": 30,
+      "fit_overhead_s": 90,
+      "gpu_hours": 7.0,
+      "jobs": 2,
+      "reserve_minutes": 10,
+      "safety": 1.1
+    },
+    "calibration": {
+      "gradient_batches": 8,
+      "gradient_updates": 300,
+      "timed_updates": 40,
+      "warmup_updates": 5
+    },
+    "cases": {
+      "chosen_quantiles": [
+        0.02,
+        0.5,
+        0.98
+      ],
+      "historical_test": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06"
+      ],
+      "train": [
+        "D03",
+        "D19"
+      ],
+      "validation": [
+        "D07",
+        "D14",
+        "D15",
+        "D18"
+      ]
+    },
+    "decode": {
+      "controlled_nms_px": 2.0,
+      "nms_px": [
+        2.0,
+        3.0
+      ]
+    },
+    "diagnosis": {
+      "directions_deg": [
+        0,
+        45
+      ],
+      "e1_checkpoint": "E1-s0-e007",
+      "e1_panel_per_angle": 40,
+      "phases_per_side": 8,
+      "real_frames_per_split": 600,
+      "separations_px": [
+        1.0,
+        1.5,
+        2.0,
+        2.25,
+        2.5,
+        2.75,
+        3.0,
+        3.5,
+        4.0,
+        5.0
+      ]
+    },
+    "evaluation": {
+      "ap_margin": 0.01,
+      "bootstrap": {
+        "draws": 2000,
+        "seed": 0
+      },
+      "fp_marks": [
+        10,
+        25,
+        50,
+        100
+      ],
+      "ignore_radius_px": 2.0,
+      "match_radius_px": 2.0,
+      "munshi_radius_px": 2.5,
+      "near_duplicate_px": 1.0,
+      "pair_edges_px": [
+        0.0,
+        2.0,
+        2.5,
+        3.0,
+        4.0,
+        5.0
+      ],
+      "pair_max_px": 5.0,
+      "primary_mark": 50,
+      "radial_edges_px": [
+        0,
+        32,
+        64,
+        96
+      ],
+      "sensitivity_match_px": 1.0,
+      "separation_edges_px": [
+        0.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        8.0
+      ],
+      "win": {
+        "ap_loss": 0.01,
+        "fp_relative": 0.1,
+        "weak_recall_points": 3.0
+      },
+      "z_edges": [
+        5,
+        7,
+        10,
+        20,
+        50
+      ]
+    },
+    "experiment_id": "sf-bragg-round3",
+    "fcunet": {
+      "accept": {
+        "correct_probe_each_angle": 0.5,
+        "correct_probe_fraction": 0.75,
+        "map_statistic_z": 3.0,
+        "orientation_comparisons": 10,
+        "orientation_fraction": 0.75,
+        "orientation_self_correlation": 0.9,
+        "origin_fraction": 0.9,
+        "peak_ap_difference": 0.01,
+        "port_relative_l2": 0.001,
+        "probe_center_px": 0.02,
+        "registration_px": 0.25,
+        "repeat_distance_ratio": 1.1,
+        "repeats": 4,
+        "spread_ratio": [
+          0.9,
+          1.1
+        ],
+        "synthetic_peaks": 400
+      },
+      "amendments": [
+        {
+          "check": "orientation_fraction",
+          "definition": "the same fraction over the comparisons in which dataPots itself differs from its image",
+          "first_definition": "fraction of frames whose map correlates better with dataPots than its transpose and both flips",
+          "first_result": "0.61 (limit 0.75, failed)",
+          "reason": "many crystals are their own mirror image, so the comparison is a coin flip for them. Where dataPots differed from its image (self-correlation at most 0.9), the correct direction won 50 of 50 comparisons",
+          "second_panel": "47 of 47, passed"
+        },
+        {
+          "check": "synthetic_peaks",
+          "definition": "peaks with a candidate anchor within 1 px; the refinement error is reported separately",
+          "first_definition": "peaks whose refined position lies within 0.6 px of the truth",
+          "first_result": "374 (limit 400, failed)",
+          "reason": "all 400 peaks were extracted (anchor error at most 0.54 px); the native upsampled-DFT refinement moves peaks that are 1000 times weaker than their neighbors by up to 1.3 px, which is no loss of a candidate",
+          "second_panel": "400 of 400, passed"
+        },
+        {
+          "check": "release_layer_parity",
+          "definition": "every layer identical to the same-precision rebuild (difference exactly 0); rounding is reported",
+          "first_definition": "largest relative output difference of any layer between the released model (float16) and its float32 rebuild, on the first frame of each process, with the limit 0.02 of 16_ModelComparison",
+          "first_result": "passed on the first panel (0.008); 0.0204 on one of 12 processes on the second (limit 0.02, failed)",
+          "reason": "the comparison measures float16 rounding. Against a rebuild that also computes in float16, all 86 layers are bit-identical to the released ones on all 36 frames of the second panel"
+        }
+      ],
+      "batch": 32,
+      "contrast": {
+        "floor_fraction": 0.001,
+        "inner_px": 3,
+        "outer_px": 7
+      },
+      "dropout_rate": 0.3,
+      "panel": {
+        "per_cell": 2,
+        "seed_text": "round3-fcunet-panel-c",
+        "thicknesses_A": [
+          20,
+          60,
+          140,
+          260,
+          380,
+          500
+        ]
+      },
+      "passes": 5,
+      "project": "/pscratch/sd/i/iman/5_4DSTEM/16_ModelComparison",
+      "python": "/pscratch/sd/i/iman/0_conda/ComapreModels_FCUNet_TF/bin/python",
+      "release": "2022-04-11",
+      "scores": [
+        "height",
+        "relative",
+        "contrast"
+      ],
+      "upsample_factor": 16,
+      "versions": {
+        "crystal4D": "0.1.7",
+        "numpy": "1.19.5",
+        "python": "3.8",
+        "tensorflow": "2.4.4"
+      },
+      "zip": "/pscratch/sd/i/iman/5_4DSTEM/16_ModelComparison/checkpoints/fcunet/1qzh69ZWRedpihTyLVsMWZl8RqqRZIubO.zip",
+      "zip_bytes": 239066887,
+      "zip_sha256": "4ae62aaf212c032958329053f007d292182f985ec30545480beb56325da242c1"
+    },
+    "min_centers_for_weighting": 3,
+    "resources": {
+      "max_file_bytes": 1000000
+    },
+    "seeds": [
+      0,
+      1
+    ],
+    "source": {
+      "experiment_id": "sf-bragg-v2",
+      "families": {
+        "test": 161,
+        "train": 665,
+        "validation": 82,
+        "withheld": 42
+      },
+      "frames": {
+        "test": 12900,
+        "train": 52350,
+        "validation": 6525,
+        "withheld": 3225
+      },
+      "manifest_sha256": "3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9",
+      "split_sha256": "3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437",
+      "streams": "sf-bragg-v2"
+    },
+    "strength": {
+      "hidden": 32,
+      "power": 0.25,
+      "smooth_l1_beta": 1.0
+    },
+    "timing": {
+      "frames": 32,
+      "rounds": 5
+    },
+    "training": {
+      "checkpoint_every_updates": 500,
+      "map_epochs": [
+        1,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12
+      ],
+      "max_epochs": 12,
+      "min_epochs": 5,
+      "panel_batch": 32
+    }
+  },
+  "round4": {
+    "angles": [
+      1,
+      2,
+      4
+    ],
+    "arms": {
+      "M0": {
+        "condition": "none",
+        "encoder": "unet",
+        "levels": 4
+      },
+      "M1": {
+        "condition": "none",
+        "encoder": "unet",
+        "levels": 2,
+        "parent": "M0"
+      },
+      "M2": {
+        "condition": "angle",
+        "encoder": "unet",
+        "levels": 2,
+        "parent": "M1"
+      },
+      "M3": {
+        "condition": "angle_probe",
+        "encoder": "unet",
+        "levels": 2,
+        "parent": "M2"
+      },
+      "M4": {
+        "condition": "angle_probe",
+        "encoder": "compact",
+        "fusion": "equal",
+        "levels": 2,
+        "parent": "M3"
+      },
+      "M5": {
+        "condition": "angle_probe",
+        "encoder": "compact",
+        "fusion": "gated",
+        "levels": 2,
+        "parent": "M4"
+      }
+    },
+    "compact": {
+      "branch_level": 1,
+      "depths": [
+        1,
+        1,
+        2,
+        2,
+        1
+      ],
+      "dilation": 5,
+      "expansion": 2,
+      "gate_hidden": 16,
+      "widths": [
+        16,
+        32,
+        64,
+        96,
+        128
+      ]
+    },
+    "conditioning": {
+      "angle_hidden": 16,
+      "angle_reference_mrad": 2.0,
+      "embedding": 32,
+      "probe_pool": 4,
+      "probe_registration_px": 0.02,
+      "probe_widths": [
+        8,
+        16,
+        32
+      ]
+    },
+    "consistency": {
+      "beta_px": 0.5,
+      "temperature": 1.0,
+      "unique_px": 1.0,
+      "weight": 0.1,
+      "window": 5
+    },
+    "coverage": {
+      "classes": 4,
+      "footprint_fraction": 0.5,
+      "max_weight_ratio": 5.0,
+      "weight": 0.1
+    },
+    "decision": {
+      "alert_4mrad": -0.01,
+      "ap_margin": 0.01,
+      "fp_band": [
+        45.0,
+        55.0
+      ],
+      "fp_relative": 0.1,
+      "min_gain": 0.03
+    },
+    "evaluation": {
+      "bootstrap": {
+        "draws": 2000,
+        "seed": 0
+      },
+      "budget": 50,
+      "fp_marks": [
+        10,
+        25,
+        50,
+        100
+      ],
+      "ignore_radius_px": 2.0,
+      "match_radius_px": 2.0,
+      "min_valid_fraction": 0.99,
+      "munshi_radius_px": 2.5,
+      "near_duplicate_px": 1.0,
+      "pair_edges_px": [
+        0.0,
+        2.0,
+        2.5,
+        3.0,
+        4.0,
+        5.0
+      ],
+      "pair_max_px": 5.0,
+      "sensitivity_match_px": 1.0,
+      "separation_edges_px": [
+        0.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        8.0
+      ],
+      "thickness_bands_A": [
+        [
+          20,
+          100
+        ],
+        [
+          120,
+          300
+        ],
+        [
+          320,
+          500
+        ]
+      ],
+      "z_edges": [
+        5,
+        7,
+        10,
+        20,
+        50
+      ]
+    },
+    "examples": {
+      "min_weak": 10,
+      "quantiles": [
+        0.02,
+        0.5,
+        0.98
+      ],
+      "report_case": "D15",
+      "report_seed": 0,
+      "train": [
+        "D03",
+        "D19"
+      ],
+      "validation": [
+        "D07",
+        "D14",
+        "D15",
+        "D18"
+      ]
+    },
+    "experiment_id": "sf-bragg-round4-short",
+    "parity": {
+      "missing_fraction": 0.0001,
+      "outcome_tolerance": 0.0001,
+      "position_tolerance_px": 0.001,
+      "score_tolerance": 0.001
+    },
+    "resources": {
+      "background_workers": 6,
+      "cpu_cpus": 64,
+      "cpu_score_workers": 24,
+      "cpu_walltime": "02:00:00",
+      "gpu_cpus": 32,
+      "gpu_hours_ceiling": 4,
+      "max_job_hours": 4,
+      "max_step_ratio": 2.0,
+      "reserve_minutes": 10,
+      "score_workers": 8,
+      "timed_updates": 30,
+      "train_frames": 52350,
+      "walltime_margin": 1.35
+    },
+    "round3": {
+      "config": "configs/round3.yaml",
+      "experiment_id": "sf-bragg-round3",
+      "reuse_arm": "E4"
+    },
+    "schedule": {
+      "capture_epochs": [
+        1,
+        2,
+        4
+      ],
+      "confirm_epochs": 4,
+      "epochs": 8,
+      "screen_epochs": 2,
+      "updates_per_epoch": 3271
+    },
+    "screen": {
+      "candidates": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ],
+      "parent_pool": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "seed": 0
+    },
+    "seeds": [
+      0,
+      1
+    ],
+    "selection": {
+      "ap_margin": 0.01,
+      "recall_tie": 0.002
+    },
+    "stage2": {
+      "M6": {
+        "coverage": true
+      },
+      "M7": {
+        "consistency": true
+      }
+    },
+    "timing": {
+      "frames": 32,
+      "rounds": 7,
+      "warmup_rounds": 2
+    }
+  },
+  "v2": {
+    "_config_path": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/configs/experiment.yaml",
+    "a7": {
+      "fixtures": [
+        {
+          "accepted": 278,
+          "alpha_mrad": 1,
+          "sample_id": "P46204",
+          "sim_id": "464f21ec-f0a6-4981-8b78-dc3ef9aa6332",
+          "t_index": 4,
+          "thickness_A": 100,
+          "uuid": "9f854a25-26ba-4bae-9e00-229442d7b048"
+        },
+        {
+          "accepted": 579,
+          "alpha_mrad": 2,
+          "sample_id": "P37236",
+          "sim_id": "84e91429-caf8-42cf-b194-968879f182a6",
+          "t_index": 11,
+          "thickness_A": 240,
+          "uuid": "7d8cfbb7-b2e4-43e0-9254-bf7376b25e67"
+        }
+      ],
+      "label_version": "a7-v1",
+      "max_ulp": 1
+    },
+    "budget": {
+      "calibration_updates": 40,
+      "gpu_hours": 3.0,
+      "min_updates": 1000,
+      "per_fit_overhead_s": 60,
+      "reserve_minutes": 15,
+      "safety": 1.15
+    },
+    "configurations": {
+      "A1": {
+        "dice": 0.0,
+        "init": "general"
+      },
+      "A2": {
+        "dice": 0.5,
+        "init": "general"
+      },
+      "B1": {
+        "dice": 0.0,
+        "init": "synth_complex"
+      },
+      "B2": {
+        "dice": 0.5,
+        "init": "synth_complex"
+      },
+      "C1": {
+        "dice": 0.0,
+        "init": "random"
+      },
+      "C2": {
+        "dice": 0.5,
+        "init": "random"
+      }
+    },
+    "data": {
+      "alphas_mrad": [
+        1,
+        2,
+        4
+      ],
+      "catalog": "master_simulation.pkl",
+      "dq_inv_A": 0.02,
+      "energy_kV": 300,
+      "n_depths": 25,
+      "q_zero_px": [
+        128,
+        128
+      ],
+      "recipe": {
+        "E0": 300,
+        "numFP": 1,
+        "numSlices": 10,
+        "probeDefocus": 0,
+        "rotation_type": "unrotated",
+        "sliceThickness": 2
+      },
+      "shape": [
+        256,
+        256
+      ]
+    },
+    "decode": {
+      "max_offset_px": 1.4142135623730951,
+      "near_duplicate_px": 1.0,
+      "nms_radius_px": 3.0
+    },
+    "environment": {
+      "name": "spotiflow",
+      "prefix": "/pscratch/sd/i/iman/0_conda/spotiflow",
+      "python": "3.12.12",
+      "spotiflow_version": "0.6.5",
+      "torch_version": "2.14.1+cu130"
+    },
+    "evaluation": {
+      "bootstrap": {
+        "draws": 2000,
+        "seed": 0
+      },
+      "fp_per_frame_cap": 50.0,
+      "match_radius_px": 2.0,
+      "overlay_frames_per_angle": 2,
+      "sensitivity_radii_px": [
+        1.0,
+        4.0
+      ],
+      "set_agreement_scale_px": 2.0,
+      "strength_bins": 4,
+      "strong_percentile": 0.1,
+      "weak_percentile": 0.75
+    },
+    "experiment_id": "sf-bragg-v2",
+    "inputs": {
+      "dtype": "float32",
+      "historical_train_max": 2.0196,
+      "log_ceiling": 2.02,
+      "log_offset": 7.55e-05
+    },
+    "loss": {
+      "dice_eps": 1e-06,
+      "pos_weight": 10.0,
+      "positive_threshold": 0.01,
+      "sigma_px": 1.0
+    },
+    "model": {
+      "compare_fields": [
+        "backbone",
+        "in_channels",
+        "out_channels",
+        "initial_fmaps",
+        "fmap_inc_factor",
+        "n_convs_per_level",
+        "levels",
+        "downsample_factors",
+        "kernel_sizes",
+        "padding",
+        "mode",
+        "background_remover",
+        "compute_flow",
+        "batch_norm",
+        "dropout",
+        "sigma",
+        "is_3d",
+        "grid"
+      ],
+      "pretrained": [
+        "general",
+        "synth_complex"
+      ]
+    },
+    "paths": {
+      "a7_fixture_csv": "/pscratch/sd/i/iman/5_4DSTEM/19_DINOexploraNewDataset/tests/fixtures/a7_expected.csv.gz",
+      "a7_reference_source": "/pscratch/sd/i/iman/5_4DSTEM/19_DINOexploraNewDataset/src/dinoexplora_pilot/a7.py",
+      "checkpoint_cache": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/cache/spotiflow",
+      "data_root": "/pscratch/sd/i/iman/1_datasets/simulated_Bragg/unrotated_data/ml-ai-4dstem-main-unrotated",
+      "prior_manifest": "/pscratch/sd/i/iman/5_4DSTEM/17_DINOexplora/outputs/manifest/v1/frames.parquet",
+      "prior_pilot_v2_config": "/pscratch/sd/i/iman/5_4DSTEM/19_DINOexploraNewDataset/configs/pilot_v2.yaml",
+      "prior_split_record": "/pscratch/sd/i/iman/5_4DSTEM/17_DINOexplora/outputs/manifest/v1/split.json",
+      "runs_root": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs",
+      "v2_entities": "/pscratch/sd/i/iman/1_datasets/simulated_Bragg/dinov3_explora_physical_views_v2/registry/entities_v2-cohort-v1.csv",
+      "v2_families": "/pscratch/sd/i/iman/1_datasets/simulated_Bragg/dinov3_explora_physical_views_v2/registry/families_v2-cohort-v2.csv",
+      "v2_roles": "/pscratch/sd/i/iman/1_datasets/simulated_Bragg/dinov3_explora_physical_views_v2/splits/v2-cohort-v2_roles.csv"
+    },
+    "seeds": [
+      0,
+      1
+    ],
+    "split": {
+      "fallback": {
+        "fractions": {
+          "test": 0.15,
+          "train": 0.7,
+          "validation": 0.15
+        },
+        "seed": 0
+      },
+      "family_keys": [
+        "pretty_formula",
+        "mat_id",
+        "composition",
+        "parent_uuid",
+        "alias"
+      ],
+      "policy": "prior_17_split",
+      "prior_frames_sha256": "1022135c722dcd1f5bf2a20b46f1d05aa628ad4b3361f7bf4d85131cb42aa910",
+      "prior_split_sha256": "84cad9ef89f644bfebfa0062e13c6a162c500b1e5f702f84b6d34eb4c6a382c1",
+      "rename": {
+        "test": "test",
+        "train": "train",
+        "val": "validation"
+      },
+      "withheld_v2_roles": [
+        "fresh_test",
+        "fresh_validation"
+      ]
+    },
+    "train": {
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_every_updates": 500,
+      "deterministic": true,
+      "effective_batch": 16,
+      "lr": 0.0001,
+      "microbatch": 16,
+      "min_lr": 1e-06,
+      "num_workers": 8,
+      "optimizer": "adamw",
+      "precision": "fp32",
+      "tail": "drop",
+      "updates": "budget",
+      "validation_subset_per_angle": 256,
+      "validations": 3,
+      "weight_decay": 0.01
+    }
+  }
+}

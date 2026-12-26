@@ -1,0 +1,66 @@
+{
+  "footprints": [
+    {
+      "centroid": [
+        128.0,
+        128.0
+      ],
+      "delta": [
+        0.0,
+        0.0
+      ],
+      "pixels": 69,
+      "probe": "3176eb1a6659b957"
+    },
+    {
+      "centroid": [
+        128.0,
+        128.0
+      ],
+      "delta": [
+        0.0,
+        0.0
+      ],
+      "pixels": 21,
+      "probe": "dde01f789c7de8c2"
+    },
+    {
+      "centroid": [
+        128.0,
+        128.0
+      ],
+      "delta": [
+        0.0,
+        0.0
+      ],
+      "pixels": 305,
+      "probe": "1b355841f1b43e91"
+    }
+  ],
+  "fraction": 0.5,
+  "frame_order_sha256": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+  "frames": 52350,
+  "ignored_pixels": 843935367,
+  "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+  "occupancy": [
+    0.4978650552742198,
+    0.2892881967176794,
+    0.10114228270640477,
+    0.11170446530169602
+  ],
+  "pixels_per_class": [
+    1287914283,
+    748352182,
+    261642365,
+    288965403
+  ],
+  "probes": [
+    "3176eb1a6659b957",
+    "dde01f789c7de8c2",
+    "1b355841f1b43e91"
+  ],
+  "sha256": "7182a4870ee8de89adcd40163ace3e014854f338c2fd5d917f847322c48c02c4",
+  "split": "train",
+  "valid_fraction": 0.7540127650919479,
+  "valid_pixels": 2586874233
+}

@@ -271,6 +271,58 @@ bash slurm/launch_round3.sh smoke               # whole chain on a few train/val
 
 Any change of the configuration or of the evaluation code after the lock stops the test stages.
 
+## Round 4: conditioning, scale fusion, coverage and cross-angle agreement (`sf-bragg-round4-short`)
+
+Round 4 asks whether a change to the Round 3 E4 detector raises weak-site recall at 50 false positives per frame: fewer
+levels (M1), angle or angle-and-probe FiLM (M2, M3), a three-expert compact network with equal or gated fusion (M4,
+M5), a coverage head (M6) or cross-angle agreement (M7). It is capped at 4 GPU-hours:
+
+1. **Screen.** Every arm trains for 2 epochs with seed 0 on E4's unchanged 8-epoch schedule, and is compared on
+   validation with E4's own checkpoint of epoch 2 (M0, no retraining).
+2. **Confirm.** Only the winner of the screen trains on to 4 epochs with seeds 0 and 1. It and M0 (E4 at epoch 4) are
+   locked and tested once. No other arm sees the test frames.
+
+The brief is `prompts/Spotiflow_Round_4_Agent_Prompt.md`; it asked for 8 epochs and every arm on test, and also for an
+interpolation check and a combined arm, which this shorter protocol drops. Settings: `configs/round4.yaml`; code:
+`src/bragg_spotiflow/round4/`. Earlier runs are only read; the 3,225 withheld frames stay closed.
+
+```bash
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round4.sh all
+```
+
+The command validates both requests with `sbatch --test-only` and submits two jobs. Repeating it after a pause or a
+failure runs only what is missing.
+
+| Job | Node, limit | Work |
+|---|---|---|
+| `sfb4-gpu` | 1 shared A100, 4 h (about 3.3 h expected, 3.7 if M7 wins) | miniature run of the whole chain on that GPU, timing, M0 replay, screen, confirmation, lock, test pass |
+| `sfb4-cpu` | 64 shared CPU threads, 2 h, after the GPU job succeeds | A8 test labels, matching, paired family bootstrap, decisions, export, independent recount |
+
+All GPU time of the run stays within 4 GPU-hours; `--gpu-hours H` is the only way to change that. The GPU job stops
+before any full fit if the miniature run fails, if E4 cannot be verified, or if the measured step time or the forecast
+breaks a limit. The miniature run takes place once per version of the code, on development frames only (log:
+`<run>/logs/gpu_smoke.log`).
+
+```bash
+bash slurm/launch_round4.sh status              # units, hours, decision; job accounting once the queue is empty
+bash slurm/launch_round4.sh preflight           # let Slurm validate both requests, submit nothing
+eval "$(python -m bragg_spotiflow.round4 make-smoke)"       # whole chain on a few train/validation frames (CPU)
+python -m bragg_spotiflow.round4 run-gpu --device cpu && python -m bragg_spotiflow.round4 run-cpu
+python -m bragg_spotiflow.round4 check-smoke
+python -m pytest tests/test_round4_*.py         # ~1 min on CPU
+```
+
+| Output | Content |
+|---|---|
+| `reports/sf-bragg-round4-short/`, `.zip` | `round4_summary.json`, `tables/` (`screen.csv`: every arm), `metadata/`, `examples/`, `SHA256SUMS` |
+| `<runs>/sf-bragg-round4-short/fits/<arm>-s<seed>/` | checkpoints, `history.csv`, development captures |
+| `<runs>/sf-bragg-round4-short/lock/`, `evaluation/`, `maxima/` | the lock, scores, every raw maximum |
+
+`round4_summary.json` has schema `spotiflow-round4-v2`: `screen` lists every arm on validation, while `arms`, `angles`,
+`curves`, `history` and `primary` hold M0 and the winner only. **The present `reports/Spotiflow_Round_4.html` expects
+version 1 (all arms with two seeds) and rejects this file until it is updated.** Results count only if the summary says
+`verified: true`.
+
 ## Tests
 
 ```bash

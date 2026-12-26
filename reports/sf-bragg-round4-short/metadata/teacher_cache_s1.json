@@ -1,0 +1,64 @@
+{
+  "center_error_px": {
+    "mean": 0.2950713336467743,
+    "median": 0.2313387393951416,
+    "p95": 0.7680503129959106
+  },
+  "checkpoint_sha256": "b1d2b7bb6af9c06fa2a342776c0fe88cbc95eb5fe88c02960785f5e312c67fe9",
+  "epoch": 2,
+  "frames": 52350,
+  "frames_with_targets": 52344,
+  "note": "consistency between training views of the same simulated slice; not independent supervision",
+  "parent": "M2",
+  "reasons": {
+    "anchor_invalid": 1717,
+    "no_source_site": 5042,
+    "no_unique_detection": 12746983,
+    "supported": 18299148,
+    "unresolved_near_site": 92543,
+    "window_too_small": 0
+  },
+  "seed": 1,
+  "source_angle": {
+    "1": 9799009,
+    "2": 6587213,
+    "4": 1912926
+  },
+  "support": {
+    "by_angle": {
+      "1": {
+        "sites": 10398961,
+        "supported": 5574756
+      },
+      "2": {
+        "sites": 10393919,
+        "supported": 6301650
+      },
+      "4": {
+        "sites": 10352553,
+        "supported": 6422742
+      }
+    },
+    "by_strength_quarter": {
+      "1": {
+        "sites": 7794304,
+        "supported": 6577645
+      },
+      "2": {
+        "sites": 7787519,
+        "supported": 5159960
+      },
+      "3": {
+        "sites": 7785326,
+        "supported": 3990167
+      },
+      "4": {
+        "sites": 7778284,
+        "supported": 2571376
+      }
+    },
+    "supported_fraction": 0.5875387251800288
+  },
+  "targets": 18299148,
+  "threshold": 0.2124287188053131
+}

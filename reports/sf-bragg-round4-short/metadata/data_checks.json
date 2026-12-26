@@ -1,0 +1,241 @@
+{
+  "inputs": {
+    "frame_order": {
+      "train": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+      "validation": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb"
+    },
+    "inputs": {
+      "train": {
+        "clipped_high_px": 0,
+        "dtype": "float32",
+        "format": "npy",
+        "frame_order_sha256": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+        "frames": 52350,
+        "frames_with_clipping": 0,
+        "labels": {
+          "frames_without_references": 3,
+          "ignore_pixels": 129790764,
+          "nonfinite_strength": 0,
+          "references": 23205891,
+          "references_per_frame_mean": 443.2834957020057,
+          "zero_strength_references": 0
+        },
+        "max_intensity": 2.019613027572632,
+        "min_intensity": 4.9625520461769195e-22,
+        "shape": [
+          52350,
+          256,
+          256
+        ],
+        "split": "train",
+        "window": {
+          "ceiling": 2.02,
+          "offset": 7.55e-05
+        },
+        "window_check": {
+          "ceiling": 2.02,
+          "historical_train_max": 2.0196,
+          "same_units": true,
+          "train_max_intensity": 2.019613027572632,
+          "train_pixels_clipped": 0
+        }
+      },
+      "validation": {
+        "clipped_high_px": 0,
+        "dtype": "float32",
+        "format": "npy",
+        "frame_order_sha256": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb",
+        "frames": 6525,
+        "frames_with_clipping": 0,
+        "labels": {
+          "frames_without_references": 59,
+          "ignore_pixels": 16421176,
+          "nonfinite_strength": 0,
+          "references": 2738484,
+          "references_per_frame_mean": 419.6910344827586,
+          "zero_strength_references": 0
+        },
+        "max_intensity": 1.909584879875183,
+        "min_intensity": 3.089202003469897e-14,
+        "shape": [
+          6525,
+          256,
+          256
+        ],
+        "split": "validation",
+        "window": {
+          "ceiling": 2.02,
+          "offset": 7.55e-05
+        }
+      }
+    },
+    "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+    "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9",
+    "manifest_file_sha256": "44371b5113bac711cf8c7e2f7f937cda686beaac95901114afbf6450ea66937f",
+    "manifest_sha256": "3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9",
+    "probes": {
+      "train": [
+        "3176eb1a6659b957",
+        "dde01f789c7de8c2",
+        "1b355841f1b43e91"
+      ],
+      "validation": [
+        "1b355841f1b43e91",
+        "3176eb1a6659b957",
+        "dde01f789c7de8c2"
+      ]
+    },
+    "split_sha256": "3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437"
+  },
+  "label_caches": {
+    "train": {
+      "angles_mrad": [
+        1,
+        2,
+        4
+      ],
+      "bytes": 995519996,
+      "frame_order_sha256": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+      "frames": 52350,
+      "frames_with_labels": 52350,
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+      "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9",
+      "packing": "np.packbits along columns, most significant bit first",
+      "peaks": 31145433,
+      "sha256": {
+        "angle_index": "60df5837995cb9de4c36869c8c0d638e88a8d1ce66680d51eae92bdf15e1576a",
+        "geometry_bits": "4f15aaf618fe97e3dff2a9c5be3d6c37dc2514c0b2d82c79410634388c77b0d0",
+        "has_labels": "487e9224368a095bdc986b622b656af7ffc4c28d9a4550d38e780e421dc56160",
+        "ignore_bits": "5486483596b91f7c3f5943b00d5090c76707e5a573c1221881eeaabef9236c5f",
+        "peak_offsets": "145d59170eaf35ffa08a9c026044b5b02895def4a9dbc10bfabf4437a49b69ec",
+        "peak_rc": "3a5182d07f2fe5587786fb81f699f7a364d8096943185b538df9e0c07dc0c766",
+        "peak_strength": "75b16425c49666a8a500af0189f4707a4966c9f7cbe966668f7c4c5ab54ef663",
+        "peak_z": "42c87be929270a224634c96350bdf125c7d90fd834b9048815bfdf18f67f69da",
+        "unresolved_offsets": "b3396e336824fb815dcb3b0c00114ecb9bfc74560a06fdf85c515872be23afef",
+        "unresolved_rc": "be390928c46d86cbce10db820744dc5ee3a8277c1e1bbd8b228b2d7e239d9d49",
+        "unresolved_reason": "49aa1a34e299f524c6cc5cea34c006458a91fa1bb658e4cbb163fdc01e5de962"
+      },
+      "split": "train",
+      "unresolved": 7485952
+    },
+    "validation": {
+      "angles_mrad": [
+        1,
+        2,
+        4
+      ],
+      "bytes": 122435915,
+      "frame_order_sha256": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb",
+      "frames": 6525,
+      "frames_with_labels": 6525,
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+      "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9",
+      "packing": "np.packbits along columns, most significant bit first",
+      "peaks": 3742089,
+      "sha256": {
+        "angle_index": "04b78fde404bd846d1317e5054d4dca9a4b7012f4e623744deeb74a2dc09beb2",
+        "geometry_bits": "4f15aaf618fe97e3dff2a9c5be3d6c37dc2514c0b2d82c79410634388c77b0d0",
+        "has_labels": "8ca869f932891981caa626cacd43de8189677cbd1c5a754fe3773023991c5716",
+        "ignore_bits": "254ca72ba9e05f0ebe3db3fdb8a6d24ac47be1e3563e9ab5c943711758935df2",
+        "peak_offsets": "0afd44a773a573571be56b042d4e9818540eb21bd6958133d687dabdee7f884b",
+        "peak_rc": "8c7acb50806bc1910aef9a9b55a167ecf10d832b3d8dfd5c5c95d44923bcd2a0",
+        "peak_strength": "326ff0d8e08528204576305f816cb5e03eacec4620dd12a283c2e52b426f16b7",
+        "peak_z": "3e7e9964989f8442218e9bd046244f2327ecc94debcada86ba0cab22bf191208",
+        "unresolved_offsets": "c19468b9dbf7c10dc24d8defd58bce1b3dd5748e9c542e3791cec0cba5c9995d",
+        "unresolved_rc": "6478fcdd25ac2e9a54943c88fafe99f0ecdca4fdc000eb0a4b381ab1c999280c",
+        "unresolved_reason": "355cc4cebe8cb7c7007f8b7de3e2dc0c834bff1007514cc135b69c3dac6c4c32"
+      },
+      "split": "validation",
+      "unresolved": 996249
+    }
+  },
+  "probe_audit": {
+    "train": {
+      "angles": {
+        "1": {
+          "distinct": 1,
+          "ids": [
+            "dde01f789c7de8c2"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            21
+          ]
+        },
+        "2": {
+          "distinct": 1,
+          "ids": [
+            "3176eb1a6659b957"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            69
+          ]
+        },
+        "4": {
+          "distinct": 1,
+          "ids": [
+            "1b355841f1b43e91"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            305
+          ]
+        }
+      },
+      "distinct": 3,
+      "one_template_per_angle": true
+    },
+    "validation": {
+      "angles": {
+        "1": {
+          "distinct": 1,
+          "ids": [
+            "dde01f789c7de8c2"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            21
+          ]
+        },
+        "2": {
+          "distinct": 1,
+          "ids": [
+            "3176eb1a6659b957"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            69
+          ]
+        },
+        "4": {
+          "distinct": 1,
+          "ids": [
+            "1b355841f1b43e91"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            305
+          ]
+        }
+      },
+      "distinct": 3,
+      "one_template_per_angle": true
+    }
+  },
+  "split": {
+    "families": {
+      "test": 161,
+      "train": 665,
+      "validation": 82,
+      "withheld": 42
+    },
+    "frames": {
+      "test": 12900,
+      "train": 52350,
+      "validation": 6525,
+      "withheld": 3225
+    },
+    "triplets": 23925
+  }
+}

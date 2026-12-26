@@ -1,0 +1,13 @@
+id,seed,split,kind,path,bytes,sha256
+M0,0,validation,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M0-s0_validation.parquet,136697774,562b3994407034fde55af9b87176db070b7fca7da469d665633e7496aa76778e
+M0,0,test,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M0-s0_test.parquet,272350194,fda7d6d887e90301f82659062793ae0e3e38ac9c29c6f4fcb0f76042318a56b9
+M0,0,test,matched events,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/evaluation/test/M0-s0/events.parquet,191610362,256ffe542d795f5a0aa706f114f7ac1602927e2af9292d2bf7413dd2ce01c487
+M0,1,validation,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M0-s1_validation.parquet,147148791,08e6c72ac36cc0a541959a7524d9a8bf8a3c85b02a49beec41f02122b4debab7
+M0,1,test,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M0-s1_test.parquet,294371086,712318c4d8958fc96ddfe77fb80d1022b7c518c0f6f43c436408fff15b88b1ea
+M0,1,test,matched events,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/evaluation/test/M0-s1/events.parquet,205099651,5f1f978d2788e0c9314dc93f35baa6cbc8ffaffb4fb420b11d1c2e6048865737
+M7,0,validation,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M7-s0_validation.parquet,137488383,f300cb1cd58f0b2bc830e9a9052d3edf57f7fc0ad7f6cc4834d3a2c54ab33e4f
+M7,0,test,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M7-s0_test.parquet,277901146,da47e6d25d8571e0e650d44d6befa8b47e4dcfebab84eb2f029a5dad8c362f81
+M7,0,test,matched events,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/evaluation/test/M7-s0/events.parquet,196259955,b4bbfb57a06420368582d5a1125215ee38ef9bed8d5dc23eac0237204b361a96
+M7,1,validation,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M7-s1_validation.parquet,150697801,4c0cd4c9fdbb29a1b491bcef1d433f12cd75e3aea0c55d9157ad962e5f773276
+M7,1,test,raw maxima,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/maxima/M7-s1_test.parquet,304530132,8f42e38f9463f419d94fcb556b0c2ef566397cc0b060f8327a0bf425f851b112
+M7,1,test,matched events,/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round4-short/evaluation/test/M7-s1/events.parquet,211953257,2fe98de6a63b19ff826503ddffcbab59b070fa8e3d5d94a71eb17ed800aa7d0d

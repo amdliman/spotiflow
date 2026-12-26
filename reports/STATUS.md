@@ -1,3 +1,92 @@
+# Project record — Round 4: conditioning, scale fusion, coverage and cross-angle agreement (`sf-bragg-round4-short`)
+
+Stage: **run and verified on 2026-12-26; decision "useful gain ruled out". Waiting for the PI.**
+
+Brief: `prompts/Spotiflow_Round_4_Agent_Prompt.md` (commit `7e6e5ef`). Usage: README, *Round 4*.
+
+## Revision of the protocol (PI decision, 2026-12-25)
+
+The PI asked for at most 3 to 4 GPU-hours, not about 20, on the grounds that a promising change shows within the first
+epochs. The full-length launch (job 63929573, `sf-bragg-round4`) was cancelled by the PI before it started; it used no
+GPU time and produced no result. The revised run has its own ID, `sf-bragg-round4-short`.
+
+| | Brief | Revised |
+|---|---|---|
+| Training | 18 to 22 full fits of 8 epochs | screen: 7 arms, 2 epochs, seed 0; confirm: the winner, 4 epochs, 2 seeds |
+| M0 | E4, final | E4's checkpoints of epoch 2 (screen) and 4 (confirm) |
+| Test split | every arm | M0 and the winner |
+| Dropped | | interpolation check (X0, XC), combined arm M8, fresh-M0 fallback |
+| Cap | 40 GPU-h | 4 GPU-h |
+
+## Stage definition
+
+- **Hypothesis.** A change to the E4 detector (fewer levels, angle and probe conditioning, a compact three-scale
+  network, a coverage head, cross-angle agreement) finds more weak A8 sites at 50 FP per frame without losing count AP,
+  and shows it by epoch 2.
+- **Physical assumptions and units.** A8 peaks are the reference; unresolved sites count neither way. Distances are
+  detector pixels (0.02 Å⁻¹/px), angles mrad (1, 2, 4), strengths relative within a frame.
+- **Baseline.** M0: the archived E4 pair at the same epoch, accepted only if its provenance checks pass and a replay on
+  the job's A100 reproduces it; otherwise the job stops.
+- **Screen.** The challenger is the best arm on validation after 2 epochs (count AP within 0.010 of the best).
+- **Acceptance.** Unchanged: mean weak-recall gain of at least 0.030 on test, paired 95% lower bound above 0, each seed
+  above 0, AP lower bound at least −0.010; then the 4 mrad alert and both deployment checks. It now refers to 4-epoch
+  models.
+- **Limits of the revision.** The screen rests on one seed and 2 epochs, so a slow-starting change can be missed. Seed 0
+  of the winner is the run it was picked from. No model is trained to the end of its learning-rate schedule.
+- **Data and seeds.** 52,350 training, 6,525 validation, 12,900 test frames; 3,225 withheld frames stay closed. Split
+  `3ed56ffb…`, manifest `3987edcb…`, A8 `1c08e8ce…` (full hashes: `configs/round3.yaml`). Seeds 0 and 1, bootstrap 2000
+  draws, seed 0. The test split was used in earlier rounds: conclusions are exploratory.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`: Python 3.12.12, torch 2.14.1+cu130, spotiflow 0.6.5.
+
+## Handoff
+
+- **Implementation.** Revision `7e6e5ef` plus uncommitted files: `configs/round4.yaml`, `src/bragg_spotiflow/round4/`,
+  `slurm/launch_round4.sh`, `slurm/round4_{gpu,cpu}.sbatch`, `tests/test_round4_*.py`, `tests/round4_helpers.py`, the
+  README section and this record. No existing source file changed. Outcome: complete.
+- **Static validation.** `ruff check` and `bash -n` pass. `launch_round4.sh preflight` (`sbatch --test-only`) accepted
+  both requests of the revised run and created no job.
+- **Runtime testing.** Before launch, on a login node: 51 Round 4 tests passed, all E4 provenance checks passed, and a
+  miniature run of the longest path finished and passed its recount. Production (2026-12-26): GPU job 63931518 completed
+  (3.30 GPU-h of 4, idle fraction 0.17), CPU job 63931520 completed (4.4 CPU-h). No error in the job logs; all 91
+  entries of `SHA256SUMS` match; the ZIP passes its CRC test.
+- **Scientific validation.** Done, see *Result*. Evidence: `reports/sf-bragg-round4-short/` (`verified: true`).
+- **PI approval.** The PI set the 4 GPU-hour budget and launched the run. No approval of the result or of a next stage.
+
+## Result (2026-12-26, test split, 12,900 frames, both models at 4 of 8 epochs)
+
+- Screen (validation, 2 epochs, seed 0), weak recall minus M0: M1 -0.002, M2 +0.013 (parent), M3 +0.013, M4 -0.114,
+  M5 -0.110, M6 +0.022, M7 +0.027 (winner: angle FiLM plus cross-angle consistency).
+- M7 minus M0, weak recall at 50 FP/frame: +0.0155, paired 95% [0.0088, 0.0228], seeds +0.0230 and +0.0081
+  (0.2151 to 0.2307). Count AP +0.0169 [0.0134, 0.0205]. 4 mrad +0.0257 [0.0163, 0.0364].
+- Decision: useful gain ruled out (upper bound 0.0228 < 0.030). Not recommended for deployment.
+- Frozen validation cutoffs gave 58.9 (M0) and 62.5 (M7) test FP/frame, both outside the 45 to 55 band; E4 in Round 3
+  gave 59.5.
+- Descriptive, not a tested contrast: E4 at 8 epochs has 0.232 weak recall at 50 FP/frame (interpolated from the Round 3
+  test curves) and count AP 0.690; M7 at 4 epochs has 0.231 and 0.693.
+- M3 does not respond to a mismatched probe (weak recall changes below 0.001). M5's gates stayed near uniform.
+- Limits: one seed and 2 epochs in the screen, so M2, M6 and M7 are not clearly ordered and a slow starter (M4, M5)
+  cannot be told from a weaker design. Only M7 was tested, so the test gain cannot be split between FiLM and
+  consistency.
+- `reports/Spotiflow_Round_4.html` reads summary version 1 and needs an update for version 2 (README, *Round 4*).
+
+## Defects found by the checks of the full-length version and fixed
+
+1. A fresh M0 pair would have inherited E4's validation maxima. The fallback no longer exists, and the lock refuses
+   validation from another checkpoint.
+2. The probe encoder used adaptive average pooling, whose backward pass is not deterministic on CUDA.
+3. The independent recount did not apply technical failures (empty consistency targets).
+
+## Choices made where the brief left room
+
+- FiLM sits between the normalization and the activation of each conditioned level.
+- The panel for curves, controls and captures is the 768-frame panel of the E4 history (256 per angle).
+- AP is recomputed exactly in all 2000 draws (no score bins).
+- The teacher of M7 is the parent at epoch 2. Input interventions (M2, M3, M5) run on the screened models.
+
+**Next authorized action:** none for the agent. The PI decides whether to stop here or define a next stage.
+
+---
+
 # Project record — Round 3: A8 training and the frozen FCU-Net benchmark (`sf-bragg-round3`)
 
 Stage: **run completed on 2026-12-25; the preregistered win criterion was not met (`win: false`). PI review is pending.**

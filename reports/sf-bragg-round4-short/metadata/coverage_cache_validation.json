@@ -1,0 +1,66 @@
+{
+  "footprints": [
+    {
+      "centroid": [
+        128.0,
+        128.0
+      ],
+      "delta": [
+        0.0,
+        0.0
+      ],
+      "pixels": 305,
+      "probe": "1b355841f1b43e91"
+    },
+    {
+      "centroid": [
+        128.0,
+        128.0
+      ],
+      "delta": [
+        0.0,
+        0.0
+      ],
+      "pixels": 69,
+      "probe": "3176eb1a6659b957"
+    },
+    {
+      "centroid": [
+        128.0,
+        128.0
+      ],
+      "delta": [
+        0.0,
+        0.0
+      ],
+      "pixels": 21,
+      "probe": "dde01f789c7de8c2"
+    }
+  ],
+  "fraction": 0.5,
+  "frame_order_sha256": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb",
+  "frames": 6525,
+  "ignored_pixels": 108058522,
+  "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+  "occupancy": [
+    0.5046295188594501,
+    0.28879846050685365,
+    0.10645480087708786,
+    0.10011721975660841
+  ],
+  "pixels_per_class": [
+    161261366,
+    92289556,
+    34019109,
+    31993847
+  ],
+  "probes": [
+    "1b355841f1b43e91",
+    "3176eb1a6659b957",
+    "dde01f789c7de8c2"
+  ],
+  "sha256": "97d3e452a904fffc2106c58fe0b2998b833789faef8846c6286cc131dde18b73",
+  "split": "validation",
+  "valid_fraction": 0.7473038783749402,
+  "valid_pixels": 319563878
+}

@@ -1,0 +1,209 @@
+{
+  "forecast": {
+    "ceiling_gpu_hours": 4.0,
+    "expected_gpu_hours": 3.608036816906046,
+    "units": [
+      {
+        "conditional": false,
+        "hours": 0.3,
+        "receipts": [
+          "preflight"
+        ],
+        "unit": "preflight and data"
+      },
+      {
+        "conditional": false,
+        "hours": 0.1,
+        "receipts": [
+          "history-M0-s0",
+          "history-M0-s1"
+        ],
+        "unit": "M0 replay and history"
+      },
+      {
+        "conditional": false,
+        "hours": 0.01,
+        "receipts": [
+          "screen-validate-M0-s0"
+        ],
+        "unit": "screen M0"
+      },
+      {
+        "conditional": false,
+        "hours": 0.25119965281309903,
+        "receipts": [
+          "screen-fit-M1-s0",
+          "screen-validate-M1-s0"
+        ],
+        "unit": "screen M1"
+      },
+      {
+        "conditional": false,
+        "hours": 0.24627842729621466,
+        "receipts": [
+          "screen-fit-M2-s0",
+          "screen-validate-M2-s0"
+        ],
+        "unit": "screen M2"
+      },
+      {
+        "conditional": false,
+        "hours": 0.24627842729621466,
+        "receipts": [
+          "screen-fit-M3-s0",
+          "screen-validate-M3-s0"
+        ],
+        "unit": "screen M3"
+      },
+      {
+        "conditional": false,
+        "hours": 0.28514573904761564,
+        "receipts": [
+          "screen-fit-M4-s0",
+          "screen-validate-M4-s0"
+        ],
+        "unit": "screen M4"
+      },
+      {
+        "conditional": false,
+        "hours": 0.2866125159528521,
+        "receipts": [
+          "screen-fit-M5-s0",
+          "screen-validate-M5-s0"
+        ],
+        "unit": "screen M5"
+      },
+      {
+        "conditional": false,
+        "hours": 0.3118377442333434,
+        "receipts": [
+          "screen-fit-M6-s0",
+          "screen-validate-M6-s0"
+        ],
+        "unit": "screen M6"
+      },
+      {
+        "conditional": false,
+        "hours": 0.3118377442333434,
+        "receipts": [
+          "screen-fit-M7-s0",
+          "screen-validate-M7-s0"
+        ],
+        "unit": "screen M7"
+      },
+      {
+        "conditional": false,
+        "hours": 0.1,
+        "receipts": [
+          "teacher-s0"
+        ],
+        "unit": "teacher-s0"
+      },
+      {
+        "conditional": false,
+        "hours": 0.05,
+        "receipts": [
+          "controls-M2-s0",
+          "controls-M3-s0",
+          "controls-M5-s0"
+        ],
+        "unit": "controls"
+      },
+      {
+        "conditional": false,
+        "hours": 0.1,
+        "receipts": [
+          "latency-final"
+        ],
+        "unit": "latency"
+      },
+      {
+        "conditional": false,
+        "hours": 0.3118377442333434,
+        "receipts": [
+          "fit-None-s0",
+          "validate-None-s0"
+        ],
+        "unit": "confirm winner-s0"
+      },
+      {
+        "conditional": false,
+        "hours": 0.01,
+        "receipts": [
+          "validate-M0-s0"
+        ],
+        "unit": "confirm M0-s0"
+      },
+      {
+        "conditional": false,
+        "hours": 0.59700882180002,
+        "receipts": [
+          "fit-None-s1",
+          "validate-None-s1"
+        ],
+        "unit": "confirm winner-s1"
+      },
+      {
+        "conditional": false,
+        "hours": 0.01,
+        "receipts": [
+          "validate-M0-s1"
+        ],
+        "unit": "confirm M0-s1"
+      },
+      {
+        "conditional": true,
+        "hours": 0.4118377442333434,
+        "receipts": [
+          "teacher-s1"
+        ],
+        "unit": "parent-s1 and its teacher (if M7 wins)"
+      },
+      {
+        "conditional": false,
+        "hours": 0.08,
+        "receipts": [
+          "test-M0-s0",
+          "test-M0-s1",
+          "test-None-s0",
+          "test-None-s1"
+        ],
+        "unit": "test inference"
+      }
+    ],
+    "worst_gpu_hours": 4.01987456113939
+  },
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "timing": {
+    "determinism": {
+      "exact": true,
+      "first_loss": 14.700521469116211,
+      "repeated_loss": 14.700521469116211
+    },
+    "panel_seconds": {
+      "M0": 30.222840309143066,
+      "M3": 13.075088262557983,
+      "M4": 13.801149606704712,
+      "M5": 13.848419666290283
+    },
+    "peak_bytes": {
+      "M0": 5936619520,
+      "M3": 6193735680,
+      "M4": 6082423296,
+      "M5": 6317458432
+    },
+    "ratio_to_M0": {
+      "M0": 1.0,
+      "M3": 1.022168323621111,
+      "M4": 1.2073203303749893,
+      "M5": 1.2142544706069482
+    },
+    "seconds_per_update": {
+      "M0": 0.11431872049967448,
+      "M3": 0.1168529748916626,
+      "M4": 0.13801931540171306,
+      "M5": 0.1388120174407959
+    }
+  },
+  "utc": "2026-12-26T08:19:55Z"
+}

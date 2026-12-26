@@ -1,0 +1,341 @@
+{
+  "code": {
+    "commit": "7e6e5ef70a772e26eb2c94b89d2d40623590f331",
+    "diff_sha256": "901b9b8cdeac9d29077ee175b0f554f4f7af10566942c6f5eff7fd8d9c429028",
+    "status": "M README.md\n M reports/STATUS.md\n?? configs/round4.yaml\n?? slurm/launch_round4.sh\n?? slurm/round4_cpu.sbatch\n?? slurm/round4_gpu.sbatch\n?? src/bragg_spotiflow/round4/\n?? tests/round4_helpers.py\n?? tests/test_round4_contract.py\n?? tests/test_round4_launcher.py\n?? tests/test_round4_models.py\n?? tests/test_round4_run.py\n?? tests/test_round4_scoring.py"
+  },
+  "created_utc": "2026-12-26T08:01:26Z",
+  "decision": {
+    "alert_4mrad": -0.01,
+    "ap_margin": 0.01,
+    "fp_band": [
+      45.0,
+      55.0
+    ],
+    "fp_relative": 0.1,
+    "min_gain": 0.03
+  },
+  "deviations": [
+    "FiLM sits after the normalization and before the activation of the last convolution block of each conditioned level, so no normalization follows it before the next layer mixes channels.",
+    "The fixed panel for learning curves, controls and captures is the 768-frame hash panel of the E4 history (256 per angle).",
+    "Short protocol set by the PI (at most 4 GPU-hours): arms are screened after the screen epoch with one seed on validation; only the winner and M0 are trained to the confirmation epoch with both seeds and tested. The learning-rate cosine keeps the 8-epoch horizon, so no model is annealed to its end.",
+    "The teacher of M7 is the parent at the screen epoch. The interpolation check and the combined arm M8 are not part of this protocol.",
+    "The detector history reports L_parent (heatmap and flow loss on the supervised levels); auxiliary terms are separate columns.",
+    "The Munshi metric uses detections at the frozen cutoff without ignored ones.",
+    "Only the finest heatmap head, the flow head and the strength readout are evaluated at inference; coarse heads exist in the training network.",
+    "Dense test logits are kept only for seed 0 (for the post-lock examples)."
+  ],
+  "environment": {
+    "cuda_available": true,
+    "cudnn": 92400,
+    "gpus": [
+      "NVIDIA A100-SXM4-40GB"
+    ],
+    "platform": "Linux-6.4.0-150600.23.146_15.0.61-cray_shasta_c-x86_64-with-glibc2.38",
+    "problems": [],
+    "python": "3.12.12",
+    "spotiflow_file": "/pscratch/sd/i/iman/0_conda/spotiflow/lib/python3.12/site-packages/spotiflow/__init__.py",
+    "spotiflow_version": "0.6.5",
+    "sys_executable": "/pscratch/sd/i/iman/0_conda/spotiflow/bin/python",
+    "torch_cuda_runtime": "13.0",
+    "versions": {
+      "csbdeep": "0.8.2",
+      "h5py": "3.16.0",
+      "lightning": "2.6.6",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "py4DSTEM": "0.14.16",
+      "pyarrow": "26.0.1",
+      "pyyaml": "6.0.3",
+      "scikit-image": "0.26.0",
+      "scikit-learn": "1.4.2",
+      "scipy": "1.18.1",
+      "spotiflow": "0.6.5",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130"
+    }
+  },
+  "evaluation": {
+    "bootstrap": {
+      "draws": 2000,
+      "seed": 0
+    },
+    "budget": 50,
+    "fp_marks": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "ignore_radius_px": 2.0,
+    "match_radius_px": 2.0,
+    "min_valid_fraction": 0.99,
+    "munshi_radius_px": 2.5,
+    "near_duplicate_px": 1.0,
+    "pair_edges_px": [
+      0.0,
+      2.0,
+      2.5,
+      3.0,
+      4.0,
+      5.0
+    ],
+    "pair_max_px": 5.0,
+    "sensitivity_match_px": 1.0,
+    "separation_edges_px": [
+      0.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      8.0
+    ],
+    "thickness_bands_A": [
+      [
+        20,
+        100
+      ],
+      [
+        120,
+        300
+      ],
+      [
+        320,
+        500
+      ]
+    ],
+    "z_edges": [
+      5,
+      7,
+      10,
+      20,
+      50
+    ]
+  },
+  "identity": {
+    "inputs": {
+      "frame_order": {
+        "train": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+        "validation": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb"
+      },
+      "inputs": {
+        "train": {
+          "clipped_high_px": 0,
+          "dtype": "float32",
+          "format": "npy",
+          "frame_order_sha256": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+          "frames": 52350,
+          "frames_with_clipping": 0,
+          "labels": {
+            "frames_without_references": 3,
+            "ignore_pixels": 129790764,
+            "nonfinite_strength": 0,
+            "references": 23205891,
+            "references_per_frame_mean": 443.2834957020057,
+            "zero_strength_references": 0
+          },
+          "max_intensity": 2.019613027572632,
+          "min_intensity": 4.9625520461769195e-22,
+          "shape": [
+            52350,
+            256,
+            256
+          ],
+          "split": "train",
+          "window": {
+            "ceiling": 2.02,
+            "offset": 7.55e-05
+          },
+          "window_check": {
+            "ceiling": 2.02,
+            "historical_train_max": 2.0196,
+            "same_units": true,
+            "train_max_intensity": 2.019613027572632,
+            "train_pixels_clipped": 0
+          }
+        },
+        "validation": {
+          "clipped_high_px": 0,
+          "dtype": "float32",
+          "format": "npy",
+          "frame_order_sha256": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb",
+          "frames": 6525,
+          "frames_with_clipping": 0,
+          "labels": {
+            "frames_without_references": 59,
+            "ignore_pixels": 16421176,
+            "nonfinite_strength": 0,
+            "references": 2738484,
+            "references_per_frame_mean": 419.6910344827586,
+            "zero_strength_references": 0
+          },
+          "max_intensity": 1.909584879875183,
+          "min_intensity": 3.089202003469897e-14,
+          "shape": [
+            6525,
+            256,
+            256
+          ],
+          "split": "validation",
+          "window": {
+            "ceiling": 2.02,
+            "offset": 7.55e-05
+          }
+        }
+      },
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+      "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9",
+      "manifest_file_sha256": "44371b5113bac711cf8c7e2f7f937cda686beaac95901114afbf6450ea66937f",
+      "manifest_sha256": "3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9",
+      "probes": {
+        "train": [
+          "3176eb1a6659b957",
+          "dde01f789c7de8c2",
+          "1b355841f1b43e91"
+        ],
+        "validation": [
+          "1b355841f1b43e91",
+          "3176eb1a6659b957",
+          "dde01f789c7de8c2"
+        ]
+      },
+      "split_sha256": "3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437"
+    },
+    "science_sha256": "f2b67c4efedbc84b3e0a52f13c1f1354bd06b4bfe3ae09fffd503801cfb21b95",
+    "training_code_sha256": "62ce05f627ccc20c328aa54d78179d3f54b07a54b09e471b8a64e7dcc63bb1e7"
+  },
+  "identity_sha256": "6323423f5ef33d3a97bc5384f753e703cf45e572e6626c9a025665110c32cc93",
+  "probe_audit": {
+    "train": {
+      "angles": {
+        "1": {
+          "distinct": 1,
+          "ids": [
+            "dde01f789c7de8c2"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            21
+          ]
+        },
+        "2": {
+          "distinct": 1,
+          "ids": [
+            "3176eb1a6659b957"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            69
+          ]
+        },
+        "4": {
+          "distinct": 1,
+          "ids": [
+            "1b355841f1b43e91"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            305
+          ]
+        }
+      },
+      "distinct": 3,
+      "one_template_per_angle": true
+    },
+    "validation": {
+      "angles": {
+        "1": {
+          "distinct": 1,
+          "ids": [
+            "dde01f789c7de8c2"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            21
+          ]
+        },
+        "2": {
+          "distinct": 1,
+          "ids": [
+            "3176eb1a6659b957"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            69
+          ]
+        },
+        "4": {
+          "distinct": 1,
+          "ids": [
+            "1b355841f1b43e91"
+          ],
+          "max_within_angle_difference": 0.0,
+          "pixels_at_half_maximum": [
+            305
+          ]
+        }
+      },
+      "distinct": 3,
+      "one_template_per_angle": true
+    }
+  },
+  "schedule": {
+    "capture_epochs": [
+      1,
+      2,
+      4
+    ],
+    "confirm_epochs": 4,
+    "epochs": 8,
+    "screen_epochs": 2,
+    "updates_per_epoch": 3271
+  },
+  "screen": {
+    "candidates": [
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M6",
+      "M7"
+    ],
+    "parent_pool": [
+      "M0",
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "seed": 0
+  },
+  "seeds": [
+    0,
+    1
+  ],
+  "selection": {
+    "ap_margin": 0.01,
+    "recall_tie": 0.002
+  },
+  "split": {
+    "families": {
+      "test": 161,
+      "train": 665,
+      "validation": 82,
+      "withheld": 42
+    },
+    "frames": {
+      "test": 12900,
+      "train": 52350,
+      "validation": 6525,
+      "withheld": 3225
+    },
+    "triplets": 23925
+  },
+  "streams": {
+    "added_modules": "sf-bragg-round4-short",
+    "shared": "sf-bragg-v2"
+  }
+}

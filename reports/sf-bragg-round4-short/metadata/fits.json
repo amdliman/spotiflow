@@ -1,0 +1,451 @@
+{
+  "M1-s0": {
+    "arm": "M1",
+    "epochs": 8,
+    "epochs_completed": 2,
+    "first_batch_sha256": "7439e42de512d2e2c01a17b6369cc934515a85a379241694caaa95c5658fe885",
+    "init": {
+      "detector": "d022715573054e736a5ba93f09a10c4dff4118852782d8caa729f58fe1b5f3fe",
+      "head": "2b72504638d4b2f538b1fd9c6f517654652593c086a64ed8b01df3db57329aae",
+      "parameters": {
+        "angle_mlp": 0,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 9483396,
+        "encoder": 6678112,
+        "experts": 0,
+        "film": 0,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 0,
+        "strength_readout": 9281,
+        "total_trainable": 11835396
+      },
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "0a56fbfb1e9f2741c88897415befefa358edcaf34c04fd276878ef5b9f13a560",
+      "1": "82d9b2203cc7698ac3f9efbb975c95847664f571660b5818cd1614c24cc81f91"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.1114964387133303,
+    "seed": 0,
+    "signature": "a0631c61ab5e189f00710d2e4455fcde9e702a337abdb9f767181cb624ab5f05",
+    "status": "complete",
+    "train_seconds": 729.4097020626068,
+    "update": 6542,
+    "updates_per_epoch": 3271
+  },
+  "M2-s0": {
+    "arm": "M2",
+    "epochs": 8,
+    "epochs_completed": 2,
+    "first_batch_sha256": "7439e42de512d2e2c01a17b6369cc934515a85a379241694caaa95c5658fe885",
+    "init": {
+      "angle_mlp": "2b4396f16ec374180dc3db3dc72e9bc2ffa4a2ad0501c720af0106a224e25362",
+      "condition": "80d0619be4abea1a938c47f89a573611550728e775501d4c258dc5edf5c2d2d8",
+      "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+      "films": "12444e5c636157192bef010b6fa98ca3fd8a986664e1502e6b0707406d56e205",
+      "head": "2b72504638d4b2f538b1fd9c6f517654652593c086a64ed8b01df3db57329aae",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 9500612,
+        "encoder": 6678112,
+        "experts": 0,
+        "film": 16640,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 0,
+        "strength_readout": 9281,
+        "total_trainable": 11852612
+      },
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "0a56fbfb1e9f2741c88897415befefa358edcaf34c04fd276878ef5b9f13a560",
+      "1": "82d9b2203cc7698ac3f9efbb975c95847664f571660b5818cd1614c24cc81f91"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.11639262532211159,
+    "seed": 0,
+    "signature": "00f1ba6308d44177582e611ab71eb7b5ef4800f5d43cc0140155b43b6106c955",
+    "status": "complete",
+    "train_seconds": 761.440554857254,
+    "update": 6542,
+    "updates_per_epoch": 3271
+  },
+  "M2-s1": {
+    "arm": "M2",
+    "epochs": 8,
+    "epochs_completed": 2,
+    "first_batch_sha256": "c7376b12c98df2bdec4d290c6030cd620750fad1966818e347ae663c44db97b8",
+    "init": {
+      "angle_mlp": "d100bdf6ac7f953eeae5a4426e4b184d1a41c4378a407f5c16dee54b1a8731a8",
+      "condition": "ce4a8d187a2c6103ec548cbebb423b6d5cf8b146c6020105abb98a80927bab07",
+      "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+      "films": "12444e5c636157192bef010b6fa98ca3fd8a986664e1502e6b0707406d56e205",
+      "head": "a538580897c1ad96ce316a3fd7bd4349dab58df459e79a958b178da723c16091",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 9500612,
+        "encoder": 6678112,
+        "experts": 0,
+        "film": 16640,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 0,
+        "strength_readout": 9281,
+        "total_trainable": 11852612
+      },
+      "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "93fc65f2dc4b4e6e388cf8be90bacaad3463fb3f57c63bcc767e1275dd883095",
+      "1": "af3a211a0f8ad7b4cf90d09cdde12878abccd477283390c0c703ff55d451ba6b"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.11663254044975063,
+    "seed": 1,
+    "signature": "33446d3ba227f00f3149f39182c54687d05eb9f1579e714a97f9167fa88fc846",
+    "status": "complete",
+    "train_seconds": 763.0100796222687,
+    "update": 6542,
+    "updates_per_epoch": 3271
+  },
+  "M3-s0": {
+    "arm": "M3",
+    "epochs": 8,
+    "epochs_completed": 2,
+    "first_batch_sha256": "7439e42de512d2e2c01a17b6369cc934515a85a379241694caaa95c5658fe885",
+    "init": {
+      "angle_mlp": "2b4396f16ec374180dc3db3dc72e9bc2ffa4a2ad0501c720af0106a224e25362",
+      "condition": "4f5a9ff42d5f248207a3f01c7e16849b8fb7a38bbbf32a07dd219d92a0bfc890",
+      "detector": "90524ca0866ee49db305cd5b94ae6c7c2529391f8cc2ff2f3295dad200cc0b29",
+      "films": "12444e5c636157192bef010b6fa98ca3fd8a986664e1502e6b0707406d56e205",
+      "head": "2b72504638d4b2f538b1fd9c6f517654652593c086a64ed8b01df3db57329aae",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 9523028,
+        "encoder": 6678112,
+        "experts": 0,
+        "film": 16640,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 22416,
+        "strength_readout": 9281,
+        "total_trainable": 11875028
+      },
+      "probe_encoder": "76d86492e3b4434dd1f87a18151fbc05f4485fd66840a464062ee2e10cbc91c8",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "0a56fbfb1e9f2741c88897415befefa358edcaf34c04fd276878ef5b9f13a560",
+      "1": "82d9b2203cc7698ac3f9efbb975c95847664f571660b5818cd1614c24cc81f91"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.1191910450628357,
+    "seed": 0,
+    "signature": "398bfbd2fbaa54e14acdb8be118dca2227717bad38d33be51bfdb24a00c88e5e",
+    "status": "complete",
+    "train_seconds": 779.7478168010712,
+    "update": 6542,
+    "updates_per_epoch": 3271
+  },
+  "M4-s0": {
+    "arm": "M4",
+    "epochs": 8,
+    "epochs_completed": 2,
+    "first_batch_sha256": "7439e42de512d2e2c01a17b6369cc934515a85a379241694caaa95c5658fe885",
+    "init": {
+      "angle_mlp": "2b4396f16ec374180dc3db3dc72e9bc2ffa4a2ad0501c720af0106a224e25362",
+      "condition": "4f5a9ff42d5f248207a3f01c7e16849b8fb7a38bbbf32a07dd219d92a0bfc890",
+      "detector": "1553839177bf66a3ad96a4a5725cadc6f0b2737380978cf5d82f53a44d343fcf",
+      "encoder": "c5b99da48d86dbfc314af2b0c960e5e0b6697022a257b9e06715ffed68ad36b2",
+      "experts": "89cf3f55d2e5db96ec86a4428875bd7adef1b8a3dd0e0581434a24e8dfee1cd3",
+      "films": "7d00ab6354022ac2499ffef07ded8d26fecb4c799576e7b68526cf8f21448dd1",
+      "flow": "5c2e9d4e06fa9484a2ba70c2d3d8c9281a6a6cf79855c5386e97cd325255e6e7",
+      "head": "2b72504638d4b2f538b1fd9c6f517654652593c086a64ed8b01df3db57329aae",
+      "heads": "14fc119f2670b59eb985591916f4b00b8fb1150d35fda5d25a2697be3103c70e",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 3202436,
+        "encoder": 364400,
+        "experts": 5600,
+        "film": 4160,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 22416,
+        "strength_readout": 9281,
+        "total_trainable": 5554436
+      },
+      "probe_encoder": "76d86492e3b4434dd1f87a18151fbc05f4485fd66840a464062ee2e10cbc91c8",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97",
+      "up_blocks": "047e15a6575274087ca4814d0d9a5a35017112ad9a766c27395034ea201ff148",
+      "upsamples": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "0a56fbfb1e9f2741c88897415befefa358edcaf34c04fd276878ef5b9f13a560",
+      "1": "82d9b2203cc7698ac3f9efbb975c95847664f571660b5818cd1614c24cc81f91"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.13811298762939275,
+    "seed": 0,
+    "signature": "092e6e42257bc091a1c4790563ff8f64854436511fb4eb8857e542cbed596403",
+    "status": "complete",
+    "train_seconds": 903.5351650714874,
+    "update": 6542,
+    "updates_per_epoch": 3271
+  },
+  "M5-s0": {
+    "arm": "M5",
+    "epochs": 8,
+    "epochs_completed": 2,
+    "first_batch_sha256": "7439e42de512d2e2c01a17b6369cc934515a85a379241694caaa95c5658fe885",
+    "init": {
+      "angle_mlp": "2b4396f16ec374180dc3db3dc72e9bc2ffa4a2ad0501c720af0106a224e25362",
+      "condition": "4f5a9ff42d5f248207a3f01c7e16849b8fb7a38bbbf32a07dd219d92a0bfc890",
+      "detector": "d37461ffdecd05bd652e058fc943c6d6f53f1f9f59a014410ec403a5cf2d46c4",
+      "encoder": "c5b99da48d86dbfc314af2b0c960e5e0b6697022a257b9e06715ffed68ad36b2",
+      "experts": "c2e00dba4fc044b46bb77ec72100cbe903099dfdfaeea316d3bede4a20f677f6",
+      "films": "7d00ab6354022ac2499ffef07ded8d26fecb4c799576e7b68526cf8f21448dd1",
+      "flow": "5c2e9d4e06fa9484a2ba70c2d3d8c9281a6a6cf79855c5386e97cd325255e6e7",
+      "head": "2b72504638d4b2f538b1fd9c6f517654652593c086a64ed8b01df3db57329aae",
+      "heads": "14fc119f2670b59eb985591916f4b00b8fb1150d35fda5d25a2697be3103c70e",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 3204039,
+        "encoder": 364400,
+        "experts": 5600,
+        "film": 4160,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 1603,
+        "probe_encoder": 22416,
+        "strength_readout": 9281,
+        "total_trainable": 5556039
+      },
+      "probe_encoder": "76d86492e3b4434dd1f87a18151fbc05f4485fd66840a464062ee2e10cbc91c8",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97",
+      "up_blocks": "047e15a6575274087ca4814d0d9a5a35017112ad9a766c27395034ea201ff148",
+      "upsamples": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "0a56fbfb1e9f2741c88897415befefa358edcaf34c04fd276878ef5b9f13a560",
+      "1": "82d9b2203cc7698ac3f9efbb975c95847664f571660b5818cd1614c24cc81f91"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.1397503821793699,
+    "seed": 0,
+    "signature": "f8cbd383593de9b695a2297503f8e8af3dc4c2a9b00e49a91f48273382236421",
+    "status": "complete",
+    "train_seconds": 914.2470002174377,
+    "update": 6542,
+    "updates_per_epoch": 3271
+  },
+  "M6-s0": {
+    "arm": "M6",
+    "epochs": 8,
+    "epochs_completed": 2,
+    "first_batch_sha256": "7439e42de512d2e2c01a17b6369cc934515a85a379241694caaa95c5658fe885",
+    "init": {
+      "angle_mlp": "2b4396f16ec374180dc3db3dc72e9bc2ffa4a2ad0501c720af0106a224e25362",
+      "condition": "80d0619be4abea1a938c47f89a573611550728e775501d4c258dc5edf5c2d2d8",
+      "coverage_head": "48aa61ee6f2b94d5c8fa4c22b8cfa5d2fa6d2d38302e89dfff640751e79ad9fd",
+      "detector": "3cba71c43c6cdf165cfc5febae7a041932ab858f974ca33124d5d669164d1ec1",
+      "films": "12444e5c636157192bef010b6fa98ca3fd8a986664e1502e6b0707406d56e205",
+      "head": "2b72504638d4b2f538b1fd9c6f517654652593c086a64ed8b01df3db57329aae",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 9380,
+        "decoder": 2748800,
+        "deployed": 9500612,
+        "encoder": 6678112,
+        "experts": 0,
+        "film": 16640,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 0,
+        "strength_readout": 9281,
+        "total_trainable": 11861992
+      },
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "0a56fbfb1e9f2741c88897415befefa358edcaf34c04fd276878ef5b9f13a560",
+      "1": "82d9b2203cc7698ac3f9efbb975c95847664f571660b5818cd1614c24cc81f91"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.12406002447460085,
+    "seed": 0,
+    "signature": "2c43729436af5f7fdea8b9851198e8c51c484940af1c3f4323612e456ae314c8",
+    "status": "complete",
+    "train_seconds": 811.6006801128387,
+    "update": 6542,
+    "updates_per_epoch": 3271
+  },
+  "M7-s0": {
+    "arm": "M7",
+    "epochs": 8,
+    "epochs_completed": 4,
+    "first_batch_sha256": "7439e42de512d2e2c01a17b6369cc934515a85a379241694caaa95c5658fe885",
+    "init": {
+      "angle_mlp": "2b4396f16ec374180dc3db3dc72e9bc2ffa4a2ad0501c720af0106a224e25362",
+      "condition": "80d0619be4abea1a938c47f89a573611550728e775501d4c258dc5edf5c2d2d8",
+      "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+      "films": "12444e5c636157192bef010b6fa98ca3fd8a986664e1502e6b0707406d56e205",
+      "head": "2b72504638d4b2f538b1fd9c6f517654652593c086a64ed8b01df3db57329aae",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 9500612,
+        "encoder": 6678112,
+        "experts": 0,
+        "film": 16640,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 0,
+        "strength_readout": 9281,
+        "total_trainable": 11852612
+      },
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "0a56fbfb1e9f2741c88897415befefa358edcaf34c04fd276878ef5b9f13a560",
+      "1": "82d9b2203cc7698ac3f9efbb975c95847664f571660b5818cd1614c24cc81f91",
+      "2": "dab57254479c9cf026e4cea8c466f812da635f42377ea4d81241e274f11d6a78",
+      "3": "158fc60fb7c56c835d2fc023eb26f713c78726f28f22c9434475821e9afd2bdd"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.11666395362820767,
+    "seed": 0,
+    "signature": "f9179ed60de5c2253d435ec97a67f6690fe70aca040d38897827cc042b2e67e0",
+    "status": "complete",
+    "train_seconds": 1526.4311692714691,
+    "update": 13084,
+    "updates_per_epoch": 3271
+  },
+  "M7-s1": {
+    "arm": "M7",
+    "epochs": 8,
+    "epochs_completed": 4,
+    "first_batch_sha256": "c7376b12c98df2bdec4d290c6030cd620750fad1966818e347ae663c44db97b8",
+    "init": {
+      "angle_mlp": "d100bdf6ac7f953eeae5a4426e4b184d1a41c4378a407f5c16dee54b1a8731a8",
+      "condition": "ce4a8d187a2c6103ec548cbebb423b6d5cf8b146c6020105abb98a80927bab07",
+      "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+      "films": "12444e5c636157192bef010b6fa98ca3fd8a986664e1502e6b0707406d56e205",
+      "head": "a538580897c1ad96ce316a3fd7bd4349dab58df459e79a958b178da723c16091",
+      "parameters": {
+        "angle_mlp": 576,
+        "coarse_heads": 2352000,
+        "coverage_head": 0,
+        "decoder": 2748800,
+        "deployed": 9500612,
+        "encoder": 6678112,
+        "experts": 0,
+        "film": 16640,
+        "finest_head": 27776,
+        "flow_head": 19427,
+        "gate": 0,
+        "probe_encoder": 0,
+        "strength_readout": 9281,
+        "total_trainable": 11852612
+      },
+      "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+    },
+    "numerics": {
+      "cudnn_allow_tf32": true,
+      "deterministic": true,
+      "matmul_allow_tf32": false,
+      "precision": "fp32"
+    },
+    "orders": {
+      "0": "93fc65f2dc4b4e6e388cf8be90bacaad3463fb3f57c63bcc767e1275dd883095",
+      "1": "af3a211a0f8ad7b4cf90d09cdde12878abccd477283390c0c703ff55d451ba6b",
+      "2": "2d1d9f73ad5cb09a089b0bbe7fdaa9323e6851cb354d774f067117b88fb0e694",
+      "3": "df8d6f42b9805e0bc1072bb696ea0f177670307559eeb68e3dc54fe6b8008c1d"
+    },
+    "reason": "planned_epochs",
+    "seconds_per_update": 0.11705893063100607,
+    "seed": 1,
+    "signature": "7fb0b1f80ce72ccd0b3a045d3f74f29849ff7a89a3cf7ee6231878781f515bc1",
+    "status": "complete",
+    "train_seconds": 1531.5990483760834,
+    "update": 13084,
+    "updates_per_epoch": 3271
+  }
+}

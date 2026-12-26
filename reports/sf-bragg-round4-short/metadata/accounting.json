@@ -1,0 +1,53 @@
+{
+  "jobs": [
+    {
+      "alloc_cpus": 32,
+      "alloc_tres": "billing=32,cpu=32,energy=10475267,gres/gpu:a100=1,gres/gpu=1,mem=57472M,node=1",
+      "cpuHours": 9.684722222222222,
+      "cpu_efficiency": 0.09175,
+      "end": "2026-12-26T03:18:00",
+      "estimated_node_hours_charged": 0.8246527777777778,
+      "gpuHours": 3.298611111111111,
+      "gpus": 1,
+      "idle": 0.17088607594936708,
+      "job": "63931518",
+      "max_rss_bytes": 51488174080.0,
+      "minutes": 197.91666666666666,
+      "name": "sfb4-gpu",
+      "start": "2026-12-26T00:00:05",
+      "state": "COMPLETED",
+      "submit": "2026-12-25T23:45:30",
+      "utilization": {
+        "idle_fraction": 0.17088607594936708,
+        "mean_utilization": 74.94050632911393,
+        "peak_memory_MiB": 11561.0,
+        "samples": 790
+      }
+    },
+    {
+      "alloc_cpus": 64,
+      "alloc_tres": "billing=64,cpu=64,energy=2395967,mem=121920M,node=1",
+      "cpuHours": 4.367222222222222,
+      "cpu_efficiency": 0.06512625927889713,
+      "end": "2026-12-26T07:04:07",
+      "estimated_node_hours_charged": 0.2619444444444444,
+      "gpuHours": 0.0,
+      "gpus": 0,
+      "idle": null,
+      "job": "63931520",
+      "max_rss_bytes": 26791116800.0,
+      "minutes": 62.86666666666667,
+      "name": "sfb4-cpu",
+      "start": "2026-12-26T06:01:15",
+      "state": "COMPLETED",
+      "submit": "2026-12-25T23:45:34",
+      "utilization": {
+        "idle_fraction": null,
+        "mean_utilization": null,
+        "peak_memory_MiB": null,
+        "samples": 0
+      }
+    }
+  ],
+  "utc": "2026-12-26T16:18:53Z"
+}
