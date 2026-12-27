@@ -1,0 +1,338 @@
+{
+  "ceiling_gpu_hours": 5.0,
+  "detector_epochs": {
+    "combination": 4,
+    "gate": 8,
+    "mandatory": 16,
+    "width": 4
+  },
+  "expected_gpu_hours": 3.7350500641472073,
+  "layouts": [
+    {
+      "allocated_gpu_hours": 3.7350500641472073,
+      "busy_fraction": 1.0,
+      "gpus": 1,
+      "wall_hours": 3.7350500641472073
+    },
+    {
+      "allocated_gpu_hours": 5.162383066509034,
+      "busy_fraction": 0.7235127684302137,
+      "gpus": 2,
+      "wall_hours": 2.581191533254517
+    },
+    {
+      "allocated_gpu_hours": 5.216031541041798,
+      "busy_fraction": 0.7160712190404442,
+      "gpus": 4,
+      "wall_hours": 1.3040078852604495
+    }
+  ],
+  "mandatory_gpu_hours": 3.7350500641472073,
+  "units": [
+    {
+      "after": [],
+      "condition": "always",
+      "hours": 0.04,
+      "receipts": [
+        "calibration"
+      ],
+      "unit": "start and calibration"
+    },
+    {
+      "after": [
+        "start and calibration"
+      ],
+      "condition": "always",
+      "hours": 0.2075649313342836,
+      "receipts": [
+        "proposals-B0-s0-panel"
+      ],
+      "unit": "B0-s0 to epoch 2, panel"
+    },
+    {
+      "after": [
+        "B0-s0 to epoch 2, panel"
+      ],
+      "condition": "always",
+      "hours": 0.1956178202231725,
+      "receipts": [
+        "fit-B0-s0-e4"
+      ],
+      "unit": "B0-s0"
+    },
+    {
+      "after": [
+        "B0-s0"
+      ],
+      "condition": "always",
+      "hours": 0.039681805555555553,
+      "receipts": [
+        "proposals-B0-s0-validation",
+        "proposals-B0-s0-head"
+      ],
+      "unit": "B0-s0 inference"
+    },
+    {
+      "after": [
+        "B0-s0 inference"
+      ],
+      "condition": "always",
+      "hours": 0.14583333333333334,
+      "receipts": [
+        "heads-B0-s0"
+      ],
+      "unit": "heads on B0-s0"
+    },
+    {
+      "after": [
+        "start and calibration"
+      ],
+      "condition": "always",
+      "hours": 0.38290230711301165,
+      "receipts": [
+        "fit-B0-s1-e4"
+      ],
+      "unit": "B0-s1"
+    },
+    {
+      "after": [
+        "B0-s1"
+      ],
+      "condition": "always",
+      "hours": 0.039681805555555553,
+      "receipts": [
+        "proposals-B0-s1-validation",
+        "proposals-B0-s1-head"
+      ],
+      "unit": "B0-s1 inference"
+    },
+    {
+      "after": [
+        "B0-s1 inference"
+      ],
+      "condition": "always",
+      "hours": 0.14583333333333334,
+      "receipts": [
+        "heads-B0-s1"
+      ],
+      "unit": "heads on B0-s1"
+    },
+    {
+      "after": [
+        "start and calibration"
+      ],
+      "condition": "always",
+      "hours": 0.38290230711301165,
+      "receipts": [
+        "fit-A1-s0-e4"
+      ],
+      "unit": "A1-s0"
+    },
+    {
+      "after": [
+        "A1-s0"
+      ],
+      "condition": "always",
+      "hours": 0.011115277777777778,
+      "receipts": [
+        "proposals-A1-s0-validation"
+      ],
+      "unit": "A1-s0 inference"
+    },
+    {
+      "after": [
+        "start and calibration"
+      ],
+      "condition": "always",
+      "hours": 0.38290230711301165,
+      "receipts": [
+        "fit-A2-s0-e4"
+      ],
+      "unit": "A2-s0"
+    },
+    {
+      "after": [
+        "A2-s0"
+      ],
+      "condition": "always",
+      "hours": 0.011115277777777778,
+      "receipts": [
+        "proposals-A2-s0-validation"
+      ],
+      "unit": "A2-s0 inference"
+    },
+    {
+      "after": [
+        "A1-s0 inference",
+        "A2-s0 inference"
+      ],
+      "condition": "always",
+      "hours": 0.38290230711301165,
+      "receipts": [
+        "fit-A1-s1-e4"
+      ],
+      "unit": "A1-s1"
+    },
+    {
+      "after": [
+        "A1-s1"
+      ],
+      "condition": "always",
+      "hours": 0.011115277777777778,
+      "receipts": [
+        "proposals-A1-s1-validation"
+      ],
+      "unit": "A1-s1 inference"
+    },
+    {
+      "after": [
+        "B0-s0",
+        "B0-s0 to epoch 2, panel"
+      ],
+      "condition": "always",
+      "hours": 0.2232938265899817,
+      "receipts": [
+        "fit-B1-s0-e4"
+      ],
+      "unit": "B1-s0"
+    },
+    {
+      "after": [
+        "B1-s0"
+      ],
+      "condition": "always",
+      "hours": 0.011115277777777778,
+      "receipts": [
+        "proposals-B1-s0-validation"
+      ],
+      "unit": "B1-s0 inference"
+    },
+    {
+      "after": [
+        "B0-s0",
+        "B0-s0 to epoch 2, panel"
+      ],
+      "condition": "always",
+      "hours": 0.2232938265899817,
+      "receipts": [
+        "fit-Bperm-s0-e4"
+      ],
+      "unit": "Bperm-s0"
+    },
+    {
+      "after": [
+        "Bperm-s0"
+      ],
+      "condition": "always",
+      "hours": 0.011115277777777778,
+      "receipts": [
+        "proposals-Bperm-s0-validation"
+      ],
+      "unit": "Bperm-s0 inference"
+    },
+    {
+      "after": [
+        "B0-s1",
+        "B0-s0 to epoch 2, panel"
+      ],
+      "condition": "always",
+      "hours": 0.2232938265899817,
+      "receipts": [
+        "fit-B1-s1-e4"
+      ],
+      "unit": "B1-s1"
+    },
+    {
+      "after": [
+        "B1-s1"
+      ],
+      "condition": "always",
+      "hours": 0.011115277777777778,
+      "receipts": [
+        "proposals-B1-s1-validation"
+      ],
+      "unit": "B1-s1 inference"
+    },
+    {
+      "after": [
+        "B0-s1",
+        "B0-s0 to epoch 2, panel"
+      ],
+      "condition": "always",
+      "hours": 0.2232938265899817,
+      "receipts": [
+        "fit-Bperm-s1-e4"
+      ],
+      "unit": "Bperm-s1"
+    },
+    {
+      "after": [
+        "Bperm-s1"
+      ],
+      "condition": "always",
+      "hours": 0.011115277777777778,
+      "receipts": [
+        "proposals-Bperm-s1-validation"
+      ],
+      "unit": "Bperm-s1 inference"
+    },
+    {
+      "after": [
+        "B0-s0"
+      ],
+      "condition": "always",
+      "hours": 0.05,
+      "receipts": [
+        "latency"
+      ],
+      "unit": "diagnostics"
+    },
+    {
+      "after": [],
+      "condition": "always",
+      "hours": 0.1,
+      "receipts": [
+        "combination"
+      ],
+      "unit": "wait for the combination"
+    },
+    {
+      "after": [],
+      "condition": "always",
+      "hours": 0.03,
+      "receipts": [
+        "lock"
+      ],
+      "unit": "lock"
+    },
+    {
+      "after": [],
+      "condition": "always",
+      "hours": 0.12267888888888888,
+      "receipts": [
+        "test-complete"
+      ],
+      "unit": "test inference (B0, heads, TTA)"
+    },
+    {
+      "after": [],
+      "condition": "always",
+      "hours": 0.03852222222222222,
+      "receipts": [
+        "test-complete"
+      ],
+      "unit": "test inference (width)"
+    },
+    {
+      "after": [],
+      "condition": "always",
+      "hours": 0.07704444444444444,
+      "receipts": [
+        "test-complete"
+      ],
+      "unit": "test inference (penalty)"
+    }
+  ],
+  "with_penalty_gpu_hours": 3.7350500641472073,
+  "worst_gpu_hours": 3.7350500641472073
+}

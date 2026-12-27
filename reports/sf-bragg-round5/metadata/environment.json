@@ -1,0 +1,29 @@
+{
+  "cuda_available": false,
+  "cudnn": 92400,
+  "gpus": [],
+  "platform": "Linux-6.4.0-150600.23.146_15.0.61-cray_shasta_c-x86_64-with-glibc2.38",
+  "problems": [],
+  "python": "3.12.12",
+  "spotiflow_file": "/pscratch/sd/i/iman/0_conda/spotiflow/lib/python3.12/site-packages/spotiflow/__init__.py",
+  "spotiflow_version": "0.6.5",
+  "sys_executable": "/pscratch/sd/i/iman/0_conda/spotiflow/bin/python",
+  "torch_cuda_runtime": "13.0",
+  "versions": {
+    "csbdeep": "0.8.2",
+    "h5py": "3.16.0",
+    "lightning": "2.6.6",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "py4DSTEM": "0.14.16",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.3",
+    "scikit-image": "0.26.0",
+    "scikit-learn": "1.4.2",
+    "scipy": "1.18.1",
+    "spotiflow": "0.6.5",
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130"
+  }
+}

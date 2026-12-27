@@ -1,0 +1,719 @@
+file,field,unit,meaning
+examples/attention.csv.gz,key,ID,example frame; see examples/index.csv
+examples/attention.csv.gz,query,index,candidate whose score moved (its site number)
+examples/attention.csv.gz,neighbor,index,candidate it attends to (its site number)
+examples/attention.csv.gz,layer,index,attention block
+examples/attention.csv.gz,head,index,attention head
+examples/attention.csv.gz,weight,fraction,"attention weight; sums to one per query, layer and head"
+examples/attention.csv.gz,d_row,px,neighbor minus query position
+examples/attention.csv.gz,d_col,px,neighbor minus query position
+examples/attention.csv.gz,partner,name,"self, one of the 32 nearest, or one of the highest-scored"
+examples/attention.csv.gz,score_R0,score,score of the query by the detector (R0) or a head
+examples/attention.csv.gz,score_R1,score,score of the query by the detector (R0) or a head
+examples/attention.csv.gz,score_R3,score,score of the query by the detector (R0) or a head
+examples/attention.csv.gz,score_change,score,R3 score minus detector score
+examples/candidates.csv.gz,key,ID,example frame; see examples/index.csv
+examples/candidates.csv.gz,detector,name,detector arm
+examples/candidates.csv.gz,site,index,"candidate number of the detector within the frame, shared by all its heads"
+examples/candidates.csv.gz,anchor_row,px,heatmap maximum (pixel index)
+examples/candidates.csv.gz,anchor_col,px,heatmap maximum (pixel index)
+examples/candidates.csv.gz,row,px,"row; 0 is the center of the first pixel, downwards"
+examples/candidates.csv.gz,col,px,"column; 0 is the center of the first pixel, to the right"
+examples/candidates.csv.gz,flow_row,px,displacement from the anchor to the refined position
+examples/candidates.csv.gz,flow_col,px,displacement from the anchor to the refined position
+examples/candidates.csv.gz,I,intensity,mean linear intensity of the 3 x 3 pixels around the anchor or site
+examples/candidates.csv.gz,C,intensity,mean of the vacuum-disk footprint minus the mean of its 2 px rim
+examples/candidates.csv.gz,lattice_px,px,distance to the nearest fitted lattice node; empty without a fit
+examples/candidates.csv.gz,valid_I,boolean,whether the statistic is defined at the anchor
+examples/candidates.csv.gz,valid_C,boolean,whether the statistic is defined at the anchor
+examples/candidates.csv.gz,bright,boolean,I at or above the frozen training 90th percentile of the angle
+examples/candidates.csv.gz,brightest,boolean,I at or above the frozen training 99th percentile of the angle
+examples/candidates.csv.gz,bright_C,boolean,C at or above the frozen training 90th percentile of the angle
+examples/candidates.csv.gz,visible,boolean,C above the frozen background 99th percentile of the angle
+examples/candidates.csv.gz,penalty_clear_of_labels,boolean,"valid I and C, and far enough from every original A8 site for the extra penalty"
+examples/index.csv,case_id,ID,earlier case ID; empty for frames first chosen in Round 5
+examples/index.csv,split,name,"train, validation or test"
+examples/index.csv,frame_id,ID,frame
+examples/index.csv,position,index,frame number within the split
+examples/index.csv,role,name,why the frame is shown; one row per role
+examples/index.csv,rule,text,selection rule
+examples/index.csv,outcome_selected,boolean,"chosen after seeing test outcomes: illustration, not evidence"
+examples/index.csv,value,mixed,quantity the rule ranked
+examples/index.csv,contrast,name,comparison the rule used
+examples/index.csv,key,ID,example frame; see examples/index.csv
+examples/index.csv,uuid,ID,specimen
+examples/index.csv,depth_index,index,thickness step
+examples/index.csv,thickness_A,angstrom,specimen thickness
+examples/index.csv,alpha_mrad,mrad,convergence semiangle
+examples/index.csv,family_id,ID,structure family
+examples/index.csv,mat_id,ID,Materials Project ID
+examples/index.csv,pretty_formula,text,composition
+examples/index.csv,system,name,crystal system
+examples/index.csv,in_round3_package,boolean,whether the Round 3 package holds this frame too
+examples/matches.csv.gz,key,ID,example frame; see examples/index.csv
+examples/matches.csv.gz,site_id,index,matched accepted site
+examples/matches.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+examples/matches.csv.gz,distance_px,px,distance of the match
+examples/matches.csv.gz,score,score,score of the system: a logit
+examples/missing.csv,role,name,example that could not be chosen
+examples/missing.csv,reason,text,why
+examples/planes.csv,key,ID,example frame; see examples/index.csv
+examples/planes.csv,plane,name,plane
+examples/planes.csv,stack,path,"gzipped little-endian float32 stack (n, 256, 256), row 0 on top"
+examples/planes.csv,index,index,position of the plane in the stack
+examples/planes.csv,quantity,text,quantity and unit of the plane
+examples/planes.csv,rows,px,plane height
+examples/planes.csv,cols,px,plane width
+examples/planes.csv,png,path,"8-bit preview, if any"
+examples/planes.csv,display_low,plane value,values shown as black and white in the preview
+examples/planes.csv,display_high,plane value,values shown as black and white in the preview
+examples/planes.csv,display,name,transform before the preview
+examples/progress.csv,detector,name,detector arm
+examples/progress.csv,seed,index,training seed
+examples/progress.csv,epoch,count,finished epochs
+examples/progress.csv,name,name,validation development case and angle
+examples/progress.csv,stack,path,stack in examples/progress
+examples/progress.csv,plane,index,position of the plane in the stack
+examples/progress.csv,png,path,preview in examples/progress
+examples/progress.csv,quantity,text,quantity and unit of the plane
+examples/progress.csv,scratch_capture,path,full capture on scratch
+examples/scores.csv.gz,key,ID,example frame; see examples/index.csv
+examples/scores.csv.gz,site,index,"candidate number of the detector within the frame, shared by all its heads"
+examples/scores.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+examples/scores.csv.gz,score,score,score of the system: a logit
+examples/scores.csv.gz,rank,index,"rank within the frame, 0 = highest score"
+examples/scores.csv.gz,outcome,name,"TP, FP or ignored (within 2 px of an unresolved site only)"
+examples/scores.csv.gz,site_id,index,"matched accepted site, -1 if none"
+examples/scores.csv.gz,distance_px,px,distance of the match
+examples/scores.csv.gz,duplicate,boolean,within 2 px of a site that a higher-ranked detection claims
+examples/scores.csv.gz,near_duplicate,boolean,within 1 px of a higher-ranked detection
+examples/scores.csv.gz,shown,boolean,score at or above the frozen validation cutoff
+examples/scores.csv.gz,cutoff,score,frozen validation cutoff at 50 FP per frame
+examples/sites.csv.gz,key,ID,example frame; see examples/index.csv
+examples/sites.csv.gz,site_id,index,accepted site within the frame; -1 for unresolved sites
+examples/sites.csv.gz,status,name,A8 status: accepted (scored) or unresolved (ignored)
+examples/sites.csv.gz,row,px,"row; 0 is the center of the first pixel, downwards"
+examples/sites.csv.gz,col,px,"column; 0 is the center of the first pixel, to the right"
+examples/sites.csv.gz,strength,A8 units,integrated projected-potential strength I_G
+examples/sites.csv.gz,strength_percentile,fraction,(rank - 0.5) / n by descending strength in the frame
+examples/sites.csv.gz,z,score,A8 score on the three-map mean
+examples/sites.csv.gz,weak,boolean,weakest quarter of the frame
+examples/sites.csv.gz,strong_quarter,boolean,strongest quarter of the frame
+examples/sites.csv.gz,I,intensity,mean linear intensity of the 3 x 3 pixels around the anchor or site
+examples/sites.csv.gz,C,intensity,mean of the vacuum-disk footprint minus the mean of its 2 px rim
+examples/sites.csv.gz,bright,boolean,I at or above the frozen training 90th percentile of the angle
+examples/sites.csv.gz,visible,boolean,C above the frozen background 99th percentile of the angle
+examples/sites.csv.gz,nearest_site_px,px,distance to the nearest accepted site
+tables/audit_bright_search.csv,kind,name,"bright FP, or control: a point 4 to 8 px away off listed sites"
+tables/audit_bright_search.csv,alpha,mrad,convergence semiangle
+tables/audit_bright_search.csv,source,name,"potential plane of one angle, or a two-map mean"
+tables/audit_bright_search.csv,positions,count,positions searched
+tables/audit_bright_search.csv,no_control_found,count,positions for which no control point was found
+tables/audit_bright_search.csv,z_at_least_5,count,positions with A8 score z >= 5 within 2 px
+tables/audit_bright_search.csv,z_3_to_5,count,positions with 3 <= z < 5 within 2 px
+tables/audit_bright_search.csv,no_listed_site_within_2px,count,positions over 2 px from every site
+tables/audit_gate_coverage.csv.gz,frame,index,frame number within the split
+tables/audit_gate_coverage.csv.gz,alpha,mrad,convergence semiangle
+tables/audit_gate_coverage.csv.gz,family,ID,structure family
+tables/audit_gate_coverage.csv.gz,references,count,accepted sites
+tables/audit_gate_coverage.csv.gz,weak_references,count,weak sites
+tables/audit_gate_coverage.csv.gz,candidates,count,"all proposals of the frame, before any score cutoff"
+tables/audit_gate_coverage.csv.gz,near_anchor,count,sites with an anchor within 2 px (candidates may be shared)
+tables/audit_gate_coverage.csv.gz,near_refined,count,sites with a refined position within 2 px (may be shared)
+tables/audit_gate_coverage.csv.gz,weak_near_refined,count,weak sites with a refined position within 2 px (may be shared)
+tables/audit_gate_coverage.csv.gz,bound,count,largest number of sites that can own a distinct candidate within 2 px
+tables/audit_gate_coverage.csv.gz,weak_bound,count,the same matching for the weak sites alone (their own upper limit)
+tables/audit_gate_coverage.csv.gz,bound_anchor,count,the same matching with the anchors instead of refined positions
+tables/audit_gate_coverage.csv.gz,controls,count,"control points 4 to 8 px from each site, inside the valid geometry"
+tables/audit_gate_coverage.csv.gz,controls_near_refined,count,controls with a refined position within 2 px (chance level)
+tables/audit_gate_coverage.csv.gz,clear_controls,count,controls that are also at least 3 px from every accepted site
+tables/audit_gate_coverage.csv.gz,clear_controls_near_refined,count,clear controls with a refined position within 2 px
+tables/audit_gate_coverage.csv.gz,competing,count,sites with more than one refined position within 2 px
+tables/audit_gate_coverage.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/audit_gate_coverage.csv.gz,seed,index,training seed
+tables/audit_gate_coverage.csv.gz,split,name,"train, validation or test"
+tables/audit_gate_families.csv,family_id,ID,structure family
+tables/audit_gate_families.csv,fp,count,counted false positives
+tables/audit_gate_families.csv,bright_fp,count,measured-bright false positives (I at or above the frozen training 90th percentile)
+tables/audit_gate_families.csv,eligible_bright_fp,count,measured-bright FP that the penalty could reach
+tables/audit_gate_flags.csv,flag,name,"exclusion rule, counted on its own (rules overlap)"
+tables/audit_gate_flags.csv,alpha,mrad,convergence semiangle
+tables/audit_gate_flags.csv,fp,count,counted false positives
+tables/audit_gate_flags.csv,bright_fp,count,measured-bright false positives (I at or above the frozen training 90th percentile)
+tables/audit_gate_waterfall.csv,alpha,mrad,convergence semiangle
+tables/audit_gate_waterfall.csv,reason,name,"first rule that excludes the FP from the penalty, or eligible"
+tables/audit_gate_waterfall.csv,fp,count,counted false positives
+tables/audit_gate_waterfall.csv,bright_fp,count,measured-bright false positives (I at or above the frozen training 90th percentile)
+tables/audit_gate_waterfall.csv,brightest_fp,count,false positives with I at or above the frozen training 99th percentile
+tables/audit_gate_waterfall.csv,bright_C_fp,count,false positives with contrast C at or above the frozen training 90th percentile
+tables/audit_gradients.csv,detector,name,detector arm
+tables/audit_gradients.csv,seed,index,training seed
+tables/audit_gradients.csv,epoch,count,epoch of the checkpoint; the branch point is B0's
+tables/audit_gradients.csv,batch,index,fixed training batch
+tables/audit_gradients.csv,penalty,name,"mined extra weights, or the same weights permuted"
+tables/audit_gradients.csv,base_loss,loss,detector loss without the extra weight
+tables/audit_gradients.csv,increment_loss,loss,loss that the extra weight adds
+tables/audit_gradients.csv,eligible,count,eligible anchors of the batch
+tables/audit_gradients.csv,bright,count,eligible anchors that are measured-bright
+tables/audit_gradients.csv,added_weight,weight,sum of the added pixel weights (11 x extra)
+tables/audit_gradients.csv,nonzero,count,eligible anchors with a non-zero extra weight
+tables/audit_gradients.csv,fallback_frames,count,"frames with equal neighboring logits, decoded exactly"
+tables/audit_gradients.csv,base_logit_gradient,norm,gradient norm at the finest logits
+tables/audit_gradients.csv,base_gradient,norm,gradient norm over all parameters
+tables/audit_gradients.csv,increment_logit_gradient,norm,gradient norm at the finest logits
+tables/audit_gradients.csv,increment_gradient,norm,gradient norm over all parameters
+tables/audit_gradients.csv,cosine,cosine,between the baseline and the added parameter gradient
+tables/audit_ideal_pairs.csv,detector,name,detector arm
+tables/audit_ideal_pairs.csv,direction_deg,degree,direction of the pair
+tables/audit_ideal_pairs.csv,separation_px,px,distance of the two synthetic centers
+tables/audit_ideal_pairs.csv,phase_row,px,position of the first center within its pixel
+tables/audit_ideal_pairs.csv,phase_col,px,position of the first center within its pixel
+tables/audit_ideal_pairs.csv,width_px,px,Gaussian sigma of the pair
+tables/audit_ideal_pairs.csv,raw_maxima,count,raw maxima of the ideal target
+tables/audit_ideal_pairs.csv,two_raw,boolean,whether both centers have a raw maximum of their own
+tables/audit_ideal_pairs.csv,survivors,count,maxima that survive the 2 px suppression
+tables/audit_ideal_pairs.csv,both_matched,boolean,both centers matched after refinement
+tables/audit_ideal_pairs.csv,both_within_tolerance,boolean,both matched closer than half the separation
+tables/audit_ideal_pairs.csv,midpoint_formula,target value,exp(-d^2 / (8 sigma^2)): one Gaussian midway
+tables/audit_ideal_pairs.csv,valley_pixel,target value,target at the pixel nearest the middle
+tables/audit_ideal_pairs.csv,peak_pixel,target value,smaller target at the nearest pixels of the centers
+tables/audit_ideal_real_pairs.csv,alpha,mrad,convergence semiangle
+tables/audit_ideal_real_pairs.csv,bin_from_px,px,lower edge of the 0.25 px separation interval
+tables/audit_ideal_real_pairs.csv,weak_members,count,"weak members of the pair: 0, 1 or 2"
+tables/audit_ideal_real_pairs.csv,pairs,count,close pairs
+tables/audit_ideal_real_pairs.csv,two_raw,count,pairs with two distinct raw maxima of the ideal target
+tables/audit_ideal_real_pairs.csv,matched_any,count,pairs with both members matched in the whole ranking
+tables/audit_ideal_real_pairs.csv,both_any,count,"pairs recovered in the whole ranking; a pair counts if both members are matched, each closer than half the separation"
+tables/audit_ideal_real_pairs.csv,matched_cutoff,count,pairs with both members matched above the frozen cutoff
+tables/audit_ideal_real_pairs.csv,both_cutoff,count,"pairs recovered above the frozen cutoff; a pair counts if both members are matched, each closer than half the separation"
+tables/audit_ideal_real_pairs.csv,detector,name,detector arm
+tables/audit_latency.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/audit_latency.csv,part,name,"network forward, CPU decode, annotate (I, C and the lattice diagnostic) or candidate head"
+tables/audit_latency.csv,median_ms_per_frame,ms,"one frame at a time, warm-up excluded"
+tables/audit_latency.csv,p95_ms_per_frame,ms,"one frame at a time, warm-up excluded"
+tables/audit_latency.csv,frames,count,timed validation frames
+tables/audit_latency.csv,samples,count,timed repetitions
+tables/audit_latency.csv,median_candidates,count,proposals per timed frame
+tables/audit_latency.csv,max_candidates,count,proposals per timed frame
+tables/audit_latency.csv,peak_gpu_bytes,byte,peak allocated GPU memory of the network
+tables/audit_latency.csv,device,name,device of the timing
+tables/audit_target_mass.csv,detector,name,detector arm
+tables/audit_target_mass.csv,alpha,mrad,convergence semiangle
+tables/audit_target_mass.csv,frames,count,fixed detector-training frames
+tables/audit_target_mass.csv,sites,count,accepted sites
+tables/audit_target_mass.csv,valid_pixels,count,pixels in the scored geometry
+tables/audit_target_mass.csv,target_mass,target sum,sum of the fine target over the valid pixels
+tables/audit_target_mass.csv,pixels_at_least_0.01,count,valid pixels with at least this target value
+tables/audit_target_mass.csv,pixels_at_least_0.5,count,valid pixels with at least this target value
+tables/audit_target_peaks.csv,detector,name,detector arm
+tables/audit_target_peaks.csv,alpha,mrad,convergence semiangle
+tables/audit_target_peaks.csv,phase_bin_px,px,lower edge of the distance of the center from its pixel
+tables/audit_target_peaks.csv,sites,count,accepted sites
+tables/audit_target_peaks.csv,mean_peak,target value,mean target at the nearest pixel
+tables/audit_target_peaks.csv,min_peak,target value,smallest target at the nearest pixel
+tables/audit_target_widths.csv,detector,name,detector arm
+tables/audit_target_widths.csv,alpha,mrad,convergence semiangle
+tables/audit_target_widths.csv,width_bin_px,px,lower edge of the 0.05 px sigma interval
+tables/audit_target_widths.csv,sites,count,accepted sites
+tables/brightness.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/brightness.csv,seed,index,training seed
+tables/brightness.csv,split,name,"train, validation or test"
+tables/brightness.csv,alpha,mrad,convergence semiangle
+tables/brightness.csv,measured_class,name,class by I or C at the anchor or at the site's nearest pixel
+tables/brightness.csv,references,count,accepted sites
+tables/brightness.csv,references_found,count,of these found at the frozen cutoff
+tables/brightness.csv,detections_tp,count,matched detections of the class above the frozen cutoff
+tables/brightness.csv,detections_fp,count,counted FP of the class above the frozen cutoff
+tables/brightness.csv,weak_references,count,weak sites
+tables/brightness.csv,weak_found,count,weak sites found
+tables/candidate_coverage.csv.gz,frame,index,frame number within the split
+tables/candidate_coverage.csv.gz,alpha,mrad,convergence semiangle
+tables/candidate_coverage.csv.gz,family,ID,structure family
+tables/candidate_coverage.csv.gz,references,count,accepted sites
+tables/candidate_coverage.csv.gz,weak_references,count,weak sites
+tables/candidate_coverage.csv.gz,candidates,count,"all proposals of the frame, before any score cutoff"
+tables/candidate_coverage.csv.gz,near_anchor,count,sites with an anchor within 2 px (candidates may be shared)
+tables/candidate_coverage.csv.gz,near_refined,count,sites with a refined position within 2 px (may be shared)
+tables/candidate_coverage.csv.gz,weak_near_refined,count,weak sites with a refined position within 2 px (may be shared)
+tables/candidate_coverage.csv.gz,bound,count,largest number of sites that can own a distinct candidate within 2 px
+tables/candidate_coverage.csv.gz,weak_bound,count,the same matching for the weak sites alone (their own upper limit)
+tables/candidate_coverage.csv.gz,bound_anchor,count,the same matching with the anchors instead of refined positions
+tables/candidate_coverage.csv.gz,controls,count,"control points 4 to 8 px from each site, inside the valid geometry"
+tables/candidate_coverage.csv.gz,controls_near_refined,count,controls with a refined position within 2 px (chance level)
+tables/candidate_coverage.csv.gz,clear_controls,count,controls that are also at least 3 px from every accepted site
+tables/candidate_coverage.csv.gz,clear_controls_near_refined,count,clear controls with a refined position within 2 px
+tables/candidate_coverage.csv.gz,competing,count,sites with more than one refined position within 2 px
+tables/candidate_coverage.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/candidate_coverage.csv.gz,seed,index,training seed
+tables/candidate_coverage.csv.gz,split,name,"train, validation or test"
+tables/close_pairs.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/close_pairs.csv,seed,index,training seed
+tables/close_pairs.csv,split,name,"train, validation or test"
+tables/close_pairs.csv,alpha,mrad,convergence semiangle
+tables/close_pairs.csv,bin,index,"separation interval: [0, 2), [2, 2.5), [2.5, 3), [3, 4), [4, 5] px"
+tables/close_pairs.csv,pairs,count,close pairs
+tables/close_pairs.csv,both_matched,count,pairs with both members matched
+tables/close_pairs.csv,both,count,"pairs recovered; a pair counts if both members are matched, each closer than half the separation"
+tables/close_pairs_fine.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/close_pairs_fine.csv.gz,seed,index,training seed
+tables/close_pairs_fine.csv.gz,split,name,"train, validation or test"
+tables/close_pairs_fine.csv.gz,alpha,mrad,convergence semiangle
+tables/close_pairs_fine.csv.gz,bin_from_px,px,lower edge of the 0.25 px separation interval
+tables/close_pairs_fine.csv.gz,weak_members,count,"weak members of the pair: 0, 1 or 2"
+tables/close_pairs_fine.csv.gz,pairs,count,close pairs
+tables/close_pairs_fine.csv.gz,two_raw,count,pairs with two distinct raw maxima of their own
+tables/close_pairs_fine.csv.gz,matched_any,count,pairs with both members matched in the whole ranking
+tables/close_pairs_fine.csv.gz,both_any,count,"pairs recovered in the whole ranking; a pair counts if both members are matched, each closer than half the separation"
+tables/close_pairs_fine.csv.gz,matched_cutoff,count,pairs with both members matched above the frozen cutoff
+tables/close_pairs_fine.csv.gz,both_cutoff,count,"pairs recovered above the frozen cutoff; a pair counts if both members are matched, each closer than half the separation"
+tables/common_recall_sites.csv,alpha,mrad,convergence semiangle
+tables/common_recall_sites.csv,subset,name,site group
+tables/common_recall_sites.csv,sites,count,accepted sites of the subset; both lists cut at equal recall
+tables/common_recall_sites.csv,both,count,sites found by both systems
+tables/common_recall_sites.csv,first_only,count,sites found by the first system only
+tables/common_recall_sites.csv,second_only,count,sites found by the second system only
+tables/common_recall_sites.csv,neither,count,sites found by neither system
+tables/common_recall_sites.csv,mae_common_first_px,px,mean localization error on the sites both found
+tables/common_recall_sites.csv,rmse_common_first_px,px,root mean square localization error on the sites both found
+tables/common_recall_sites.csv,mae_common_second_px,px,mean localization error on the sites both found
+tables/common_recall_sites.csv,rmse_common_second_px,px,root mean square localization error on the sites both found
+tables/common_recall_sites.csv,first,name,first system of the comparison
+tables/common_recall_sites.csv,second,name,second (reference) system of the comparison
+tables/common_recall_sites.csv,seed,index,training seed
+tables/common_sites.csv,alpha,mrad,convergence semiangle
+tables/common_sites.csv,subset,name,site group
+tables/common_sites.csv,sites,count,accepted sites of the subset; both lists cut at their frozen cutoff
+tables/common_sites.csv,both,count,sites found by both systems
+tables/common_sites.csv,first_only,count,sites found by the first system only
+tables/common_sites.csv,second_only,count,sites found by the second system only
+tables/common_sites.csv,neither,count,sites found by neither system
+tables/common_sites.csv,mae_common_first_px,px,mean localization error on the sites both found
+tables/common_sites.csv,rmse_common_first_px,px,root mean square localization error on the sites both found
+tables/common_sites.csv,mae_common_second_px,px,mean localization error on the sites both found
+tables/common_sites.csv,rmse_common_second_px,px,root mean square localization error on the sites both found
+tables/common_sites.csv,first,name,first system of the comparison
+tables/common_sites.csv,second,name,second (reference) system of the comparison
+tables/common_sites.csv,seed,index,training seed
+tables/contrasts.csv,first,name,first system of the comparison
+tables/contrasts.csv,name,name,comparison
+tables/contrasts.csv,question,name,question the comparison belongs to
+tables/contrasts.csv,role,name,"primary, attribution or secondary part in the decision"
+tables/contrasts.csv,second,name,second (reference) system of the comparison
+tables/contrasts.csv,metric,name,<group>@50_<scope>: ranked at 50 FP per frame; @r: at the common recall; @cut: at the frozen budget cutoff; @rcut: at the validation cutoff of the common recall; _reduction: 1 - first / second; names without @ are the quantities the decisions read
+tables/contrasts.csv,delta,difference,"first minus second, mean of both seeds"
+tables/contrasts.csv,low,difference,2.5th percentile of the paired family bootstrap of the seed mean
+tables/contrasts.csv,high,difference,97.5th percentile of the paired family bootstrap of the seed mean
+tables/contrasts.csv,valid,count,bootstrap draws with a defined value
+tables/contrasts.csv,draws,count,bootstrap draws
+tables/contrasts.csv,seed0,difference,first minus second for one training seed
+tables/contrasts.csv,seed1,difference,first minus second for one training seed
+tables/contrasts.csv,first_seed0,metric,value of the first system for one seed
+tables/contrasts.csv,first_seed1,metric,value of the first system for one seed
+tables/contrasts.csv,second_seed0,metric,value of the second system for one seed
+tables/contrasts.csv,second_seed1,metric,value of the second system for one seed
+tables/curves.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/curves.csv.gz,seed,index,training seed
+tables/curves.csv.gz,split,name,"train, validation or test"
+tables/curves.csv.gz,x,count/frame,counted FP per frame
+tables/curves.csv.gz,y_weak,fraction,recall of the weak sites
+tables/curves.csv.gz,y_all,fraction,recall of all accepted sites
+tables/curves.csv.gz,precision,fraction,TP / (TP + counted FP)
+tables/curves.csv.gz,threshold,score,lowest score kept at this point
+tables/curves.csv.gz,pair_primary,fraction,recall of close pairs with 2.5 <= separation < 4 px
+tables/curves.csv.gz,strong_quarter,fraction,recall of the strongest quarter of the accepted sites of a frame
+tables/curves.csv.gz,visible,fraction,recall of sites whose contrast C exceeds the frozen background 99th percentile
+tables/curves.csv.gz,bright_fp,count/frame,measured-bright false positives (I at or above the frozen training 90th percentile)
+tables/curves.csv.gz,brightest_fp,count/frame,false positives with I at or above the frozen training 99th percentile
+tables/curves.csv.gz,bright_C_fp,count/frame,false positives with contrast C at or above the frozen training 90th percentile
+tables/curves.csv.gz,scope,name,"all angles, or one angle in mrad"
+tables/endpoints.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/endpoints.csv,seed,index,training seed
+tables/endpoints.csv,split,name,"train, validation or test"
+tables/endpoints.csv,scope,name,"all angles, or one angle in mrad"
+tables/endpoints.csv,frames,count,frames in the scope
+tables/endpoints.csv,ap,fraction,"count average precision of the whole ranking, 2 px matching"
+tables/endpoints.csv,all_at_50,fraction,recall at 50 counted FP per frame of all accepted A8 sites
+tables/endpoints.csv,bright_C_fp_at_50,count/frame,"false positives with contrast C at or above the frozen training 90th percentile, at 50 counted FP per frame"
+tables/endpoints.csv,bright_fp_at_50,count/frame,"measured-bright false positives (I at or above the frozen training 90th percentile), at 50 counted FP per frame"
+tables/endpoints.csv,bright_ref_at_50,fraction,recall at 50 counted FP per frame of measured-bright sites: I at or above the frozen training 90th percentile of the angle
+tables/endpoints.csv,brightest_fp_at_50,count/frame,"false positives with I at or above the frozen training 99th percentile, at 50 counted FP per frame"
+tables/endpoints.csv,pair_0_2_at_50,fraction,"recall at 50 counted FP per frame of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_2.5_3_at_50,fraction,"recall at 50 counted FP per frame of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_2_2.5_at_50,fraction,"recall at 50 counted FP per frame of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_3_4_at_50,fraction,"recall at 50 counted FP per frame of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_4_5_at_50,fraction,"recall at 50 counted FP per frame of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_all_at_50,fraction,recall at 50 counted FP per frame of close pairs up to 5 px
+tables/endpoints.csv,pair_primary_at_50,fraction,recall at 50 counted FP per frame of close pairs with 2.5 <= separation < 4 px
+tables/endpoints.csv,strong_decile_at_50,fraction,recall at 50 counted FP per frame of the strongest tenth of the accepted sites of a frame
+tables/endpoints.csv,strong_quarter_at_50,fraction,recall at 50 counted FP per frame of the strongest quarter of the accepted sites of a frame
+tables/endpoints.csv,visible_at_50,fraction,recall at 50 counted FP per frame of sites whose contrast C exceeds the frozen background 99th percentile
+tables/endpoints.csv,visible_weak_at_50,fraction,recall at 50 counted FP per frame of weak sites whose contrast C exceeds the frozen background 99th percentile
+tables/endpoints.csv,weak_at_50,fraction,recall at 50 counted FP per frame of weak sites: the weakest quarter of the accepted sites of a frame
+tables/endpoints.csv,supported_at_50,boolean,whether the ranking reaches 50 counted FP per frame
+tables/endpoints.csv,all_total,count,denominator: all accepted A8 sites
+tables/endpoints.csv,bright_ref_total,count,denominator: measured-bright sites: I at or above the frozen training 90th percentile of the angle
+tables/endpoints.csv,pair_0_2_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_2.5_3_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_2_2.5_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_3_4_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_4_5_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_all_total,count,denominator: close pairs up to 5 px
+tables/endpoints.csv,pair_primary_total,count,denominator: close pairs with 2.5 <= separation < 4 px
+tables/endpoints.csv,strong_decile_total,count,denominator: the strongest tenth of the accepted sites of a frame
+tables/endpoints.csv,strong_quarter_total,count,denominator: the strongest quarter of the accepted sites of a frame
+tables/endpoints.csv,visible_total,count,denominator: sites whose contrast C exceeds the frozen background 99th percentile
+tables/endpoints.csv,visible_weak_total,count,denominator: weak sites whose contrast C exceeds the frozen background 99th percentile
+tables/endpoints.csv,weak_total,count,denominator: weak sites: the weakest quarter of the accepted sites of a frame
+tables/endpoints.csv,matched_recall_target,fraction,common overall recall: the lower of the two B0 validation recalls at 50 FP per frame
+tables/endpoints.csv,bright_C_fp_at_matched_recall,count/frame,"false positives with contrast C at or above the frozen training 90th percentile, at the common overall recall"
+tables/endpoints.csv,bright_fp_at_matched_recall,count/frame,"measured-bright false positives (I at or above the frozen training 90th percentile), at the common overall recall"
+tables/endpoints.csv,bright_ref_at_matched_recall,fraction,recall at the common overall recall of measured-bright sites: I at or above the frozen training 90th percentile of the angle
+tables/endpoints.csv,brightest_fp_at_matched_recall,count/frame,"false positives with I at or above the frozen training 99th percentile, at the common overall recall"
+tables/endpoints.csv,fp_at_matched_recall,count/frame,all counted FP at the common overall recall
+tables/endpoints.csv,pair_0_2_at_matched_recall,fraction,"recall at the common overall recall of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_2.5_3_at_matched_recall,fraction,"recall at the common overall recall of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_2_2.5_at_matched_recall,fraction,"recall at the common overall recall of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_3_4_at_matched_recall,fraction,"recall at the common overall recall of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_4_5_at_matched_recall,fraction,"recall at the common overall recall of close pairs in the separation interval of the name, in px"
+tables/endpoints.csv,pair_all_at_matched_recall,fraction,recall at the common overall recall of close pairs up to 5 px
+tables/endpoints.csv,pair_primary_at_matched_recall,fraction,recall at the common overall recall of close pairs with 2.5 <= separation < 4 px
+tables/endpoints.csv,strong_decile_at_matched_recall,fraction,recall at the common overall recall of the strongest tenth of the accepted sites of a frame
+tables/endpoints.csv,strong_quarter_at_matched_recall,fraction,recall at the common overall recall of the strongest quarter of the accepted sites of a frame
+tables/endpoints.csv,visible_at_matched_recall,fraction,recall at the common overall recall of sites whose contrast C exceeds the frozen background 99th percentile
+tables/endpoints.csv,visible_weak_at_matched_recall,fraction,recall at the common overall recall of weak sites whose contrast C exceeds the frozen background 99th percentile
+tables/endpoints.csv,weak_at_matched_recall,fraction,recall at the common overall recall of weak sites: the weakest quarter of the accepted sites of a frame
+tables/endpoints.csv,irap,fraction,family-balanced strength-weighted average precision
+tables/endpoints.csv,ap_1px,fraction,the same with a 1 px matching radius (sensitivity)
+tables/endpoints.csv,weak_at_50_1px,fraction,the same endpoint with a 1 px matching radius (sensitivity)
+tables/endpoints.csv,pair_primary_at_50_1px,fraction,the same endpoint with a 1 px matching radius (sensitivity)
+tables/error_classes.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/error_classes.csv.gz,seed,index,training seed
+tables/error_classes.csv.gz,split,name,"train, validation or test"
+tables/error_classes.csv.gz,alpha,mrad,convergence semiangle
+tables/error_classes.csv.gz,level,name,class; the classes of an axis are disjoint and complete
+tables/error_classes.csv.gz,tp,count,matched detections
+tables/error_classes.csv.gz,fp,count,counted false positives
+tables/error_classes.csv.gz,bright_fp,count,measured-bright false positives (I at or above the frozen training 90th percentile)
+tables/error_classes.csv.gz,axis,name,property by which the detections are divided
+tables/error_classes.csv.gz,fp_mark,count/frame,FP per frame at which the cutoff was selected on validation
+tables/family_counts.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/family_counts.csv.gz,seed,index,training seed
+tables/family_counts.csv.gz,split,name,"train, validation or test"
+tables/family_counts.csv.gz,family,index,family number: position in the sorted family IDs of the split
+tables/family_counts.csv.gz,frames,count,frames of the family
+tables/family_counts.csv.gz,fp,count,counted FP at the ranked budget cutoff of the whole split
+tables/family_counts.csv.gz,all,count,found: all accepted A8 sites
+tables/family_counts.csv.gz,all_total,count,denominator: all accepted A8 sites
+tables/family_counts.csv.gz,weak,count,found: weak sites: the weakest quarter of the accepted sites of a frame
+tables/family_counts.csv.gz,weak_total,count,denominator: weak sites: the weakest quarter of the accepted sites of a frame
+tables/family_counts.csv.gz,strong_quarter,count,found: the strongest quarter of the accepted sites of a frame
+tables/family_counts.csv.gz,strong_quarter_total,count,denominator: the strongest quarter of the accepted sites of a frame
+tables/family_counts.csv.gz,strong_decile,count,found: the strongest tenth of the accepted sites of a frame
+tables/family_counts.csv.gz,strong_decile_total,count,denominator: the strongest tenth of the accepted sites of a frame
+tables/family_counts.csv.gz,visible,count,found: sites whose contrast C exceeds the frozen background 99th percentile
+tables/family_counts.csv.gz,visible_total,count,denominator: sites whose contrast C exceeds the frozen background 99th percentile
+tables/family_counts.csv.gz,visible_weak,count,found: weak sites whose contrast C exceeds the frozen background 99th percentile
+tables/family_counts.csv.gz,visible_weak_total,count,denominator: weak sites whose contrast C exceeds the frozen background 99th percentile
+tables/family_counts.csv.gz,bright_ref,count,found: measured-bright sites: I at or above the frozen training 90th percentile of the angle
+tables/family_counts.csv.gz,bright_ref_total,count,denominator: measured-bright sites: I at or above the frozen training 90th percentile of the angle
+tables/family_counts.csv.gz,bright_fp,count,measured-bright false positives (I at or above the frozen training 90th percentile) at the same cutoff
+tables/family_counts.csv.gz,brightest_fp,count,false positives with I at or above the frozen training 99th percentile at the same cutoff
+tables/family_counts.csv.gz,bright_C_fp,count,false positives with contrast C at or above the frozen training 90th percentile at the same cutoff
+tables/family_counts.csv.gz,pair_0_2,count,"found: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_0_2_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_2_2.5,count,"found: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_2_2.5_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_2.5_3,count,"found: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_2.5_3_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_3_4,count,"found: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_3_4_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_4_5,count,"found: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_4_5_total,count,"denominator: close pairs in the separation interval of the name, in px"
+tables/family_counts.csv.gz,pair_all,count,found: close pairs up to 5 px
+tables/family_counts.csv.gz,pair_all_total,count,denominator: close pairs up to 5 px
+tables/family_counts.csv.gz,pair_primary,count,found: close pairs with 2.5 <= separation < 4 px
+tables/family_counts.csv.gz,pair_primary_total,count,denominator: close pairs with 2.5 <= separation < 4 px
+tables/family_counts.csv.gz,scope,name,"all angles, or one angle in mrad"
+tables/forecast_units.csv,unit,name,GPU unit
+tables/forecast_units.csv,hours,h,forecast GPU hours with the calibrated unit costs
+tables/forecast_units.csv,receipts,list,completion records of the unit
+tables/forecast_units.csv,after,list,units it waits for
+tables/forecast_units.csv,condition,name,"always, or the decision that makes the unit run"
+tables/frame_counts.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/frame_counts.csv.gz,seed,index,training seed
+tables/frame_counts.csv.gz,split,name,"train, validation or test"
+tables/frame_counts.csv.gz,frame,index,frame number within the split
+tables/frame_counts.csv.gz,alpha_mrad,mrad,convergence semiangle
+tables/frame_counts.csv.gz,family,index,family number: position in the sorted family IDs of the split
+tables/frame_counts.csv.gz,detections,count,detections above the frozen validation cutoff
+tables/frame_counts.csv.gz,tp,count,matched detections
+tables/frame_counts.csv.gz,fp,count,counted false positives
+tables/frame_counts.csv.gz,ignored,count,detections beside an unresolved site only; neither TP nor FP
+tables/frame_counts.csv.gz,n_ref,count,accepted sites
+tables/frame_counts.csv.gz,weak_n,count,weak sites
+tables/frame_counts.csv.gz,weak_tp,count,weak sites found
+tables/frame_counts.csv.gz,pair_n,count,close pairs up to 5 px
+tables/frame_counts.csv.gz,pair_both,count,"of these recovered; a pair counts if both members are matched, each closer than half the separation"
+tables/frame_counts.csv.gz,duplicate,count,FP within 2 px of a site that another detection already claims
+tables/frame_counts.csv.gz,near_duplicate,count,detections within 1 px of a higher-scored one
+tables/gpu_units_log.csv,utc,time,UTC time of the entry
+tables/gpu_units_log.csv,time,s,Unix time of the entry
+tables/gpu_units_log.csv,unit,name,GPU unit
+tables/gpu_units_log.csv,state,name,event
+tables/gpu_units_log.csv,job,ID,Slurm job
+tables/gpu_units_log.csv,mandatory_gpu_hours,h,forecast at preflight
+tables/gpu_units_log.csv,expected_gpu_hours,h,forecast at preflight
+tables/gpu_units_log.csv,with_penalty_gpu_hours,h,forecast at preflight
+tables/gpu_units_log.csv,worst_gpu_hours,h,forecast at preflight
+tables/gpu_units_log.csv,ceiling_gpu_hours,h,forecast at preflight
+tables/gpu_units_log.csv,train_seconds,s,duration of the unit
+tables/gpu_units_log.csv,seconds,s,duration of the unit
+tables/gpu_units_log.csv,selected,name,selected width
+tables/gpu_units_log.csv,reason,text,reason of the decision
+tables/gpu_units_log.csv,sha256,hash,content hash of the lock
+tables/jobs.csv,job,ID,Slurm job
+tables/jobs.csv,name,name,job name
+tables/jobs.csv,state,name,final Slurm state; empty until the job has ended
+tables/jobs.csv,gpuHours,h,allocated GPUs times elapsed hours
+tables/jobs.csv,cpuHours,h,Slurm TotalCPU
+tables/jobs.csv,idle,fraction,15 s samples with GPU utilization below 5 %
+tables/jobs.csv,minutes,min,elapsed time
+tables/jobs.csv,alloc_cpus,count,allocated hardware threads
+tables/jobs.csv,gpus,count,allocated GPUs
+tables/jobs.csv,max_rss_bytes,byte,peak resident memory by Slurm
+tables/jobs.csv,alloc_tres,text,allocated resources
+tables/jobs.csv,cpu_efficiency,fraction,TotalCPU over elapsed time times allocated threads
+tables/jobs.csv,estimated_node_hours_charged,node h,share of a node times elapsed hours
+tables/jobs.csv,submit,time,submission
+tables/jobs.csv,start,time,start
+tables/jobs.csv,end,time,end
+tables/jobs.csv,utilization.samples,mixed,summary of the nvidia-smi samples
+tables/jobs.csv,utilization.idle_fraction,mixed,summary of the nvidia-smi samples
+tables/jobs.csv,utilization.mean_utilization,mixed,summary of the nvidia-smi samples
+tables/jobs.csv,utilization.peak_memory_MiB,mixed,summary of the nvidia-smi samples
+tables/lattice.csv,frame,index,frame number within the split
+tables/lattice.csv,alpha,mrad,convergence semiangle
+tables/lattice.csv,reason,name,"ok, or why the frame has no accepted two-dimensional lattice"
+tables/lattice.csv,anchors,count,strong separated candidates offered to the fit
+tables/lattice.csv,support_z,standard deviations,held-out on-lattice count above its chance expectation
+tables/lattice.csv,heldout_fraction,fraction,held-out anchors within 1.5 px of a node
+tables/lattice.csv,rms_px,px,root mean square residual of the on-lattice anchors
+tables/lattice.csv,chance_formula,fraction,area of the 1.5 px disks over the cell area
+tables/lattice.csv,tp,count,matched detections
+tables/lattice.csv,fp,count,counted false positives
+tables/lattice.csv,tp_on_1.5px,count,TP above the frozen cutoff within this distance of a node
+tables/lattice.csv,fp_on_1.5px,count,counted FP above the frozen cutoff within this distance of a node
+tables/lattice.csv,control_fraction_1.5px,fraction,random valid positions within this distance of a node
+tables/lattice.csv,tp_on_1px,count,TP above the frozen cutoff within this distance of a node
+tables/lattice.csv,fp_on_1px,count,counted FP above the frozen cutoff within this distance of a node
+tables/lattice.csv,control_fraction_1px,fraction,random valid positions within this distance of a node
+tables/lattice.csv,tp_on_2px,count,TP above the frozen cutoff within this distance of a node
+tables/lattice.csv,fp_on_2px,count,counted FP above the frozen cutoff within this distance of a node
+tables/lattice.csv,control_fraction_2px,fraction,random valid positions within this distance of a node
+tables/lattice.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/lattice.csv,seed,index,training seed
+tables/lattice.csv,split,name,"train, validation or test"
+tables/lattice_subsets.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/lattice_subsets.csv,seed,index,training seed
+tables/lattice_subsets.csv,split,name,"train, validation or test"
+tables/lattice_subsets.csv,subset,name,frames with or without a lattice fit of the same seed's B0
+tables/lattice_subsets.csv,frames,count,frames of the subset; the FP rate uses this denominator
+tables/lattice_subsets.csv,sites,count,accepted sites of these frames
+tables/lattice_subsets.csv,weak_sites,count,weak sites
+tables/lattice_subsets.csv,ap,fraction,count AP on these frames
+tables/lattice_subsets.csv,weak_at_50,fraction,weak recall at 50 counted FP per frame of the subset
+tables/lattice_subsets.csv,all_at_50,fraction,recall at 50 counted FP per frame of the subset
+tables/lattice_subsets.csv,supported_at_50,boolean,whether the ranking reaches 50 FP per frame there
+tables/loss_stages.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/loss_stages.csv,seed,index,training seed
+tables/loss_stages.csv,split,name,"train, validation or test"
+tables/loss_stages.csv,alpha,mrad,convergence semiangle
+tables/loss_stages.csv,subset,name,all accepted sites or the weak ones
+tables/loss_stages.csv,references,count,accepted sites
+tables/loss_stages.csv,missed,count,sites not found; the stages of a row add up to it
+tables/loss_stages.csv,found,count,sites found at the frozen cutoff
+tables/loss_stages.csv,matched_elsewhere,count,a detection in reach belongs to another site
+tables/loss_stages.csv,below_cutoff,count,a maximum in reach scores below the cutoff
+tables/loss_stages.csv,suppressed_by_nms,count,the maximum was removed by the 2 px suppression
+tables/loss_stages.csv,moved_by_refinement,count,the flow moved the detection out of reach
+tables/loss_stages.csv,no_raw_maximum,count,no raw heatmap maximum in reach
+tables/measure_contrast_by_separation.csv,alpha,mrad,convergence semiangle
+tables/measure_contrast_by_separation.csv,separation_from_px,px,lower edge of the neighbor distance
+tables/measure_contrast_by_separation.csv,sites,count,validation reference sites
+tables/measure_contrast_by_separation.csv,valid,count,sites with a valid C
+tables/measure_contrast_by_separation.csv,median_C,intensity,median contrast
+tables/measure_contrast_by_separation.csv,visible,count,sites above the background 99th percentile of C
+tables/operating_points.csv.gz,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/operating_points.csv.gz,seed,index,training seed
+tables/operating_points.csv.gz,split,name,"train, validation or test"
+tables/operating_points.csv.gz,fp_per_frame,count/frame,the mark
+tables/operating_points.csv.gz,group,name,"fp, a false-positive group (per frame) or a site group (recall)"
+tables/operating_points.csv.gz,value,fraction or count/frame,"value at fp_per_frame, linear between the two complete score blocks around it"
+tables/operating_points.csv.gz,supported,boolean,whether the ranking reaches the mark
+tables/operating_points.csv.gz,total,count,"denominator: sites, pairs or frames"
+tables/operating_points.csv.gz,value_low,fraction or count/frame,value at the block below the mark
+tables/operating_points.csv.gz,value_high,fraction or count/frame,value at the block above the mark
+tables/operating_points.csv.gz,fp_low,count/frame,counted FP at the block below the mark
+tables/operating_points.csv.gz,fp_high,count/frame,counted FP at the block above the mark
+tables/operating_points.csv.gz,threshold_low,score,score of that block
+tables/operating_points.csv.gz,threshold_high,score,score of that block
+tables/operating_points.csv.gz,scope,name,"all angles, or one angle in mrad"
+tables/positions.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/positions.csv,seed,index,training seed
+tables/positions.csv,split,name,"train, validation or test"
+tables/positions.csv,alpha,mrad,convergence semiangle
+tables/positions.csv,from_px,px,lower edge of the distance interval
+tables/positions.csv,sites,count,accepted sites
+tables/positions.csv,weak_sites,count,weak sites
+tables/positions.csv,bright_sites,count,accepted sites that are measured-bright by I
+tables/positions.csv,sites_near,count,"sites with a surviving candidate within 2 px, at any score"
+tables/positions.csv,weak_near,count,"weak sites with a surviving candidate within 2 px, at any score"
+tables/positions.csv,sites_found,count,sites found at the frozen cutoff
+tables/positions.csv,weak_found,count,weak sites found
+tables/positions.csv,site_median_I,intensity,median 3 x 3 measured mean at the sites
+tables/positions.csv,candidates,count,surviving candidates at any score
+tables/positions.csv,tp,count,matched detections
+tables/positions.csv,fp,count,counted false positives
+tables/positions.csv,bright_fp,count,measured-bright false positives (I at or above the frozen training 90th percentile)
+tables/positions.csv,fp_median_I,intensity,median 3 x 3 measured mean of the counted FP
+tables/positions.csv,axis,name,"beam: distance from (128, 128); edge: distance from the nearest grid edge; of the site or refined detection"
+tables/ranker_history.csv,head,name,candidate head
+tables/ranker_history.csv,seed,index,training seed
+tables/ranker_history.csv,epoch,count,finished epochs on the 67 head families
+tables/ranker_history.csv,updates,count,optimizer updates so far
+tables/ranker_history.csv,loss,loss,mean frame-balanced binary cross-entropy of the epoch
+tables/ranker_history.csv,lr,1/update,learning rate at the end of the epoch
+tables/ranker_history.csv,detector,name,detector arm
+tables/ranker_history.csv,parameters,count,trainable parameters
+tables/ranker_history.csv,seconds,s,fitting time of the head
+tables/rescoring_changes.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/rescoring_changes.csv,seed,index,training seed
+tables/rescoring_changes.csv,split,name,"train, validation or test"
+tables/rescoring_changes.csv,before,name,"outcome with the detector's score, over the whole ranking"
+tables/rescoring_changes.csv,after,name,outcome of the same candidate with the head's score
+tables/rescoring_changes.csv,candidates,count,candidates
+tables/rescoring_changes.csv,other_reference,count,of these matched to another site than before
+tables/scratch_index.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/scratch_index.csv,seed,index,training seed
+tables/scratch_index.csv,split,name,"train, validation or test"
+tables/scratch_index.csv,kind,name,content of the file that stays on scratch
+tables/scratch_index.csv,path,path,location on scratch
+tables/scratch_index.csv,bytes,byte,size
+tables/scratch_index.csv,sha256,hash,content hash
+tables/stability_families.csv,family_id,ID,structure family
+tables/stability_families.csv,alpha,mrad,convergence semiangle
+tables/stability_families.csv,thickness_A,angstrom,specimen thickness
+tables/stability_families.csv,accepted,count,accepted sites
+tables/stability_families.csv,stable,count,of these accepted on all three two-map means (2 px)
+tables/stability_fixed_scores.csv,alpha,mrad,convergence semiangle
+tables/stability_fixed_scores.csv,map_mrad,mrad,angle whose potential map alone is scored
+tables/stability_fixed_scores.csv,sites,count,"accepted sites, scored at their fixed positions"
+tables/stability_fixed_scores.csv,z_at_least_5,count,sites in this range of the single-map score z
+tables/stability_fixed_scores.csv,z_3_to_5,count,sites in this range of the single-map score z
+tables/stability_fixed_scores.csv,z_below_3,count,sites in this range of the single-map score z
+tables/stability_transitions.csv,radius_px,px,association radius
+tables/stability_transitions.csv,alpha,mrad,convergence semiangle
+tables/stability_transitions.csv,label,code,"status on the three-map mean: 2 accepted, 1 unresolved"
+tables/stability_transitions.csv,z_band,name,A8 score z on the three-map mean
+tables/stability_transitions.csv,sites,count,sites of the training triplets
+tables/stability_transitions.csv,all_accepted,count,same sites accepted on all three two-map means
+tables/stability_transitions.csv,any_absent,count,sites absent on at least one two-map mean
+tables/stability_transitions.csv,any_not_accepted,count,sites not accepted on at least one two-map mean
+tables/stability_transitions.csv,1+2_accepted,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,1+2_unresolved,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,1+2_absent,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,1+4_accepted,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,1+4_unresolved,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,1+4_absent,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,2+4_accepted,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,2+4_unresolved,count,status on the mean of the maps of these two angles (mrad)
+tables/stability_transitions.csv,2+4_absent,count,status on the mean of the maps of these two angles (mrad)
+tables/subgroups.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/subgroups.csv,seed,index,training seed
+tables/subgroups.csv,split,name,"train, validation or test"
+tables/subgroups.csv,group,name,"division: strength quarter, z, nearest neighbor (px) or thickness (A)"
+tables/subgroups.csv,level,name,stratum
+tables/subgroups.csv,alpha,mrad,convergence semiangle
+tables/subgroups.csv,n,count,accepted sites
+tables/subgroups.csv,found,count,of these found at the frozen cutoff
+tables/subgroups.csv,weak_n,count,weak sites
+tables/subgroups.csv,weak_found,count,weak sites found
+tables/thresholds.csv,system,name,"detector (B0), its eight-view average (B0.tta) or a candidate head on it (B0.R3)"
+tables/thresholds.csv,seed,index,training seed
+tables/thresholds.csv,split,name,"train, validation or test"
+tables/thresholds.csv,scope,name,"all angles, or one angle in mrad"
+tables/thresholds.csv,fp_mark,count/frame,FP per frame at which the cutoff was selected on validation
+tables/thresholds.csv,cutoff,score,"score cutoff selected on validation at fp_mark, applied unchanged"
+tables/thresholds.csv,detections_per_frame,count/frame,detections of this kind per frame at the cutoff
+tables/thresholds.csv,duplicates_per_frame,count/frame,detections of this kind per frame at the cutoff
+tables/thresholds.csv,f1,fraction,harmonic mean of precision and recall
+tables/thresholds.csv,fn,count,accepted sites not found
+tables/thresholds.csv,fn_per_frame,count/frame,detections of this kind per frame at the cutoff
+tables/thresholds.csv,fp,count,counted false positives
+tables/thresholds.csv,fp_per_frame,count/frame,counted FP per frame that the cutoff realizes
+tables/thresholds.csv,ignored_per_frame,count/frame,detections of this kind per frame at the cutoff
+tables/thresholds.csv,mae_px,px,mean distance of matched detections
+tables/thresholds.csv,n_frames,count,frames in the scope
+tables/thresholds.csv,n_ref,count,accepted sites
+tables/thresholds.csv,near_duplicates_per_frame,count/frame,detections of this kind per frame at the cutoff
+tables/thresholds.csv,pair,fraction,"close pairs up to 5 px recovered; a pair counts if both members are matched, each closer than half the separation"
+tables/thresholds.csv,pairs,count,close pairs up to 5 px in the scope
+tables/thresholds.csv,precision,fraction,TP / (TP + counted FP); ignored detections are in neither
+tables/thresholds.csv,recall,fraction,found share of the accepted sites
+tables/thresholds.csv,rmse_px,px,root mean square distance of matched detections
+tables/thresholds.csv,strength_recall,fraction,found share of the A8 strength; families weigh the same
+tables/thresholds.csv,strong_recall,fraction,recall of the strongest tenth of each frame
+tables/thresholds.csv,tp,count,matched detections
+tables/thresholds.csv,tp_per_frame,count/frame,detections of this kind per frame at the cutoff
+tables/thresholds.csv,weak_n,count,weak sites
+tables/thresholds.csv,weak_recall,fraction,found share of the weak sites
+tables/thresholds.csv,outside_band,boolean,main cutoff only: realized FP per frame outside 45 to 55
+tables/thresholds.csv,below,fraction,weak sites of the angle whose maximum lies below the cutoff
+tables/thresholds.csv,noPeak,fraction,weak sites of the angle without a raw maximum in reach
+tables/training_history.csv,epoch,count,finished epochs
+tables/training_history.csv,update,count,optimizer updates so far
+tables/training_history.csv,lr,1/update,learning rate at the end of the epoch
+tables/training_history.csv,train_heatmap_lv0,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,train_heatmap_lv1,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,train_heatmap_lv2,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,train_heatmap_lv3,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,train_heatmap,loss,sum of the heatmap losses
+tables/training_history.csv,train_flow,loss,flow loss
+tables/training_history.csv,train_base,loss,detector loss without the extra penalty
+tables/training_history.csv,train_reference,loss,the total loss against the reference (sigma 1 px) target
+tables/training_history.csv,train_loss,loss,"optimized loss, penalty included"
+tables/training_history.csv,train_seconds_cumulative,s,"training time so far, evaluation excluded"
+tables/training_history.csv,gpu_peak_bytes,byte,peak memory allocated on the GPU so far; GPU runs only
+tables/training_history.csv,val_heatmap_lv0,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,val_heatmap_lv1,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,val_heatmap_lv2,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,val_heatmap_lv3,loss,heatmap loss of one level (0 = full resolution)
+tables/training_history.csv,val_heatmap,loss,sum of the heatmap losses
+tables/training_history.csv,val_flow,loss,flow loss
+tables/training_history.csv,val_base,loss,detector loss without the extra penalty
+tables/training_history.csv,val_reference,loss,the total loss against the reference (sigma 1 px) target
+tables/training_history.csv,val_loss,loss,"optimized loss, penalty included"
+tables/training_history.csv,val_ap,fraction,average precision on the fixed validation panel
+tables/training_history.csv,val_weak50,fraction,weak recall at 50 FP per frame on the panel
+tables/training_history.csv,val_weak50_supported,boolean,whether the panel reaches 50 FP per frame
+tables/training_history.csv,val_maxima_per_frame,count/frame,proposals per panel frame
+tables/training_history.csv,detector,name,detector arm
+tables/training_history.csv,seed,index,training seed
+tables/training_history.csv,train_increment,loss,loss added by the extra penalty
+tables/training_history.csv,train_mined_eligible,count/update,mean per update of the penalty's mined quantity
+tables/training_history.csv,train_mined_bright,count/update,mean per update of the penalty's mined quantity
+tables/training_history.csv,train_mined_added_weight,count/update,mean per update of the penalty's mined quantity
+tables/training_history.csv,train_mined_nonzero,count/update,mean per update of the penalty's mined quantity
+tables/training_history.csv,train_mined_fallback_frames,count/update,mean per update of the penalty's mined quantity
+tables/transitions.csv,side,name,system whose detections are counted: first or second
+tables/transitions.csv,alpha,mrad,convergence semiangle
+tables/transitions.csv,outcome,name,"outcome of the detection in its own system: tp, fp or ignored"
+tables/transitions.csv,bright,boolean,whether the detection is measured-bright by I
+tables/transitions.csv,link,name,"outcome of the linked detection in the other system, or none if it has no counterpart above that cutoff"
+tables/transitions.csv,detections,count,detections
+tables/transitions.csv,shifted,count,links whose anchor pixel differs
+tables/transitions.csv,ambiguous,count,links contested by several detections within 2 px
+tables/transitions.csv,threshold,name,budget: frozen cutoffs at 50 FP; recall: cutoffs of common recall
+tables/transitions.csv,first,name,first system of the comparison
+tables/transitions.csv,second,name,second (reference) system of the comparison
+tables/transitions.csv,seed,index,training seed

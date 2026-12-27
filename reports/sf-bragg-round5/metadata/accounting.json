@@ -1,0 +1,101 @@
+{
+  "jobs": [
+    {
+      "alloc_cpus": 32,
+      "alloc_tres": "billing=32,cpu=32,energy=2266373,gres/gpu:a100=1,gres/gpu=1,mem=57472M,node=1",
+      "cpuHours": 6.458888888888889,
+      "cpu_efficiency": 0.23522984784719975,
+      "end": "2026-12-26T21:54:09",
+      "estimated_node_hours_charged": 0.2145138888888889,
+      "gpuHours": 0.8580555555555556,
+      "gpus": 1,
+      "idle": 0.06341463414634146,
+      "job": "63991858",
+      "max_rss_bytes": 60224516096.0,
+      "minutes": 51.483333333333334,
+      "name": "sfb5-gpu",
+      "start": "2026-12-26T21:02:40",
+      "state": "OUT_OF_MEMORY",
+      "submit": "2026-12-26T21:01:06",
+      "utilization": {
+        "idle_fraction": 0.06341463414634146,
+        "mean_utilization": 88.7560975609756,
+        "peak_memory_MiB": 10861.0,
+        "samples": 205
+      }
+    },
+    {
+      "alloc_cpus": 0,
+      "alloc_tres": "",
+      "cpuHours": 0.0,
+      "cpu_efficiency": null,
+      "end": "2026-12-26T21:54:25",
+      "estimated_node_hours_charged": 0.0,
+      "gpuHours": 0.0,
+      "gpus": 0,
+      "idle": null,
+      "job": "63991864",
+      "max_rss_bytes": null,
+      "minutes": 0.0,
+      "name": "sfb5-cpu",
+      "start": "None",
+      "state": "CANCELLED",
+      "submit": "2026-12-26T21:01:10",
+      "utilization": {
+        "idle_fraction": null,
+        "mean_utilization": null,
+        "peak_memory_MiB": null,
+        "samples": 0
+      }
+    },
+    {
+      "alloc_cpus": 32,
+      "alloc_tres": "billing=32,cpu=32,energy=11183017,gres/gpu:a100=1,gres/gpu=1,mem=57472M,node=1",
+      "cpuHours": 10.6775,
+      "cpu_efficiency": 0.1257557317839196,
+      "end": "2026-12-27T02:20:03",
+      "estimated_node_hours_charged": 0.6633333333333333,
+      "gpuHours": 2.6533333333333333,
+      "gpus": 1,
+      "idle": 0.05817610062893082,
+      "job": "63999471",
+      "max_rss_bytes": 54083051520.0,
+      "minutes": 159.2,
+      "name": "sfb5-gpu",
+      "start": "2026-12-26T23:40:51",
+      "state": "COMPLETED",
+      "submit": "2026-12-26T23:39:52",
+      "utilization": {
+        "idle_fraction": 0.05817610062893082,
+        "mean_utilization": 79.66352201257861,
+        "peak_memory_MiB": 14067.0,
+        "samples": 636
+      }
+    },
+    {
+      "alloc_cpus": 64,
+      "alloc_tres": "billing=64,cpu=64,energy=3591674,mem=121920M,node=1",
+      "cpuHours": 8.050833333333333,
+      "cpu_efficiency": 0.0811285157649588,
+      "end": "2026-12-27T04:14:18",
+      "estimated_node_hours_charged": 0.38763888888888887,
+      "gpuHours": 0.0,
+      "gpus": 0,
+      "idle": null,
+      "job": "63999472",
+      "max_rss_bytes": 71204507648.0,
+      "minutes": 93.03333333333333,
+      "name": "sfb5-cpu",
+      "start": "2026-12-27T02:41:16",
+      "state": "COMPLETED",
+      "submit": "2026-12-26T23:39:53",
+      "utilization": {
+        "idle_fraction": null,
+        "mean_utilization": null,
+        "peak_memory_MiB": null,
+        "samples": 0
+      }
+    }
+  ],
+  "utc": "2026-12-27T15:23:49Z"
+}

@@ -1,0 +1,19 @@
+{
+  "frame_order_sha256": "72adb69471a65d0f535fb6b28b968508df671ba53792dd7b79d57af848ec4582",
+  "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+  "origin": "Round 3 test label cache, linked and verified",
+  "sha256": {
+    "angle_index": "3e49d3f75a53e208a4c1a25324355f48d35976a3c80981855d6b1f5302e07ef7",
+    "geometry_bits": "4f15aaf618fe97e3dff2a9c5be3d6c37dc2514c0b2d82c79410634388c77b0d0",
+    "has_labels": "7b3deadff81e2e42f7ba0400c5c5750409c7f1a82ccbb28b1d184e25e02a257b",
+    "ignore_bits": "187689a2d05ef297f2d754b51006cfd70e40c770098315ccc9803071efa186ac",
+    "peak_offsets": "d67b6c49a5f9ffbf00f9e1aa77c6b83ec038b13c46b3cdf52544d24d12807950",
+    "peak_rc": "999d6fe2dc58e5e112cd8fb20ee19983e8629b7500bfbea7b1596b6f927ecc09",
+    "peak_strength": "7559310a6d182c9801da05ea1a7acdc8e62798c2d5529e0fc46a03c6287dff46",
+    "peak_z": "edd9f5e590c85fe2619f01e551a18f88f907f51b6714a97dcfb177527cc3ed9a",
+    "unresolved_offsets": "216dad556e5af169ad5a377340549d200a2551e73f5542bc699e272d831aa0b7",
+    "unresolved_rc": "54f93b8fc370cb950d4e8fcb0ebf155167f1e1a8a6f445f13638b4a4104d4b9a",
+    "unresolved_reason": "5a00f6ec10c8f34086964062a049bc556d4d673522dd9c3c2517e48543b3b7c0"
+  },
+  "source": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-round3/evaluation_only/a8_test"
+}

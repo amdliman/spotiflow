@@ -1,0 +1,8 @@
+{
+  "candidates": 7882738,
+  "clipped_ranks": 5784,
+  "donor_rule": "same angle, other family, closest candidate count, ties by hash; partners take the donor content of their original score rank",
+  "frames_with_donor": 6525,
+  "frames_without_donor": 0,
+  "median_count_difference": 0.0
+}

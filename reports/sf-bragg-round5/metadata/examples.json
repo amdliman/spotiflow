@@ -1,0 +1,53 @@
+{
+  "candidate_ranks_listed": 400,
+  "detectors": [
+    "B0",
+    "A1",
+    "B1",
+    "Bperm"
+  ],
+  "frames": 53,
+  "missing": [],
+  "roles": {
+    "attention-failure": 1,
+    "attention-success": 1,
+    "bright-fp-introduced": 1,
+    "bright-fp-removed": 1,
+    "bright-site-lost": 1,
+    "development": 21,
+    "historical": 3,
+    "pair-merged": 1,
+    "pair-recovered": 1,
+    "score-independent": 12,
+    "unresolved-sites": 1,
+    "weak-change-q02": 3,
+    "weak-change-q50": 3,
+    "weak-change-q98": 3
+  },
+  "seed": 0,
+  "systems": {
+    "test": [
+      "B0",
+      "B0.tta",
+      "B0.R1",
+      "B0.R2",
+      "B0.R3",
+      "A1",
+      "B1",
+      "Bperm"
+    ],
+    "validation": [
+      "B0",
+      "B0.tta",
+      "B0.R1",
+      "B0.R2",
+      "B0.R3",
+      "B0.R3x",
+      "B0.R3self",
+      "A1",
+      "B1",
+      "Bperm",
+      "A2"
+    ]
+  }
+}

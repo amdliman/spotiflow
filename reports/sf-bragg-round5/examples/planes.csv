@@ -1,0 +1,743 @@
+key,plane,stack,index,quantity,rows,cols,png,display_low,display_high,display
+train-01ea7588-d15-2mrad,measured,planes/train-01ea7588-d15-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-01ea7588-d15-2mrad,measured_log,planes/train-01ea7588-d15-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-01ea7588-d15-2mrad_measured_log.png,0.0,1.0,linear
+train-01ea7588-d15-2mrad,potential_1,planes/train-01ea7588-d15-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-01ea7588-d15-2mrad,potential_2,planes/train-01ea7588-d15-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-01ea7588-d15-2mrad,potential_3,planes/train-01ea7588-d15-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-01ea7588-d15-2mrad,potential_mean,planes/train-01ea7588-d15-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-01ea7588-d15-2mrad_potential_mean.png,0.0,499.6443786621094,linear
+train-01ea7588-d15-2mrad,valid_mask,planes/train-01ea7588-d15-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-01ea7588-d15-2mrad,ignored_mask,planes/train-01ea7588-d15-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-01ea7588-d15-2mrad,target_width_1.0,planes/train-01ea7588-d15-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-01ea7588-d15-2mrad_target_width_1.0.png,0.0,1.0,linear
+train-01ea7588-d15-2mrad,target_width_0.75,planes/train-01ea7588-d15-2mrad.f32.gz,9,finest target of A1,256,256,previews/train-01ea7588-d15-2mrad_target_width_0.75.png,0.0,1.0,linear
+train-01ea7588-d15-2mrad,logits_B0,planes/train-01ea7588-d15-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-2mrad,logits_A1,planes/train-01ea7588-d15-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-2mrad,logits_B1,planes/train-01ea7588-d15-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-2mrad,logits_Bperm,planes/train-01ea7588-d15-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-1mrad,measured,planes/train-01ea7588-d15-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-01ea7588-d15-1mrad,measured_log,planes/train-01ea7588-d15-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-01ea7588-d15-1mrad_measured_log.png,0.0,1.0,linear
+train-01ea7588-d15-1mrad,potential_1,planes/train-01ea7588-d15-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-01ea7588-d15-1mrad,potential_2,planes/train-01ea7588-d15-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-01ea7588-d15-1mrad,potential_3,planes/train-01ea7588-d15-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-01ea7588-d15-1mrad,potential_mean,planes/train-01ea7588-d15-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-01ea7588-d15-1mrad_potential_mean.png,0.0,499.6443786621094,linear
+train-01ea7588-d15-1mrad,valid_mask,planes/train-01ea7588-d15-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-01ea7588-d15-1mrad,ignored_mask,planes/train-01ea7588-d15-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-01ea7588-d15-1mrad,target_width_1.0,planes/train-01ea7588-d15-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-01ea7588-d15-1mrad_target_width_1.0.png,0.0,1.0,linear
+train-01ea7588-d15-1mrad,target_width_0.75,planes/train-01ea7588-d15-1mrad.f32.gz,9,finest target of A1,256,256,previews/train-01ea7588-d15-1mrad_target_width_0.75.png,0.0,1.0,linear
+train-01ea7588-d15-1mrad,logits_B0,planes/train-01ea7588-d15-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-1mrad,logits_A1,planes/train-01ea7588-d15-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-1mrad,logits_B1,planes/train-01ea7588-d15-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-1mrad,logits_Bperm,planes/train-01ea7588-d15-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-4mrad,measured,planes/train-01ea7588-d15-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-01ea7588-d15-4mrad,measured_log,planes/train-01ea7588-d15-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-01ea7588-d15-4mrad_measured_log.png,0.0,1.0,linear
+train-01ea7588-d15-4mrad,potential_1,planes/train-01ea7588-d15-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-01ea7588-d15-4mrad,potential_2,planes/train-01ea7588-d15-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-01ea7588-d15-4mrad,potential_3,planes/train-01ea7588-d15-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-01ea7588-d15-4mrad,potential_mean,planes/train-01ea7588-d15-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-01ea7588-d15-4mrad_potential_mean.png,0.0,499.6443786621094,linear
+train-01ea7588-d15-4mrad,valid_mask,planes/train-01ea7588-d15-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-01ea7588-d15-4mrad,ignored_mask,planes/train-01ea7588-d15-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-01ea7588-d15-4mrad,target_width_1.0,planes/train-01ea7588-d15-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-01ea7588-d15-4mrad_target_width_1.0.png,0.0,1.0,linear
+train-01ea7588-d15-4mrad,target_width_0.75,planes/train-01ea7588-d15-4mrad.f32.gz,9,finest target of A1,256,256,previews/train-01ea7588-d15-4mrad_target_width_0.75.png,0.0,1.0,linear
+train-01ea7588-d15-4mrad,logits_B0,planes/train-01ea7588-d15-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-4mrad,logits_A1,planes/train-01ea7588-d15-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-4mrad,logits_B1,planes/train-01ea7588-d15-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-01ea7588-d15-4mrad,logits_Bperm,planes/train-01ea7588-d15-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-01ea7588-d15-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-1mrad,measured,planes/train-1124c3ea-d09-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-1124c3ea-d09-1mrad,measured_log,planes/train-1124c3ea-d09-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-1124c3ea-d09-1mrad_measured_log.png,0.0,1.0,linear
+train-1124c3ea-d09-1mrad,potential_1,planes/train-1124c3ea-d09-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-1124c3ea-d09-1mrad,potential_2,planes/train-1124c3ea-d09-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-1124c3ea-d09-1mrad,potential_3,planes/train-1124c3ea-d09-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-1124c3ea-d09-1mrad,potential_mean,planes/train-1124c3ea-d09-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-1124c3ea-d09-1mrad_potential_mean.png,0.0,136.2239990234375,linear
+train-1124c3ea-d09-1mrad,valid_mask,planes/train-1124c3ea-d09-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-1124c3ea-d09-1mrad,ignored_mask,planes/train-1124c3ea-d09-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-1124c3ea-d09-1mrad,target_width_1.0,planes/train-1124c3ea-d09-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-1124c3ea-d09-1mrad_target_width_1.0.png,0.0,1.0,linear
+train-1124c3ea-d09-1mrad,target_width_0.75,planes/train-1124c3ea-d09-1mrad.f32.gz,9,finest target of A1,256,256,previews/train-1124c3ea-d09-1mrad_target_width_0.75.png,0.0,1.0,linear
+train-1124c3ea-d09-1mrad,logits_B0,planes/train-1124c3ea-d09-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-1mrad,logits_A1,planes/train-1124c3ea-d09-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-1mrad,logits_B1,planes/train-1124c3ea-d09-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-1mrad,logits_Bperm,planes/train-1124c3ea-d09-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-4mrad,measured,planes/train-1124c3ea-d09-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-1124c3ea-d09-4mrad,measured_log,planes/train-1124c3ea-d09-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-1124c3ea-d09-4mrad_measured_log.png,0.0,1.0,linear
+train-1124c3ea-d09-4mrad,potential_1,planes/train-1124c3ea-d09-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-1124c3ea-d09-4mrad,potential_2,planes/train-1124c3ea-d09-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-1124c3ea-d09-4mrad,potential_3,planes/train-1124c3ea-d09-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-1124c3ea-d09-4mrad,potential_mean,planes/train-1124c3ea-d09-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-1124c3ea-d09-4mrad_potential_mean.png,0.0,136.2239990234375,linear
+train-1124c3ea-d09-4mrad,valid_mask,planes/train-1124c3ea-d09-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-1124c3ea-d09-4mrad,ignored_mask,planes/train-1124c3ea-d09-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-1124c3ea-d09-4mrad,target_width_1.0,planes/train-1124c3ea-d09-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-1124c3ea-d09-4mrad_target_width_1.0.png,0.0,1.0,linear
+train-1124c3ea-d09-4mrad,target_width_0.75,planes/train-1124c3ea-d09-4mrad.f32.gz,9,finest target of A1,256,256,previews/train-1124c3ea-d09-4mrad_target_width_0.75.png,0.0,1.0,linear
+train-1124c3ea-d09-4mrad,logits_B0,planes/train-1124c3ea-d09-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-4mrad,logits_A1,planes/train-1124c3ea-d09-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-4mrad,logits_B1,planes/train-1124c3ea-d09-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-4mrad,logits_Bperm,planes/train-1124c3ea-d09-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-2mrad,measured,planes/train-1124c3ea-d09-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-1124c3ea-d09-2mrad,measured_log,planes/train-1124c3ea-d09-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-1124c3ea-d09-2mrad_measured_log.png,0.0,1.0,linear
+train-1124c3ea-d09-2mrad,potential_1,planes/train-1124c3ea-d09-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-1124c3ea-d09-2mrad,potential_2,planes/train-1124c3ea-d09-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-1124c3ea-d09-2mrad,potential_3,planes/train-1124c3ea-d09-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-1124c3ea-d09-2mrad,potential_mean,planes/train-1124c3ea-d09-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-1124c3ea-d09-2mrad_potential_mean.png,0.0,136.2239990234375,linear
+train-1124c3ea-d09-2mrad,valid_mask,planes/train-1124c3ea-d09-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-1124c3ea-d09-2mrad,ignored_mask,planes/train-1124c3ea-d09-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-1124c3ea-d09-2mrad,target_width_1.0,planes/train-1124c3ea-d09-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-1124c3ea-d09-2mrad_target_width_1.0.png,0.0,1.0,linear
+train-1124c3ea-d09-2mrad,target_width_0.75,planes/train-1124c3ea-d09-2mrad.f32.gz,9,finest target of A1,256,256,previews/train-1124c3ea-d09-2mrad_target_width_0.75.png,0.0,1.0,linear
+train-1124c3ea-d09-2mrad,logits_B0,planes/train-1124c3ea-d09-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-2mrad,logits_A1,planes/train-1124c3ea-d09-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-2mrad,logits_B1,planes/train-1124c3ea-d09-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-1124c3ea-d09-2mrad,logits_Bperm,planes/train-1124c3ea-d09-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-1124c3ea-d09-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-1mrad,measured,planes/train-203650df-d20-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-203650df-d20-1mrad,measured_log,planes/train-203650df-d20-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-203650df-d20-1mrad_measured_log.png,0.0,1.0,linear
+train-203650df-d20-1mrad,potential_1,planes/train-203650df-d20-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-203650df-d20-1mrad,potential_2,planes/train-203650df-d20-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-203650df-d20-1mrad,potential_3,planes/train-203650df-d20-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-203650df-d20-1mrad,potential_mean,planes/train-203650df-d20-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-203650df-d20-1mrad_potential_mean.png,0.0,375.2872009277344,linear
+train-203650df-d20-1mrad,valid_mask,planes/train-203650df-d20-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-203650df-d20-1mrad,ignored_mask,planes/train-203650df-d20-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-203650df-d20-1mrad,target_width_1.0,planes/train-203650df-d20-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-203650df-d20-1mrad_target_width_1.0.png,0.0,1.0,linear
+train-203650df-d20-1mrad,target_width_0.75,planes/train-203650df-d20-1mrad.f32.gz,9,finest target of A1,256,256,previews/train-203650df-d20-1mrad_target_width_0.75.png,0.0,1.0,linear
+train-203650df-d20-1mrad,logits_B0,planes/train-203650df-d20-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-1mrad,logits_A1,planes/train-203650df-d20-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-1mrad,logits_B1,planes/train-203650df-d20-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-1mrad,logits_Bperm,planes/train-203650df-d20-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-2mrad,measured,planes/train-203650df-d20-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-203650df-d20-2mrad,measured_log,planes/train-203650df-d20-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-203650df-d20-2mrad_measured_log.png,0.0,1.0,linear
+train-203650df-d20-2mrad,potential_1,planes/train-203650df-d20-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-203650df-d20-2mrad,potential_2,planes/train-203650df-d20-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-203650df-d20-2mrad,potential_3,planes/train-203650df-d20-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-203650df-d20-2mrad,potential_mean,planes/train-203650df-d20-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-203650df-d20-2mrad_potential_mean.png,0.0,375.2872009277344,linear
+train-203650df-d20-2mrad,valid_mask,planes/train-203650df-d20-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-203650df-d20-2mrad,ignored_mask,planes/train-203650df-d20-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-203650df-d20-2mrad,target_width_1.0,planes/train-203650df-d20-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-203650df-d20-2mrad_target_width_1.0.png,0.0,1.0,linear
+train-203650df-d20-2mrad,target_width_0.75,planes/train-203650df-d20-2mrad.f32.gz,9,finest target of A1,256,256,previews/train-203650df-d20-2mrad_target_width_0.75.png,0.0,1.0,linear
+train-203650df-d20-2mrad,logits_B0,planes/train-203650df-d20-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-2mrad,logits_A1,planes/train-203650df-d20-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-2mrad,logits_B1,planes/train-203650df-d20-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-2mrad,logits_Bperm,planes/train-203650df-d20-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-4mrad,measured,planes/train-203650df-d20-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+train-203650df-d20-4mrad,measured_log,planes/train-203650df-d20-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/train-203650df-d20-4mrad_measured_log.png,0.0,1.0,linear
+train-203650df-d20-4mrad,potential_1,planes/train-203650df-d20-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+train-203650df-d20-4mrad,potential_2,planes/train-203650df-d20-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+train-203650df-d20-4mrad,potential_3,planes/train-203650df-d20-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+train-203650df-d20-4mrad,potential_mean,planes/train-203650df-d20-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/train-203650df-d20-4mrad_potential_mean.png,0.0,375.2872009277344,linear
+train-203650df-d20-4mrad,valid_mask,planes/train-203650df-d20-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+train-203650df-d20-4mrad,ignored_mask,planes/train-203650df-d20-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+train-203650df-d20-4mrad,target_width_1.0,planes/train-203650df-d20-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/train-203650df-d20-4mrad_target_width_1.0.png,0.0,1.0,linear
+train-203650df-d20-4mrad,target_width_0.75,planes/train-203650df-d20-4mrad.f32.gz,9,finest target of A1,256,256,previews/train-203650df-d20-4mrad_target_width_0.75.png,0.0,1.0,linear
+train-203650df-d20-4mrad,logits_B0,planes/train-203650df-d20-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-4mrad,logits_A1,planes/train-203650df-d20-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-4mrad,logits_B1,planes/train-203650df-d20-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+train-203650df-d20-4mrad,logits_Bperm,planes/train-203650df-d20-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/train-203650df-d20-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-4mrad,measured,planes/validation-01d19623-d01-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-01d19623-d01-4mrad,measured_log,planes/validation-01d19623-d01-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-01d19623-d01-4mrad_measured_log.png,0.0,1.0,linear
+validation-01d19623-d01-4mrad,potential_1,planes/validation-01d19623-d01-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-01d19623-d01-4mrad,potential_2,planes/validation-01d19623-d01-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-01d19623-d01-4mrad,potential_3,planes/validation-01d19623-d01-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-01d19623-d01-4mrad,potential_mean,planes/validation-01d19623-d01-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-01d19623-d01-4mrad_potential_mean.png,0.0,7.542617321014404,linear
+validation-01d19623-d01-4mrad,valid_mask,planes/validation-01d19623-d01-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-01d19623-d01-4mrad,ignored_mask,planes/validation-01d19623-d01-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-01d19623-d01-4mrad,target_width_1.0,planes/validation-01d19623-d01-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-01d19623-d01-4mrad_target_width_1.0.png,0.0,1.0,linear
+validation-01d19623-d01-4mrad,target_width_0.75,planes/validation-01d19623-d01-4mrad.f32.gz,9,finest target of A1,256,256,previews/validation-01d19623-d01-4mrad_target_width_0.75.png,0.0,1.0,linear
+validation-01d19623-d01-4mrad,logits_B0,planes/validation-01d19623-d01-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-4mrad,logits_A1,planes/validation-01d19623-d01-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-4mrad,logits_B1,planes/validation-01d19623-d01-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-4mrad,logits_Bperm,planes/validation-01d19623-d01-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-2mrad,measured,planes/validation-01d19623-d01-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-01d19623-d01-2mrad,measured_log,planes/validation-01d19623-d01-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-01d19623-d01-2mrad_measured_log.png,0.0,1.0,linear
+validation-01d19623-d01-2mrad,potential_1,planes/validation-01d19623-d01-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-01d19623-d01-2mrad,potential_2,planes/validation-01d19623-d01-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-01d19623-d01-2mrad,potential_3,planes/validation-01d19623-d01-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-01d19623-d01-2mrad,potential_mean,planes/validation-01d19623-d01-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-01d19623-d01-2mrad_potential_mean.png,0.0,7.542617321014404,linear
+validation-01d19623-d01-2mrad,valid_mask,planes/validation-01d19623-d01-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-01d19623-d01-2mrad,ignored_mask,planes/validation-01d19623-d01-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-01d19623-d01-2mrad,target_width_1.0,planes/validation-01d19623-d01-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-01d19623-d01-2mrad_target_width_1.0.png,0.0,1.0,linear
+validation-01d19623-d01-2mrad,target_width_0.75,planes/validation-01d19623-d01-2mrad.f32.gz,9,finest target of A1,256,256,previews/validation-01d19623-d01-2mrad_target_width_0.75.png,0.0,1.0,linear
+validation-01d19623-d01-2mrad,logits_B0,planes/validation-01d19623-d01-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-2mrad,logits_A1,planes/validation-01d19623-d01-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-2mrad,logits_B1,planes/validation-01d19623-d01-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-2mrad,logits_Bperm,planes/validation-01d19623-d01-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-1mrad,measured,planes/validation-01d19623-d01-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-01d19623-d01-1mrad,measured_log,planes/validation-01d19623-d01-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-01d19623-d01-1mrad_measured_log.png,0.0,1.0,linear
+validation-01d19623-d01-1mrad,potential_1,planes/validation-01d19623-d01-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-01d19623-d01-1mrad,potential_2,planes/validation-01d19623-d01-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-01d19623-d01-1mrad,potential_3,planes/validation-01d19623-d01-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-01d19623-d01-1mrad,potential_mean,planes/validation-01d19623-d01-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-01d19623-d01-1mrad_potential_mean.png,0.0,7.542617321014404,linear
+validation-01d19623-d01-1mrad,valid_mask,planes/validation-01d19623-d01-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-01d19623-d01-1mrad,ignored_mask,planes/validation-01d19623-d01-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-01d19623-d01-1mrad,target_width_1.0,planes/validation-01d19623-d01-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-01d19623-d01-1mrad_target_width_1.0.png,0.0,1.0,linear
+validation-01d19623-d01-1mrad,target_width_0.75,planes/validation-01d19623-d01-1mrad.f32.gz,9,finest target of A1,256,256,previews/validation-01d19623-d01-1mrad_target_width_0.75.png,0.0,1.0,linear
+validation-01d19623-d01-1mrad,logits_B0,planes/validation-01d19623-d01-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-1mrad,logits_A1,planes/validation-01d19623-d01-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-1mrad,logits_B1,planes/validation-01d19623-d01-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-01d19623-d01-1mrad,logits_Bperm,planes/validation-01d19623-d01-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-01d19623-d01-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-1mrad,measured,planes/validation-151e7407-d09-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-151e7407-d09-1mrad,measured_log,planes/validation-151e7407-d09-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-151e7407-d09-1mrad_measured_log.png,0.0,1.0,linear
+validation-151e7407-d09-1mrad,potential_1,planes/validation-151e7407-d09-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-151e7407-d09-1mrad,potential_2,planes/validation-151e7407-d09-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-151e7407-d09-1mrad,potential_3,planes/validation-151e7407-d09-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-151e7407-d09-1mrad,potential_mean,planes/validation-151e7407-d09-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-151e7407-d09-1mrad_potential_mean.png,0.0,31.743993759155273,linear
+validation-151e7407-d09-1mrad,valid_mask,planes/validation-151e7407-d09-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-151e7407-d09-1mrad,ignored_mask,planes/validation-151e7407-d09-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-151e7407-d09-1mrad,target_width_1.0,planes/validation-151e7407-d09-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-151e7407-d09-1mrad_target_width_1.0.png,0.0,1.0,linear
+validation-151e7407-d09-1mrad,target_width_0.75,planes/validation-151e7407-d09-1mrad.f32.gz,9,finest target of A1,256,256,previews/validation-151e7407-d09-1mrad_target_width_0.75.png,0.0,1.0,linear
+validation-151e7407-d09-1mrad,logits_B0,planes/validation-151e7407-d09-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-1mrad,logits_A1,planes/validation-151e7407-d09-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-1mrad,logits_B1,planes/validation-151e7407-d09-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-1mrad,logits_Bperm,planes/validation-151e7407-d09-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-2mrad,measured,planes/validation-151e7407-d09-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-151e7407-d09-2mrad,measured_log,planes/validation-151e7407-d09-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-151e7407-d09-2mrad_measured_log.png,0.0,1.0,linear
+validation-151e7407-d09-2mrad,potential_1,planes/validation-151e7407-d09-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-151e7407-d09-2mrad,potential_2,planes/validation-151e7407-d09-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-151e7407-d09-2mrad,potential_3,planes/validation-151e7407-d09-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-151e7407-d09-2mrad,potential_mean,planes/validation-151e7407-d09-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-151e7407-d09-2mrad_potential_mean.png,0.0,31.743993759155273,linear
+validation-151e7407-d09-2mrad,valid_mask,planes/validation-151e7407-d09-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-151e7407-d09-2mrad,ignored_mask,planes/validation-151e7407-d09-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-151e7407-d09-2mrad,target_width_1.0,planes/validation-151e7407-d09-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-151e7407-d09-2mrad_target_width_1.0.png,0.0,1.0,linear
+validation-151e7407-d09-2mrad,target_width_0.75,planes/validation-151e7407-d09-2mrad.f32.gz,9,finest target of A1,256,256,previews/validation-151e7407-d09-2mrad_target_width_0.75.png,0.0,1.0,linear
+validation-151e7407-d09-2mrad,logits_B0,planes/validation-151e7407-d09-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-2mrad,logits_A1,planes/validation-151e7407-d09-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-2mrad,logits_B1,planes/validation-151e7407-d09-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-2mrad,logits_Bperm,planes/validation-151e7407-d09-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-4mrad,measured,planes/validation-151e7407-d09-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-151e7407-d09-4mrad,measured_log,planes/validation-151e7407-d09-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-151e7407-d09-4mrad_measured_log.png,0.0,1.0,linear
+validation-151e7407-d09-4mrad,potential_1,planes/validation-151e7407-d09-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-151e7407-d09-4mrad,potential_2,planes/validation-151e7407-d09-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-151e7407-d09-4mrad,potential_3,planes/validation-151e7407-d09-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-151e7407-d09-4mrad,potential_mean,planes/validation-151e7407-d09-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-151e7407-d09-4mrad_potential_mean.png,0.0,31.743993759155273,linear
+validation-151e7407-d09-4mrad,valid_mask,planes/validation-151e7407-d09-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-151e7407-d09-4mrad,ignored_mask,planes/validation-151e7407-d09-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-151e7407-d09-4mrad,target_width_1.0,planes/validation-151e7407-d09-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-151e7407-d09-4mrad_target_width_1.0.png,0.0,1.0,linear
+validation-151e7407-d09-4mrad,target_width_0.75,planes/validation-151e7407-d09-4mrad.f32.gz,9,finest target of A1,256,256,previews/validation-151e7407-d09-4mrad_target_width_0.75.png,0.0,1.0,linear
+validation-151e7407-d09-4mrad,logits_B0,planes/validation-151e7407-d09-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-4mrad,logits_A1,planes/validation-151e7407-d09-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-4mrad,logits_B1,planes/validation-151e7407-d09-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-151e7407-d09-4mrad,logits_Bperm,planes/validation-151e7407-d09-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-151e7407-d09-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-1mrad,measured,planes/validation-1f1d9938-d05-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-1f1d9938-d05-1mrad,measured_log,planes/validation-1f1d9938-d05-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-1f1d9938-d05-1mrad_measured_log.png,0.0,1.0,linear
+validation-1f1d9938-d05-1mrad,potential_1,planes/validation-1f1d9938-d05-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-1f1d9938-d05-1mrad,potential_2,planes/validation-1f1d9938-d05-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-1f1d9938-d05-1mrad,potential_3,planes/validation-1f1d9938-d05-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-1f1d9938-d05-1mrad,potential_mean,planes/validation-1f1d9938-d05-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-1f1d9938-d05-1mrad_potential_mean.png,0.0,64.81729125976562,linear
+validation-1f1d9938-d05-1mrad,valid_mask,planes/validation-1f1d9938-d05-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-1f1d9938-d05-1mrad,ignored_mask,planes/validation-1f1d9938-d05-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-1f1d9938-d05-1mrad,target_width_1.0,planes/validation-1f1d9938-d05-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-1f1d9938-d05-1mrad_target_width_1.0.png,0.0,1.0,linear
+validation-1f1d9938-d05-1mrad,target_width_0.75,planes/validation-1f1d9938-d05-1mrad.f32.gz,9,finest target of A1,256,256,previews/validation-1f1d9938-d05-1mrad_target_width_0.75.png,0.0,1.0,linear
+validation-1f1d9938-d05-1mrad,logits_B0,planes/validation-1f1d9938-d05-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-1mrad,logits_A1,planes/validation-1f1d9938-d05-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-1mrad,logits_B1,planes/validation-1f1d9938-d05-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-1mrad,logits_Bperm,planes/validation-1f1d9938-d05-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-4mrad,measured,planes/validation-1f1d9938-d05-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-1f1d9938-d05-4mrad,measured_log,planes/validation-1f1d9938-d05-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-1f1d9938-d05-4mrad_measured_log.png,0.0,1.0,linear
+validation-1f1d9938-d05-4mrad,potential_1,planes/validation-1f1d9938-d05-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-1f1d9938-d05-4mrad,potential_2,planes/validation-1f1d9938-d05-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-1f1d9938-d05-4mrad,potential_3,planes/validation-1f1d9938-d05-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-1f1d9938-d05-4mrad,potential_mean,planes/validation-1f1d9938-d05-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-1f1d9938-d05-4mrad_potential_mean.png,0.0,64.81729125976562,linear
+validation-1f1d9938-d05-4mrad,valid_mask,planes/validation-1f1d9938-d05-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-1f1d9938-d05-4mrad,ignored_mask,planes/validation-1f1d9938-d05-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-1f1d9938-d05-4mrad,target_width_1.0,planes/validation-1f1d9938-d05-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-1f1d9938-d05-4mrad_target_width_1.0.png,0.0,1.0,linear
+validation-1f1d9938-d05-4mrad,target_width_0.75,planes/validation-1f1d9938-d05-4mrad.f32.gz,9,finest target of A1,256,256,previews/validation-1f1d9938-d05-4mrad_target_width_0.75.png,0.0,1.0,linear
+validation-1f1d9938-d05-4mrad,logits_B0,planes/validation-1f1d9938-d05-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-4mrad,logits_A1,planes/validation-1f1d9938-d05-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-4mrad,logits_B1,planes/validation-1f1d9938-d05-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-4mrad,logits_Bperm,planes/validation-1f1d9938-d05-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-2mrad,measured,planes/validation-1f1d9938-d05-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-1f1d9938-d05-2mrad,measured_log,planes/validation-1f1d9938-d05-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-1f1d9938-d05-2mrad_measured_log.png,0.0,1.0,linear
+validation-1f1d9938-d05-2mrad,potential_1,planes/validation-1f1d9938-d05-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-1f1d9938-d05-2mrad,potential_2,planes/validation-1f1d9938-d05-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-1f1d9938-d05-2mrad,potential_3,planes/validation-1f1d9938-d05-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-1f1d9938-d05-2mrad,potential_mean,planes/validation-1f1d9938-d05-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-1f1d9938-d05-2mrad_potential_mean.png,0.0,64.81729125976562,linear
+validation-1f1d9938-d05-2mrad,valid_mask,planes/validation-1f1d9938-d05-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-1f1d9938-d05-2mrad,ignored_mask,planes/validation-1f1d9938-d05-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-1f1d9938-d05-2mrad,target_width_1.0,planes/validation-1f1d9938-d05-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-1f1d9938-d05-2mrad_target_width_1.0.png,0.0,1.0,linear
+validation-1f1d9938-d05-2mrad,target_width_0.75,planes/validation-1f1d9938-d05-2mrad.f32.gz,9,finest target of A1,256,256,previews/validation-1f1d9938-d05-2mrad_target_width_0.75.png,0.0,1.0,linear
+validation-1f1d9938-d05-2mrad,logits_B0,planes/validation-1f1d9938-d05-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-2mrad,logits_A1,planes/validation-1f1d9938-d05-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-2mrad,logits_B1,planes/validation-1f1d9938-d05-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-1f1d9938-d05-2mrad,logits_Bperm,planes/validation-1f1d9938-d05-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-1f1d9938-d05-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-1mrad,measured,planes/validation-82bf4921-d05-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-82bf4921-d05-1mrad,measured_log,planes/validation-82bf4921-d05-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-82bf4921-d05-1mrad_measured_log.png,0.0,1.0,linear
+validation-82bf4921-d05-1mrad,potential_1,planes/validation-82bf4921-d05-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-82bf4921-d05-1mrad,potential_2,planes/validation-82bf4921-d05-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-82bf4921-d05-1mrad,potential_3,planes/validation-82bf4921-d05-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-82bf4921-d05-1mrad,potential_mean,planes/validation-82bf4921-d05-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-82bf4921-d05-1mrad_potential_mean.png,0.0,52.075435638427734,linear
+validation-82bf4921-d05-1mrad,valid_mask,planes/validation-82bf4921-d05-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-82bf4921-d05-1mrad,ignored_mask,planes/validation-82bf4921-d05-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-82bf4921-d05-1mrad,target_width_1.0,planes/validation-82bf4921-d05-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-82bf4921-d05-1mrad_target_width_1.0.png,0.0,1.0,linear
+validation-82bf4921-d05-1mrad,target_width_0.75,planes/validation-82bf4921-d05-1mrad.f32.gz,9,finest target of A1,256,256,previews/validation-82bf4921-d05-1mrad_target_width_0.75.png,0.0,1.0,linear
+validation-82bf4921-d05-1mrad,logits_B0,planes/validation-82bf4921-d05-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-1mrad,logits_A1,planes/validation-82bf4921-d05-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-1mrad,logits_B1,planes/validation-82bf4921-d05-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-1mrad,logits_Bperm,planes/validation-82bf4921-d05-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-2mrad,measured,planes/validation-82bf4921-d05-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-82bf4921-d05-2mrad,measured_log,planes/validation-82bf4921-d05-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-82bf4921-d05-2mrad_measured_log.png,0.0,1.0,linear
+validation-82bf4921-d05-2mrad,potential_1,planes/validation-82bf4921-d05-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-82bf4921-d05-2mrad,potential_2,planes/validation-82bf4921-d05-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-82bf4921-d05-2mrad,potential_3,planes/validation-82bf4921-d05-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-82bf4921-d05-2mrad,potential_mean,planes/validation-82bf4921-d05-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-82bf4921-d05-2mrad_potential_mean.png,0.0,52.075435638427734,linear
+validation-82bf4921-d05-2mrad,valid_mask,planes/validation-82bf4921-d05-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-82bf4921-d05-2mrad,ignored_mask,planes/validation-82bf4921-d05-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-82bf4921-d05-2mrad,target_width_1.0,planes/validation-82bf4921-d05-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-82bf4921-d05-2mrad_target_width_1.0.png,0.0,1.0,linear
+validation-82bf4921-d05-2mrad,target_width_0.75,planes/validation-82bf4921-d05-2mrad.f32.gz,9,finest target of A1,256,256,previews/validation-82bf4921-d05-2mrad_target_width_0.75.png,0.0,1.0,linear
+validation-82bf4921-d05-2mrad,logits_B0,planes/validation-82bf4921-d05-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-2mrad,logits_A1,planes/validation-82bf4921-d05-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-2mrad,logits_B1,planes/validation-82bf4921-d05-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-2mrad,logits_Bperm,planes/validation-82bf4921-d05-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-4mrad,measured,planes/validation-82bf4921-d05-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+validation-82bf4921-d05-4mrad,measured_log,planes/validation-82bf4921-d05-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/validation-82bf4921-d05-4mrad_measured_log.png,0.0,1.0,linear
+validation-82bf4921-d05-4mrad,potential_1,planes/validation-82bf4921-d05-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+validation-82bf4921-d05-4mrad,potential_2,planes/validation-82bf4921-d05-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+validation-82bf4921-d05-4mrad,potential_3,planes/validation-82bf4921-d05-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+validation-82bf4921-d05-4mrad,potential_mean,planes/validation-82bf4921-d05-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/validation-82bf4921-d05-4mrad_potential_mean.png,0.0,52.075435638427734,linear
+validation-82bf4921-d05-4mrad,valid_mask,planes/validation-82bf4921-d05-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+validation-82bf4921-d05-4mrad,ignored_mask,planes/validation-82bf4921-d05-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+validation-82bf4921-d05-4mrad,target_width_1.0,planes/validation-82bf4921-d05-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/validation-82bf4921-d05-4mrad_target_width_1.0.png,0.0,1.0,linear
+validation-82bf4921-d05-4mrad,target_width_0.75,planes/validation-82bf4921-d05-4mrad.f32.gz,9,finest target of A1,256,256,previews/validation-82bf4921-d05-4mrad_target_width_0.75.png,0.0,1.0,linear
+validation-82bf4921-d05-4mrad,logits_B0,planes/validation-82bf4921-d05-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-4mrad,logits_A1,planes/validation-82bf4921-d05-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-4mrad,logits_B1,planes/validation-82bf4921-d05-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+validation-82bf4921-d05-4mrad,logits_Bperm,planes/validation-82bf4921-d05-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/validation-82bf4921-d05-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-0b498994-d17-4mrad,measured,planes/test-0b498994-d17-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-0b498994-d17-4mrad,measured_log,planes/test-0b498994-d17-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-0b498994-d17-4mrad_measured_log.png,0.0,1.0,linear
+test-0b498994-d17-4mrad,potential_1,planes/test-0b498994-d17-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-0b498994-d17-4mrad,potential_2,planes/test-0b498994-d17-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-0b498994-d17-4mrad,potential_3,planes/test-0b498994-d17-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-0b498994-d17-4mrad,potential_mean,planes/test-0b498994-d17-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-0b498994-d17-4mrad_potential_mean.png,0.0,176.07225036621094,linear
+test-0b498994-d17-4mrad,valid_mask,planes/test-0b498994-d17-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-0b498994-d17-4mrad,ignored_mask,planes/test-0b498994-d17-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-0b498994-d17-4mrad,target_width_1.0,planes/test-0b498994-d17-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-0b498994-d17-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-0b498994-d17-4mrad,target_width_0.75,planes/test-0b498994-d17-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-0b498994-d17-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-0b498994-d17-4mrad,logits_B0,planes/test-0b498994-d17-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-0b498994-d17-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-0b498994-d17-4mrad,logits_A1,planes/test-0b498994-d17-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-0b498994-d17-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-0b498994-d17-4mrad,logits_B1,planes/test-0b498994-d17-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-0b498994-d17-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-0b498994-d17-4mrad,logits_Bperm,planes/test-0b498994-d17-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-0b498994-d17-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-107c7b18-d16-2mrad,measured,planes/test-107c7b18-d16-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-107c7b18-d16-2mrad,measured_log,planes/test-107c7b18-d16-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-107c7b18-d16-2mrad_measured_log.png,0.0,1.0,linear
+test-107c7b18-d16-2mrad,potential_1,planes/test-107c7b18-d16-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-107c7b18-d16-2mrad,potential_2,planes/test-107c7b18-d16-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-107c7b18-d16-2mrad,potential_3,planes/test-107c7b18-d16-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-107c7b18-d16-2mrad,potential_mean,planes/test-107c7b18-d16-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-107c7b18-d16-2mrad_potential_mean.png,0.0,324.8863830566406,linear
+test-107c7b18-d16-2mrad,valid_mask,planes/test-107c7b18-d16-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-107c7b18-d16-2mrad,ignored_mask,planes/test-107c7b18-d16-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-107c7b18-d16-2mrad,target_width_1.0,planes/test-107c7b18-d16-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-107c7b18-d16-2mrad_target_width_1.0.png,0.0,1.0,linear
+test-107c7b18-d16-2mrad,target_width_0.75,planes/test-107c7b18-d16-2mrad.f32.gz,9,finest target of A1,256,256,previews/test-107c7b18-d16-2mrad_target_width_0.75.png,0.0,1.0,linear
+test-107c7b18-d16-2mrad,logits_B0,planes/test-107c7b18-d16-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-107c7b18-d16-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-107c7b18-d16-2mrad,logits_A1,planes/test-107c7b18-d16-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-107c7b18-d16-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-107c7b18-d16-2mrad,logits_B1,planes/test-107c7b18-d16-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-107c7b18-d16-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-107c7b18-d16-2mrad,logits_Bperm,planes/test-107c7b18-d16-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-107c7b18-d16-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-31ac7fb4-d17-1mrad,measured,planes/test-31ac7fb4-d17-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-31ac7fb4-d17-1mrad,measured_log,planes/test-31ac7fb4-d17-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-31ac7fb4-d17-1mrad_measured_log.png,0.0,1.0,linear
+test-31ac7fb4-d17-1mrad,potential_1,planes/test-31ac7fb4-d17-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-31ac7fb4-d17-1mrad,potential_2,planes/test-31ac7fb4-d17-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-31ac7fb4-d17-1mrad,potential_3,planes/test-31ac7fb4-d17-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-31ac7fb4-d17-1mrad,potential_mean,planes/test-31ac7fb4-d17-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-31ac7fb4-d17-1mrad_potential_mean.png,0.0,200.3156280517578,linear
+test-31ac7fb4-d17-1mrad,valid_mask,planes/test-31ac7fb4-d17-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-31ac7fb4-d17-1mrad,ignored_mask,planes/test-31ac7fb4-d17-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-31ac7fb4-d17-1mrad,target_width_1.0,planes/test-31ac7fb4-d17-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-31ac7fb4-d17-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-31ac7fb4-d17-1mrad,target_width_0.75,planes/test-31ac7fb4-d17-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-31ac7fb4-d17-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-31ac7fb4-d17-1mrad,logits_B0,planes/test-31ac7fb4-d17-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-31ac7fb4-d17-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-31ac7fb4-d17-1mrad,logits_A1,planes/test-31ac7fb4-d17-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-31ac7fb4-d17-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-31ac7fb4-d17-1mrad,logits_B1,planes/test-31ac7fb4-d17-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-31ac7fb4-d17-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-31ac7fb4-d17-1mrad,logits_Bperm,planes/test-31ac7fb4-d17-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-31ac7fb4-d17-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-3ae9e0f4-d07-4mrad,measured,planes/test-3ae9e0f4-d07-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-3ae9e0f4-d07-4mrad,measured_log,planes/test-3ae9e0f4-d07-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-3ae9e0f4-d07-4mrad_measured_log.png,0.0,1.0,linear
+test-3ae9e0f4-d07-4mrad,potential_1,planes/test-3ae9e0f4-d07-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-3ae9e0f4-d07-4mrad,potential_2,planes/test-3ae9e0f4-d07-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-3ae9e0f4-d07-4mrad,potential_3,planes/test-3ae9e0f4-d07-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-3ae9e0f4-d07-4mrad,potential_mean,planes/test-3ae9e0f4-d07-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-3ae9e0f4-d07-4mrad_potential_mean.png,0.0,58.1147346496582,linear
+test-3ae9e0f4-d07-4mrad,valid_mask,planes/test-3ae9e0f4-d07-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-3ae9e0f4-d07-4mrad,ignored_mask,planes/test-3ae9e0f4-d07-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-3ae9e0f4-d07-4mrad,target_width_1.0,planes/test-3ae9e0f4-d07-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-3ae9e0f4-d07-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-3ae9e0f4-d07-4mrad,target_width_0.75,planes/test-3ae9e0f4-d07-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-3ae9e0f4-d07-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-3ae9e0f4-d07-4mrad,logits_B0,planes/test-3ae9e0f4-d07-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-3ae9e0f4-d07-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-3ae9e0f4-d07-4mrad,logits_A1,planes/test-3ae9e0f4-d07-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-3ae9e0f4-d07-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-3ae9e0f4-d07-4mrad,logits_B1,planes/test-3ae9e0f4-d07-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-3ae9e0f4-d07-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-3ae9e0f4-d07-4mrad,logits_Bperm,planes/test-3ae9e0f4-d07-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-3ae9e0f4-d07-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-4da0d6be-d02-1mrad,measured,planes/test-4da0d6be-d02-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-4da0d6be-d02-1mrad,measured_log,planes/test-4da0d6be-d02-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-4da0d6be-d02-1mrad_measured_log.png,0.0,1.0,linear
+test-4da0d6be-d02-1mrad,potential_1,planes/test-4da0d6be-d02-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-4da0d6be-d02-1mrad,potential_2,planes/test-4da0d6be-d02-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-4da0d6be-d02-1mrad,potential_3,planes/test-4da0d6be-d02-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-4da0d6be-d02-1mrad,potential_mean,planes/test-4da0d6be-d02-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-4da0d6be-d02-1mrad_potential_mean.png,0.0,45.549285888671875,linear
+test-4da0d6be-d02-1mrad,valid_mask,planes/test-4da0d6be-d02-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-4da0d6be-d02-1mrad,ignored_mask,planes/test-4da0d6be-d02-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-4da0d6be-d02-1mrad,target_width_1.0,planes/test-4da0d6be-d02-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-4da0d6be-d02-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-4da0d6be-d02-1mrad,target_width_0.75,planes/test-4da0d6be-d02-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-4da0d6be-d02-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-4da0d6be-d02-1mrad,logits_B0,planes/test-4da0d6be-d02-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-4da0d6be-d02-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-4da0d6be-d02-1mrad,logits_A1,planes/test-4da0d6be-d02-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-4da0d6be-d02-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-4da0d6be-d02-1mrad,logits_B1,planes/test-4da0d6be-d02-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-4da0d6be-d02-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-4da0d6be-d02-1mrad,logits_Bperm,planes/test-4da0d6be-d02-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-4da0d6be-d02-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-5ad6a2a4-d01-1mrad,measured,planes/test-5ad6a2a4-d01-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-5ad6a2a4-d01-1mrad,measured_log,planes/test-5ad6a2a4-d01-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-5ad6a2a4-d01-1mrad_measured_log.png,0.0,1.0,linear
+test-5ad6a2a4-d01-1mrad,potential_1,planes/test-5ad6a2a4-d01-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-5ad6a2a4-d01-1mrad,potential_2,planes/test-5ad6a2a4-d01-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-5ad6a2a4-d01-1mrad,potential_3,planes/test-5ad6a2a4-d01-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-5ad6a2a4-d01-1mrad,potential_mean,planes/test-5ad6a2a4-d01-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-5ad6a2a4-d01-1mrad_potential_mean.png,0.0,6.408205032348633,linear
+test-5ad6a2a4-d01-1mrad,valid_mask,planes/test-5ad6a2a4-d01-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-5ad6a2a4-d01-1mrad,ignored_mask,planes/test-5ad6a2a4-d01-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-5ad6a2a4-d01-1mrad,target_width_1.0,planes/test-5ad6a2a4-d01-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-5ad6a2a4-d01-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-5ad6a2a4-d01-1mrad,target_width_0.75,planes/test-5ad6a2a4-d01-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-5ad6a2a4-d01-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-5ad6a2a4-d01-1mrad,logits_B0,planes/test-5ad6a2a4-d01-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-5ad6a2a4-d01-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-5ad6a2a4-d01-1mrad,logits_A1,planes/test-5ad6a2a4-d01-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-5ad6a2a4-d01-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-5ad6a2a4-d01-1mrad,logits_B1,planes/test-5ad6a2a4-d01-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-5ad6a2a4-d01-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-5ad6a2a4-d01-1mrad,logits_Bperm,planes/test-5ad6a2a4-d01-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-5ad6a2a4-d01-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-6d4f2a0c-d12-1mrad,measured,planes/test-6d4f2a0c-d12-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-6d4f2a0c-d12-1mrad,measured_log,planes/test-6d4f2a0c-d12-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-6d4f2a0c-d12-1mrad_measured_log.png,0.0,1.0,linear
+test-6d4f2a0c-d12-1mrad,potential_1,planes/test-6d4f2a0c-d12-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-6d4f2a0c-d12-1mrad,potential_2,planes/test-6d4f2a0c-d12-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-6d4f2a0c-d12-1mrad,potential_3,planes/test-6d4f2a0c-d12-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-6d4f2a0c-d12-1mrad,potential_mean,planes/test-6d4f2a0c-d12-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-6d4f2a0c-d12-1mrad_potential_mean.png,0.0,190.24560546875,linear
+test-6d4f2a0c-d12-1mrad,valid_mask,planes/test-6d4f2a0c-d12-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-6d4f2a0c-d12-1mrad,ignored_mask,planes/test-6d4f2a0c-d12-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-6d4f2a0c-d12-1mrad,target_width_1.0,planes/test-6d4f2a0c-d12-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-6d4f2a0c-d12-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-6d4f2a0c-d12-1mrad,target_width_0.75,planes/test-6d4f2a0c-d12-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-6d4f2a0c-d12-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-6d4f2a0c-d12-1mrad,logits_B0,planes/test-6d4f2a0c-d12-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-6d4f2a0c-d12-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-6d4f2a0c-d12-1mrad,logits_A1,planes/test-6d4f2a0c-d12-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-6d4f2a0c-d12-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-6d4f2a0c-d12-1mrad,logits_B1,planes/test-6d4f2a0c-d12-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-6d4f2a0c-d12-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-6d4f2a0c-d12-1mrad,logits_Bperm,planes/test-6d4f2a0c-d12-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-6d4f2a0c-d12-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-6f71e09c-d24-1mrad,measured,planes/test-6f71e09c-d24-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-6f71e09c-d24-1mrad,measured_log,planes/test-6f71e09c-d24-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-6f71e09c-d24-1mrad_measured_log.png,0.0,1.0,linear
+test-6f71e09c-d24-1mrad,potential_1,planes/test-6f71e09c-d24-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-6f71e09c-d24-1mrad,potential_2,planes/test-6f71e09c-d24-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-6f71e09c-d24-1mrad,potential_3,planes/test-6f71e09c-d24-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-6f71e09c-d24-1mrad,potential_mean,planes/test-6f71e09c-d24-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-6f71e09c-d24-1mrad_potential_mean.png,0.0,334.7679443359375,linear
+test-6f71e09c-d24-1mrad,valid_mask,planes/test-6f71e09c-d24-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-6f71e09c-d24-1mrad,ignored_mask,planes/test-6f71e09c-d24-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-6f71e09c-d24-1mrad,target_width_1.0,planes/test-6f71e09c-d24-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-6f71e09c-d24-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-6f71e09c-d24-1mrad,target_width_0.75,planes/test-6f71e09c-d24-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-6f71e09c-d24-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-6f71e09c-d24-1mrad,logits_B0,planes/test-6f71e09c-d24-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-6f71e09c-d24-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-6f71e09c-d24-1mrad,logits_A1,planes/test-6f71e09c-d24-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-6f71e09c-d24-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-6f71e09c-d24-1mrad,logits_B1,planes/test-6f71e09c-d24-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-6f71e09c-d24-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-6f71e09c-d24-1mrad,logits_Bperm,planes/test-6f71e09c-d24-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-6f71e09c-d24-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-7246d7b4-d03-4mrad,measured,planes/test-7246d7b4-d03-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-7246d7b4-d03-4mrad,measured_log,planes/test-7246d7b4-d03-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-7246d7b4-d03-4mrad_measured_log.png,0.0,1.0,linear
+test-7246d7b4-d03-4mrad,potential_1,planes/test-7246d7b4-d03-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-7246d7b4-d03-4mrad,potential_2,planes/test-7246d7b4-d03-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-7246d7b4-d03-4mrad,potential_3,planes/test-7246d7b4-d03-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-7246d7b4-d03-4mrad,potential_mean,planes/test-7246d7b4-d03-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-7246d7b4-d03-4mrad_potential_mean.png,0.0,21.73712921142578,linear
+test-7246d7b4-d03-4mrad,valid_mask,planes/test-7246d7b4-d03-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-7246d7b4-d03-4mrad,ignored_mask,planes/test-7246d7b4-d03-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-7246d7b4-d03-4mrad,target_width_1.0,planes/test-7246d7b4-d03-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-7246d7b4-d03-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-7246d7b4-d03-4mrad,target_width_0.75,planes/test-7246d7b4-d03-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-7246d7b4-d03-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-7246d7b4-d03-4mrad,logits_B0,planes/test-7246d7b4-d03-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-7246d7b4-d03-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-7246d7b4-d03-4mrad,logits_A1,planes/test-7246d7b4-d03-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-7246d7b4-d03-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-7246d7b4-d03-4mrad,logits_B1,planes/test-7246d7b4-d03-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-7246d7b4-d03-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-7246d7b4-d03-4mrad,logits_Bperm,planes/test-7246d7b4-d03-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-7246d7b4-d03-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d06-2mrad,measured,planes/test-7cf65c7d-d06-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-7cf65c7d-d06-2mrad,measured_log,planes/test-7cf65c7d-d06-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-7cf65c7d-d06-2mrad_measured_log.png,0.0,1.0,linear
+test-7cf65c7d-d06-2mrad,potential_1,planes/test-7cf65c7d-d06-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-7cf65c7d-d06-2mrad,potential_2,planes/test-7cf65c7d-d06-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-7cf65c7d-d06-2mrad,potential_3,planes/test-7cf65c7d-d06-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-7cf65c7d-d06-2mrad,potential_mean,planes/test-7cf65c7d-d06-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-7cf65c7d-d06-2mrad_potential_mean.png,0.0,46.423885345458984,linear
+test-7cf65c7d-d06-2mrad,valid_mask,planes/test-7cf65c7d-d06-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-7cf65c7d-d06-2mrad,ignored_mask,planes/test-7cf65c7d-d06-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-7cf65c7d-d06-2mrad,target_width_1.0,planes/test-7cf65c7d-d06-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-7cf65c7d-d06-2mrad_target_width_1.0.png,0.0,1.0,linear
+test-7cf65c7d-d06-2mrad,target_width_0.75,planes/test-7cf65c7d-d06-2mrad.f32.gz,9,finest target of A1,256,256,previews/test-7cf65c7d-d06-2mrad_target_width_0.75.png,0.0,1.0,linear
+test-7cf65c7d-d06-2mrad,logits_B0,planes/test-7cf65c7d-d06-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d06-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d06-2mrad,logits_A1,planes/test-7cf65c7d-d06-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d06-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d06-2mrad,logits_B1,planes/test-7cf65c7d-d06-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d06-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d06-2mrad,logits_Bperm,planes/test-7cf65c7d-d06-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d06-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d18-4mrad,measured,planes/test-7cf65c7d-d18-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-7cf65c7d-d18-4mrad,measured_log,planes/test-7cf65c7d-d18-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-7cf65c7d-d18-4mrad_measured_log.png,0.0,1.0,linear
+test-7cf65c7d-d18-4mrad,potential_1,planes/test-7cf65c7d-d18-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-7cf65c7d-d18-4mrad,potential_2,planes/test-7cf65c7d-d18-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-7cf65c7d-d18-4mrad,potential_3,planes/test-7cf65c7d-d18-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-7cf65c7d-d18-4mrad,potential_mean,planes/test-7cf65c7d-d18-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-7cf65c7d-d18-4mrad_potential_mean.png,0.0,150.8983612060547,linear
+test-7cf65c7d-d18-4mrad,valid_mask,planes/test-7cf65c7d-d18-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-7cf65c7d-d18-4mrad,ignored_mask,planes/test-7cf65c7d-d18-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-7cf65c7d-d18-4mrad,target_width_1.0,planes/test-7cf65c7d-d18-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-7cf65c7d-d18-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-7cf65c7d-d18-4mrad,target_width_0.75,planes/test-7cf65c7d-d18-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-7cf65c7d-d18-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-7cf65c7d-d18-4mrad,logits_B0,planes/test-7cf65c7d-d18-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d18-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d18-4mrad,logits_A1,planes/test-7cf65c7d-d18-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d18-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d18-4mrad,logits_B1,planes/test-7cf65c7d-d18-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d18-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-7cf65c7d-d18-4mrad,logits_Bperm,planes/test-7cf65c7d-d18-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-7cf65c7d-d18-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-9458a91b-d14-1mrad,measured,planes/test-9458a91b-d14-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-9458a91b-d14-1mrad,measured_log,planes/test-9458a91b-d14-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-9458a91b-d14-1mrad_measured_log.png,0.0,1.0,linear
+test-9458a91b-d14-1mrad,potential_1,planes/test-9458a91b-d14-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-9458a91b-d14-1mrad,potential_2,planes/test-9458a91b-d14-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-9458a91b-d14-1mrad,potential_3,planes/test-9458a91b-d14-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-9458a91b-d14-1mrad,potential_mean,planes/test-9458a91b-d14-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-9458a91b-d14-1mrad_potential_mean.png,0.0,194.2760009765625,linear
+test-9458a91b-d14-1mrad,valid_mask,planes/test-9458a91b-d14-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-9458a91b-d14-1mrad,ignored_mask,planes/test-9458a91b-d14-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-9458a91b-d14-1mrad,target_width_1.0,planes/test-9458a91b-d14-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-9458a91b-d14-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-9458a91b-d14-1mrad,target_width_0.75,planes/test-9458a91b-d14-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-9458a91b-d14-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-9458a91b-d14-1mrad,logits_B0,planes/test-9458a91b-d14-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-9458a91b-d14-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-9458a91b-d14-1mrad,logits_A1,planes/test-9458a91b-d14-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-9458a91b-d14-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-9458a91b-d14-1mrad,logits_B1,planes/test-9458a91b-d14-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-9458a91b-d14-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-9458a91b-d14-1mrad,logits_Bperm,planes/test-9458a91b-d14-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-9458a91b-d14-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-4mrad,measured,planes/test-999c4d1a-d15-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-999c4d1a-d15-4mrad,measured_log,planes/test-999c4d1a-d15-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-999c4d1a-d15-4mrad_measured_log.png,0.0,1.0,linear
+test-999c4d1a-d15-4mrad,potential_1,planes/test-999c4d1a-d15-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-999c4d1a-d15-4mrad,potential_2,planes/test-999c4d1a-d15-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-999c4d1a-d15-4mrad,potential_3,planes/test-999c4d1a-d15-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-999c4d1a-d15-4mrad,potential_mean,planes/test-999c4d1a-d15-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-999c4d1a-d15-4mrad_potential_mean.png,0.0,97.53118896484375,linear
+test-999c4d1a-d15-4mrad,valid_mask,planes/test-999c4d1a-d15-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-999c4d1a-d15-4mrad,ignored_mask,planes/test-999c4d1a-d15-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-999c4d1a-d15-4mrad,target_width_1.0,planes/test-999c4d1a-d15-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-999c4d1a-d15-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-999c4d1a-d15-4mrad,target_width_0.75,planes/test-999c4d1a-d15-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-999c4d1a-d15-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-999c4d1a-d15-4mrad,logits_B0,planes/test-999c4d1a-d15-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-4mrad,logits_A1,planes/test-999c4d1a-d15-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-4mrad,logits_B1,planes/test-999c4d1a-d15-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-4mrad,logits_Bperm,planes/test-999c4d1a-d15-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-1mrad,measured,planes/test-999c4d1a-d15-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-999c4d1a-d15-1mrad,measured_log,planes/test-999c4d1a-d15-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-999c4d1a-d15-1mrad_measured_log.png,0.0,1.0,linear
+test-999c4d1a-d15-1mrad,potential_1,planes/test-999c4d1a-d15-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-999c4d1a-d15-1mrad,potential_2,planes/test-999c4d1a-d15-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-999c4d1a-d15-1mrad,potential_3,planes/test-999c4d1a-d15-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-999c4d1a-d15-1mrad,potential_mean,planes/test-999c4d1a-d15-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-999c4d1a-d15-1mrad_potential_mean.png,0.0,97.53118896484375,linear
+test-999c4d1a-d15-1mrad,valid_mask,planes/test-999c4d1a-d15-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-999c4d1a-d15-1mrad,ignored_mask,planes/test-999c4d1a-d15-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-999c4d1a-d15-1mrad,target_width_1.0,planes/test-999c4d1a-d15-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-999c4d1a-d15-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-999c4d1a-d15-1mrad,target_width_0.75,planes/test-999c4d1a-d15-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-999c4d1a-d15-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-999c4d1a-d15-1mrad,logits_B0,planes/test-999c4d1a-d15-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-1mrad,logits_A1,planes/test-999c4d1a-d15-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-1mrad,logits_B1,planes/test-999c4d1a-d15-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-1mrad,logits_Bperm,planes/test-999c4d1a-d15-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-2mrad,measured,planes/test-999c4d1a-d15-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-999c4d1a-d15-2mrad,measured_log,planes/test-999c4d1a-d15-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-999c4d1a-d15-2mrad_measured_log.png,0.0,1.0,linear
+test-999c4d1a-d15-2mrad,potential_1,planes/test-999c4d1a-d15-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-999c4d1a-d15-2mrad,potential_2,planes/test-999c4d1a-d15-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-999c4d1a-d15-2mrad,potential_3,planes/test-999c4d1a-d15-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-999c4d1a-d15-2mrad,potential_mean,planes/test-999c4d1a-d15-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-999c4d1a-d15-2mrad_potential_mean.png,0.0,97.53118896484375,linear
+test-999c4d1a-d15-2mrad,valid_mask,planes/test-999c4d1a-d15-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-999c4d1a-d15-2mrad,ignored_mask,planes/test-999c4d1a-d15-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-999c4d1a-d15-2mrad,target_width_1.0,planes/test-999c4d1a-d15-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-999c4d1a-d15-2mrad_target_width_1.0.png,0.0,1.0,linear
+test-999c4d1a-d15-2mrad,target_width_0.75,planes/test-999c4d1a-d15-2mrad.f32.gz,9,finest target of A1,256,256,previews/test-999c4d1a-d15-2mrad_target_width_0.75.png,0.0,1.0,linear
+test-999c4d1a-d15-2mrad,logits_B0,planes/test-999c4d1a-d15-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-2mrad,logits_A1,planes/test-999c4d1a-d15-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-2mrad,logits_B1,planes/test-999c4d1a-d15-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-999c4d1a-d15-2mrad,logits_Bperm,planes/test-999c4d1a-d15-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-999c4d1a-d15-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-9b1df3ff-d22-4mrad,measured,planes/test-9b1df3ff-d22-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-9b1df3ff-d22-4mrad,measured_log,planes/test-9b1df3ff-d22-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-9b1df3ff-d22-4mrad_measured_log.png,0.0,1.0,linear
+test-9b1df3ff-d22-4mrad,potential_1,planes/test-9b1df3ff-d22-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-9b1df3ff-d22-4mrad,potential_2,planes/test-9b1df3ff-d22-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-9b1df3ff-d22-4mrad,potential_3,planes/test-9b1df3ff-d22-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-9b1df3ff-d22-4mrad,potential_mean,planes/test-9b1df3ff-d22-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-9b1df3ff-d22-4mrad_potential_mean.png,0.0,683.0914916992188,linear
+test-9b1df3ff-d22-4mrad,valid_mask,planes/test-9b1df3ff-d22-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-9b1df3ff-d22-4mrad,ignored_mask,planes/test-9b1df3ff-d22-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-9b1df3ff-d22-4mrad,target_width_1.0,planes/test-9b1df3ff-d22-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-9b1df3ff-d22-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-9b1df3ff-d22-4mrad,target_width_0.75,planes/test-9b1df3ff-d22-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-9b1df3ff-d22-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-9b1df3ff-d22-4mrad,logits_B0,planes/test-9b1df3ff-d22-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-9b1df3ff-d22-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-9b1df3ff-d22-4mrad,logits_A1,planes/test-9b1df3ff-d22-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-9b1df3ff-d22-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-9b1df3ff-d22-4mrad,logits_B1,planes/test-9b1df3ff-d22-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-9b1df3ff-d22-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-9b1df3ff-d22-4mrad,logits_Bperm,planes/test-9b1df3ff-d22-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-9b1df3ff-d22-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-a8fb9e8d-d03-2mrad,measured,planes/test-a8fb9e8d-d03-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-a8fb9e8d-d03-2mrad,measured_log,planes/test-a8fb9e8d-d03-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-a8fb9e8d-d03-2mrad_measured_log.png,0.0,1.0,linear
+test-a8fb9e8d-d03-2mrad,potential_1,planes/test-a8fb9e8d-d03-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-a8fb9e8d-d03-2mrad,potential_2,planes/test-a8fb9e8d-d03-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-a8fb9e8d-d03-2mrad,potential_3,planes/test-a8fb9e8d-d03-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-a8fb9e8d-d03-2mrad,potential_mean,planes/test-a8fb9e8d-d03-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-a8fb9e8d-d03-2mrad_potential_mean.png,0.0,30.088897705078125,linear
+test-a8fb9e8d-d03-2mrad,valid_mask,planes/test-a8fb9e8d-d03-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-a8fb9e8d-d03-2mrad,ignored_mask,planes/test-a8fb9e8d-d03-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-a8fb9e8d-d03-2mrad,target_width_1.0,planes/test-a8fb9e8d-d03-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-a8fb9e8d-d03-2mrad_target_width_1.0.png,0.0,1.0,linear
+test-a8fb9e8d-d03-2mrad,target_width_0.75,planes/test-a8fb9e8d-d03-2mrad.f32.gz,9,finest target of A1,256,256,previews/test-a8fb9e8d-d03-2mrad_target_width_0.75.png,0.0,1.0,linear
+test-a8fb9e8d-d03-2mrad,logits_B0,planes/test-a8fb9e8d-d03-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-a8fb9e8d-d03-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-a8fb9e8d-d03-2mrad,logits_A1,planes/test-a8fb9e8d-d03-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-a8fb9e8d-d03-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-a8fb9e8d-d03-2mrad,logits_B1,planes/test-a8fb9e8d-d03-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-a8fb9e8d-d03-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-a8fb9e8d-d03-2mrad,logits_Bperm,planes/test-a8fb9e8d-d03-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-a8fb9e8d-d03-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-acdecc9a-d04-1mrad,measured,planes/test-acdecc9a-d04-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-acdecc9a-d04-1mrad,measured_log,planes/test-acdecc9a-d04-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-acdecc9a-d04-1mrad_measured_log.png,0.0,1.0,linear
+test-acdecc9a-d04-1mrad,potential_1,planes/test-acdecc9a-d04-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-acdecc9a-d04-1mrad,potential_2,planes/test-acdecc9a-d04-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-acdecc9a-d04-1mrad,potential_3,planes/test-acdecc9a-d04-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-acdecc9a-d04-1mrad,potential_mean,planes/test-acdecc9a-d04-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-acdecc9a-d04-1mrad_potential_mean.png,0.0,83.06157684326172,linear
+test-acdecc9a-d04-1mrad,valid_mask,planes/test-acdecc9a-d04-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-acdecc9a-d04-1mrad,ignored_mask,planes/test-acdecc9a-d04-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-acdecc9a-d04-1mrad,target_width_1.0,planes/test-acdecc9a-d04-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-acdecc9a-d04-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-acdecc9a-d04-1mrad,target_width_0.75,planes/test-acdecc9a-d04-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-acdecc9a-d04-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-acdecc9a-d04-1mrad,logits_B0,planes/test-acdecc9a-d04-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-acdecc9a-d04-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-acdecc9a-d04-1mrad,logits_A1,planes/test-acdecc9a-d04-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-acdecc9a-d04-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-acdecc9a-d04-1mrad,logits_B1,planes/test-acdecc9a-d04-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-acdecc9a-d04-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-acdecc9a-d04-1mrad,logits_Bperm,planes/test-acdecc9a-d04-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-acdecc9a-d04-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-b1181296-d05-4mrad,measured,planes/test-b1181296-d05-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-b1181296-d05-4mrad,measured_log,planes/test-b1181296-d05-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-b1181296-d05-4mrad_measured_log.png,0.0,1.0,linear
+test-b1181296-d05-4mrad,potential_1,planes/test-b1181296-d05-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-b1181296-d05-4mrad,potential_2,planes/test-b1181296-d05-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-b1181296-d05-4mrad,potential_3,planes/test-b1181296-d05-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-b1181296-d05-4mrad,potential_mean,planes/test-b1181296-d05-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-b1181296-d05-4mrad_potential_mean.png,0.0,89.07752227783203,linear
+test-b1181296-d05-4mrad,valid_mask,planes/test-b1181296-d05-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-b1181296-d05-4mrad,ignored_mask,planes/test-b1181296-d05-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-b1181296-d05-4mrad,target_width_1.0,planes/test-b1181296-d05-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-b1181296-d05-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-b1181296-d05-4mrad,target_width_0.75,planes/test-b1181296-d05-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-b1181296-d05-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-b1181296-d05-4mrad,logits_B0,planes/test-b1181296-d05-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-b1181296-d05-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-b1181296-d05-4mrad,logits_A1,planes/test-b1181296-d05-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-b1181296-d05-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-b1181296-d05-4mrad,logits_B1,planes/test-b1181296-d05-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-b1181296-d05-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-b1181296-d05-4mrad,logits_Bperm,planes/test-b1181296-d05-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-b1181296-d05-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-b8e22337-d02-2mrad,measured,planes/test-b8e22337-d02-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-b8e22337-d02-2mrad,measured_log,planes/test-b8e22337-d02-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-b8e22337-d02-2mrad_measured_log.png,0.0,1.0,linear
+test-b8e22337-d02-2mrad,potential_1,planes/test-b8e22337-d02-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-b8e22337-d02-2mrad,potential_2,planes/test-b8e22337-d02-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-b8e22337-d02-2mrad,potential_3,planes/test-b8e22337-d02-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-b8e22337-d02-2mrad,potential_mean,planes/test-b8e22337-d02-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-b8e22337-d02-2mrad_potential_mean.png,0.0,18.3948974609375,linear
+test-b8e22337-d02-2mrad,valid_mask,planes/test-b8e22337-d02-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-b8e22337-d02-2mrad,ignored_mask,planes/test-b8e22337-d02-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-b8e22337-d02-2mrad,target_width_1.0,planes/test-b8e22337-d02-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-b8e22337-d02-2mrad_target_width_1.0.png,0.0,1.0,linear
+test-b8e22337-d02-2mrad,target_width_0.75,planes/test-b8e22337-d02-2mrad.f32.gz,9,finest target of A1,256,256,previews/test-b8e22337-d02-2mrad_target_width_0.75.png,0.0,1.0,linear
+test-b8e22337-d02-2mrad,logits_B0,planes/test-b8e22337-d02-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-b8e22337-d02-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-b8e22337-d02-2mrad,logits_A1,planes/test-b8e22337-d02-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-b8e22337-d02-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-b8e22337-d02-2mrad,logits_B1,planes/test-b8e22337-d02-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-b8e22337-d02-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-b8e22337-d02-2mrad,logits_Bperm,planes/test-b8e22337-d02-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-b8e22337-d02-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-c305bb21-d07-1mrad,measured,planes/test-c305bb21-d07-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-c305bb21-d07-1mrad,measured_log,planes/test-c305bb21-d07-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-c305bb21-d07-1mrad_measured_log.png,0.0,1.0,linear
+test-c305bb21-d07-1mrad,potential_1,planes/test-c305bb21-d07-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-c305bb21-d07-1mrad,potential_2,planes/test-c305bb21-d07-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-c305bb21-d07-1mrad,potential_3,planes/test-c305bb21-d07-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-c305bb21-d07-1mrad,potential_mean,planes/test-c305bb21-d07-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-c305bb21-d07-1mrad_potential_mean.png,0.0,133.71182250976562,linear
+test-c305bb21-d07-1mrad,valid_mask,planes/test-c305bb21-d07-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-c305bb21-d07-1mrad,ignored_mask,planes/test-c305bb21-d07-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-c305bb21-d07-1mrad,target_width_1.0,planes/test-c305bb21-d07-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-c305bb21-d07-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-c305bb21-d07-1mrad,target_width_0.75,planes/test-c305bb21-d07-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-c305bb21-d07-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-c305bb21-d07-1mrad,logits_B0,planes/test-c305bb21-d07-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-c305bb21-d07-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-c305bb21-d07-1mrad,logits_A1,planes/test-c305bb21-d07-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-c305bb21-d07-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-c305bb21-d07-1mrad,logits_B1,planes/test-c305bb21-d07-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-c305bb21-d07-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-c305bb21-d07-1mrad,logits_Bperm,planes/test-c305bb21-d07-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-c305bb21-d07-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d02-4mrad,measured,planes/test-c5559671-d02-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-c5559671-d02-4mrad,measured_log,planes/test-c5559671-d02-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-c5559671-d02-4mrad_measured_log.png,0.0,1.0,linear
+test-c5559671-d02-4mrad,potential_1,planes/test-c5559671-d02-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-c5559671-d02-4mrad,potential_2,planes/test-c5559671-d02-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-c5559671-d02-4mrad,potential_3,planes/test-c5559671-d02-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-c5559671-d02-4mrad,potential_mean,planes/test-c5559671-d02-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-c5559671-d02-4mrad_potential_mean.png,0.0,33.44072341918945,linear
+test-c5559671-d02-4mrad,valid_mask,planes/test-c5559671-d02-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-c5559671-d02-4mrad,ignored_mask,planes/test-c5559671-d02-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-c5559671-d02-4mrad,target_width_1.0,planes/test-c5559671-d02-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-c5559671-d02-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-c5559671-d02-4mrad,target_width_0.75,planes/test-c5559671-d02-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-c5559671-d02-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-c5559671-d02-4mrad,logits_B0,planes/test-c5559671-d02-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d02-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d02-4mrad,logits_A1,planes/test-c5559671-d02-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d02-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d02-4mrad,logits_B1,planes/test-c5559671-d02-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d02-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d02-4mrad,logits_Bperm,planes/test-c5559671-d02-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d02-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d21-1mrad,measured,planes/test-c5559671-d21-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-c5559671-d21-1mrad,measured_log,planes/test-c5559671-d21-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-c5559671-d21-1mrad_measured_log.png,0.0,1.0,linear
+test-c5559671-d21-1mrad,potential_1,planes/test-c5559671-d21-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-c5559671-d21-1mrad,potential_2,planes/test-c5559671-d21-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-c5559671-d21-1mrad,potential_3,planes/test-c5559671-d21-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-c5559671-d21-1mrad,potential_mean,planes/test-c5559671-d21-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-c5559671-d21-1mrad_potential_mean.png,0.0,345.0539855957031,linear
+test-c5559671-d21-1mrad,valid_mask,planes/test-c5559671-d21-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-c5559671-d21-1mrad,ignored_mask,planes/test-c5559671-d21-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-c5559671-d21-1mrad,target_width_1.0,planes/test-c5559671-d21-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-c5559671-d21-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-c5559671-d21-1mrad,target_width_0.75,planes/test-c5559671-d21-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-c5559671-d21-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-c5559671-d21-1mrad,logits_B0,planes/test-c5559671-d21-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d21-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d21-1mrad,logits_A1,planes/test-c5559671-d21-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d21-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d21-1mrad,logits_B1,planes/test-c5559671-d21-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d21-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-c5559671-d21-1mrad,logits_Bperm,planes/test-c5559671-d21-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-c5559671-d21-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-e8ae51ae-d00-4mrad,measured,planes/test-e8ae51ae-d00-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-e8ae51ae-d00-4mrad,measured_log,planes/test-e8ae51ae-d00-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-e8ae51ae-d00-4mrad_measured_log.png,0.0,1.0,linear
+test-e8ae51ae-d00-4mrad,potential_1,planes/test-e8ae51ae-d00-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-e8ae51ae-d00-4mrad,potential_2,planes/test-e8ae51ae-d00-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-e8ae51ae-d00-4mrad,potential_3,planes/test-e8ae51ae-d00-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-e8ae51ae-d00-4mrad,potential_mean,planes/test-e8ae51ae-d00-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-e8ae51ae-d00-4mrad_potential_mean.png,0.0,4.13893461227417,linear
+test-e8ae51ae-d00-4mrad,valid_mask,planes/test-e8ae51ae-d00-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-e8ae51ae-d00-4mrad,ignored_mask,planes/test-e8ae51ae-d00-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-e8ae51ae-d00-4mrad,target_width_1.0,planes/test-e8ae51ae-d00-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-e8ae51ae-d00-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-e8ae51ae-d00-4mrad,target_width_0.75,planes/test-e8ae51ae-d00-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-e8ae51ae-d00-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-e8ae51ae-d00-4mrad,logits_B0,planes/test-e8ae51ae-d00-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-e8ae51ae-d00-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-e8ae51ae-d00-4mrad,logits_A1,planes/test-e8ae51ae-d00-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-e8ae51ae-d00-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-e8ae51ae-d00-4mrad,logits_B1,planes/test-e8ae51ae-d00-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-e8ae51ae-d00-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-e8ae51ae-d00-4mrad,logits_Bperm,planes/test-e8ae51ae-d00-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-e8ae51ae-d00-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-ec2d9b35-d15-4mrad,measured,planes/test-ec2d9b35-d15-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-ec2d9b35-d15-4mrad,measured_log,planes/test-ec2d9b35-d15-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-ec2d9b35-d15-4mrad_measured_log.png,0.0,1.0,linear
+test-ec2d9b35-d15-4mrad,potential_1,planes/test-ec2d9b35-d15-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-ec2d9b35-d15-4mrad,potential_2,planes/test-ec2d9b35-d15-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-ec2d9b35-d15-4mrad,potential_3,planes/test-ec2d9b35-d15-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-ec2d9b35-d15-4mrad,potential_mean,planes/test-ec2d9b35-d15-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-ec2d9b35-d15-4mrad_potential_mean.png,0.0,62.11882400512695,linear
+test-ec2d9b35-d15-4mrad,valid_mask,planes/test-ec2d9b35-d15-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-ec2d9b35-d15-4mrad,ignored_mask,planes/test-ec2d9b35-d15-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-ec2d9b35-d15-4mrad,target_width_1.0,planes/test-ec2d9b35-d15-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-ec2d9b35-d15-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-ec2d9b35-d15-4mrad,target_width_0.75,planes/test-ec2d9b35-d15-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-ec2d9b35-d15-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-ec2d9b35-d15-4mrad,logits_B0,planes/test-ec2d9b35-d15-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-ec2d9b35-d15-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-ec2d9b35-d15-4mrad,logits_A1,planes/test-ec2d9b35-d15-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-ec2d9b35-d15-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-ec2d9b35-d15-4mrad,logits_B1,planes/test-ec2d9b35-d15-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-ec2d9b35-d15-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-ec2d9b35-d15-4mrad,logits_Bperm,planes/test-ec2d9b35-d15-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-ec2d9b35-d15-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-ee9c6bb9-d11-1mrad,measured,planes/test-ee9c6bb9-d11-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-ee9c6bb9-d11-1mrad,measured_log,planes/test-ee9c6bb9-d11-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-ee9c6bb9-d11-1mrad_measured_log.png,0.0,1.0,linear
+test-ee9c6bb9-d11-1mrad,potential_1,planes/test-ee9c6bb9-d11-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-ee9c6bb9-d11-1mrad,potential_2,planes/test-ee9c6bb9-d11-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-ee9c6bb9-d11-1mrad,potential_3,planes/test-ee9c6bb9-d11-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-ee9c6bb9-d11-1mrad,potential_mean,planes/test-ee9c6bb9-d11-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-ee9c6bb9-d11-1mrad_potential_mean.png,0.0,253.33592224121094,linear
+test-ee9c6bb9-d11-1mrad,valid_mask,planes/test-ee9c6bb9-d11-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-ee9c6bb9-d11-1mrad,ignored_mask,planes/test-ee9c6bb9-d11-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-ee9c6bb9-d11-1mrad,target_width_1.0,planes/test-ee9c6bb9-d11-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-ee9c6bb9-d11-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-ee9c6bb9-d11-1mrad,target_width_0.75,planes/test-ee9c6bb9-d11-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-ee9c6bb9-d11-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-ee9c6bb9-d11-1mrad,logits_B0,planes/test-ee9c6bb9-d11-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-ee9c6bb9-d11-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-ee9c6bb9-d11-1mrad,logits_A1,planes/test-ee9c6bb9-d11-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-ee9c6bb9-d11-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-ee9c6bb9-d11-1mrad,logits_B1,planes/test-ee9c6bb9-d11-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-ee9c6bb9-d11-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-ee9c6bb9-d11-1mrad,logits_Bperm,planes/test-ee9c6bb9-d11-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-ee9c6bb9-d11-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-eeca80f3-d10-2mrad,measured,planes/test-eeca80f3-d10-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-eeca80f3-d10-2mrad,measured_log,planes/test-eeca80f3-d10-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-eeca80f3-d10-2mrad_measured_log.png,0.0,1.0,linear
+test-eeca80f3-d10-2mrad,potential_1,planes/test-eeca80f3-d10-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-eeca80f3-d10-2mrad,potential_2,planes/test-eeca80f3-d10-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-eeca80f3-d10-2mrad,potential_3,planes/test-eeca80f3-d10-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-eeca80f3-d10-2mrad,potential_mean,planes/test-eeca80f3-d10-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-eeca80f3-d10-2mrad_potential_mean.png,0.0,103.04647064208984,linear
+test-eeca80f3-d10-2mrad,valid_mask,planes/test-eeca80f3-d10-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-eeca80f3-d10-2mrad,ignored_mask,planes/test-eeca80f3-d10-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-eeca80f3-d10-2mrad,target_width_1.0,planes/test-eeca80f3-d10-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-eeca80f3-d10-2mrad_target_width_1.0.png,0.0,1.0,linear
+test-eeca80f3-d10-2mrad,target_width_0.75,planes/test-eeca80f3-d10-2mrad.f32.gz,9,finest target of A1,256,256,previews/test-eeca80f3-d10-2mrad_target_width_0.75.png,0.0,1.0,linear
+test-eeca80f3-d10-2mrad,logits_B0,planes/test-eeca80f3-d10-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-eeca80f3-d10-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-eeca80f3-d10-2mrad,logits_A1,planes/test-eeca80f3-d10-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-eeca80f3-d10-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-eeca80f3-d10-2mrad,logits_B1,planes/test-eeca80f3-d10-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-eeca80f3-d10-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-eeca80f3-d10-2mrad,logits_Bperm,planes/test-eeca80f3-d10-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-eeca80f3-d10-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d05-1mrad,measured,planes/test-f18412f7-d05-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-f18412f7-d05-1mrad,measured_log,planes/test-f18412f7-d05-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-f18412f7-d05-1mrad_measured_log.png,0.0,1.0,linear
+test-f18412f7-d05-1mrad,potential_1,planes/test-f18412f7-d05-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-f18412f7-d05-1mrad,potential_2,planes/test-f18412f7-d05-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-f18412f7-d05-1mrad,potential_3,planes/test-f18412f7-d05-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-f18412f7-d05-1mrad,potential_mean,planes/test-f18412f7-d05-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-f18412f7-d05-1mrad_potential_mean.png,0.0,48.1603889465332,linear
+test-f18412f7-d05-1mrad,valid_mask,planes/test-f18412f7-d05-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-f18412f7-d05-1mrad,ignored_mask,planes/test-f18412f7-d05-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-f18412f7-d05-1mrad,target_width_1.0,planes/test-f18412f7-d05-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-f18412f7-d05-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-f18412f7-d05-1mrad,target_width_0.75,planes/test-f18412f7-d05-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-f18412f7-d05-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-f18412f7-d05-1mrad,logits_B0,planes/test-f18412f7-d05-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d05-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d05-1mrad,logits_A1,planes/test-f18412f7-d05-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d05-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d05-1mrad,logits_B1,planes/test-f18412f7-d05-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d05-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d05-1mrad,logits_Bperm,planes/test-f18412f7-d05-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d05-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d13-1mrad,measured,planes/test-f18412f7-d13-1mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-f18412f7-d13-1mrad,measured_log,planes/test-f18412f7-d13-1mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-f18412f7-d13-1mrad_measured_log.png,0.0,1.0,linear
+test-f18412f7-d13-1mrad,potential_1,planes/test-f18412f7-d13-1mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-f18412f7-d13-1mrad,potential_2,planes/test-f18412f7-d13-1mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-f18412f7-d13-1mrad,potential_3,planes/test-f18412f7-d13-1mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-f18412f7-d13-1mrad,potential_mean,planes/test-f18412f7-d13-1mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-f18412f7-d13-1mrad_potential_mean.png,0.0,128.0648956298828,linear
+test-f18412f7-d13-1mrad,valid_mask,planes/test-f18412f7-d13-1mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-f18412f7-d13-1mrad,ignored_mask,planes/test-f18412f7-d13-1mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-f18412f7-d13-1mrad,target_width_1.0,planes/test-f18412f7-d13-1mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-f18412f7-d13-1mrad_target_width_1.0.png,0.0,1.0,linear
+test-f18412f7-d13-1mrad,target_width_0.75,planes/test-f18412f7-d13-1mrad.f32.gz,9,finest target of A1,256,256,previews/test-f18412f7-d13-1mrad_target_width_0.75.png,0.0,1.0,linear
+test-f18412f7-d13-1mrad,logits_B0,planes/test-f18412f7-d13-1mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d13-1mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d13-1mrad,logits_A1,planes/test-f18412f7-d13-1mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d13-1mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d13-1mrad,logits_B1,planes/test-f18412f7-d13-1mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d13-1mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-f18412f7-d13-1mrad,logits_Bperm,planes/test-f18412f7-d13-1mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-f18412f7-d13-1mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d24-2mrad,measured,planes/test-f57771b0-d24-2mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-f57771b0-d24-2mrad,measured_log,planes/test-f57771b0-d24-2mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-f57771b0-d24-2mrad_measured_log.png,0.0,1.0,linear
+test-f57771b0-d24-2mrad,potential_1,planes/test-f57771b0-d24-2mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-f57771b0-d24-2mrad,potential_2,planes/test-f57771b0-d24-2mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-f57771b0-d24-2mrad,potential_3,planes/test-f57771b0-d24-2mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-f57771b0-d24-2mrad,potential_mean,planes/test-f57771b0-d24-2mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-f57771b0-d24-2mrad_potential_mean.png,0.0,773.73046875,linear
+test-f57771b0-d24-2mrad,valid_mask,planes/test-f57771b0-d24-2mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-f57771b0-d24-2mrad,ignored_mask,planes/test-f57771b0-d24-2mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-f57771b0-d24-2mrad,target_width_1.0,planes/test-f57771b0-d24-2mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-f57771b0-d24-2mrad_target_width_1.0.png,0.0,1.0,linear
+test-f57771b0-d24-2mrad,target_width_0.75,planes/test-f57771b0-d24-2mrad.f32.gz,9,finest target of A1,256,256,previews/test-f57771b0-d24-2mrad_target_width_0.75.png,0.0,1.0,linear
+test-f57771b0-d24-2mrad,logits_B0,planes/test-f57771b0-d24-2mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d24-2mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d24-2mrad,logits_A1,planes/test-f57771b0-d24-2mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d24-2mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d24-2mrad,logits_B1,planes/test-f57771b0-d24-2mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d24-2mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d24-2mrad,logits_Bperm,planes/test-f57771b0-d24-2mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d24-2mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d10-4mrad,measured,planes/test-f57771b0-d10-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-f57771b0-d10-4mrad,measured_log,planes/test-f57771b0-d10-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-f57771b0-d10-4mrad_measured_log.png,0.0,1.0,linear
+test-f57771b0-d10-4mrad,potential_1,planes/test-f57771b0-d10-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-f57771b0-d10-4mrad,potential_2,planes/test-f57771b0-d10-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-f57771b0-d10-4mrad,potential_3,planes/test-f57771b0-d10-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-f57771b0-d10-4mrad,potential_mean,planes/test-f57771b0-d10-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-f57771b0-d10-4mrad_potential_mean.png,0.0,317.537353515625,linear
+test-f57771b0-d10-4mrad,valid_mask,planes/test-f57771b0-d10-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-f57771b0-d10-4mrad,ignored_mask,planes/test-f57771b0-d10-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-f57771b0-d10-4mrad,target_width_1.0,planes/test-f57771b0-d10-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-f57771b0-d10-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-f57771b0-d10-4mrad,target_width_0.75,planes/test-f57771b0-d10-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-f57771b0-d10-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-f57771b0-d10-4mrad,logits_B0,planes/test-f57771b0-d10-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d10-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d10-4mrad,logits_A1,planes/test-f57771b0-d10-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d10-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d10-4mrad,logits_B1,planes/test-f57771b0-d10-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d10-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-f57771b0-d10-4mrad,logits_Bperm,planes/test-f57771b0-d10-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-f57771b0-d10-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits
+test-f78af8d7-d06-4mrad,measured,planes/test-f78af8d7-d06-4mrad.f32.gz,0,raw intensity (linear),256,256,,,,
+test-f78af8d7-d06-4mrad,measured_log,planes/test-f78af8d7-d06-4mrad.f32.gz,1,"model input, log window in [0, 1]",256,256,previews/test-f78af8d7-d06-4mrad_measured_log.png,0.0,1.0,linear
+test-f78af8d7-d06-4mrad,potential_1,planes/test-f78af8d7-d06-4mrad.f32.gz,2,projected potential map 1,256,256,,,,
+test-f78af8d7-d06-4mrad,potential_2,planes/test-f78af8d7-d06-4mrad.f32.gz,3,projected potential map 2,256,256,,,,
+test-f78af8d7-d06-4mrad,potential_3,planes/test-f78af8d7-d06-4mrad.f32.gz,4,projected potential map 3,256,256,,,,
+test-f78af8d7-d06-4mrad,potential_mean,planes/test-f78af8d7-d06-4mrad.f32.gz,5,mean of the three potential maps,256,256,previews/test-f78af8d7-d06-4mrad_potential_mean.png,0.0,146.28826904296875,linear
+test-f78af8d7-d06-4mrad,valid_mask,planes/test-f78af8d7-d06-4mrad.f32.gz,6,1 = scored geometry,256,256,,,,
+test-f78af8d7-d06-4mrad,ignored_mask,planes/test-f78af8d7-d06-4mrad.f32.gz,7,1 = excluded by the A8 labels,256,256,,,,
+test-f78af8d7-d06-4mrad,target_width_1.0,planes/test-f78af8d7-d06-4mrad.f32.gz,8,"finest target of B0, B1, Bperm",256,256,previews/test-f78af8d7-d06-4mrad_target_width_1.0.png,0.0,1.0,linear
+test-f78af8d7-d06-4mrad,target_width_0.75,planes/test-f78af8d7-d06-4mrad.f32.gz,9,finest target of A1,256,256,previews/test-f78af8d7-d06-4mrad_target_width_0.75.png,0.0,1.0,linear
+test-f78af8d7-d06-4mrad,logits_B0,planes/test-f78af8d7-d06-4mrad.f32.gz,10,"finest logits of B0, seed 0, last epoch (float16 precision)",256,256,previews/test-f78af8d7-d06-4mrad_logits_B0.png,0.0,1.0,sigmoid of the logits
+test-f78af8d7-d06-4mrad,logits_A1,planes/test-f78af8d7-d06-4mrad.f32.gz,11,"finest logits of A1, seed 0, last epoch (float16 precision)",256,256,previews/test-f78af8d7-d06-4mrad_logits_A1.png,0.0,1.0,sigmoid of the logits
+test-f78af8d7-d06-4mrad,logits_B1,planes/test-f78af8d7-d06-4mrad.f32.gz,12,"finest logits of B1, seed 0, last epoch (float16 precision)",256,256,previews/test-f78af8d7-d06-4mrad_logits_B1.png,0.0,1.0,sigmoid of the logits
+test-f78af8d7-d06-4mrad,logits_Bperm,planes/test-f78af8d7-d06-4mrad.f32.gz,13,"finest logits of Bperm, seed 0, last epoch (float16 precision)",256,256,previews/test-f78af8d7-d06-4mrad_logits_Bperm.png,0.0,1.0,sigmoid of the logits

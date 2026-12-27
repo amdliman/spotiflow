@@ -1,0 +1,287 @@
+{
+  "forecast": {
+    "ceiling_gpu_hours": 5.0,
+    "expected_gpu_hours": 3.0733721744539473,
+    "layouts": [
+      {
+        "allocated_gpu_hours": 5.019922351594979,
+        "busy_fraction": 0.9999999999999998,
+        "gpus": 1,
+        "wall_hours": 5.019922351594979
+      },
+      {
+        "allocated_gpu_hours": 5.355909464640088,
+        "busy_fraction": 0.9372679625629767,
+        "gpus": 2,
+        "wall_hours": 2.677954732320044
+      },
+      {
+        "allocated_gpu_hours": 7.57414658273411,
+        "busy_fraction": 0.6627706893128137,
+        "gpus": 4,
+        "wall_hours": 1.8935366456835274
+      }
+    ],
+    "mandatory_gpu_hours": 2.5881650062298247,
+    "units": [
+      {
+        "after": [],
+        "condition": "always",
+        "hours": 0.12,
+        "receipts": [
+          "calibration"
+        ],
+        "unit": "start and calibration"
+      },
+      {
+        "after": [
+          "start and calibration"
+        ],
+        "condition": "always",
+        "hours": 0.22882915355650585,
+        "receipts": [
+          "proposals-B0-s0-panel"
+        ],
+        "unit": "B0-s0 to epoch 2, panel"
+      },
+      {
+        "after": [
+          "B0-s0 to epoch 2, panel"
+        ],
+        "condition": "always",
+        "hours": 0.28716851466761695,
+        "receipts": [
+          "proposals-B0-s0-validation",
+          "proposals-B0-s0-head"
+        ],
+        "unit": "B0-s0"
+      },
+      {
+        "after": [
+          "B0-s0"
+        ],
+        "condition": "always",
+        "hours": 0.1,
+        "receipts": [
+          "heads-B0-s0"
+        ],
+        "unit": "heads on B0-s0"
+      },
+      {
+        "after": [
+          "start and calibration"
+        ],
+        "condition": "always",
+        "hours": 0.48000855711301166,
+        "receipts": [
+          "proposals-B0-s1-validation",
+          "proposals-B0-s1-head"
+        ],
+        "unit": "B0-s1"
+      },
+      {
+        "after": [
+          "B0-s1"
+        ],
+        "condition": "always",
+        "hours": 0.1,
+        "receipts": [
+          "heads-B0-s1"
+        ],
+        "unit": "heads on B0-s1"
+      },
+      {
+        "after": [
+          "start and calibration"
+        ],
+        "condition": "always",
+        "hours": 0.42016827933523393,
+        "receipts": [
+          "proposals-A1-s0-validation"
+        ],
+        "unit": "A1-s0"
+      },
+      {
+        "after": [
+          "start and calibration"
+        ],
+        "condition": "always",
+        "hours": 0.42016827933523393,
+        "receipts": [
+          "proposals-A2-s0-validation"
+        ],
+        "unit": "A2-s0"
+      },
+      {
+        "after": [
+          "A1-s0",
+          "A2-s0"
+        ],
+        "condition": "width",
+        "hours": 0.42016827933523393,
+        "receipts": [
+          "proposals-A*-s1-validation"
+        ],
+        "unit": "A*-s1"
+      },
+      {
+        "after": [
+          "B0-s0",
+          "B0-s0 to epoch 2, panel"
+        ],
+        "condition": "gate",
+        "hours": 0.2919055850790607,
+        "receipts": [
+          "proposals-B1-s0-validation"
+        ],
+        "unit": "B1-s0"
+      },
+      {
+        "after": [
+          "B0-s0",
+          "B0-s0 to epoch 2, panel"
+        ],
+        "condition": "gate",
+        "hours": 0.2919055850790607,
+        "receipts": [
+          "proposals-Bperm-s0-validation"
+        ],
+        "unit": "Bperm-s0"
+      },
+      {
+        "after": [
+          "B0-s1",
+          "B0-s0 to epoch 2, panel"
+        ],
+        "condition": "gate",
+        "hours": 0.2919055850790607,
+        "receipts": [
+          "proposals-B1-s1-validation"
+        ],
+        "unit": "B1-s1"
+      },
+      {
+        "after": [
+          "B0-s1",
+          "B0-s0 to epoch 2, panel"
+        ],
+        "condition": "gate",
+        "hours": 0.2919055850790607,
+        "receipts": [
+          "proposals-Bperm-s1-validation"
+        ],
+        "unit": "Bperm-s1"
+      },
+      {
+        "after": [
+          "B0-s0"
+        ],
+        "condition": "always",
+        "hours": 0.05,
+        "receipts": [
+          "latency"
+        ],
+        "unit": "diagnostics"
+      },
+      {
+        "after": [],
+        "condition": "always",
+        "hours": 0.1,
+        "receipts": [
+          "combination"
+        ],
+        "unit": "wait for the combination"
+      },
+      {
+        "after": [
+          "wait for the combination"
+        ],
+        "condition": "combination",
+        "hours": 0.2919055850790607,
+        "receipts": [
+          "proposals-None-s0-validation"
+        ],
+        "unit": "combination-s0"
+      },
+      {
+        "after": [
+          "wait for the combination"
+        ],
+        "condition": "combination",
+        "hours": 0.2919055850790607,
+        "receipts": [
+          "proposals-None-s1-validation"
+        ],
+        "unit": "combination-s1"
+      },
+      {
+        "after": [],
+        "condition": "always",
+        "hours": 0.03,
+        "receipts": [
+          "lock"
+        ],
+        "unit": "lock"
+      },
+      {
+        "after": [],
+        "condition": "always",
+        "hours": 0.2518222222222222,
+        "receipts": [
+          "test-complete"
+        ],
+        "unit": "test inference (B0, heads, TTA)"
+      },
+      {
+        "after": [],
+        "condition": "width",
+        "hours": 0.0650388888888889,
+        "receipts": [
+          "test-complete"
+        ],
+        "unit": "test inference (width)"
+      },
+      {
+        "after": [],
+        "condition": "gate",
+        "hours": 0.1300777777777778,
+        "receipts": [
+          "test-complete"
+        ],
+        "unit": "test inference (penalty)"
+      },
+      {
+        "after": [],
+        "condition": "combination",
+        "hours": 0.0650388888888889,
+        "receipts": [
+          "test-complete"
+        ],
+        "unit": "test inference (combination)"
+      }
+    ],
+    "with_penalty_gpu_hours": 4.371072292547968,
+    "worst_gpu_hours": 5.019922351594978
+  },
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "timing": {
+    "forward_seconds_per_frame": 0.002047233283519745,
+    "head_seconds_per_epoch": 15.0,
+    "inference_seconds_per_frame": 0.0083,
+    "panel_seconds": 15.0,
+    "peak_gpu_bytes": 6210356224,
+    "penalty_factor": 1.35,
+    "repeated_step": {
+      "identical": true,
+      "losses": [
+        14.152262687683105,
+        14.152262687683105
+      ]
+    },
+    "seconds_per_update": 0.11265674233436584,
+    "source": "calibration on the production GPU",
+    "tta_factor": 4.0,
+    "tta_forward_seconds_per_frame": 0.012150852009654045
+  },
+  "utc": "2026-12-27T05:04:50Z"
+}

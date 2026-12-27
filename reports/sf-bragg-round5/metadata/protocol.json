@@ -1,0 +1,412 @@
+{
+  "code": {
+    "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+    "diff_sha256": "4f7554e59356d663a4ae499de22d4eb5150896baa2e3539d5bc65294d1ec55de",
+    "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+  },
+  "code_digests": {
+    "audit": "fc15fc1701af65bd1d9c43356999160679756c4efccb10a18a4c81cb50ac419e",
+    "evaluation": "1e7c1583736dc39e9eeaea3587dc5092af99a4927b413d53f86611ee2ef2869e",
+    "export": "9973181769c35b31e8ae28586e0cdbe7073401a8cf574cbd9db49ab3ad3807b4",
+    "heads": "44c75ef0d228096d482f37d055192fceb7f5c04a635d01efc18713f1360805c4",
+    "measure": "e1ada41454913bf16b64aa0cedc96d9cb8ccea6a154ce85d9a80ca8fa8c72c47",
+    "proposals": "e8315291fde96163562094f044abab5a6c9e69e07696d1d810bcf166781270b4",
+    "stability": "4b226883044e76c952df543be83e86f779476e5ed6ec156b2580071a08184f70",
+    "training": "b36e7ba45e516feaa06f9eadeb505abe11dcfce3f52df19c3da2b6f1710f05bb"
+  },
+  "configuration": {
+    "angles": [
+      1,
+      2,
+      4
+    ],
+    "audit": {
+      "control_jitter_px": [
+        4.0,
+        8.0
+      ],
+      "directions_deg": [
+        0.0,
+        22.5,
+        45.0
+      ],
+      "phases_per_side": 5,
+      "real_frames_per_angle": 60,
+      "separations_px": [
+        1.5,
+        1.75,
+        2.0,
+        2.25,
+        2.5,
+        2.75,
+        3.0,
+        3.25,
+        3.5,
+        3.75,
+        4.0,
+        4.5,
+        5.0
+      ]
+    },
+    "detectors": {
+      "A1": {
+        "width": 0.75
+      },
+      "A2": {
+        "divisor": 4.0,
+        "maximum": 1.0,
+        "minimum": 0.6,
+        "width": "adaptive"
+      },
+      "B0": {
+        "width": 1.0
+      },
+      "B1": {
+        "parent": "B0",
+        "penalty": "mined",
+        "width": 1.0
+      },
+      "Bperm": {
+        "parent": "B0",
+        "penalty": "permuted",
+        "width": 1.0
+      }
+    },
+    "evaluation": {
+      "bootstrap": {
+        "draws": 2000,
+        "seed": 0
+      },
+      "budget": 50,
+      "fine_pair_bin_px": 0.25,
+      "fp_band": [
+        45.0,
+        55.0
+      ],
+      "fp_marks": [
+        10,
+        25,
+        50,
+        100,
+        200
+      ],
+      "ignore_radius_px": 2.0,
+      "match_radius_px": 2.0,
+      "min_valid_fraction": 0.99,
+      "near_duplicate_px": 1.0,
+      "pair_edges_px": [
+        0.0,
+        2.0,
+        2.5,
+        3.0,
+        4.0,
+        5.0
+      ],
+      "pair_max_px": 5.0,
+      "pair_mechanism": {
+        "angle": 1,
+        "gain": 0.05,
+        "range_px": [
+          3.0,
+          4.0
+        ]
+      },
+      "pair_primary_px": [
+        2.5,
+        4.0
+      ],
+      "sensitivity_match_px": 1.0,
+      "separation_edges_px": [
+        0.0,
+        2.0,
+        2.5,
+        3.0,
+        4.0,
+        5.0,
+        8.0
+      ],
+      "thickness_bands_A": [
+        [
+          20,
+          100
+        ],
+        [
+          120,
+          300
+        ],
+        [
+          320,
+          500
+        ]
+      ],
+      "transfer_marks": [
+        10,
+        25,
+        50,
+        100
+      ],
+      "z_edges": [
+        5,
+        7,
+        10,
+        20,
+        50
+      ]
+    },
+    "examples": {
+      "development": {
+        "train": [
+          "D03",
+          "D16",
+          "D19"
+        ],
+        "validation": [
+          "D07",
+          "D14",
+          "D15",
+          "D18"
+        ]
+      },
+      "historical_case": "04",
+      "min_weak": 10,
+      "per_angle": 4,
+      "quantiles": [
+        0.02,
+        0.5,
+        0.98
+      ],
+      "queries_per_frame": 6,
+      "text": "round5-test-examples"
+    },
+    "experiment_id": "sf-bragg-round5",
+    "gate": {
+      "budget": 50,
+      "gradient_batches": 4,
+      "min_eligible_fraction": 0.25,
+      "min_families": 30,
+      "min_fp_per_frame": 1.0,
+      "min_mixed_frames": 100,
+      "text": "round5-bright-panel",
+      "triplets_per_family": 4
+    },
+    "heads": {
+      "angle_embedding": 8,
+      "bias_hidden": 32,
+      "bias_scale_px": 16.0,
+      "blocks": 2,
+      "epochs": 8,
+      "feed_forward": 128,
+      "frames_per_batch": 8,
+      "heads": 4,
+      "highest": 16,
+      "lr": 0.0003,
+      "min_lr": 1e-05,
+      "nearest": 32,
+      "parameter_tolerance": 0.1,
+      "tokens_per_batch": 40000,
+      "weight_decay": 0.01,
+      "width": 64
+    },
+    "inner_split": {
+      "head_families": 67,
+      "text": "round5-head-v1"
+    },
+    "lattice": {
+      "anchor_spacing_px": 3.0,
+      "max_anchors": 40,
+      "max_chance": 0.25,
+      "max_rms_px": 0.8,
+      "max_vector_px": 60.0,
+      "max_vectors": 24,
+      "min_anchors": 12,
+      "min_angle_deg": 30.0,
+      "min_heldout_fraction": 0.6,
+      "min_logit": 0.0,
+      "min_support_z": 3.0,
+      "min_vector_px": 5.0,
+      "min_vector_support": 2,
+      "on_grid_px": 1.5,
+      "on_grid_sensitivity_px": [
+        1.0,
+        2.0
+      ],
+      "origins": 6,
+      "second_domain_fraction": 0.7,
+      "second_domain_points": 8,
+      "vector_tolerance_px": 1.0
+    },
+    "measurement": {
+      "bright": 0.9,
+      "brightest": 0.99,
+      "control_distance_px": 3.0,
+      "footprint_fraction": 0.5,
+      "grid": 20000,
+      "rim_px": 2.0,
+      "samples_per_frame": 512,
+      "support_fraction": 0.8,
+      "visible_control": 0.99
+    },
+    "penalty": {
+      "min_logit": 0.01,
+      "steps": [
+        [
+          0.75,
+          1.0
+        ],
+        [
+          0.9,
+          2.0
+        ],
+        [
+          0.99,
+          4.0
+        ]
+      ],
+      "target_max": 0.01,
+      "unresolved_px": 2.0
+    },
+    "round4": {
+      "config": "configs/round4.yaml",
+      "experiment_id": "sf-bragg-round4-short"
+    },
+    "rules": {
+      "alert_4mrad": -0.01,
+      "bright_reduction": 0.2,
+      "bright_reduction_control": 0.0,
+      "pair_gain": 0.02,
+      "pair_tie": 0.002,
+      "safeguard": 0.01,
+      "weak_gain_r0": 0.02,
+      "weak_gain_r1": 0.01
+    },
+    "schedule": {
+      "branch_epoch": 2,
+      "capture_epochs": [
+        1,
+        2,
+        4
+      ],
+      "checkpoint_every_updates": 500,
+      "epochs": 4
+    },
+    "seeds": [
+      0,
+      1
+    ],
+    "stability": {
+      "radii_px": [
+        2.0,
+        1.0
+      ],
+      "search_px": 2.0
+    },
+    "timing": {
+      "frames": 32,
+      "rounds": 5,
+      "warmup_rounds": 1
+    },
+    "tta": {
+      "min_flow_norm": 0.001,
+      "origin": 128
+    }
+  },
+  "created_utc": "2026-12-27T05:04:06Z",
+  "environment": {
+    "cuda_available": true,
+    "cudnn": 92400,
+    "gpus": [
+      "NVIDIA A100-SXM4-40GB"
+    ],
+    "platform": "Linux-6.4.0-150600.23.146_15.0.61-cray_shasta_c-x86_64-with-glibc2.38",
+    "problems": [],
+    "python": "3.12.12",
+    "spotiflow_file": "/pscratch/sd/i/iman/0_conda/spotiflow/lib/python3.12/site-packages/spotiflow/__init__.py",
+    "spotiflow_version": "0.6.5",
+    "sys_executable": "/pscratch/sd/i/iman/0_conda/spotiflow/bin/python",
+    "torch_cuda_runtime": "13.0",
+    "versions": {
+      "csbdeep": "0.8.2",
+      "h5py": "3.16.0",
+      "lightning": "2.6.6",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "py4DSTEM": "0.14.16",
+      "pyarrow": "26.0.1",
+      "pyyaml": "6.0.3",
+      "scikit-image": "0.26.0",
+      "scikit-learn": "1.4.2",
+      "scipy": "1.18.1",
+      "spotiflow": "0.6.5",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130"
+    }
+  },
+  "identity": {
+    "inputs": {
+      "inner_split": {
+        "counts": {
+          "detector": {
+            "1": 15725,
+            "2": 15725,
+            "4": 15725
+          },
+          "head": {
+            "1": 1725,
+            "2": 1725,
+            "4": 1725
+          }
+        },
+        "families": {
+          "detector": 598,
+          "head": 67
+        },
+        "frames": {
+          "detector": 47175,
+          "head": 5175
+        },
+        "mapping_sha256": "207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e",
+        "text": "round5-head-v1"
+      },
+      "labels": {
+        "train": {
+          "frame_order_sha256": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+          "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+          "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9"
+        },
+        "validation": {
+          "frame_order_sha256": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb",
+          "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+          "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9"
+        }
+      }
+    },
+    "science_sha256": "ba796ede979b4a2e7b5903e666b4528387382208d5f656e416ad9d5b3f2c910d",
+    "training_code_sha256": "b36e7ba45e516feaa06f9eadeb505abe11dcfce3f52df19c3da2b6f1710f05bb"
+  },
+  "identity_sha256": "46db91f855209b79f1c908010bff2df1413b2ef084317020d026498aa50a9e0e",
+  "notes": [
+    "All detectors train 4 epochs on a full cosine schedule; the brief planned 8. The PI set a limit of 5 GPU-hours.",
+    "B1, Bperm and the combination run only if they fit that limit together with all that the test results need.",
+    "All detectors train on the 598 inner detector families, so old E4 (all 665 families) is historical context only.",
+    "The head is fitted on proposals of 67 families that its detector never saw; validation and test are never fitted.",
+    "The extra penalty is mined on the GPU by a maximum filter; frames with equal neighboring logits use the decoder.",
+    "Lattice residuals use a fit on half of the anchors, checked on the other half; ambiguous frames have no fit.",
+    "Dense maps of the example frames are computed by the CPU job from the locked checkpoints."
+  ],
+  "split": {
+    "families": {
+      "test": 161,
+      "train": 665,
+      "validation": 82,
+      "withheld": 42
+    },
+    "frames": {
+      "test": 12900,
+      "train": 52350,
+      "validation": 6525,
+      "withheld": 3225
+    },
+    "triplets": 23925
+  }
+}

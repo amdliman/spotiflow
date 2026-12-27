@@ -1,3 +1,183 @@
+# Project record — Round 5: center formation, candidate ranking and bright false positives (`sf-bragg-round5`)
+
+Stage: **complete and verified (2026-12-27). None of the three hypotheses met its criterion. Waiting for the PI's
+decision on the next stage.**
+
+Brief: `prompts/Spotiflow_Round_5_Agent_Prompt.md` (commit `ee91056`). Usage: README, *Round 5*.
+
+## Stage definition
+
+- **Hypotheses.** (A) A narrower finest target lets the detector find both members of close pairs more often. (C2)
+  Attention across the candidates of a frame ranks weak sites better than a comparable independent classifier. (B) An
+  extra cost on mined bright errors lowers bright false positives at equal recall, more than the same cost placed at
+  random.
+- **Physical assumptions and units.** A8 peaks are the reference; unresolved sites count neither way. Distances are
+  detector pixels (0.02 Å⁻¹/px), angles mrad (1, 2, 4). Measured brightness (I, C) comes from linear `dataMeas` with
+  kernels and percentiles frozen on detector-training frames. A bright unmatched maximum is an error relative to A8
+  only.
+- **Baseline.** B0, trained new with seeds 0 and 1: four supervised levels, angle FiLM, E4 loss. M0 and M7 of Round 4
+  are historical context, not comparators.
+- **Acceptance (test, paired family bootstrap).** A\*: pairs at 2.5–4 px +0.020. R3: weak recall at 50 FP per frame
+  +0.010 over R1 and +0.020 over B0. B1: bright FP at equal recall at least 20% lower than B0, and lower than Bperm.
+  Also: both seeds favorable, 95% lower bound above 0, every safeguard bound at least −0.010.
+- **Data and seeds.** Training 52,350 frames, split into 598 detector families (47,175 frames, 2,948 updates per epoch)
+  and 67 head families (5,175); validation 6,525; test 12,900, opened once after the lock; 3,225 withheld frames stay
+  closed. Seeds 0 and 1, bootstrap 2000 draws, seed 0. The test split was used in earlier rounds: conclusions are
+  exploratory.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`: Python 3.12.12, torch 2.14.1+cu130, spotiflow 0.6.5.
+
+## Revision of the protocol (PI decision, 2026-12-26)
+
+The PI set a hard limit of 5 GPU-hours. The 8-epoch plan of the brief needed 5.1 GPU-hours without and 8.6 with the
+penalty arms (worst case 10.4). It was never launched, so the run keeps its ID. These are the forecasts of that day.
+
+| | Brief | Revised |
+|---|---|---|
+| Detector schedule | 8 epochs, cosine | 4 epochs, full cosine; branch still after epoch 2 |
+| Second seed of the chosen width | if a width qualifies | the same; counted as part of the core |
+| B1 and Bperm (B) | if the audit passes | if the audit passes and they fit the limit |
+| Combination (D) | if two components qualify | if two components qualify and it fits the limit |
+
+- **What it gives up.** Every detector gets half of the updates (11,792), and the extra cost of B1 acts for two epochs
+  instead of six. A slow-starting effect can be missed, most of all in question B. All comparisons stay matched.
+- **Why 4 epochs.** Five epochs would leave no room for the penalty arms. In Round 4, gains were visible at 4 epochs.
+- **Guarantee.** The conditional parts start only if everything needed for the test results still fits, with a 5% margin
+  and at the speed seen so far. The check is repeated before every fit. A part that did not fit is recorded as not run
+  with its reason, never as a negative result.
+
+## Result (2026-12-27, test split, 12,900 frames, 161 families)
+
+Means over two seeds at 50 counted FP per frame; brackets are 95% family bootstrap intervals. Lock `ca5b0a25f203`, package
+`reports/sf-bragg-round5/`, independent recount passed (`metadata/verification.json`).
+
+| Question | Endpoint | Effect | Needed | Verdict |
+|---|---|---|---|---|
+| A: 0.75 px target (A1) vs B0 | pairs at 2.5-4 px found | -0.016 [-0.025, -0.005] (0.059 to 0.043) | +0.020 | useful gain excluded |
+| C2: attention (R3) vs B0 | weak recall | -0.003 [-0.013, +0.008] | +0.020 | useful gain excluded |
+| C2: attention (R3) vs R1 | weak recall | -0.001 [-0.011, +0.008] | +0.010 | useful gain excluded |
+| B: bright penalty (B1) vs B0 | bright FP at equal recall | 7.2% fewer [5.6, 9.1] | 20% fewer | useful gain excluded |
+| B: B1 vs Bperm | bright FP at equal recall | 4.0% fewer [3.1, 5.1] | more than 0 | supported |
+| D: combination | - | - | two components | not run, none qualified |
+
+- **Largest effect, in a diagnostic.** R2 is R1 plus each candidate's distance to a lattice fitted to the strongest
+  detections of the frame. Against R1: weak recall +0.095 [0.075, 0.115] (0.21 to 0.31), AP +0.027 [0.022, 0.033], bright FP
+  at equal recall 24% fewer [18, 31]. Both seeds agree. The brief excludes R2 from promotion, so this is a lead, not a result.
+- **Where R2 acts.** Only in the 81% of test frames with a lattice fit (weak recall 0.23 to 0.36); in the others it is no
+  better than R1 (0.13 to 0.12).
+- **What R2 finds.** Weak sites that do not stand out in the measured frame. 99% of the weak references have a contrast below
+  the 99th background percentile; for the 1% above it, recall does not change (-0.007 [-0.025, 0.009]). R2 ranks by
+  expected position. All data are simulated; strained, defective or multi-grain frames were not assessed separately.
+- **Follow-up check after the run (exploratory, training and validation data).** The lattice input was rebuilt from positions
+  and scores alone for 502 validation frames per seed: identical, so no label enters it. R3 overfits its 67 families:
+  loss 0.344/0.346 on fitted and 0.389/0.396 on validation families (seeds 0/1). R1 (0.382/0.386 and 0.381/0.387) and
+  R2 (0.336/0.345 and 0.320/0.321) do not. This points to too few training families for R3; it does not show that
+  context is useless. Evidence: `<runs>/sf-bragg-round5-followup/`.
+- **Other observations (secondary or descriptive).** Averaging eight views: AP +0.032 [0.024, 0.042], weak recall +0.018
+  [0.004, 0.035], for 7.6 times the network time. R1 vs B0: pairs +0.029 [0.007, 0.048], weak recall unchanged. R3 vs B0:
+  pairs +0.066 [0.012, 0.109], but recall of visible weak sites -0.035 [-0.059, -0.012].
+- **Limits.** Four epochs instead of eight, on 598 of 665 families: B0 reaches a validation AP of 0.670 against 0.700 for M0.
+  The penalty acted for two epochs. Two seeds; the test split was used in earlier rounds; labels come from simulation.
+
+## First production job (63991858, 2026-12-26): failed, no result
+
+- **Outcome.** The GPU job ran out of host memory after 51 min (`OUT_OF_MEMORY`, peak 58.8 GB, 0.86 GPU-hours). The CPU
+  job did not start. No test data were opened, no decision was taken and no hypothesis was tested.
+- **Cause.** `_panel_sites` in `audit.py` copied the whole site table once per frame of the 7,176-frame panel and kept
+  every copy. The miniature runs had too few frames to show it, and the `gate` step had never been run at full size.
+- **Fix.** The table is converted once. On the job's own files the step now ends in 3.6 min with a peak of 16.8 GB;
+  before, it was killed at 27 GB and rising.
+- **Kept.** Both B0 fits (seeds 0 and 1, 4 epochs), the first proposals, `measure` and `stability`. Identity and
+  receipts are unchanged. `targets` and the scoring of B0 seed 0 are repeated beside the fits, because `audit.py` changed.
+- **Accounting fix.** A finished fit now counts before its inference is done. Otherwise the resumed job would have seen a
+  70% slower GPU and dropped B1 and Bperm.
+- **Known so far (validation or training data only).** B0 seed 0 on validation: AP 0.671, weak recall 0.231 at 50 FP per
+  frame. The audit on a copy of the run passes the gate: 5.2 penalizable bright errors per frame in 521 families.
+
+## Cost forecast
+
+Unit costs come from the first job and from production-size samples of the steps it did not reach. For the finished
+units the corrected forecast gives 0.87 GPU-hours; 0.86 were charged.
+
+| Path | GPU-hours in total | Still to run |
+|---|---|---|
+| Core with a second width seed | 2.7 | 1.9 |
+| Also B1 and Bperm (expected, the gate passes) | 3.7 | 2.9 |
+| Also the combination | 4.2 | 3.4 |
+
+- **Least certain.** The heads and their diagnostics, 9 min per B0 seed. They were timed on a busy login-node GPU, where
+  they took 16 min.
+- **CPU job.** About 1.4 h: one ranking of validation size takes 6 min and 6.3 GB in one process, one of test size about
+  twice that. Six run at once (before: eight), at most 80 of 119 GB.
+- **Requests.** GPU: one shared A100, 4 h limit. CPU: 64 threads, 5 h limit.
+- **Outcome.** The resumed jobs 63999471 (GPU) and 63999472 (CPU) completed. GPU: 2.65 h (forecast 2.9), 3.51 of 5 h in
+  total. CPU: 1.55 h (forecast 1.4). From GPU start to the finished package: 4.55 h.
+- **Memory was underestimated.** Slurm reports a peak of 54.1 of 60.3 GB (decimal) for the GPU job, 90% of the limit;
+  the forecast was about 35 of 57. The cause has not been traced. Trace it or request more memory before a larger run.
+- **What the old forecast got wrong.** Inference was set 2 times and the start 3 times too long, mined updates 35%
+  instead of 2 to 15% dearer than plain ones, and the heads too short.
+
+## Handoff
+
+- **Implementation.** Revision `ee91056` plus uncommitted files: `configs/round5.yaml`, `src/bragg_spotiflow/round5/`,
+  `slurm/launch_round5.sh`, `slurm/round5_{gpu,cpu}.sbatch`, `tests/test_round5_*.py`, `tests/round5_helpers.py`, the
+  README section and this record. No existing source file changed. Outcome: complete.
+- **Static validation.** `ruff check` on `src` and `tests`, `compileall` and `bash -n` pass. `launch_round5.sh
+  preflight` (`sbatch --test-only`) accepted both requests of the resumed run and `all --dry-run` printed them.
+- **Runtime testing.** On login nodes, 2026-12-26:
+  - 173 Round 5 tests pass after the fix. 65 of them check the GPU limit: a simulated job at 0.7 to 1.5 times the
+    forecast cost and with slowdowns midway always reaches the test results within 5 h.
+  - Steps run at full size on a copy of the run (peak host memory): `gate` 16.8 GB, `events` 9.4 GB, `labels` 7.6 GB,
+    `targets` 6.5 GB, `matched` 3.2 GB, heads 7.3 GB, mined updates 4.4 GB. The worst mix is about 35 of
+    57 GB. Not run at full size: gradients, latency, the lock and everything that reads test data.
+    Evidence: `<runs>/sf-bragg-round5-memcheck/measurements/`.
+  - 300 tests of the earlier rounds passed before the revision, which changed only Round 5 files. Two were not run: the
+    GPU test of Round 2, and the interruption test of the first round, which needs its old smoke folder.
+  - Miniature runs of the whole revised chain passed their independent recount (`verified: true`) in all four variants:
+    longest path with attention heads on the new width (interrupted twice and resumed), combination of width and
+    penalty, no eligible width with a failed gate and no combination, and a GPU limit too short for the penalty arms and
+    the combination. These ran on the CPU. The longest path also ran on an A100, but before the revision. After the
+    memory fix the longest path was run again on the CPU and passed.
+    Evidence: `<runs>/sf-bragg-round5-smoke-{context,penalty,skip,limit}/package/`.
+  - Ten kinds of damage to a finished package (changed byte, missing or truncated file, NaN, missing reason) were all
+    detected.
+  - Data checks on the real training and validation data pass. Scoring at production size reproduces M0's saved weak
+    recall, AP and cutoff of Round 4. The miss fractions quoted in the brief (64.3%, 62.0%, 35.7%) also reproduce.
+- **Scientific validation.** Done on the locked test split (lock `ca5b0a25f203`, 2026-12-27). A, B and C2 each miss their
+  criterion; D was not run. See *Result*. Evidence: `reports/sf-bragg-round5/`, `metadata/verification.json`.
+- **PI approval.** The PI approved the scientific direction in the brief and asked for the implementation.
+  The PI set the limit of 5 GPU-hours. The 4-epoch schedule is the agent's proposal to meet it; launching accepts it.
+  The PI launched both runs. No approval exists for a next stage.
+
+## Defects found by the last checks and fixed
+
+1. The peak-memory column exists only in GPU runs and had no entry in the field dictionary. A production package would
+   have ended unverified. Found by the miniature run on the A100.
+2. Four outputs that the brief asks for were missing: R2 against R1 on frames with a lattice fit, candidates near the
+   edge with averaging, brightness against position, and the record of the simulation seeds.
+
+## Choices made where the brief left room
+
+- The penalty is mined on the GPU with a maximum filter. Frames with equal neighboring logits use the exact decoder. The
+  weights equal those of the full extraction.
+- A lattice is fitted on half of the anchors and checked on the other half. Ambiguous frames get no fit.
+- R2 against R1 is also compared on the frames where the B0 of the same seed has a lattice fit (scope `fit`).
+- All eight views cover every scored pixel, because row 0 and column 0 are not scored. The common support is therefore
+  the whole scored area. `positions.csv` shows the candidates near the edge.
+- R3x and an added self-attention-only control (R3self) run on validation only and cannot be promoted.
+- If the GPU job does not finish, the CPU job does not start. The same command continues.
+- The ZIP is about 180 MB. It is ignored by git like all ZIPs; the largest file in the folder is about 4 MB.
+
+## Provenance of the three potential maps
+
+All 2,094 training stacks have their own `simulation_seed` in the catalog, and the three stacks of each of the 698
+specimens differ in it (`numFP = 1`). This fits separate thermal displacements per file. The stacks carry no attributes,
+and nothing records whether `dataMeas` and `dataPots` of one file share a realization; that stays unknown.
+
+**Next authorized action:** none for the agent. The PI reviews the result and decides whether the lattice input (R2) becomes the
+hypothesis of the next stage.
+
+---
+
 # Project record — Round 4: conditioning, scale fusion, coverage and cross-angle agreement (`sf-bragg-round4-short`)
 
 Stage: **run and verified on 2026-12-26; decision "useful gain ruled out". Waiting for the PI.**
@@ -219,6 +399,36 @@ Stage: **completed on 2026-12-24 by the second job; the visual review is pending
 the review package is published and verified. Whether the added labels are real peaks is not decided yet.
 
 Brief: `prompts/Spotiflow_A8_Implementation_and_Visual_Review.md` (commit `f7ef7b9`). Usage: README, *A8 labels*.
+
+## KRuN visual review at 200 Å (2026-12-26)
+
+This display uses the training specimen `4b585c8f-d570-4108-a22b-599b00115e0e` (mp-1245754). All fields below refer
+to `bf53fb4` plus the uncommitted plotting script, figures and this entry. Rendering is deterministic and uses no seed.
+
+- **Implementation** — The [plotting script](../scripts/plot_4b585c8f_a8.py) draws three rows at 1, 2 and 4 mrad:
+  native `dataPots`, `dataPots` with A8 sites, and the paired `dataMeas` with the same angle-eligible sites.
+  The potential panels share a log scale from 5 to 125. Row three uses the
+  [Round 2 CBED review display](../src/bragg_spotiflow/round2/figures.py): the project log input (offset 7.55 × 10⁻⁵,
+  ceiling 2.02), stretched per frame between the 1st and 99.8th percentiles outside the direct-beam radius plus
+  one pixel. This maps each frame's own intensity limits to black and white. The
+  [fixed-window figure](sf-bragg-a8/4b585c8f_200A_dataPots_dataMeas_A8.png) and
+  [two-row figure](sf-bragg-a8/4b585c8f_200A_dataPots_A8.png) are archived.
+- **Static validation** — The plotting script passes `ruff check scripts/plot_4b585c8f_a8.py`.
+- **Runtime testing** — From the project root,
+  `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /pscratch/sd/i/iman/0_conda/spotiflow/bin/python scripts/plot_4b585c8f_a8.py`
+  rendered the [three-row figure with adaptive contrast](sf-bragg-a8/4b585c8f_200A_dataPots_dataMeas_A8_adaptive.png).
+  The three HDF5 stacks identify depth 9 as 200 Å. All six plane digests match their v2 manifest records, and
+  both reciprocal axes in each stack match the expected 256-pixel grid. A PNG readback matched the top two rows
+  pixel for pixel to the fixed-window figure and verified increased off-beam grayscale contrast in row three.
+- **Scientific validation** — Each overlay reproduces its frozen A8 frame counts (274 peaks and 57 unresolved).
+  In each native potential plane, the rounded centers of the 20 strongest eligible A8 peaks coincide with 3 × 3
+  local maxima. The measured display stretches the fixed log window by 3.52×, 2.29× and 1.77× within the selected
+  limits at 1, 2 and 4 mrad. Row three shows the potential-derived labels in measured coordinates. Agreement with
+  measured features awaits PI visual review.
+- **PI approval** — The 2026-12-26 request and follow-ups authorized the three-angle plot, the measured overlay
+  and the revised contrast for visual inspection.
+
+**Next authorized action** — PI inspection of the figure.
 
 ## Stage definition
 

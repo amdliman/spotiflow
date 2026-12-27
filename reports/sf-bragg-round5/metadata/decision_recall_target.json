@@ -1,0 +1,10 @@
+{
+  "content_sha256": "e54ad31a84be0fb1d159c4717db18e017af1810de3a25c8b1b71a9d1ef982d94",
+  "created_utc": "2026-12-27T07:47:13Z",
+  "definition": "mean over B0 seeds of the pooled validation recall at 50 counted FP per frame",
+  "seeds": [
+    0.4897350116472377,
+    0.4873892630560096
+  ],
+  "value": 0.4885621373516237
+}

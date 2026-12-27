@@ -1,0 +1,62 @@
+{
+  "inner_split": {
+    "counts": {
+      "detector": {
+        "1": 15725,
+        "2": 15725,
+        "4": 15725
+      },
+      "head": {
+        "1": 1725,
+        "2": 1725,
+        "4": 1725
+      }
+    },
+    "families": {
+      "detector": 598,
+      "head": 67
+    },
+    "frames": {
+      "detector": 47175,
+      "head": 5175
+    },
+    "mapping_sha256": "207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e",
+    "text": "round5-head-v1"
+  },
+  "labels": {
+    "train": {
+      "frame_order_sha256": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+      "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9"
+    },
+    "validation": {
+      "frame_order_sha256": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb",
+      "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+      "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9"
+    }
+  },
+  "realizations": {
+    "dataMeas_and_dataPots_share_a_realization": null,
+    "frozen_phonon_configurations_per_stack": 1,
+    "seeds_used_twice": 0,
+    "specimens": 698,
+    "specimens_with_distinct_seeds": 698,
+    "stacks": 2094,
+    "unknown": "the stacks carry no attributes; the catalog names one seed per output file and does not say whether both arrays come from the same thermal displacements"
+  },
+  "split": {
+    "families": {
+      "test": 161,
+      "train": 665,
+      "validation": 82,
+      "withheld": 42
+    },
+    "frames": {
+      "test": 12900,
+      "train": 52350,
+      "validation": 6525,
+      "withheld": 3225
+    },
+    "triplets": 23925
+  }
+}

@@ -1,0 +1,612 @@
+{
+  "A1-s0": {
+    "checkpoints": {
+      "e001": {
+        "detector_sha256": "0a5d9cfd720c22f59c3304bb606ed9d28f243f0c6c036db146e69098a3aeb43d",
+        "epoch": 1,
+        "sha256": "749a172d3f8f480f8cc7fa1302196a9031e040ba70a2ce0d33a4aad2133c3d20",
+        "signature": "636d2ba3703d4f3c17ced094f98446d9cb8dbc98356b10777cd5d9d58bc94c18",
+        "update": 2948
+      },
+      "e002": {
+        "detector_sha256": "ca4bdc1abc502f611ce67a65c93ef48f7870faa463c1cca5384673210d979de3",
+        "epoch": 2,
+        "sha256": "8a743a983e11ef0db4e7f89316e24b2302e20ea2415c49a81836aba9a27692fb",
+        "signature": "636d2ba3703d4f3c17ced094f98446d9cb8dbc98356b10777cd5d9d58bc94c18",
+        "update": 5896
+      },
+      "e004": {
+        "detector_sha256": "5b944e162b1cb5540077178d7f06a1c191311fab5d8c6224809c6e9a8578b6fe",
+        "epoch": 4,
+        "sha256": "70e55924c10680a051ede1cf8da004814efa853a658513cd66cb5bcceffb11d8",
+        "signature": "636d2ba3703d4f3c17ced094f98446d9cb8dbc98356b10777cd5d9d58bc94c18",
+        "update": 11792
+      },
+      "state_e002": {
+        "sha256": "d44f2998a7aedec05a27e928f357e00ddf212a9bc59474b3ad9f76ef7dd89a30",
+        "update": 5896
+      }
+    },
+    "epochs": 4,
+    "first_update": 0,
+    "init": {
+      "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "orders": {
+      "0": "17898e797c08d8deab2f48a7b2e99ab3d7153abb14ea953033df465167019585",
+      "1": "e9f651991be56340ed3eda749b8c8223aff5ecf51002faad8bd099988c54b7e9",
+      "2": "40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f26b7223556004b2087",
+      "3": "55cf73197da87fba2e5318597f26a40dea61bbb99f67b7b186b79a6314b64096"
+    },
+    "parameters": 11843331,
+    "signature": "636d2ba3703d4f3c17ced094f98446d9cb8dbc98356b10777cd5d9d58bc94c18",
+    "spec": {
+      "name": "A1",
+      "parent": null,
+      "penalty": null,
+      "width": 0.75
+    },
+    "started_from_sha256": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4e6ff9a7e126ebba2a49c57b4b00a9cd3a5da6e97e147ddcf012041a92a4cd05",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798357251",
+          "--job-end",
+          "1798371651"
+        ],
+        "host": "nid002844",
+        "slurm_job_id": "63999471",
+        "update": 0,
+        "utc": "2026-12-27T07:44:45Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "A1-s1": {
+    "checkpoints": {
+      "e001": {
+        "detector_sha256": "4c9270c6b089c7a5d6f10f491a26d3616e890990a3822d30fa64c89366bd5c99",
+        "epoch": 1,
+        "sha256": "664ccb0c1e0f7e0be8f15b628c0e9193ce40fe7153781daf8e55df9b6b8404ef",
+        "signature": "b07ebf02c3fdcc70bf43f6cd14ea42a3a8bd6efa6f42d382970c5a43181d7799",
+        "update": 2948
+      },
+      "e002": {
+        "detector_sha256": "7af7262daf73c0d1fd3558754dbf08d9ddfb40723a34512356f06a376a36cc17",
+        "epoch": 2,
+        "sha256": "ed1d53d948f4415273db82e1ab7397747d7b0a6ec39c452fb94b8edb8711f1b2",
+        "signature": "b07ebf02c3fdcc70bf43f6cd14ea42a3a8bd6efa6f42d382970c5a43181d7799",
+        "update": 5896
+      },
+      "e004": {
+        "detector_sha256": "520b1777758c3c310832bfcccf8430698804a9e31019791e54a90b563f9ec610",
+        "epoch": 4,
+        "sha256": "947a38bf553787957aa75d64abdde63c7aa6cf21035a75f032a5409c4c3a9d73",
+        "signature": "b07ebf02c3fdcc70bf43f6cd14ea42a3a8bd6efa6f42d382970c5a43181d7799",
+        "update": 11792
+      },
+      "state_e002": {
+        "sha256": "2e3047eda3a97cad486581a12f125193cef6e3008afba3700507b10d3d040930",
+        "update": 5896
+      }
+    },
+    "epochs": 4,
+    "first_update": 0,
+    "init": {
+      "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+      "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+    },
+    "orders": {
+      "0": "146487edd2efe09c45362cd26ba20e2bba2ae2b617f331e0b95a42030b299382",
+      "1": "3730485f9a9802a5d7f3baab5058cbfd2b5b2cb225a6a2593b274e0607c6775e",
+      "2": "7e4da86114256fb8884167a71c10887b2fd749fd3c667dd758be540821e1fcdf",
+      "3": "d3875940bf892c3ac0218959c8c73fbcf00e7b5ad69da15235fa8e827eafc2d7"
+    },
+    "parameters": 11843331,
+    "signature": "b07ebf02c3fdcc70bf43f6cd14ea42a3a8bd6efa6f42d382970c5a43181d7799",
+    "spec": {
+      "name": "A1",
+      "parent": null,
+      "penalty": null,
+      "width": 0.75
+    },
+    "started_from_sha256": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4e6ff9a7e126ebba2a49c57b4b00a9cd3a5da6e97e147ddcf012041a92a4cd05",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798357251",
+          "--job-end",
+          "1798371651"
+        ],
+        "host": "nid002844",
+        "slurm_job_id": "63999471",
+        "update": 0,
+        "utc": "2026-12-27T09:39:27Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "A2-s0": {
+    "checkpoints": {
+      "e001": {
+        "detector_sha256": "a61127585cccf0840360bc5e3cba8af5de866a51358583b83e8c7f6a0a49661e",
+        "epoch": 1,
+        "sha256": "ea540710692aa2413eb0cb82ff5f74c6f6c471a8af22815ff5468f644f09a4c6",
+        "signature": "43630e4209d700e3791c41c2003529b18bf0eccf319d9a1697b1502fcd8be18c",
+        "update": 2948
+      },
+      "e002": {
+        "detector_sha256": "ef483dfcf6f867b396dd73d11d4e7ab6f00aaadfeff0fdb74df36127668c0276",
+        "epoch": 2,
+        "sha256": "c5cf1040677d2b73b16fb793fbea56e7f6334d1f8166e9fdc9b6bd7a93ab5bd8",
+        "signature": "43630e4209d700e3791c41c2003529b18bf0eccf319d9a1697b1502fcd8be18c",
+        "update": 5896
+      },
+      "e004": {
+        "detector_sha256": "a091efb8290a1ef2f0d30295a0cb0648dace2fecfa7de20e41a32960eb2f7dde",
+        "epoch": 4,
+        "sha256": "69e183605f5bba607a2024fe1e6edd79b079c9aedf8fe2663804de10e3e075e4",
+        "signature": "43630e4209d700e3791c41c2003529b18bf0eccf319d9a1697b1502fcd8be18c",
+        "update": 11792
+      },
+      "state_e002": {
+        "sha256": "fbe4b989d58d39671181a6ae4870c7cbc798a26c9482bbda9e4d974d36d9f6ed",
+        "update": 5896
+      }
+    },
+    "epochs": 4,
+    "first_update": 0,
+    "init": {
+      "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "orders": {
+      "0": "17898e797c08d8deab2f48a7b2e99ab3d7153abb14ea953033df465167019585",
+      "1": "e9f651991be56340ed3eda749b8c8223aff5ecf51002faad8bd099988c54b7e9",
+      "2": "40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f26b7223556004b2087",
+      "3": "55cf73197da87fba2e5318597f26a40dea61bbb99f67b7b186b79a6314b64096"
+    },
+    "parameters": 11843331,
+    "signature": "43630e4209d700e3791c41c2003529b18bf0eccf319d9a1697b1502fcd8be18c",
+    "spec": {
+      "divisor": 4.0,
+      "maximum": 1.0,
+      "minimum": 0.6,
+      "name": "A2",
+      "parent": null,
+      "penalty": null,
+      "width": "adaptive"
+    },
+    "started_from_sha256": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4e6ff9a7e126ebba2a49c57b4b00a9cd3a5da6e97e147ddcf012041a92a4cd05",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798357251",
+          "--job-end",
+          "1798371651"
+        ],
+        "host": "nid002844",
+        "slurm_job_id": "63999471",
+        "update": 0,
+        "utc": "2026-12-27T08:12:57Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "B0-s0": {
+    "checkpoints": {
+      "e001": {
+        "detector_sha256": "d2ef835ed1d6b57345d7db1fa2ba01d9cfb6d722dba810134ba28a5e3160084b",
+        "epoch": 1,
+        "sha256": "7816eec4786d0fc7e477d068c526fddd91642f25a0bf0ca717e108977bd36605",
+        "signature": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+        "update": 2948
+      },
+      "e002": {
+        "detector_sha256": "81b608f316bee5db0f5b925b69999f1abc219cf5f56f9702008e93b47ef17ac9",
+        "epoch": 2,
+        "sha256": "ad2be299fd71d706f895f10d0ab55d930dd563099bcc7254569aa8ed8e2bd95d",
+        "signature": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+        "update": 5896
+      },
+      "e004": {
+        "detector_sha256": "5a48e9691d41f993fcb2a3a78a26364e54acf39915356a4d5bbcd52420558187",
+        "epoch": 4,
+        "sha256": "cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587",
+        "signature": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+        "update": 11792
+      },
+      "state_e002": {
+        "sha256": "b8e388a6b9b4b51c6ed0147ae6ed440b1495c9dc13c61c4699e1f9aab5c985ef",
+        "update": 5896
+      }
+    },
+    "epochs": 4,
+    "first_update": 0,
+    "init": {
+      "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "orders": {
+      "0": "17898e797c08d8deab2f48a7b2e99ab3d7153abb14ea953033df465167019585",
+      "1": "e9f651991be56340ed3eda749b8c8223aff5ecf51002faad8bd099988c54b7e9",
+      "2": "40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f26b7223556004b2087",
+      "3": "55cf73197da87fba2e5318597f26a40dea61bbb99f67b7b186b79a6314b64096"
+    },
+    "parameters": 11843331,
+    "signature": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+    "spec": {
+      "name": "B0",
+      "parent": null,
+      "penalty": null,
+      "width": 1.0
+    },
+    "started_from_sha256": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4f7554e59356d663a4ae499de22d4eb5150896baa2e3539d5bc65294d1ec55de",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798347760",
+          "--job-end",
+          "1798365760"
+        ],
+        "host": "nid002168",
+        "slurm_job_id": "63991858",
+        "update": 0,
+        "utc": "2026-12-27T05:04:53Z"
+      },
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4f7554e59356d663a4ae499de22d4eb5150896baa2e3539d5bc65294d1ec55de",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798347760",
+          "--job-end",
+          "1798365760"
+        ],
+        "host": "nid002168",
+        "slurm_job_id": "63991858",
+        "update": 5896,
+        "utc": "2026-12-27T05:17:40Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "B0-s1": {
+    "checkpoints": {
+      "e001": {
+        "detector_sha256": "502d4ed67342180f9ad5563410b16f712c27bc540ea3e2e93c98d365aaa78a7b",
+        "epoch": 1,
+        "sha256": "e763a0f5f3dc8c5dedbc94487b5ad9db2c3f0757ec07628aec42a6c7db58ae2d",
+        "signature": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+        "update": 2948
+      },
+      "e002": {
+        "detector_sha256": "21375a5a8ed3ba70ddfb2043ade949830a19ddae7cc4cf90f6f6687c38c1f6ac",
+        "epoch": 2,
+        "sha256": "5b64efb79d5f68e951c5717b07b1c8c3461b56d473feb73f92f1094e40b7d18a",
+        "signature": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+        "update": 5896
+      },
+      "e004": {
+        "detector_sha256": "7f04924d5f654085ab967f88b36e1d3bf2573c950afb9d1abc5f85acd519a86a",
+        "epoch": 4,
+        "sha256": "0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224",
+        "signature": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+        "update": 11792
+      },
+      "state_e002": {
+        "sha256": "11d2bd7f58e028e51981beffc8c530a22524f0d8bfcb865db8a3974edb7a7766",
+        "update": 5896
+      }
+    },
+    "epochs": 4,
+    "first_update": 0,
+    "init": {
+      "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+      "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+    },
+    "orders": {
+      "0": "146487edd2efe09c45362cd26ba20e2bba2ae2b617f331e0b95a42030b299382",
+      "1": "3730485f9a9802a5d7f3baab5058cbfd2b5b2cb225a6a2593b274e0607c6775e",
+      "2": "7e4da86114256fb8884167a71c10887b2fd749fd3c667dd758be540821e1fcdf",
+      "3": "d3875940bf892c3ac0218959c8c73fbcf00e7b5ad69da15235fa8e827eafc2d7"
+    },
+    "parameters": 11843331,
+    "signature": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+    "spec": {
+      "name": "B0",
+      "parent": null,
+      "penalty": null,
+      "width": 1.0
+    },
+    "started_from_sha256": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4f7554e59356d663a4ae499de22d4eb5150896baa2e3539d5bc65294d1ec55de",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798347760",
+          "--job-end",
+          "1798365760"
+        ],
+        "host": "nid002168",
+        "slurm_job_id": "63991858",
+        "update": 0,
+        "utc": "2026-12-27T05:31:20Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "B1-s0": {
+    "checkpoints": {
+      "e004": {
+        "detector_sha256": "1d73235ce8601bd85df3442ba2fa0414dc7d94c654cca25490e97a573b7ac5ca",
+        "epoch": 4,
+        "sha256": "e95ae49ddc1e704a75ec16421eb6e865232a5a2424276d8b1cf73b9b962ca345",
+        "signature": "e3cf753cf8accdc0a5e5dfad453a796e6509592c01227803d6e782c901871053",
+        "update": 11792
+      }
+    },
+    "epochs": 4,
+    "first_update": 5896,
+    "init": {
+      "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "orders": {
+      "2": "40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f26b7223556004b2087",
+      "3": "55cf73197da87fba2e5318597f26a40dea61bbb99f67b7b186b79a6314b64096"
+    },
+    "parameters": 11843331,
+    "signature": "e3cf753cf8accdc0a5e5dfad453a796e6509592c01227803d6e782c901871053",
+    "spec": {
+      "name": "B1",
+      "parent": "B0",
+      "penalty": "mined",
+      "width": 1.0
+    },
+    "started_from_sha256": "81b608f316bee5db0f5b925b69999f1abc219cf5f56f9702008e93b47ef17ac9",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4e6ff9a7e126ebba2a49c57b4b00a9cd3a5da6e97e147ddcf012041a92a4cd05",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798357251",
+          "--job-end",
+          "1798371651"
+        ],
+        "host": "nid002844",
+        "slurm_job_id": "63999471",
+        "update": 5896,
+        "utc": "2026-12-27T08:41:14Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "B1-s1": {
+    "checkpoints": {
+      "e004": {
+        "detector_sha256": "7afccb45d3c44c4a9fb926c9169eb33c6790658e180365c7e6b232445e4100ca",
+        "epoch": 4,
+        "sha256": "bf42498220d94c5c4775422cb1bd69307ec124027b2a64c581617842e68fce5b",
+        "signature": "9271a8e333693143337f06cc4f5b1c2a322b6285a5d991551cc68f8188a3a386",
+        "update": 11792
+      }
+    },
+    "epochs": 4,
+    "first_update": 5896,
+    "init": {
+      "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+      "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+    },
+    "orders": {
+      "2": "7e4da86114256fb8884167a71c10887b2fd749fd3c667dd758be540821e1fcdf",
+      "3": "d3875940bf892c3ac0218959c8c73fbcf00e7b5ad69da15235fa8e827eafc2d7"
+    },
+    "parameters": 11843331,
+    "signature": "9271a8e333693143337f06cc4f5b1c2a322b6285a5d991551cc68f8188a3a386",
+    "spec": {
+      "name": "B1",
+      "parent": "B0",
+      "penalty": "mined",
+      "width": 1.0
+    },
+    "started_from_sha256": "21375a5a8ed3ba70ddfb2043ade949830a19ddae7cc4cf90f6f6687c38c1f6ac",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4e6ff9a7e126ebba2a49c57b4b00a9cd3a5da6e97e147ddcf012041a92a4cd05",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798357251",
+          "--job-end",
+          "1798371651"
+        ],
+        "host": "nid002844",
+        "slurm_job_id": "63999471",
+        "update": 5896,
+        "utc": "2026-12-27T09:10:25Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "Bperm-s0": {
+    "checkpoints": {
+      "e004": {
+        "detector_sha256": "d9fc4c3e7e7273489b2a09e9b4059412fbfe99d4765f7bb04694b5a69b2156ef",
+        "epoch": 4,
+        "sha256": "ffad4bff051b4646e43c07a46878cb6b2ccb213cf4de314b3f55b7e5be7757c1",
+        "signature": "be0d08a3d71683db06081a7e9ea39cf52488577f81d9c7911df9b4aaba578a36",
+        "update": 11792
+      }
+    },
+    "epochs": 4,
+    "first_update": 5896,
+    "init": {
+      "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+      "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+    },
+    "orders": {
+      "2": "40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f26b7223556004b2087",
+      "3": "55cf73197da87fba2e5318597f26a40dea61bbb99f67b7b186b79a6314b64096"
+    },
+    "parameters": 11843331,
+    "signature": "be0d08a3d71683db06081a7e9ea39cf52488577f81d9c7911df9b4aaba578a36",
+    "spec": {
+      "name": "Bperm",
+      "parent": "B0",
+      "penalty": "permuted",
+      "width": 1.0
+    },
+    "started_from_sha256": "81b608f316bee5db0f5b925b69999f1abc219cf5f56f9702008e93b47ef17ac9",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4e6ff9a7e126ebba2a49c57b4b00a9cd3a5da6e97e147ddcf012041a92a4cd05",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798357251",
+          "--job-end",
+          "1798371651"
+        ],
+        "host": "nid002844",
+        "slurm_job_id": "63999471",
+        "update": 5896,
+        "utc": "2026-12-27T08:55:50Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  },
+  "Bperm-s1": {
+    "checkpoints": {
+      "e004": {
+        "detector_sha256": "5c99a39fee9e56812b322ba945675623036b19ef7d3c0761f6faeaa947924827",
+        "epoch": 4,
+        "sha256": "8cad65d1f91f251d12989617bcec27b738b719868ea0427e4bc991ed93ea206c",
+        "signature": "9bf3e04aeeff4209bef32ebf2bb7bea055d5984ce62b434fc2a704a4017929ad",
+        "update": 11792
+      }
+    },
+    "epochs": 4,
+    "first_update": 5896,
+    "init": {
+      "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+      "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+    },
+    "orders": {
+      "2": "7e4da86114256fb8884167a71c10887b2fd749fd3c667dd758be540821e1fcdf",
+      "3": "d3875940bf892c3ac0218959c8c73fbcf00e7b5ad69da15235fa8e827eafc2d7"
+    },
+    "parameters": 11843331,
+    "signature": "9bf3e04aeeff4209bef32ebf2bb7bea055d5984ce62b434fc2a704a4017929ad",
+    "spec": {
+      "name": "Bperm",
+      "parent": "B0",
+      "penalty": "permuted",
+      "width": 1.0
+    },
+    "started_from_sha256": "21375a5a8ed3ba70ddfb2043ade949830a19ddae7cc4cf90f6f6687c38c1f6ac",
+    "starts": [
+      {
+        "code": {
+          "commit": "ee910560b01095e432f820e2d33cb9baae086213",
+          "diff_sha256": "4e6ff9a7e126ebba2a49c57b4b00a9cd3a5da6e97e147ddcf012041a92a4cd05",
+          "status": "M README.md\n M reports/STATUS.md\n?? configs/round5.yaml\n?? scripts/plot_4b585c8f_a8.py\n?? slurm/launch_round5.sh\n?? slurm/round5_cpu.sbatch\n?? slurm/round5_gpu.sbatch\n?? src/bragg_spotiflow/round5/\n?? tests/round5_helpers.py\n?? tests/test_round5_heads.py\n?? tests/test_round5_launcher.py\n?? tests/test_round5_limit.py\n?? tests/test_round5_run.py\n?? tests/test_round5_scoring.py\n?? tests/test_round5_targets.py\n?? tests/test_round5_training.py\n?? tests/test_round5_views.py"
+        },
+        "command": [
+          "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/src/bragg_spotiflow/round5/__main__.py",
+          "run-gpu",
+          "--device",
+          "cuda",
+          "--job-start",
+          "1798357251",
+          "--job-end",
+          "1798371651"
+        ],
+        "host": "nid002844",
+        "slurm_job_id": "63999471",
+        "update": 5896,
+        "utc": "2026-12-27T09:24:53Z"
+      }
+    ],
+    "updates_per_epoch": 2948
+  }
+}

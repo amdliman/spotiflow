@@ -1,0 +1,45 @@
+{
+  "bright_fp": 48051,
+  "conditions": {
+    "eligible_bright_fp_per_frame": {
+      "limit": 1.0,
+      "passed": true,
+      "value": 5.241499442586399
+    },
+    "eligible_bright_fraction": {
+      "limit": 0.25,
+      "passed": true,
+      "value": 0.7827724709163181
+    },
+    "families": {
+      "limit": 30.0,
+      "passed": true,
+      "value": 521.0
+    },
+    "mixed_frames": {
+      "limit": 100.0,
+      "passed": true,
+      "value": 4739.0
+    }
+  },
+  "content_sha256": "37a81294677fcd41c404a67317889b61f8d093f51b40b41b08e4f5a514013a4d",
+  "counted_fp": 358800,
+  "created_utc": "2026-12-27T07:44:06Z",
+  "cutoff": 0.13295356929302216,
+  "detector": "B0",
+  "eligible_bright_fp": 37613,
+  "eligible_fp": 274478,
+  "epoch": 2,
+  "families_on_panel": 598,
+  "fp_per_frame": 50.0,
+  "frames": 7176,
+  "panel_sha256": "00c6998f8d0ccdfd15b9df9ff75c8bd62b616b69d7d864042954ff48bcaae260",
+  "passed": true,
+  "seed": 0,
+  "values": {
+    "eligible_bright_fp_per_frame": 5.241499442586399,
+    "eligible_bright_fraction": 0.7827724709163181,
+    "families": 521,
+    "mixed_frames": 4739
+  }
+}

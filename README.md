@@ -323,6 +323,64 @@ python -m pytest tests/test_round4_*.py         # ~1 min on CPU
 version 1 (all arms with two seeds) and rejects this file until it is updated.** Results count only if the summary says
 `verified: true`.
 
+## Round 5: center formation, candidate ranking and bright false positives (`sf-bragg-round5`)
+
+Round 5 asks three separate questions about a newly trained baseline (B0: four supervised levels, angle FiLM, E4 loss):
+
+| Question | Change | Endpoint |
+|---|---|---|
+| A: are close centers separated better? | a narrower finest target: fixed 0.75 px (A1) or set by the neighbor distance (A2) | both members of pairs at 2.5–4 px found, at 50 FP per frame |
+| C2: are weak sites ranked better? | a head on B0's frozen candidates: independent (R1) or with attention (R3) | weak recall at 50 FP per frame, R3 against R1 and B0 |
+| B: are there fewer bright errors? | an extra cost on mined bright false positives (B1) and its permuted control (Bperm) | bright FP per frame at the same overall recall |
+
+Eight-view averaging, the lattice head (R2) and the disrupted-context controls (R3x, R3self) are diagnostics.
+
+The brief is `prompts/Spotiflow_Round_5_Agent_Prompt.md`; settings: `configs/round5.yaml`; code:
+`src/bragg_spotiflow/round5/`. The detectors train on 598 of the 665 training families and the heads on the other 67.
+Earlier runs are only read; the 3,225 withheld frames stay closed. All detectors train 4 epochs on a full cosine schedule,
+half of what the brief planned, to stay within the PI's limit of 5 GPU-hours.
+
+```bash
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round5.sh all --gpu-hours 5
+```
+
+The command validates both requests with `sbatch --test-only` and submits two jobs. Repeating it after a pause or a
+failure runs only what is missing.
+
+| Job | Node, limit | Work |
+|---|---|---|
+| `sfb5-gpu` | 1 shared A100, 5 h in total (about 2.7 h, or 3.7 h with B1 and Bperm) | data checks, calibration, audits, all fits and heads, validation decisions, the lock, one test pass |
+| `sfb5-cpu` | 64 shared CPU threads, 5 h (about 1.4 h expected), after the GPU job succeeds | test labels, scoring, paired family bootstrap, verdicts, data package, independent recount |
+
+What runs is decided on validation or training data by rules frozen in the configuration:
+
+- The better width of A1 and A2 gets a second seed only if it keeps AP and weak recall within 0.010 of B0.
+- B1 and Bperm run only if the audit of B0 at epoch 2 finds enough bright errors that can be penalized safely.
+- At most one combination runs, and only if both of its parts improved in both seeds.
+
+`--gpu-hours H` limits all GPU time of the run, retries included. The core (B0, heads, A1, A2, second seed of the chosen
+width, averaging, test) has priority. B1, Bperm and the combination start only if they fit together with the rest of the
+core; this is checked again before every fit. What did not fit is recorded with its reason and stays out of the test. The
+job stops before the first fit if the calibration shows that the core itself does not fit.
+
+```bash
+bash slurm/launch_round5.sh status              # units, hours, decisions; job accounting once the queue is empty
+bash slurm/launch_round5.sh preflight           # let Slurm validate both requests, submit nothing
+bash slurm/launch_round5.sh all --dry-run       # print the two sbatch commands
+eval "$(python -m bragg_spotiflow.round5 make-smoke --variant context)"     # or penalty, skip, limit; about 15 min
+python -m bragg_spotiflow.round5 run-gpu --device cpu && python -m bragg_spotiflow.round5 run-cpu
+python -m bragg_spotiflow.round5 check-smoke
+python -m pytest tests/test_round5_*.py         # ~4 min on CPU
+```
+
+| Output | Content |
+|---|---|
+| `reports/sf-bragg-round5/`, `.zip` | `round5_summary.json` (start here), `FIELDS.csv`, `tables/`, `metadata/`, `examples/`, `SHA256SUMS` |
+| `<runs>/sf-bragg-round5/fits/`, `heads/`, `proposals/` | checkpoints, candidate heads, every candidate with its features |
+| `<runs>/sf-bragg-round5/decisions/`, `lock/`, `evaluation/` | validation decisions, the lock, events and bootstrap draws |
+
+The package holds data only; the report is written elsewhere. Results count only if the summary says `verified: true`.
+
 ## Tests
 
 ```bash

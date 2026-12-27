@@ -1,0 +1,37 @@
+kind,alpha,source,positions,no_control_found,z_at_least_5,z_3_to_5,no_listed_site_within_2px
+bright FP,1,plane_1mrad,21063,0,1779,1274,21063
+bright FP,1,plane_2mrad,21063,0,1756,1226,21063
+bright FP,1,plane_4mrad,21063,0,1766,1208,21063
+bright FP,1,mean_1+2,21063,0,1945,1270,21063
+bright FP,1,mean_1+4,21063,0,1932,1316,21063
+bright FP,1,mean_2+4,21063,0,1945,1285,21063
+bright FP,2,plane_1mrad,12560,0,1178,706,12560
+bright FP,2,plane_2mrad,12560,0,1156,698,12560
+bright FP,2,plane_4mrad,12560,0,1158,757,12560
+bright FP,2,mean_1+2,12560,0,1287,773,12560
+bright FP,2,mean_1+4,12560,0,1286,786,12560
+bright FP,2,mean_2+4,12560,0,1286,770,12560
+bright FP,4,plane_1mrad,14334,0,1149,654,14334
+bright FP,4,plane_2mrad,14334,0,1139,630,14334
+bright FP,4,plane_4mrad,14334,0,1140,709,14334
+bright FP,4,mean_1+2,14334,0,1246,698,14334
+bright FP,4,mean_1+4,14334,0,1251,758,14334
+bright FP,4,mean_2+4,14334,0,1253,734,14334
+control,1,plane_1mrad,20852,211,1767,1319,20852
+control,1,plane_2mrad,20852,211,1766,1338,20852
+control,1,plane_4mrad,20852,211,1749,1358,20852
+control,1,mean_1+2,20852,211,1983,1363,20852
+control,1,mean_1+4,20852,211,1987,1357,20852
+control,1,mean_2+4,20852,211,1997,1358,20852
+control,2,plane_1mrad,12443,117,1214,900,12443
+control,2,plane_2mrad,12443,117,1198,923,12443
+control,2,plane_4mrad,12443,117,1190,932,12443
+control,2,mean_1+2,12443,117,1385,953,12443
+control,2,mean_1+4,12443,117,1379,941,12443
+control,2,mean_2+4,12443,117,1375,956,12443
+control,4,plane_1mrad,14251,83,2110,1116,14251
+control,4,plane_2mrad,14251,83,2141,1074,14251
+control,4,plane_4mrad,14251,83,2102,1119,14251
+control,4,mean_1+2,14251,83,2424,1134,14251
+control,4,mean_1+4,14251,83,2403,1149,14251
+control,4,mean_2+4,14251,83,2400,1156,14251

@@ -1,0 +1,90 @@
+{
+  "components": {
+    "A1": {
+      "effects": {
+        "pair vs B0": {
+          "margin": 0.02,
+          "mean": -0.05671299814572758,
+          "passed": false,
+          "seeds": [
+            -0.030211721433565375,
+            -0.08321427485788979
+          ]
+        }
+      },
+      "kind": "width",
+      "passed": false,
+      "safeguards": {
+        "ap vs B0": true,
+        "weak vs B0": false
+      }
+    },
+    "B1": {
+      "effects": {
+        "bright reduction vs B0": {
+          "margin": 0.2,
+          "mean": 0.06337763879258851,
+          "passed": false,
+          "seeds": [
+            0.0570819850059292,
+            0.06967329257924781
+          ]
+        },
+        "bright reduction vs Bperm": {
+          "margin": 0.0,
+          "mean": 0.03444138796665591,
+          "passed": true,
+          "seeds": [
+            0.0336182923061078,
+            0.035264483627204024
+          ]
+        }
+      },
+      "kind": "penalty",
+      "passed": false,
+      "safeguards": {
+        "ap vs B0": true,
+        "bright_recall vs B0": false,
+        "weak vs B0": true
+      }
+    },
+    "R3": {
+      "effects": {
+        "weak vs R0": {
+          "margin": 0.02,
+          "mean": -0.011146435473411848,
+          "passed": false,
+          "seeds": [
+            -0.004697628927977537,
+            -0.017595242018846158
+          ]
+        },
+        "weak vs R1": {
+          "margin": 0.01,
+          "mean": -0.003039547829138997,
+          "passed": false,
+          "seeds": [
+            -0.001401798153906758,
+            -0.004677297504371236
+          ]
+        }
+      },
+      "kind": "context",
+      "passed": false,
+      "safeguards": {
+        "ap vs R0": true,
+        "ap vs R1": true,
+        "strong vs R0": true,
+        "strong vs R1": true
+      }
+    }
+  },
+  "content_sha256": "99e6662cef2342951641d43b9a4c84d5832e88c81a9b7ad4d151ca1b6bda3f3b",
+  "created_utc": "2026-12-27T10:07:01Z",
+  "detector": null,
+  "justified": null,
+  "kind": null,
+  "main": null,
+  "reason": "no two components qualify; not qualified: R3, a target width, B1",
+  "systems": []
+}

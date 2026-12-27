@@ -1,0 +1,16 @@
+{
+  "frames": 47175,
+  "protected_sites": 45713664,
+  "radii_px": [
+    2.0,
+    1.0
+  ],
+  "rule": "A8 unchanged; two-map means float64 to float32; association one-to-one, shortest first",
+  "runs": [
+    "1+2",
+    "1+4",
+    "2+4"
+  ],
+  "specimens": 629,
+  "triplets": 15725
+}

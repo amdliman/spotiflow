@@ -1,0 +1,2461 @@
+system,seed,split,group,level,alpha,n,found,weak_n,weak_found
+B0,0,validation,all,all,1,1249407,736501,312027,101441
+B0,0,validation,all,all,2,1248851,647665,311875,78845
+B0,0,validation,all,all,4,1243831,448466,310612,35893
+B0,0,validation,strength_quarter,1 strongest,1,312674,269609,0,0
+B0,0,validation,strength_quarter,1 strongest,2,312534,250585,0,0
+B0,0,validation,strength_quarter,1 strongest,4,311267,209169,0,0
+B0,0,validation,strength_quarter,2,1,312411,205483,0,0
+B0,0,validation,strength_quarter,2,2,312273,182905,0,0
+B0,0,validation,strength_quarter,2,4,311030,124892,0,0
+B0,0,validation,strength_quarter,3,1,312295,159968,0,0
+B0,0,validation,strength_quarter,3,2,312169,135330,0,0
+B0,0,validation,strength_quarter,3,4,310922,78512,0,0
+B0,0,validation,strength_quarter,4 weakest,1,312027,101441,312027,101441
+B0,0,validation,strength_quarter,4 weakest,2,311875,78845,311875,78845
+B0,0,validation,strength_quarter,4 weakest,4,310612,35893,310612,35893
+B0,0,validation,z,10-20,1,346781,188825,67567,23792
+B0,0,validation,z,10-20,2,346583,162195,67530,19947
+B0,0,validation,z,10-20,4,345095,100800,67107,8415
+B0,0,validation,z,20-50,1,343540,245593,14438,7790
+B0,0,validation,z,20-50,2,343388,218906,14410,6324
+B0,0,validation,z,20-50,4,342020,151781,14318,3452
+B0,0,validation,z,5-7,1,196484,62757,134576,37746
+B0,0,validation,z,5-7,2,196382,47974,134540,27810
+B0,0,validation,z,5-7,4,195550,26994,134247,13593
+B0,0,validation,z,7-10,1,200061,84832,95246,31960
+B0,0,validation,z,7-10,2,199957,68223,95195,24651
+B0,0,validation,z,7-10,4,199207,37691,94740,10402
+B0,0,validation,z,>=50,1,162541,154494,200,153
+B0,0,validation,z,>=50,2,162541,150367,200,113
+B0,0,validation,z,>=50,4,161959,131200,200,31
+B0,0,validation,separation_px,0-2,1,552,129,48,3
+B0,0,validation,separation_px,0-2,2,552,87,48,1
+B0,0,validation,separation_px,0-2,4,552,82,48,0
+B0,0,validation,separation_px,2-2.5,1,1440,427,246,48
+B0,0,validation,separation_px,2-2.5,2,1436,420,246,38
+B0,0,validation,separation_px,2-2.5,4,1436,338,242,30
+B0,0,validation,separation_px,2.5-3,1,12502,2911,2302,277
+B0,0,validation,separation_px,2.5-3,2,12498,2513,2301,190
+B0,0,validation,separation_px,2.5-3,4,12390,2117,2285,119
+B0,0,validation,separation_px,3-4,1,94658,53539,20377,7327
+B0,0,validation,separation_px,3-4,2,94510,39464,20336,4548
+B0,0,validation,separation_px,3-4,4,93988,22717,20250,1246
+B0,0,validation,separation_px,4-5,1,83951,25676,15418,1251
+B0,0,validation,separation_px,4-5,2,83953,18666,15418,932
+B0,0,validation,separation_px,4-5,4,83379,16459,15330,668
+B0,0,validation,separation_px,5-8,1,590484,356964,132488,38480
+B0,0,validation,separation_px,5-8,2,590036,310914,132391,27046
+B0,0,validation,separation_px,5-8,4,587540,205875,131772,10909
+B0,0,validation,separation_px,>=8,1,465820,296855,141148,54055
+B0,0,validation,separation_px,>=8,2,465866,275601,141135,46090
+B0,0,validation,separation_px,>=8,4,464546,200878,140685,22921
+B0,0,validation,thickness,120-300 A,1,507025,303653,126634,42897
+B0,0,validation,thickness,120-300 A,2,506805,272000,126570,34684
+B0,0,validation,thickness,120-300 A,4,504809,193822,126067,16222
+B0,0,validation,thickness,20-100 A,1,263834,172576,65893,27116
+B0,0,validation,thickness,20-100 A,2,263718,156666,65864,23296
+B0,0,validation,thickness,20-100 A,4,262558,117120,65565,13230
+B0,0,validation,thickness,320-500 A,1,478548,260272,119500,31428
+B0,0,validation,thickness,320-500 A,2,478328,218999,119441,20865
+B0,0,validation,thickness,320-500 A,4,476464,137524,118980,6441
+B0,1,validation,all,all,1,1249407,709373,312027,94899
+B0,1,validation,all,all,2,1248851,642694,311875,78151
+B0,1,validation,all,all,4,1243831,471787,310612,42360
+B0,1,validation,strength_quarter,1 strongest,1,312674,266067,0,0
+B0,1,validation,strength_quarter,1 strongest,2,312534,249999,0,0
+B0,1,validation,strength_quarter,1 strongest,4,311267,211785,0,0
+B0,1,validation,strength_quarter,2,1,312411,197500,0,0
+B0,1,validation,strength_quarter,2,2,312273,180717,0,0
+B0,1,validation,strength_quarter,2,4,311030,132046,0,0
+B0,1,validation,strength_quarter,3,1,312295,150907,0,0
+B0,1,validation,strength_quarter,3,2,312169,133827,0,0
+B0,1,validation,strength_quarter,3,4,310922,85596,0,0
+B0,1,validation,strength_quarter,4 weakest,1,312027,94899,312027,94899
+B0,1,validation,strength_quarter,4 weakest,2,311875,78151,311875,78151
+B0,1,validation,strength_quarter,4 weakest,4,310612,42360,310612,42360
+B0,1,validation,z,10-20,1,346781,179002,67567,21938
+B0,1,validation,z,10-20,2,346583,159681,67530,19282
+B0,1,validation,z,10-20,4,345095,108847,67107,10080
+B0,1,validation,z,20-50,1,343540,236185,14438,7699
+B0,1,validation,z,20-50,2,343388,215983,14410,6413
+B0,1,validation,z,20-50,4,342020,157868,14318,3683
+B0,1,validation,z,5-7,1,196484,60219,134576,35718
+B0,1,validation,z,5-7,2,196382,48839,134540,28351
+B0,1,validation,z,5-7,4,195550,30359,134247,16145
+B0,1,validation,z,7-10,1,200061,80329,95246,29389
+B0,1,validation,z,7-10,2,199957,67919,95195,23994
+B0,1,validation,z,7-10,4,199207,41505,94740,12416
+B0,1,validation,z,>=50,1,162541,153638,200,155
+B0,1,validation,z,>=50,2,162541,150272,200,111
+B0,1,validation,z,>=50,4,161959,133208,200,36
+B0,1,validation,separation_px,0-2,1,552,128,48,4
+B0,1,validation,separation_px,0-2,2,552,104,48,0
+B0,1,validation,separation_px,0-2,4,552,82,48,1
+B0,1,validation,separation_px,2-2.5,1,1440,488,246,63
+B0,1,validation,separation_px,2-2.5,2,1436,475,246,59
+B0,1,validation,separation_px,2-2.5,4,1436,450,242,29
+B0,1,validation,separation_px,2.5-3,1,12502,3088,2302,352
+B0,1,validation,separation_px,2.5-3,2,12498,2755,2301,230
+B0,1,validation,separation_px,2.5-3,4,12390,2260,2285,136
+B0,1,validation,separation_px,3-4,1,94658,51617,20377,7007
+B0,1,validation,separation_px,3-4,2,94510,40794,20336,4808
+B0,1,validation,separation_px,3-4,4,93988,23200,20250,1266
+B0,1,validation,separation_px,4-5,1,83951,24551,15418,1226
+B0,1,validation,separation_px,4-5,2,83953,19312,15418,993
+B0,1,validation,separation_px,4-5,4,83379,16920,15330,660
+B0,1,validation,separation_px,5-8,1,590484,340912,132488,34816
+B0,1,validation,separation_px,5-8,2,590036,306474,132391,26708
+B0,1,validation,separation_px,5-8,4,587540,216128,131772,12566
+B0,1,validation,separation_px,>=8,1,465820,288589,141148,51431
+B0,1,validation,separation_px,>=8,2,465866,272780,141135,45353
+B0,1,validation,separation_px,>=8,4,464546,212747,140685,27702
+B0,1,validation,thickness,120-300 A,1,507025,294338,126634,40416
+B0,1,validation,thickness,120-300 A,2,506805,269636,126570,34232
+B0,1,validation,thickness,120-300 A,4,504809,203303,126067,18753
+B0,1,validation,thickness,20-100 A,1,263834,167181,65893,25774
+B0,1,validation,thickness,20-100 A,2,263718,157729,65864,23826
+B0,1,validation,thickness,20-100 A,4,262558,122483,65565,15057
+B0,1,validation,thickness,320-500 A,1,478548,247854,119500,28709
+B0,1,validation,thickness,320-500 A,2,478328,215329,119441,20093
+B0,1,validation,thickness,320-500 A,4,476464,146001,118980,8550
+B0.tta,0,validation,all,all,1,1249407,774022,312027,112697
+B0.tta,0,validation,all,all,2,1248851,683488,311875,87985
+B0.tta,0,validation,all,all,4,1243831,485776,310612,40138
+B0.tta,0,validation,strength_quarter,1 strongest,1,312674,276306,0,0
+B0.tta,0,validation,strength_quarter,1 strongest,2,312534,259258,0,0
+B0.tta,0,validation,strength_quarter,1 strongest,4,311267,223435,0,0
+B0.tta,0,validation,strength_quarter,2,1,312411,216095,0,0
+B0.tta,0,validation,strength_quarter,2,2,312273,192194,0,0
+B0.tta,0,validation,strength_quarter,2,4,311030,136707,0,0
+B0.tta,0,validation,strength_quarter,3,1,312295,168924,0,0
+B0.tta,0,validation,strength_quarter,3,2,312169,144051,0,0
+B0.tta,0,validation,strength_quarter,3,4,310922,85496,0,0
+B0.tta,0,validation,strength_quarter,4 weakest,1,312027,112697,312027,112697
+B0.tta,0,validation,strength_quarter,4 weakest,2,311875,87985,311875,87985
+B0.tta,0,validation,strength_quarter,4 weakest,4,310612,40138,310612,40138
+B0.tta,0,validation,z,10-20,1,346781,199491,67567,26030
+B0.tta,0,validation,z,10-20,2,346583,172192,67530,21924
+B0.tta,0,validation,z,10-20,4,345095,111573,67107,9742
+B0.tta,0,validation,z,20-50,1,343540,257471,14438,8849
+B0.tta,0,validation,z,20-50,2,343388,230378,14410,7059
+B0.tta,0,validation,z,20-50,4,342020,165283,14318,3980
+B0.tta,0,validation,z,5-7,1,196484,69890,134576,42619
+B0.tta,0,validation,z,5-7,2,196382,54434,134540,31749
+B0.tta,0,validation,z,5-7,4,195550,30231,134247,15048
+B0.tta,0,validation,z,7-10,1,200061,91273,95246,35028
+B0.tta,0,validation,z,7-10,2,199957,74436,95195,27118
+B0.tta,0,validation,z,7-10,4,199207,41846,94740,11311
+B0.tta,0,validation,z,>=50,1,162541,155897,200,171
+B0.tta,0,validation,z,>=50,2,162541,152048,200,135
+B0.tta,0,validation,z,>=50,4,161959,136843,200,57
+B0.tta,0,validation,separation_px,0-2,1,552,135,48,6
+B0.tta,0,validation,separation_px,0-2,2,552,102,48,2
+B0.tta,0,validation,separation_px,0-2,4,552,97,48,0
+B0.tta,0,validation,separation_px,2-2.5,1,1440,554,246,70
+B0.tta,0,validation,separation_px,2-2.5,2,1436,492,246,43
+B0.tta,0,validation,separation_px,2-2.5,4,1436,452,242,46
+B0.tta,0,validation,separation_px,2.5-3,1,12502,3359,2302,518
+B0.tta,0,validation,separation_px,2.5-3,2,12498,2895,2301,313
+B0.tta,0,validation,separation_px,2.5-3,4,12390,2467,2285,212
+B0.tta,0,validation,separation_px,3-4,1,94658,63695,20377,10088
+B0.tta,0,validation,separation_px,3-4,2,94510,48039,20336,6527
+B0.tta,0,validation,separation_px,3-4,4,93988,29319,20250,1740
+B0.tta,0,validation,separation_px,4-5,1,83951,29360,15418,1351
+B0.tta,0,validation,separation_px,4-5,2,83953,21205,15418,1092
+B0.tta,0,validation,separation_px,4-5,4,83379,17043,15330,639
+B0.tta,0,validation,separation_px,5-8,1,590484,373590,132488,43145
+B0.tta,0,validation,separation_px,5-8,2,590036,330733,132391,31089
+B0.tta,0,validation,separation_px,5-8,4,587540,222569,131772,11348
+B0.tta,0,validation,separation_px,>=8,1,465820,303329,141148,57519
+B0.tta,0,validation,separation_px,>=8,2,465866,280022,141135,48919
+B0.tta,0,validation,separation_px,>=8,4,464546,213829,140685,26153
+B0.tta,0,validation,thickness,120-300 A,1,507025,318841,126634,47419
+B0.tta,0,validation,thickness,120-300 A,2,506805,285692,126570,38094
+B0.tta,0,validation,thickness,120-300 A,4,504809,208807,126067,17734
+B0.tta,0,validation,thickness,20-100 A,1,263834,181186,65893,30318
+B0.tta,0,validation,thickness,20-100 A,2,263718,166132,65864,26648
+B0.tta,0,validation,thickness,20-100 A,4,262558,128829,65565,15432
+B0.tta,0,validation,thickness,320-500 A,1,478548,273995,119500,34960
+B0.tta,0,validation,thickness,320-500 A,2,478328,231664,119441,23243
+B0.tta,0,validation,thickness,320-500 A,4,476464,148140,118980,6972
+B0.tta,1,validation,all,all,1,1249407,746345,312027,106148
+B0.tta,1,validation,all,all,2,1248851,667850,311875,84402
+B0.tta,1,validation,all,all,4,1243831,512508,310612,47245
+B0.tta,1,validation,strength_quarter,1 strongest,1,312674,272274,0,0
+B0.tta,1,validation,strength_quarter,1 strongest,2,312534,256330,0,0
+B0.tta,1,validation,strength_quarter,1 strongest,4,311267,226439,0,0
+B0.tta,1,validation,strength_quarter,2,1,312411,207169,0,0
+B0.tta,1,validation,strength_quarter,2,2,312273,187413,0,0
+B0.tta,1,validation,strength_quarter,2,4,311030,145206,0,0
+B0.tta,1,validation,strength_quarter,3,1,312295,160754,0,0
+B0.tta,1,validation,strength_quarter,3,2,312169,139705,0,0
+B0.tta,1,validation,strength_quarter,3,4,310922,93618,0,0
+B0.tta,1,validation,strength_quarter,4 weakest,1,312027,106148,312027,106148
+B0.tta,1,validation,strength_quarter,4 weakest,2,311875,84402,311875,84402
+B0.tta,1,validation,strength_quarter,4 weakest,4,310612,47245,310612,47245
+B0.tta,1,validation,z,10-20,1,346781,189870,67567,24539
+B0.tta,1,validation,z,10-20,2,346583,167224,67530,21002
+B0.tta,1,validation,z,10-20,4,345095,120409,67107,11422
+B0.tta,1,validation,z,20-50,1,343540,248248,14438,8221
+B0.tta,1,validation,z,20-50,2,343388,224500,14410,6825
+B0.tta,1,validation,z,20-50,4,342020,173249,14318,4103
+B0.tta,1,validation,z,5-7,1,196484,66521,134576,40358
+B0.tta,1,validation,z,5-7,2,196382,52873,134540,30638
+B0.tta,1,validation,z,5-7,4,195550,34026,134247,18041
+B0.tta,1,validation,z,7-10,1,200061,86604,95246,32859
+B0.tta,1,validation,z,7-10,2,199957,71803,95195,25803
+B0.tta,1,validation,z,7-10,4,199207,46502,94740,13636
+B0.tta,1,validation,z,>=50,1,162541,155102,200,171
+B0.tta,1,validation,z,>=50,2,162541,151450,200,134
+B0.tta,1,validation,z,>=50,4,161959,138322,200,43
+B0.tta,1,validation,separation_px,0-2,1,552,127,48,6
+B0.tta,1,validation,separation_px,0-2,2,552,104,48,2
+B0.tta,1,validation,separation_px,0-2,4,552,88,48,0
+B0.tta,1,validation,separation_px,2-2.5,1,1440,525,246,80
+B0.tta,1,validation,separation_px,2-2.5,2,1436,508,246,67
+B0.tta,1,validation,separation_px,2-2.5,4,1436,454,242,39
+B0.tta,1,validation,separation_px,2.5-3,1,12502,3499,2302,579
+B0.tta,1,validation,separation_px,2.5-3,2,12498,3063,2301,366
+B0.tta,1,validation,separation_px,2.5-3,4,12390,2506,2285,260
+B0.tta,1,validation,separation_px,3-4,1,94658,58538,20377,8660
+B0.tta,1,validation,separation_px,3-4,2,94510,45185,20336,5814
+B0.tta,1,validation,separation_px,3-4,4,93988,30932,20250,2239
+B0.tta,1,validation,separation_px,4-5,1,83951,27947,15418,1403
+B0.tta,1,validation,separation_px,4-5,2,83953,20936,15418,1112
+B0.tta,1,validation,separation_px,4-5,4,83379,17834,15330,744
+B0.tta,1,validation,separation_px,5-8,1,590484,358155,132488,40077
+B0.tta,1,validation,separation_px,5-8,2,590036,322998,132391,29474
+B0.tta,1,validation,separation_px,5-8,4,587540,237467,131772,13638
+B0.tta,1,validation,separation_px,>=8,1,465820,297554,141148,55343
+B0.tta,1,validation,separation_px,>=8,2,465866,275056,141135,47567
+B0.tta,1,validation,separation_px,>=8,4,464546,223227,140685,30325
+B0.tta,1,validation,thickness,120-300 A,1,507025,308648,126634,44951
+B0.tta,1,validation,thickness,120-300 A,2,506805,278284,126570,36339
+B0.tta,1,validation,thickness,120-300 A,4,504809,219223,126067,20782
+B0.tta,1,validation,thickness,20-100 A,1,263834,176363,65893,29141
+B0.tta,1,validation,thickness,20-100 A,2,263718,164409,65864,26308
+B0.tta,1,validation,thickness,20-100 A,4,262558,135944,65565,17223
+B0.tta,1,validation,thickness,320-500 A,1,478548,261334,119500,32056
+B0.tta,1,validation,thickness,320-500 A,2,478328,225157,119441,21755
+B0.tta,1,validation,thickness,320-500 A,4,476464,157341,118980,9240
+B0.R1,0,validation,all,all,1,1249407,699955,312027,91734
+B0.R1,0,validation,all,all,2,1248851,646099,311875,78556
+B0.R1,0,validation,all,all,4,1243831,493093,310612,42809
+B0.R1,0,validation,strength_quarter,1 strongest,1,312674,262905,0,0
+B0.R1,0,validation,strength_quarter,1 strongest,2,312534,250838,0,0
+B0.R1,0,validation,strength_quarter,1 strongest,4,311267,222958,0,0
+B0.R1,0,validation,strength_quarter,2,1,312411,196875,0,0
+B0.R1,0,validation,strength_quarter,2,2,312273,183099,0,0
+B0.R1,0,validation,strength_quarter,2,4,311030,138254,0,0
+B0.R1,0,validation,strength_quarter,3,1,312295,148441,0,0
+B0.R1,0,validation,strength_quarter,3,2,312169,133606,0,0
+B0.R1,0,validation,strength_quarter,3,4,310922,89072,0,0
+B0.R1,0,validation,strength_quarter,4 weakest,1,312027,91734,312027,91734
+B0.R1,0,validation,strength_quarter,4 weakest,2,311875,78556,311875,78556
+B0.R1,0,validation,strength_quarter,4 weakest,4,310612,42809,310612,42809
+B0.R1,0,validation,z,10-20,1,346781,176837,67567,22218
+B0.R1,0,validation,z,10-20,2,346583,161403,67530,20130
+B0.R1,0,validation,z,10-20,4,345095,112395,67107,10108
+B0.R1,0,validation,z,20-50,1,343540,238865,14438,7931
+B0.R1,0,validation,z,20-50,2,343388,223338,14410,6960
+B0.R1,0,validation,z,20-50,4,342020,172370,14318,4647
+B0.R1,0,validation,z,5-7,1,196484,54897,134576,32993
+B0.R1,0,validation,z,5-7,2,196382,45423,134540,27057
+B0.R1,0,validation,z,5-7,4,195550,29954,134247,15618
+B0.R1,0,validation,z,7-10,1,200061,76389,95246,28446
+B0.R1,0,validation,z,7-10,2,199957,65732,95195,24292
+B0.R1,0,validation,z,7-10,4,199207,42196,94740,12382
+B0.R1,0,validation,z,>=50,1,162541,152967,200,146
+B0.R1,0,validation,z,>=50,2,162541,150203,200,117
+B0.R1,0,validation,z,>=50,4,161959,136178,200,54
+B0.R1,0,validation,separation_px,0-2,1,552,128,48,3
+B0.R1,0,validation,separation_px,0-2,2,552,93,48,1
+B0.R1,0,validation,separation_px,0-2,4,552,94,48,2
+B0.R1,0,validation,separation_px,2-2.5,1,1440,394,246,50
+B0.R1,0,validation,separation_px,2-2.5,2,1436,397,246,47
+B0.R1,0,validation,separation_px,2-2.5,4,1436,404,242,48
+B0.R1,0,validation,separation_px,2.5-3,1,12502,2636,2302,208
+B0.R1,0,validation,separation_px,2.5-3,2,12498,2489,2301,224
+B0.R1,0,validation,separation_px,2.5-3,4,12390,2495,2285,295
+B0.R1,0,validation,separation_px,3-4,1,94658,55687,20377,8042
+B0.R1,0,validation,separation_px,3-4,2,94510,47400,20336,6026
+B0.R1,0,validation,separation_px,3-4,4,93988,35378,20250,3072
+B0.R1,0,validation,separation_px,4-5,1,83951,26658,15418,1181
+B0.R1,0,validation,separation_px,4-5,2,83953,20089,15418,988
+B0.R1,0,validation,separation_px,4-5,4,83379,19775,15330,791
+B0.R1,0,validation,separation_px,5-8,1,590484,328700,132488,33270
+B0.R1,0,validation,separation_px,5-8,2,590036,301516,132391,26375
+B0.R1,0,validation,separation_px,5-8,4,587540,223862,131772,13177
+B0.R1,0,validation,separation_px,>=8,1,465820,285752,141148,48980
+B0.R1,0,validation,separation_px,>=8,2,465866,274115,141135,44895
+B0.R1,0,validation,separation_px,>=8,4,464546,211085,140685,25424
+B0.R1,0,validation,thickness,120-300 A,1,507025,290375,126634,39216
+B0.R1,0,validation,thickness,120-300 A,2,506805,272472,126570,34903
+B0.R1,0,validation,thickness,120-300 A,4,504809,213770,126067,19626
+B0.R1,0,validation,thickness,20-100 A,1,263834,166967,65893,26277
+B0.R1,0,validation,thickness,20-100 A,2,263718,157375,65864,24189
+B0.R1,0,validation,thickness,20-100 A,4,262558,127451,65565,15752
+B0.R1,0,validation,thickness,320-500 A,1,478548,242613,119500,26241
+B0.R1,0,validation,thickness,320-500 A,2,478328,216252,119441,19464
+B0.R1,0,validation,thickness,320-500 A,4,476464,151872,118980,7431
+B0.R1,1,validation,all,all,1,1249407,677016,312027,87010
+B0.R1,1,validation,all,all,2,1248851,637262,311875,74825
+B0.R1,1,validation,all,all,4,1243831,488351,310612,41503
+B0.R1,1,validation,strength_quarter,1 strongest,1,312674,259255,0,0
+B0.R1,1,validation,strength_quarter,1 strongest,2,312534,249981,0,0
+B0.R1,1,validation,strength_quarter,1 strongest,4,311267,219589,0,0
+B0.R1,1,validation,strength_quarter,2,1,312411,189115,0,0
+B0.R1,1,validation,strength_quarter,2,2,312273,181127,0,0
+B0.R1,1,validation,strength_quarter,2,4,311030,138548,0,0
+B0.R1,1,validation,strength_quarter,3,1,312295,141636,0,0
+B0.R1,1,validation,strength_quarter,3,2,312169,131329,0,0
+B0.R1,1,validation,strength_quarter,3,4,310922,88711,0,0
+B0.R1,1,validation,strength_quarter,4 weakest,1,312027,87010,312027,87010
+B0.R1,1,validation,strength_quarter,4 weakest,2,311875,74825,311875,74825
+B0.R1,1,validation,strength_quarter,4 weakest,4,310612,41503,310612,41503
+B0.R1,1,validation,z,10-20,1,346781,170947,67567,21180
+B0.R1,1,validation,z,10-20,2,346583,158701,67530,18901
+B0.R1,1,validation,z,10-20,4,345095,113731,67107,10046
+B0.R1,1,validation,z,20-50,1,343540,226720,14438,7028
+B0.R1,1,validation,z,20-50,2,343388,217402,14410,6780
+B0.R1,1,validation,z,20-50,4,342020,167078,14318,4041
+B0.R1,1,validation,z,5-7,1,196484,54117,134576,32017
+B0.R1,1,validation,z,5-7,2,196382,46205,134540,26560
+B0.R1,1,validation,z,5-7,4,195550,30548,134247,15605
+B0.R1,1,validation,z,7-10,1,200061,73405,95246,26642
+B0.R1,1,validation,z,7-10,2,199957,65252,95195,22483
+B0.R1,1,validation,z,7-10,4,199207,42284,94740,11770
+B0.R1,1,validation,z,>=50,1,162541,151827,200,143
+B0.R1,1,validation,z,>=50,2,162541,149702,200,101
+B0.R1,1,validation,z,>=50,4,161959,134710,200,41
+B0.R1,1,validation,separation_px,0-2,1,552,132,48,4
+B0.R1,1,validation,separation_px,0-2,2,552,108,48,2
+B0.R1,1,validation,separation_px,0-2,4,552,88,48,1
+B0.R1,1,validation,separation_px,2-2.5,1,1440,408,246,69
+B0.R1,1,validation,separation_px,2-2.5,2,1436,414,246,62
+B0.R1,1,validation,separation_px,2-2.5,4,1436,459,242,43
+B0.R1,1,validation,separation_px,2.5-3,1,12502,2901,2302,318
+B0.R1,1,validation,separation_px,2.5-3,2,12498,2654,2301,256
+B0.R1,1,validation,separation_px,2.5-3,4,12390,2544,2285,286
+B0.R1,1,validation,separation_px,3-4,1,94658,41957,20377,5887
+B0.R1,1,validation,separation_px,3-4,2,94510,45334,20336,5757
+B0.R1,1,validation,separation_px,3-4,4,93988,29858,20250,1828
+B0.R1,1,validation,separation_px,4-5,1,83951,24670,15418,1240
+B0.R1,1,validation,separation_px,4-5,2,83953,21187,15418,1053
+B0.R1,1,validation,separation_px,4-5,4,83379,19572,15330,734
+B0.R1,1,validation,separation_px,5-8,1,590484,326397,132488,32380
+B0.R1,1,validation,separation_px,5-8,2,590036,302308,132391,26102
+B0.R1,1,validation,separation_px,5-8,4,587540,226661,131772,13286
+B0.R1,1,validation,separation_px,>=8,1,465820,280551,141148,47112
+B0.R1,1,validation,separation_px,>=8,2,465866,265257,141135,41593
+B0.R1,1,validation,separation_px,>=8,4,464546,209169,140685,25325
+B0.R1,1,validation,thickness,120-300 A,1,507025,281025,126634,37035
+B0.R1,1,validation,thickness,120-300 A,2,506805,267779,126570,32921
+B0.R1,1,validation,thickness,120-300 A,4,504809,211742,126067,18862
+B0.R1,1,validation,thickness,20-100 A,1,263834,163361,65893,25406
+B0.R1,1,validation,thickness,20-100 A,2,263718,157130,65864,23774
+B0.R1,1,validation,thickness,20-100 A,4,262558,122930,65565,14517
+B0.R1,1,validation,thickness,320-500 A,1,478548,232630,119500,24569
+B0.R1,1,validation,thickness,320-500 A,2,478328,212353,119441,18130
+B0.R1,1,validation,thickness,320-500 A,4,476464,153679,118980,8124
+B0.R2,0,validation,all,all,1,1249407,771319,312027,121355
+B0.R2,0,validation,all,all,2,1248851,721207,311875,107015
+B0.R2,0,validation,all,all,4,1243831,593746,310612,72858
+B0.R2,0,validation,strength_quarter,1 strongest,1,312674,266461,0,0
+B0.R2,0,validation,strength_quarter,1 strongest,2,312534,255815,0,0
+B0.R2,0,validation,strength_quarter,1 strongest,4,311267,233583,0,0
+B0.R2,0,validation,strength_quarter,2,1,312411,212202,0,0
+B0.R2,0,validation,strength_quarter,2,2,312273,201131,0,0
+B0.R2,0,validation,strength_quarter,2,4,311030,166712,0,0
+B0.R2,0,validation,strength_quarter,3,1,312295,171301,0,0
+B0.R2,0,validation,strength_quarter,3,2,312169,157246,0,0
+B0.R2,0,validation,strength_quarter,3,4,310922,120593,0,0
+B0.R2,0,validation,strength_quarter,4 weakest,1,312027,121355,312027,121355
+B0.R2,0,validation,strength_quarter,4 weakest,2,311875,107015,311875,107015
+B0.R2,0,validation,strength_quarter,4 weakest,4,310612,72858,310612,72858
+B0.R2,0,validation,z,10-20,1,346781,200684,67567,32864
+B0.R2,0,validation,z,10-20,2,346583,185381,67530,29991
+B0.R2,0,validation,z,10-20,4,345095,144726,67107,19925
+B0.R2,0,validation,z,20-50,1,343540,264561,14438,9074
+B0.R2,0,validation,z,20-50,2,343388,251452,14410,8701
+B0.R2,0,validation,z,20-50,4,342020,206416,14318,6394
+B0.R2,0,validation,z,5-7,1,196484,63858,134576,41216
+B0.R2,0,validation,z,5-7,2,196382,54466,134540,35044
+B0.R2,0,validation,z,5-7,4,195550,40759,134247,24534
+B0.R2,0,validation,z,7-10,1,200061,85985,95246,38018
+B0.R2,0,validation,z,7-10,2,199957,75815,95195,33100
+B0.R2,0,validation,z,7-10,4,199207,57095,94740,21896
+B0.R2,0,validation,z,>=50,1,162541,156231,200,183
+B0.R2,0,validation,z,>=50,2,162541,154093,200,179
+B0.R2,0,validation,z,>=50,4,161959,144750,200,109
+B0.R2,0,validation,separation_px,0-2,1,552,136,48,5
+B0.R2,0,validation,separation_px,0-2,2,552,93,48,2
+B0.R2,0,validation,separation_px,0-2,4,552,95,48,3
+B0.R2,0,validation,separation_px,2-2.5,1,1440,397,246,43
+B0.R2,0,validation,separation_px,2-2.5,2,1436,338,246,31
+B0.R2,0,validation,separation_px,2-2.5,4,1436,325,242,38
+B0.R2,0,validation,separation_px,2.5-3,1,12502,3426,2302,414
+B0.R2,0,validation,separation_px,2.5-3,2,12498,2880,2301,294
+B0.R2,0,validation,separation_px,2.5-3,4,12390,2570,2285,296
+B0.R2,0,validation,separation_px,3-4,1,94658,52131,20377,7228
+B0.R2,0,validation,separation_px,3-4,2,94510,46595,20336,5989
+B0.R2,0,validation,separation_px,3-4,4,93988,36046,20250,3315
+B0.R2,0,validation,separation_px,4-5,1,83951,27760,15418,1432
+B0.R2,0,validation,separation_px,4-5,2,83953,21147,15418,1164
+B0.R2,0,validation,separation_px,4-5,4,83379,23049,15330,1287
+B0.R2,0,validation,separation_px,5-8,1,590484,357574,132488,43509
+B0.R2,0,validation,separation_px,5-8,2,590036,334834,132391,36442
+B0.R2,0,validation,separation_px,5-8,4,587540,272094,131772,25438
+B0.R2,0,validation,separation_px,>=8,1,465820,329895,141148,68724
+B0.R2,0,validation,separation_px,>=8,2,465866,315320,141135,63093
+B0.R2,0,validation,separation_px,>=8,4,464546,259567,140685,42481
+B0.R2,0,validation,thickness,120-300 A,1,507025,316545,126634,50642
+B0.R2,0,validation,thickness,120-300 A,2,506805,300546,126570,46048
+B0.R2,0,validation,thickness,120-300 A,4,504809,255509,126067,33497
+B0.R2,0,validation,thickness,20-100 A,1,263834,170512,65893,28436
+B0.R2,0,validation,thickness,20-100 A,2,263718,161223,65864,25977
+B0.R2,0,validation,thickness,20-100 A,4,262558,138725,65565,19485
+B0.R2,0,validation,thickness,320-500 A,1,478548,284262,119500,42277
+B0.R2,0,validation,thickness,320-500 A,2,478328,259438,119441,34990
+B0.R2,0,validation,thickness,320-500 A,4,476464,199512,118980,19876
+B0.R2,1,validation,all,all,1,1249407,769081,312027,123198
+B0.R2,1,validation,all,all,2,1248851,720476,311875,108323
+B0.R2,1,validation,all,all,4,1243831,594221,310612,74749
+B0.R2,1,validation,strength_quarter,1 strongest,1,312674,265038,0,0
+B0.R2,1,validation,strength_quarter,1 strongest,2,312534,254582,0,0
+B0.R2,1,validation,strength_quarter,1 strongest,4,311267,232218,0,0
+B0.R2,1,validation,strength_quarter,2,1,312411,210351,0,0
+B0.R2,1,validation,strength_quarter,2,2,312273,199826,0,0
+B0.R2,1,validation,strength_quarter,2,4,311030,166643,0,0
+B0.R2,1,validation,strength_quarter,3,1,312295,170494,0,0
+B0.R2,1,validation,strength_quarter,3,2,312169,157745,0,0
+B0.R2,1,validation,strength_quarter,3,4,310922,120611,0,0
+B0.R2,1,validation,strength_quarter,4 weakest,1,312027,123198,312027,123198
+B0.R2,1,validation,strength_quarter,4 weakest,2,311875,108323,311875,108323
+B0.R2,1,validation,strength_quarter,4 weakest,4,310612,74749,310612,74749
+B0.R2,1,validation,z,10-20,1,346781,201682,67567,34041
+B0.R2,1,validation,z,10-20,2,346583,186381,67530,30990
+B0.R2,1,validation,z,10-20,4,345095,145556,67107,20606
+B0.R2,1,validation,z,20-50,1,343540,258744,14438,9136
+B0.R2,1,validation,z,20-50,2,343388,247940,14410,8418
+B0.R2,1,validation,z,20-50,4,342020,204521,14318,6431
+B0.R2,1,validation,z,5-7,1,196484,65705,134576,41912
+B0.R2,1,validation,z,5-7,2,196382,55649,134540,35511
+B0.R2,1,validation,z,5-7,4,195550,42431,134247,25500
+B0.R2,1,validation,z,7-10,1,200061,87498,95246,37937
+B0.R2,1,validation,z,7-10,2,199957,76795,95195,33248
+B0.R2,1,validation,z,7-10,4,199207,57652,94740,22105
+B0.R2,1,validation,z,>=50,1,162541,155452,200,172
+B0.R2,1,validation,z,>=50,2,162541,153711,200,156
+B0.R2,1,validation,z,>=50,4,161959,144061,200,107
+B0.R2,1,validation,separation_px,0-2,1,552,146,48,6
+B0.R2,1,validation,separation_px,0-2,2,552,109,48,3
+B0.R2,1,validation,separation_px,0-2,4,552,95,48,4
+B0.R2,1,validation,separation_px,2-2.5,1,1440,400,246,65
+B0.R2,1,validation,separation_px,2-2.5,2,1436,366,246,49
+B0.R2,1,validation,separation_px,2-2.5,4,1436,403,242,42
+B0.R2,1,validation,separation_px,2.5-3,1,12502,3648,2302,495
+B0.R2,1,validation,separation_px,2.5-3,2,12498,3113,2301,352
+B0.R2,1,validation,separation_px,2.5-3,4,12390,2750,2285,358
+B0.R2,1,validation,separation_px,3-4,1,94658,49548,20377,7386
+B0.R2,1,validation,separation_px,3-4,2,94510,43789,20336,5690
+B0.R2,1,validation,separation_px,3-4,4,93988,35111,20250,3257
+B0.R2,1,validation,separation_px,4-5,1,83951,28465,15418,1637
+B0.R2,1,validation,separation_px,4-5,2,83953,22811,15418,1290
+B0.R2,1,validation,separation_px,4-5,4,83379,23937,15330,1145
+B0.R2,1,validation,separation_px,5-8,1,590484,358755,132488,44438
+B0.R2,1,validation,separation_px,5-8,2,590036,333956,132391,36963
+B0.R2,1,validation,separation_px,5-8,4,587540,269383,131772,24917
+B0.R2,1,validation,separation_px,>=8,1,465820,328119,141148,69171
+B0.R2,1,validation,separation_px,>=8,2,465866,316332,141135,63976
+B0.R2,1,validation,separation_px,>=8,4,464546,262542,140685,45026
+B0.R2,1,validation,thickness,120-300 A,1,507025,318739,126634,52151
+B0.R2,1,validation,thickness,120-300 A,2,506805,301954,126570,46970
+B0.R2,1,validation,thickness,120-300 A,4,504809,255865,126067,34274
+B0.R2,1,validation,thickness,20-100 A,1,263834,166466,65893,27910
+B0.R2,1,validation,thickness,20-100 A,2,263718,158118,65864,25259
+B0.R2,1,validation,thickness,20-100 A,4,262558,138031,65565,20014
+B0.R2,1,validation,thickness,320-500 A,1,478548,283876,119500,43137
+B0.R2,1,validation,thickness,320-500 A,2,478328,260404,119441,36094
+B0.R2,1,validation,thickness,320-500 A,4,476464,200325,118980,20461
+B0.R3,0,validation,all,all,1,1249407,683735,312027,89108
+B0.R3,0,validation,all,all,2,1248851,618529,311875,74735
+B0.R3,0,validation,all,all,4,1243831,506900,310612,47946
+B0.R3,0,validation,strength_quarter,1 strongest,1,312674,259469,0,0
+B0.R3,0,validation,strength_quarter,1 strongest,2,312534,245984,0,0
+B0.R3,0,validation,strength_quarter,1 strongest,4,311267,223199,0,0
+B0.R3,0,validation,strength_quarter,2,1,312411,192669,0,0
+B0.R3,0,validation,strength_quarter,2,2,312273,172851,0,0
+B0.R3,0,validation,strength_quarter,2,4,311030,142212,0,0
+B0.R3,0,validation,strength_quarter,3,1,312295,142489,0,0
+B0.R3,0,validation,strength_quarter,3,2,312169,124959,0,0
+B0.R3,0,validation,strength_quarter,3,4,310922,93543,0,0
+B0.R3,0,validation,strength_quarter,4 weakest,1,312027,89108,312027,89108
+B0.R3,0,validation,strength_quarter,4 weakest,2,311875,74735,311875,74735
+B0.R3,0,validation,strength_quarter,4 weakest,4,310612,47946,310612,47946
+B0.R3,0,validation,z,10-20,1,346781,175729,67567,23839
+B0.R3,0,validation,z,10-20,2,346583,153062,67530,20944
+B0.R3,0,validation,z,10-20,4,345095,117050,67107,11999
+B0.R3,0,validation,z,20-50,1,343540,228013,14438,6463
+B0.R3,0,validation,z,20-50,2,343388,212775,14410,6377
+B0.R3,0,validation,z,20-50,4,342020,176209,14318,4845
+B0.R3,0,validation,z,5-7,1,196484,54256,134576,31263
+B0.R3,0,validation,z,5-7,2,196382,42943,134540,24993
+B0.R3,0,validation,z,5-7,4,195550,31727,134247,17262
+B0.R3,0,validation,z,7-10,1,200061,73944,95246,27407
+B0.R3,0,validation,z,7-10,2,199957,60299,95195,22300
+B0.R3,0,validation,z,7-10,4,199207,44459,94740,13788
+B0.R3,0,validation,z,>=50,1,162541,151793,200,136
+B0.R3,0,validation,z,>=50,2,162541,149450,200,121
+B0.R3,0,validation,z,>=50,4,161959,137455,200,52
+B0.R3,0,validation,separation_px,0-2,1,552,126,48,3
+B0.R3,0,validation,separation_px,0-2,2,552,92,48,0
+B0.R3,0,validation,separation_px,0-2,4,552,96,48,2
+B0.R3,0,validation,separation_px,2-2.5,1,1440,377,246,38
+B0.R3,0,validation,separation_px,2-2.5,2,1436,407,246,48
+B0.R3,0,validation,separation_px,2-2.5,4,1436,408,242,50
+B0.R3,0,validation,separation_px,2.5-3,1,12502,2385,2302,152
+B0.R3,0,validation,separation_px,2.5-3,2,12498,2455,2301,184
+B0.R3,0,validation,separation_px,2.5-3,4,12390,2507,2285,369
+B0.R3,0,validation,separation_px,3-4,1,94658,41008,20377,3929
+B0.R3,0,validation,separation_px,3-4,2,94510,38398,20336,3519
+B0.R3,0,validation,separation_px,3-4,4,93988,38543,20250,3577
+B0.R3,0,validation,separation_px,4-5,1,83951,32731,15418,1325
+B0.R3,0,validation,separation_px,4-5,2,83953,20036,15418,955
+B0.R3,0,validation,separation_px,4-5,4,83379,18248,15330,631
+B0.R3,0,validation,separation_px,5-8,1,590484,316370,132488,31211
+B0.R3,0,validation,separation_px,5-8,2,590036,282112,132391,23615
+B0.R3,0,validation,separation_px,5-8,4,587540,226911,131772,14660
+B0.R3,0,validation,separation_px,>=8,1,465820,290738,141148,52450
+B0.R3,0,validation,separation_px,>=8,2,465866,275029,141135,46414
+B0.R3,0,validation,separation_px,>=8,4,464546,220187,140685,28657
+B0.R3,0,validation,thickness,120-300 A,1,507025,281399,126634,37248
+B0.R3,0,validation,thickness,120-300 A,2,506805,258696,126570,32246
+B0.R3,0,validation,thickness,120-300 A,4,504809,217330,126067,21587
+B0.R3,0,validation,thickness,20-100 A,1,263834,161528,65893,24544
+B0.R3,0,validation,thickness,20-100 A,2,263718,151793,65864,22480
+B0.R3,0,validation,thickness,20-100 A,4,262558,130507,65565,17004
+B0.R3,0,validation,thickness,320-500 A,1,478548,240808,119500,27316
+B0.R3,0,validation,thickness,320-500 A,2,478328,208040,119441,20009
+B0.R3,0,validation,thickness,320-500 A,4,476464,159063,118980,9355
+B0.R3,1,validation,all,all,1,1249407,671387,312027,81335
+B0.R3,1,validation,all,all,2,1248851,622901,311875,73062
+B0.R3,1,validation,all,all,4,1243831,490300,310612,44570
+B0.R3,1,validation,strength_quarter,1 strongest,1,312674,262586,0,0
+B0.R3,1,validation,strength_quarter,1 strongest,2,312534,249893,0,0
+B0.R3,1,validation,strength_quarter,1 strongest,4,311267,218673,0,0
+B0.R3,1,validation,strength_quarter,2,1,312411,189994,0,0
+B0.R3,1,validation,strength_quarter,2,2,312273,175377,0,0
+B0.R3,1,validation,strength_quarter,2,4,311030,136654,0,0
+B0.R3,1,validation,strength_quarter,3,1,312295,137472,0,0
+B0.R3,1,validation,strength_quarter,3,2,312169,124569,0,0
+B0.R3,1,validation,strength_quarter,3,4,310922,90403,0,0
+B0.R3,1,validation,strength_quarter,4 weakest,1,312027,81335,312027,81335
+B0.R3,1,validation,strength_quarter,4 weakest,2,311875,73062,311875,73062
+B0.R3,1,validation,strength_quarter,4 weakest,4,310612,44570,310612,44570
+B0.R3,1,validation,z,10-20,1,346781,170301,67567,21772
+B0.R3,1,validation,z,10-20,2,346583,156251,67530,20261
+B0.R3,1,validation,z,10-20,4,345095,113942,67107,11576
+B0.R3,1,validation,z,20-50,1,343540,231272,14438,6130
+B0.R3,1,validation,z,20-50,2,343388,211312,14410,5788
+B0.R3,1,validation,z,20-50,4,342020,167604,14318,4498
+B0.R3,1,validation,z,5-7,1,196484,49064,134576,28637
+B0.R3,1,validation,z,5-7,2,196382,44556,134540,25341
+B0.R3,1,validation,z,5-7,4,195550,30822,134247,16358
+B0.R3,1,validation,z,7-10,1,200061,68107,95246,24646
+B0.R3,1,validation,z,7-10,2,199957,61492,95195,21561
+B0.R3,1,validation,z,7-10,4,199207,42231,94740,12097
+B0.R3,1,validation,z,>=50,1,162541,152643,200,150
+B0.R3,1,validation,z,>=50,2,162541,149290,200,111
+B0.R3,1,validation,z,>=50,4,161959,135701,200,41
+B0.R3,1,validation,separation_px,0-2,1,552,127,48,0
+B0.R3,1,validation,separation_px,0-2,2,552,109,48,1
+B0.R3,1,validation,separation_px,0-2,4,552,88,48,3
+B0.R3,1,validation,separation_px,2-2.5,1,1440,381,246,49
+B0.R3,1,validation,separation_px,2-2.5,2,1436,407,246,56
+B0.R3,1,validation,separation_px,2-2.5,4,1436,475,242,56
+B0.R3,1,validation,separation_px,2.5-3,1,12502,2373,2302,143
+B0.R3,1,validation,separation_px,2.5-3,2,12498,2466,2301,224
+B0.R3,1,validation,separation_px,2.5-3,4,12390,2524,2285,355
+B0.R3,1,validation,separation_px,3-4,1,94658,47981,20377,3924
+B0.R3,1,validation,separation_px,3-4,2,94510,37698,20336,3834
+B0.R3,1,validation,separation_px,3-4,4,93988,31941,20250,2899
+B0.R3,1,validation,separation_px,4-5,1,83951,23488,15418,934
+B0.R3,1,validation,separation_px,4-5,2,83953,21660,15418,866
+B0.R3,1,validation,separation_px,4-5,4,83379,18217,15330,613
+B0.R3,1,validation,separation_px,5-8,1,590484,314329,132488,28308
+B0.R3,1,validation,separation_px,5-8,2,590036,288791,132391,22567
+B0.R3,1,validation,separation_px,5-8,4,587540,220559,131772,12630
+B0.R3,1,validation,separation_px,>=8,1,465820,282708,141148,47977
+B0.R3,1,validation,separation_px,>=8,2,465866,271770,141135,45514
+B0.R3,1,validation,separation_px,>=8,4,464546,216496,140685,28014
+B0.R3,1,validation,thickness,120-300 A,1,507025,279707,126634,34764
+B0.R3,1,validation,thickness,120-300 A,2,506805,260202,126570,31762
+B0.R3,1,validation,thickness,120-300 A,4,504809,208866,126067,19553
+B0.R3,1,validation,thickness,20-100 A,1,263834,158485,65893,22871
+B0.R3,1,validation,thickness,20-100 A,2,263718,150878,65864,21605
+B0.R3,1,validation,thickness,20-100 A,4,262558,124377,65565,15121
+B0.R3,1,validation,thickness,320-500 A,1,478548,233195,119500,23700
+B0.R3,1,validation,thickness,320-500 A,2,478328,211821,119441,19695
+B0.R3,1,validation,thickness,320-500 A,4,476464,157057,118980,9896
+B0.R3x,0,validation,all,all,1,1249407,641069,312027,78128
+B0.R3x,0,validation,all,all,2,1248851,582098,311875,64872
+B0.R3x,0,validation,all,all,4,1243831,427519,310612,32451
+B0.R3x,0,validation,strength_quarter,1 strongest,1,312674,252243,0,0
+B0.R3x,0,validation,strength_quarter,1 strongest,2,312534,238362,0,0
+B0.R3x,0,validation,strength_quarter,1 strongest,4,311267,205843,0,0
+B0.R3x,0,validation,strength_quarter,2,1,312411,179227,0,0
+B0.R3x,0,validation,strength_quarter,2,2,312273,163432,0,0
+B0.R3x,0,validation,strength_quarter,2,4,311030,117447,0,0
+B0.R3x,0,validation,strength_quarter,3,1,312295,131471,0,0
+B0.R3x,0,validation,strength_quarter,3,2,312169,115432,0,0
+B0.R3x,0,validation,strength_quarter,3,4,310922,71778,0,0
+B0.R3x,0,validation,strength_quarter,4 weakest,1,312027,78128,312027,78128
+B0.R3x,0,validation,strength_quarter,4 weakest,2,311875,64872,311875,64872
+B0.R3x,0,validation,strength_quarter,4 weakest,4,310612,32451,310612,32451
+B0.R3x,0,validation,z,10-20,1,346781,156829,67567,19351
+B0.R3x,0,validation,z,10-20,2,346583,137729,67530,16464
+B0.R3x,0,validation,z,10-20,4,345095,91932,67107,7404
+B0.R3x,0,validation,z,20-50,1,343540,215493,14438,6877
+B0.R3x,0,validation,z,20-50,2,343388,199482,14410,6010
+B0.R3x,0,validation,z,20-50,4,342020,145818,14318,3622
+B0.R3x,0,validation,z,5-7,1,196484,50445,134576,28152
+B0.R3x,0,validation,z,5-7,2,196382,41455,134540,22940
+B0.R3x,0,validation,z,5-7,4,195550,25281,134247,12138
+B0.R3x,0,validation,z,7-10,1,200061,68299,95246,23606
+B0.R3x,0,validation,z,7-10,2,199957,57350,95195,19347
+B0.R3x,0,validation,z,7-10,4,199207,34893,94740,9254
+B0.R3x,0,validation,z,>=50,1,162541,150003,200,142
+B0.R3x,0,validation,z,>=50,2,162541,146082,200,111
+B0.R3x,0,validation,z,>=50,4,161959,129595,200,33
+B0.R3x,0,validation,separation_px,0-2,1,552,114,48,2
+B0.R3x,0,validation,separation_px,0-2,2,552,90,48,3
+B0.R3x,0,validation,separation_px,0-2,4,552,94,48,1
+B0.R3x,0,validation,separation_px,2-2.5,1,1440,367,246,38
+B0.R3x,0,validation,separation_px,2-2.5,2,1436,430,246,41
+B0.R3x,0,validation,separation_px,2-2.5,4,1436,390,242,40
+B0.R3x,0,validation,separation_px,2.5-3,1,12502,2445,2302,264
+B0.R3x,0,validation,separation_px,2.5-3,2,12498,2481,2301,201
+B0.R3x,0,validation,separation_px,2.5-3,4,12390,2156,2285,213
+B0.R3x,0,validation,separation_px,3-4,1,94658,41955,20377,5297
+B0.R3x,0,validation,separation_px,3-4,2,94510,39205,20336,4832
+B0.R3x,0,validation,separation_px,3-4,4,93988,30206,20250,2477
+B0.R3x,0,validation,separation_px,4-5,1,83951,29137,15418,1336
+B0.R3x,0,validation,separation_px,4-5,2,83953,16967,15418,699
+B0.R3x,0,validation,separation_px,4-5,4,83379,15828,15330,535
+B0.R3x,0,validation,separation_px,5-8,1,590484,298787,132488,26883
+B0.R3x,0,validation,separation_px,5-8,2,590036,270188,132391,20489
+B0.R3x,0,validation,separation_px,5-8,4,587540,191003,131772,9520
+B0.R3x,0,validation,separation_px,>=8,1,465820,268264,141148,44308
+B0.R3x,0,validation,separation_px,>=8,2,465866,252737,141135,38607
+B0.R3x,0,validation,separation_px,>=8,4,464546,187842,140685,19665
+B0.R3x,0,validation,thickness,120-300 A,1,507025,265863,126634,33507
+B0.R3x,0,validation,thickness,120-300 A,2,506805,243766,126570,28524
+B0.R3x,0,validation,thickness,120-300 A,4,504809,182067,126067,14154
+B0.R3x,0,validation,thickness,20-100 A,1,263834,150444,65893,20757
+B0.R3x,0,validation,thickness,20-100 A,2,263718,140417,65864,19032
+B0.R3x,0,validation,thickness,20-100 A,4,262558,112270,65565,12352
+B0.R3x,0,validation,thickness,320-500 A,1,478548,224762,119500,23864
+B0.R3x,0,validation,thickness,320-500 A,2,478328,197915,119441,17316
+B0.R3x,0,validation,thickness,320-500 A,4,476464,133182,118980,5945
+B0.R3x,1,validation,all,all,1,1249407,660626,312027,83608
+B0.R3x,1,validation,all,all,2,1248851,583709,311875,64504
+B0.R3x,1,validation,all,all,4,1243831,427314,310612,31183
+B0.R3x,1,validation,strength_quarter,1 strongest,1,312674,257028,0,0
+B0.R3x,1,validation,strength_quarter,1 strongest,2,312534,238038,0,0
+B0.R3x,1,validation,strength_quarter,1 strongest,4,311267,204788,0,0
+B0.R3x,1,validation,strength_quarter,2,1,312411,183763,0,0
+B0.R3x,1,validation,strength_quarter,2,2,312273,164009,0,0
+B0.R3x,1,validation,strength_quarter,2,4,311030,119058,0,0
+B0.R3x,1,validation,strength_quarter,3,1,312295,136227,0,0
+B0.R3x,1,validation,strength_quarter,3,2,312169,117158,0,0
+B0.R3x,1,validation,strength_quarter,3,4,310922,72285,0,0
+B0.R3x,1,validation,strength_quarter,4 weakest,1,312027,83608,312027,83608
+B0.R3x,1,validation,strength_quarter,4 weakest,2,311875,64504,311875,64504
+B0.R3x,1,validation,strength_quarter,4 weakest,4,310612,31183,310612,31183
+B0.R3x,1,validation,z,10-20,1,346781,162669,67567,19874
+B0.R3x,1,validation,z,10-20,2,346583,141294,67530,16344
+B0.R3x,1,validation,z,10-20,4,345095,93929,67107,7176
+B0.R3x,1,validation,z,20-50,1,343540,222035,14438,6366
+B0.R3x,1,validation,z,20-50,2,343388,195493,14410,5699
+B0.R3x,1,validation,z,20-50,4,342020,143681,14318,3109
+B0.R3x,1,validation,z,5-7,1,196484,53685,134576,31663
+B0.R3x,1,validation,z,5-7,2,196382,42932,134540,23639
+B0.R3x,1,validation,z,5-7,4,195550,25394,134247,12206
+B0.R3x,1,validation,z,7-10,1,200061,71282,95246,25550
+B0.R3x,1,validation,z,7-10,2,199957,58177,95195,18738
+B0.R3x,1,validation,z,7-10,4,199207,34607,94740,8669
+B0.R3x,1,validation,z,>=50,1,162541,150955,200,155
+B0.R3x,1,validation,z,>=50,2,162541,145813,200,84
+B0.R3x,1,validation,z,>=50,4,161959,129703,200,23
+B0.R3x,1,validation,separation_px,0-2,1,552,125,48,1
+B0.R3x,1,validation,separation_px,0-2,2,552,88,48,0
+B0.R3x,1,validation,separation_px,0-2,4,552,82,48,0
+B0.R3x,1,validation,separation_px,2-2.5,1,1440,364,246,44
+B0.R3x,1,validation,separation_px,2-2.5,2,1436,369,246,41
+B0.R3x,1,validation,separation_px,2-2.5,4,1436,355,242,29
+B0.R3x,1,validation,separation_px,2.5-3,1,12502,2421,2302,351
+B0.R3x,1,validation,separation_px,2.5-3,2,12498,2231,2301,162
+B0.R3x,1,validation,separation_px,2.5-3,4,12390,2094,2285,214
+B0.R3x,1,validation,separation_px,3-4,1,94658,50671,20377,7511
+B0.R3x,1,validation,separation_px,3-4,2,94510,37764,20336,5045
+B0.R3x,1,validation,separation_px,3-4,4,93988,26790,20250,1926
+B0.R3x,1,validation,separation_px,4-5,1,83951,24576,15418,1091
+B0.R3x,1,validation,separation_px,4-5,2,83953,19396,15418,1002
+B0.R3x,1,validation,separation_px,4-5,4,83379,16629,15330,478
+B0.R3x,1,validation,separation_px,5-8,1,590484,309800,132488,29974
+B0.R3x,1,validation,separation_px,5-8,2,590036,275949,132391,22306
+B0.R3x,1,validation,separation_px,5-8,4,587540,190283,131772,8677
+B0.R3x,1,validation,separation_px,>=8,1,465820,272669,141148,44636
+B0.R3x,1,validation,separation_px,>=8,2,465866,247912,141135,35948
+B0.R3x,1,validation,separation_px,>=8,4,464546,191081,140685,19859
+B0.R3x,1,validation,thickness,120-300 A,1,507025,273784,126634,35721
+B0.R3x,1,validation,thickness,120-300 A,2,506805,240848,126570,27117
+B0.R3x,1,validation,thickness,120-300 A,4,504809,182951,126067,13632
+B0.R3x,1,validation,thickness,20-100 A,1,263834,149090,65893,20840
+B0.R3x,1,validation,thickness,20-100 A,2,263718,142592,65864,19536
+B0.R3x,1,validation,thickness,20-100 A,4,262558,105585,65565,10626
+B0.R3x,1,validation,thickness,320-500 A,1,478548,237752,119500,27047
+B0.R3x,1,validation,thickness,320-500 A,2,478328,200269,119441,17851
+B0.R3x,1,validation,thickness,320-500 A,4,476464,138778,118980,6925
+B0.R3self,0,validation,all,all,1,1249407,603572,312027,67129
+B0.R3self,0,validation,all,all,2,1248851,586873,311875,64926
+B0.R3self,0,validation,all,all,4,1243831,487036,310612,42944
+B0.R3self,0,validation,strength_quarter,1 strongest,1,312674,246321,0,0
+B0.R3self,0,validation,strength_quarter,1 strongest,2,312534,236611,0,0
+B0.R3self,0,validation,strength_quarter,1 strongest,4,311267,214415,0,0
+B0.R3self,0,validation,strength_quarter,2,1,312411,169237,0,0
+B0.R3self,0,validation,strength_quarter,2,2,312273,166601,0,0
+B0.R3self,0,validation,strength_quarter,2,4,311030,138728,0,0
+B0.R3self,0,validation,strength_quarter,3,1,312295,120885,0,0
+B0.R3self,0,validation,strength_quarter,3,2,312169,118735,0,0
+B0.R3self,0,validation,strength_quarter,3,4,310922,90949,0,0
+B0.R3self,0,validation,strength_quarter,4 weakest,1,312027,67129,312027,67129
+B0.R3self,0,validation,strength_quarter,4 weakest,2,311875,64926,311875,64926
+B0.R3self,0,validation,strength_quarter,4 weakest,4,310612,42944,310612,42944
+B0.R3self,0,validation,z,10-20,1,346781,149304,67567,17092
+B0.R3self,0,validation,z,10-20,2,346583,144645,67530,17067
+B0.R3self,0,validation,z,10-20,4,345095,113133,67107,9864
+B0.R3self,0,validation,z,20-50,1,343540,200031,14438,4771
+B0.R3self,0,validation,z,20-50,2,343388,198132,14410,5075
+B0.R3self,0,validation,z,20-50,4,342020,164328,14318,3621
+B0.R3self,0,validation,z,5-7,1,196484,44066,134576,24156
+B0.R3self,0,validation,z,5-7,2,196382,39875,134540,22639
+B0.R3self,0,validation,z,5-7,4,195550,31562,134247,16579
+B0.R3self,0,validation,z,7-10,1,200061,62444,95246,20989
+B0.R3self,0,validation,z,7-10,2,199957,57980,95195,20050
+B0.R3self,0,validation,z,7-10,4,199207,44161,94740,12836
+B0.R3self,0,validation,z,>=50,1,162541,147727,200,121
+B0.R3self,0,validation,z,>=50,2,162541,146241,200,95
+B0.R3self,0,validation,z,>=50,4,161959,133852,200,44
+B0.R3self,0,validation,separation_px,0-2,1,552,109,48,0
+B0.R3self,0,validation,separation_px,0-2,2,552,91,48,0
+B0.R3self,0,validation,separation_px,0-2,4,552,77,48,0
+B0.R3self,0,validation,separation_px,2-2.5,1,1440,332,246,32
+B0.R3self,0,validation,separation_px,2-2.5,2,1436,321,246,31
+B0.R3self,0,validation,separation_px,2-2.5,4,1436,293,242,36
+B0.R3self,0,validation,separation_px,2.5-3,1,12502,2026,2302,61
+B0.R3self,0,validation,separation_px,2.5-3,2,12498,1893,2301,60
+B0.R3self,0,validation,separation_px,2.5-3,4,12390,2010,2285,197
+B0.R3self,0,validation,separation_px,3-4,1,94658,18437,20377,576
+B0.R3self,0,validation,separation_px,3-4,2,94510,24077,20336,1539
+B0.R3self,0,validation,separation_px,3-4,4,93988,24927,20250,1651
+B0.R3self,0,validation,separation_px,4-5,1,83951,27367,15418,1135
+B0.R3self,0,validation,separation_px,4-5,2,83953,20754,15418,930
+B0.R3self,0,validation,separation_px,4-5,4,83379,19900,15330,911
+B0.R3self,0,validation,separation_px,5-8,1,590484,290906,132488,25027
+B0.R3self,0,validation,separation_px,5-8,2,590036,279283,132391,23041
+B0.R3self,0,validation,separation_px,5-8,4,587540,227611,131772,15055
+B0.R3self,0,validation,separation_px,>=8,1,465820,264395,141148,40298
+B0.R3self,0,validation,separation_px,>=8,2,465866,260454,141135,39325
+B0.R3self,0,validation,separation_px,>=8,4,464546,212218,140685,25094
+B0.R3self,0,validation,thickness,120-300 A,1,507025,249493,126634,28348
+B0.R3self,0,validation,thickness,120-300 A,2,506805,246386,126570,28714
+B0.R3self,0,validation,thickness,120-300 A,4,504809,210743,126067,19834
+B0.R3self,0,validation,thickness,20-100 A,1,263834,140020,65893,18723
+B0.R3self,0,validation,thickness,20-100 A,2,263718,139448,65864,19143
+B0.R3self,0,validation,thickness,20-100 A,4,262558,123968,65565,15200
+B0.R3self,0,validation,thickness,320-500 A,1,478548,214059,119500,20058
+B0.R3self,0,validation,thickness,320-500 A,2,478328,201039,119441,17069
+B0.R3self,0,validation,thickness,320-500 A,4,476464,152325,118980,7910
+B0.R3self,1,validation,all,all,1,1249407,476464,312027,48865
+B0.R3self,1,validation,all,all,2,1248851,489014,311875,50577
+B0.R3self,1,validation,all,all,4,1243831,460265,310612,46821
+B0.R3self,1,validation,strength_quarter,1 strongest,1,312674,216829,0,0
+B0.R3self,1,validation,strength_quarter,1 strongest,2,312534,209981,0,0
+B0.R3self,1,validation,strength_quarter,1 strongest,4,311267,196967,0,0
+B0.R3self,1,validation,strength_quarter,2,1,312411,124064,0,0
+B0.R3self,1,validation,strength_quarter,2,2,312273,134239,0,0
+B0.R3self,1,validation,strength_quarter,2,4,311030,128324,0,0
+B0.R3self,1,validation,strength_quarter,3,1,312295,86706,0,0
+B0.R3self,1,validation,strength_quarter,3,2,312169,94217,0,0
+B0.R3self,1,validation,strength_quarter,3,4,310922,88153,0,0
+B0.R3self,1,validation,strength_quarter,4 weakest,1,312027,48865,312027,48865
+B0.R3self,1,validation,strength_quarter,4 weakest,2,311875,50577,311875,50577
+B0.R3self,1,validation,strength_quarter,4 weakest,4,310612,46821,310612,46821
+B0.R3self,1,validation,z,10-20,1,346781,109342,67567,11772
+B0.R3self,1,validation,z,10-20,2,346583,114816,67530,12354
+B0.R3self,1,validation,z,10-20,4,345095,107595,67107,10959
+B0.R3self,1,validation,z,20-50,1,343540,153730,14438,3004
+B0.R3self,1,validation,z,20-50,2,343388,158167,14410,3521
+B0.R3self,1,validation,z,20-50,4,342020,149849,14318,3528
+B0.R3self,1,validation,z,5-7,1,196484,32930,134576,18782
+B0.R3self,1,validation,z,5-7,2,196382,34090,134540,18993
+B0.R3self,1,validation,z,5-7,4,195550,32840,134247,18191
+B0.R3self,1,validation,z,7-10,1,200061,44640,95246,15227
+B0.R3self,1,validation,z,7-10,2,199957,47135,95195,15635
+B0.R3self,1,validation,z,7-10,4,199207,43674,94740,14074
+B0.R3self,1,validation,z,>=50,1,162541,135822,200,80
+B0.R3self,1,validation,z,>=50,2,162541,134806,200,74
+B0.R3self,1,validation,z,>=50,4,161959,126307,200,69
+B0.R3self,1,validation,separation_px,0-2,1,552,105,48,1
+B0.R3self,1,validation,separation_px,0-2,2,552,99,48,1
+B0.R3self,1,validation,separation_px,0-2,4,552,79,48,2
+B0.R3self,1,validation,separation_px,2-2.5,1,1440,211,246,28
+B0.R3self,1,validation,separation_px,2-2.5,2,1436,229,246,26
+B0.R3self,1,validation,separation_px,2-2.5,4,1436,305,242,35
+B0.R3self,1,validation,separation_px,2.5-3,1,12502,1451,2302,69
+B0.R3self,1,validation,separation_px,2.5-3,2,12498,1439,2301,93
+B0.R3self,1,validation,separation_px,2.5-3,4,12390,1672,2285,158
+B0.R3self,1,validation,separation_px,3-4,1,94658,14946,20377,282
+B0.R3self,1,validation,separation_px,3-4,2,94510,19762,20336,1258
+B0.R3self,1,validation,separation_px,3-4,4,93988,15105,20250,731
+B0.R3self,1,validation,separation_px,4-5,1,83951,18316,15418,665
+B0.R3self,1,validation,separation_px,4-5,2,83953,17047,15418,688
+B0.R3self,1,validation,separation_px,4-5,4,83379,18781,15330,811
+B0.R3self,1,validation,separation_px,5-8,1,590484,228398,132488,19341
+B0.R3self,1,validation,separation_px,5-8,2,590036,236147,132391,20152
+B0.R3self,1,validation,separation_px,5-8,4,587540,214784,131772,17039
+B0.R3self,1,validation,separation_px,>=8,1,465820,213037,141148,28479
+B0.R3self,1,validation,separation_px,>=8,2,465866,214291,141135,28359
+B0.R3self,1,validation,separation_px,>=8,4,464546,209539,140685,28045
+B0.R3self,1,validation,thickness,120-300 A,1,507025,200172,126634,21625
+B0.R3self,1,validation,thickness,120-300 A,2,506805,206919,126570,22807
+B0.R3self,1,validation,thickness,120-300 A,4,504809,199760,126067,21973
+B0.R3self,1,validation,thickness,20-100 A,1,263834,101070,65893,11137
+B0.R3self,1,validation,thickness,20-100 A,2,263718,106271,65864,12629
+B0.R3self,1,validation,thickness,20-100 A,4,262558,108153,65565,13616
+B0.R3self,1,validation,thickness,320-500 A,1,478548,175222,119500,16103
+B0.R3self,1,validation,thickness,320-500 A,2,478328,175824,119441,15141
+B0.R3self,1,validation,thickness,320-500 A,4,476464,152352,118980,11232
+A1,0,validation,all,all,1,1249407,736889,312027,104505
+A1,0,validation,all,all,2,1248851,639111,311875,79840
+A1,0,validation,all,all,4,1243831,436834,310612,36815
+A1,0,validation,strength_quarter,1 strongest,1,312674,267622,0,0
+A1,0,validation,strength_quarter,1 strongest,2,312534,245344,0,0
+A1,0,validation,strength_quarter,1 strongest,4,311267,201042,0,0
+A1,0,validation,strength_quarter,2,1,312411,204525,0,0
+A1,0,validation,strength_quarter,2,2,312273,179251,0,0
+A1,0,validation,strength_quarter,2,4,311030,121545,0,0
+A1,0,validation,strength_quarter,3,1,312295,160237,0,0
+A1,0,validation,strength_quarter,3,2,312169,134676,0,0
+A1,0,validation,strength_quarter,3,4,310922,77432,0,0
+A1,0,validation,strength_quarter,4 weakest,1,312027,104505,312027,104505
+A1,0,validation,strength_quarter,4 weakest,2,311875,79840,311875,79840
+A1,0,validation,strength_quarter,4 weakest,4,310612,36815,310612,36815
+A1,0,validation,z,10-20,1,346781,189365,67567,24340
+A1,0,validation,z,10-20,2,346583,160249,67530,20103
+A1,0,validation,z,10-20,4,345095,99734,67107,9081
+A1,0,validation,z,20-50,1,343540,242134,14438,7695
+A1,0,validation,z,20-50,2,343388,211509,14410,5886
+A1,0,validation,z,20-50,4,342020,143515,14318,3342
+A1,0,validation,z,5-7,1,196484,64838,134576,39066
+A1,0,validation,z,5-7,2,196382,49365,134540,28657
+A1,0,validation,z,5-7,4,195550,27231,134247,13684
+A1,0,validation,z,7-10,1,200061,86565,95246,33252
+A1,0,validation,z,7-10,2,199957,68793,95195,25112
+A1,0,validation,z,7-10,4,199207,37894,94740,10687
+A1,0,validation,z,>=50,1,162541,153987,200,152
+A1,0,validation,z,>=50,2,162541,149195,200,82
+A1,0,validation,z,>=50,4,161959,128460,200,21
+A1,0,validation,separation_px,0-2,1,552,127,48,3
+A1,0,validation,separation_px,0-2,2,552,84,48,1
+A1,0,validation,separation_px,0-2,4,552,83,48,0
+A1,0,validation,separation_px,2-2.5,1,1440,420,246,53
+A1,0,validation,separation_px,2-2.5,2,1436,388,246,43
+A1,0,validation,separation_px,2-2.5,4,1436,377,242,21
+A1,0,validation,separation_px,2.5-3,1,12502,3081,2302,332
+A1,0,validation,separation_px,2.5-3,2,12498,2610,2301,203
+A1,0,validation,separation_px,2.5-3,4,12390,2078,2285,89
+A1,0,validation,separation_px,3-4,1,94658,48687,20377,6241
+A1,0,validation,separation_px,3-4,2,94510,30584,20336,2751
+A1,0,validation,separation_px,3-4,4,93988,17810,20250,894
+A1,0,validation,separation_px,4-5,1,83951,26144,15418,1316
+A1,0,validation,separation_px,4-5,2,83953,18373,15418,1002
+A1,0,validation,separation_px,4-5,4,83379,15484,15330,552
+A1,0,validation,separation_px,5-8,1,590484,359818,132488,40288
+A1,0,validation,separation_px,5-8,2,590036,311717,132391,28317
+A1,0,validation,separation_px,5-8,4,587540,196926,131772,10272
+A1,0,validation,separation_px,>=8,1,465820,298612,141148,56272
+A1,0,validation,separation_px,>=8,2,465866,275355,141135,47523
+A1,0,validation,separation_px,>=8,4,464546,204076,140685,24987
+A1,0,validation,thickness,120-300 A,1,507025,303880,126634,44303
+A1,0,validation,thickness,120-300 A,2,506805,269468,126570,35443
+A1,0,validation,thickness,120-300 A,4,504809,188983,126067,16702
+A1,0,validation,thickness,20-100 A,1,263834,172510,65893,27736
+A1,0,validation,thickness,20-100 A,2,263718,153878,65864,23155
+A1,0,validation,thickness,20-100 A,4,262558,113164,65565,13018
+A1,0,validation,thickness,320-500 A,1,478548,260499,119500,32466
+A1,0,validation,thickness,320-500 A,2,478328,215765,119441,21242
+A1,0,validation,thickness,320-500 A,4,476464,134687,118980,7095
+A1,1,validation,all,all,1,1249407,699484,312027,93967
+A1,1,validation,all,all,2,1248851,620012,311875,73665
+A1,1,validation,all,all,4,1243831,425611,310612,34084
+A1,1,validation,strength_quarter,1 strongest,1,312674,262652,0,0
+A1,1,validation,strength_quarter,1 strongest,2,312534,244171,0,0
+A1,1,validation,strength_quarter,1 strongest,4,311267,199076,0,0
+A1,1,validation,strength_quarter,2,1,312411,193678,0,0
+A1,1,validation,strength_quarter,2,2,312273,173908,0,0
+A1,1,validation,strength_quarter,2,4,311030,118318,0,0
+A1,1,validation,strength_quarter,3,1,312295,149187,0,0
+A1,1,validation,strength_quarter,3,2,312169,128268,0,0
+A1,1,validation,strength_quarter,3,4,310922,74133,0,0
+A1,1,validation,strength_quarter,4 weakest,1,312027,93967,312027,93967
+A1,1,validation,strength_quarter,4 weakest,2,311875,73665,311875,73665
+A1,1,validation,strength_quarter,4 weakest,4,310612,34084,310612,34084
+A1,1,validation,z,10-20,1,346781,177239,67567,21372
+A1,1,validation,z,10-20,2,346583,153818,67530,17739
+A1,1,validation,z,10-20,4,345095,94681,67107,8020
+A1,1,validation,z,20-50,1,343540,228763,14438,6706
+A1,1,validation,z,20-50,2,343388,204672,14410,5293
+A1,1,validation,z,20-50,4,342020,141139,14318,3270
+A1,1,validation,z,5-7,1,196484,60309,134576,36047
+A1,1,validation,z,5-7,2,196382,47634,134540,27801
+A1,1,validation,z,5-7,4,195550,25680,134247,13187
+A1,1,validation,z,7-10,1,200061,80419,95246,29686
+A1,1,validation,z,7-10,2,199957,65165,95195,22721
+A1,1,validation,z,7-10,4,199207,35013,94740,9560
+A1,1,validation,z,>=50,1,162541,152754,200,156
+A1,1,validation,z,>=50,2,162541,148723,200,111
+A1,1,validation,z,>=50,4,161959,129098,200,47
+A1,1,validation,separation_px,0-2,1,552,129,48,4
+A1,1,validation,separation_px,0-2,2,552,99,48,2
+A1,1,validation,separation_px,0-2,4,552,66,48,0
+A1,1,validation,separation_px,2-2.5,1,1440,416,246,48
+A1,1,validation,separation_px,2-2.5,2,1436,343,246,36
+A1,1,validation,separation_px,2-2.5,4,1436,352,242,15
+A1,1,validation,separation_px,2.5-3,1,12502,2714,2302,205
+A1,1,validation,separation_px,2.5-3,2,12498,2424,2301,155
+A1,1,validation,separation_px,2.5-3,4,12390,1836,2285,70
+A1,1,validation,separation_px,3-4,1,94658,41410,20377,4815
+A1,1,validation,separation_px,3-4,2,94510,27290,20336,2156
+A1,1,validation,separation_px,3-4,4,93988,13536,20250,486
+A1,1,validation,separation_px,4-5,1,83951,24672,15418,1243
+A1,1,validation,separation_px,4-5,2,83953,18817,15418,922
+A1,1,validation,separation_px,4-5,4,83379,14655,15330,490
+A1,1,validation,separation_px,5-8,1,590484,343484,132488,36992
+A1,1,validation,separation_px,5-8,2,590036,305933,132391,27714
+A1,1,validation,separation_px,5-8,4,587540,198668,131772,11329
+A1,1,validation,separation_px,>=8,1,465820,286659,141148,50660
+A1,1,validation,separation_px,>=8,2,465866,265106,141135,42680
+A1,1,validation,separation_px,>=8,4,464546,196498,140685,21694
+A1,1,validation,thickness,120-300 A,1,507025,290214,126634,40357
+A1,1,validation,thickness,120-300 A,2,506805,260542,126570,32403
+A1,1,validation,thickness,120-300 A,4,504809,183937,126067,15165
+A1,1,validation,thickness,20-100 A,1,263834,165419,65893,25588
+A1,1,validation,thickness,20-100 A,2,263718,152042,65864,22639
+A1,1,validation,thickness,20-100 A,4,262558,111866,65565,12842
+A1,1,validation,thickness,320-500 A,1,478548,243851,119500,28022
+A1,1,validation,thickness,320-500 A,2,478328,207428,119441,18623
+A1,1,validation,thickness,320-500 A,4,476464,129808,118980,6077
+B1,0,validation,all,all,1,1249407,735638,312027,102123
+B1,0,validation,all,all,2,1248851,650101,311875,80308
+B1,0,validation,all,all,4,1243831,451294,310612,37134
+B1,0,validation,strength_quarter,1 strongest,1,312674,267932,0,0
+B1,0,validation,strength_quarter,1 strongest,2,312534,249778,0,0
+B1,0,validation,strength_quarter,1 strongest,4,311267,208611,0,0
+B1,0,validation,strength_quarter,2,1,312411,205289,0,0
+B1,0,validation,strength_quarter,2,2,312273,183597,0,0
+B1,0,validation,strength_quarter,2,4,311030,125681,0,0
+B1,0,validation,strength_quarter,3,1,312295,160294,0,0
+B1,0,validation,strength_quarter,3,2,312169,136418,0,0
+B1,0,validation,strength_quarter,3,4,310922,79868,0,0
+B1,0,validation,strength_quarter,4 weakest,1,312027,102123,312027,102123
+B1,0,validation,strength_quarter,4 weakest,2,311875,80308,311875,80308
+B1,0,validation,strength_quarter,4 weakest,4,310612,37134,310612,37134
+B1,0,validation,z,10-20,1,346781,188559,67567,24061
+B1,0,validation,z,10-20,2,346583,162923,67530,20387
+B1,0,validation,z,10-20,4,345095,101493,67107,8716
+B1,0,validation,z,20-50,1,343540,246307,14438,7881
+B1,0,validation,z,20-50,2,343388,220561,14410,6468
+B1,0,validation,z,20-50,4,342020,153428,14318,3580
+B1,0,validation,z,5-7,1,196484,62133,134576,37820
+B1,0,validation,z,5-7,2,196382,47941,134540,28176
+B1,0,validation,z,5-7,4,195550,26977,134247,13983
+B1,0,validation,z,7-10,1,200061,84345,95246,32210
+B1,0,validation,z,7-10,2,199957,68304,95195,25159
+B1,0,validation,z,7-10,4,199207,37779,94740,10819
+B1,0,validation,z,>=50,1,162541,154294,200,151
+B1,0,validation,z,>=50,2,162541,150372,200,118
+B1,0,validation,z,>=50,4,161959,131617,200,36
+B1,0,validation,separation_px,0-2,1,552,130,48,3
+B1,0,validation,separation_px,0-2,2,552,86,48,1
+B1,0,validation,separation_px,0-2,4,552,85,48,0
+B1,0,validation,separation_px,2-2.5,1,1440,426,246,49
+B1,0,validation,separation_px,2-2.5,2,1436,420,246,38
+B1,0,validation,separation_px,2-2.5,4,1436,351,242,32
+B1,0,validation,separation_px,2.5-3,1,12502,2913,2302,279
+B1,0,validation,separation_px,2.5-3,2,12498,2563,2301,213
+B1,0,validation,separation_px,2.5-3,4,12390,2144,2285,136
+B1,0,validation,separation_px,3-4,1,94658,54431,20377,7616
+B1,0,validation,separation_px,3-4,2,94510,40877,20336,4913
+B1,0,validation,separation_px,3-4,4,93988,23765,20250,1447
+B1,0,validation,separation_px,4-5,1,83951,24989,15418,1238
+B1,0,validation,separation_px,4-5,2,83953,18471,15418,940
+B1,0,validation,separation_px,4-5,4,83379,16513,15330,713
+B1,0,validation,separation_px,5-8,1,590484,355539,132488,38619
+B1,0,validation,separation_px,5-8,2,590036,310853,132391,27590
+B1,0,validation,separation_px,5-8,4,587540,205783,131772,11272
+B1,0,validation,separation_px,>=8,1,465820,297210,141148,54319
+B1,0,validation,separation_px,>=8,2,465866,276831,141135,46613
+B1,0,validation,separation_px,>=8,4,464546,202653,140685,23534
+B1,0,validation,thickness,120-300 A,1,507025,303613,126634,43277
+B1,0,validation,thickness,120-300 A,2,506805,273479,126570,35412
+B1,0,validation,thickness,120-300 A,4,504809,195302,126067,16785
+B1,0,validation,thickness,20-100 A,1,263834,172897,65893,27351
+B1,0,validation,thickness,20-100 A,2,263718,157864,65864,23823
+B1,0,validation,thickness,20-100 A,4,262558,118450,65565,13713
+B1,0,validation,thickness,320-500 A,1,478548,259128,119500,31495
+B1,0,validation,thickness,320-500 A,2,478328,218758,119441,21073
+B1,0,validation,thickness,320-500 A,4,476464,137542,118980,6636
+B1,1,validation,all,all,1,1249407,709468,312027,96174
+B1,1,validation,all,all,2,1248851,647626,311875,80423
+B1,1,validation,all,all,4,1243831,473329,310612,43568
+B1,1,validation,strength_quarter,1 strongest,1,312674,264180,0,0
+B1,1,validation,strength_quarter,1 strongest,2,312534,249431,0,0
+B1,1,validation,strength_quarter,1 strongest,4,311267,210811,0,0
+B1,1,validation,strength_quarter,2,1,312411,197599,0,0
+B1,1,validation,strength_quarter,2,2,312273,182167,0,0
+B1,1,validation,strength_quarter,2,4,311030,132448,0,0
+B1,1,validation,strength_quarter,3,1,312295,151515,0,0
+B1,1,validation,strength_quarter,3,2,312169,135605,0,0
+B1,1,validation,strength_quarter,3,4,310922,86502,0,0
+B1,1,validation,strength_quarter,4 weakest,1,312027,96174,312027,96174
+B1,1,validation,strength_quarter,4 weakest,2,311875,80423,311875,80423
+B1,1,validation,strength_quarter,4 weakest,4,310612,43568,310612,43568
+B1,1,validation,z,10-20,1,346781,178849,67567,22375
+B1,1,validation,z,10-20,2,346583,161033,67530,19826
+B1,1,validation,z,10-20,4,345095,108952,67107,10487
+B1,1,validation,z,20-50,1,343540,237221,14438,7838
+B1,1,validation,z,20-50,2,343388,218186,14410,6599
+B1,1,validation,z,20-50,4,342020,159482,14318,3834
+B1,1,validation,z,5-7,1,196484,59706,134576,35908
+B1,1,validation,z,5-7,2,196382,49319,134540,29134
+B1,1,validation,z,5-7,4,195550,30013,134247,16389
+B1,1,validation,z,7-10,1,200061,80112,95246,29895
+B1,1,validation,z,7-10,2,199957,68592,95195,24750
+B1,1,validation,z,7-10,4,199207,41290,94740,12821
+B1,1,validation,z,>=50,1,162541,153580,200,158
+B1,1,validation,z,>=50,2,162541,150496,200,114
+B1,1,validation,z,>=50,4,161959,133592,200,37
+B1,1,validation,separation_px,0-2,1,552,129,48,4
+B1,1,validation,separation_px,0-2,2,552,104,48,0
+B1,1,validation,separation_px,0-2,4,552,83,48,1
+B1,1,validation,separation_px,2-2.5,1,1440,481,246,65
+B1,1,validation,separation_px,2-2.5,2,1436,479,246,60
+B1,1,validation,separation_px,2-2.5,4,1436,451,242,31
+B1,1,validation,separation_px,2.5-3,1,12502,3095,2302,360
+B1,1,validation,separation_px,2.5-3,2,12498,2798,2301,262
+B1,1,validation,separation_px,2.5-3,4,12390,2287,2285,155
+B1,1,validation,separation_px,3-4,1,94658,52231,20377,7196
+B1,1,validation,separation_px,3-4,2,94510,41998,20336,5126
+B1,1,validation,separation_px,3-4,4,93988,24841,20250,1552
+B1,1,validation,separation_px,4-5,1,83951,23399,15418,1211
+B1,1,validation,separation_px,4-5,2,83953,19118,15418,1027
+B1,1,validation,separation_px,4-5,4,83379,16708,15330,659
+B1,1,validation,separation_px,5-8,1,590484,340013,132488,35230
+B1,1,validation,separation_px,5-8,2,590036,307692,132391,27492
+B1,1,validation,separation_px,5-8,4,587540,214704,131772,12785
+B1,1,validation,separation_px,>=8,1,465820,290120,141148,52108
+B1,1,validation,separation_px,>=8,2,465866,275437,141135,46456
+B1,1,validation,separation_px,>=8,4,464546,214255,140685,28385
+B1,1,validation,thickness,120-300 A,1,507025,294728,126634,40961
+B1,1,validation,thickness,120-300 A,2,506805,271728,126570,35209
+B1,1,validation,thickness,120-300 A,4,504809,204099,126067,19265
+B1,1,validation,thickness,20-100 A,1,263834,168137,65893,26359
+B1,1,validation,thickness,20-100 A,2,263718,159417,65864,24590
+B1,1,validation,thickness,20-100 A,4,262558,123549,65565,15565
+B1,1,validation,thickness,320-500 A,1,478548,246603,119500,28854
+B1,1,validation,thickness,320-500 A,2,478328,216481,119441,20624
+B1,1,validation,thickness,320-500 A,4,476464,145681,118980,8738
+Bperm,0,validation,all,all,1,1249407,736788,312027,101675
+Bperm,0,validation,all,all,2,1248851,650282,311875,79803
+Bperm,0,validation,all,all,4,1243831,451412,310612,36480
+Bperm,0,validation,strength_quarter,1 strongest,1,312674,269211,0,0
+Bperm,0,validation,strength_quarter,1 strongest,2,312534,250739,0,0
+Bperm,0,validation,strength_quarter,1 strongest,4,311267,209996,0,0
+Bperm,0,validation,strength_quarter,2,1,312411,205881,0,0
+Bperm,0,validation,strength_quarter,2,2,312273,183764,0,0
+Bperm,0,validation,strength_quarter,2,4,311030,125614,0,0
+Bperm,0,validation,strength_quarter,3,1,312295,160021,0,0
+Bperm,0,validation,strength_quarter,3,2,312169,135976,0,0
+Bperm,0,validation,strength_quarter,3,4,310922,79322,0,0
+Bperm,0,validation,strength_quarter,4 weakest,1,312027,101675,312027,101675
+Bperm,0,validation,strength_quarter,4 weakest,2,311875,79803,311875,79803
+Bperm,0,validation,strength_quarter,4 weakest,4,310612,36480,310612,36480
+Bperm,0,validation,z,10-20,1,346781,188931,67567,23979
+Bperm,0,validation,z,10-20,2,346583,162834,67530,20275
+Bperm,0,validation,z,10-20,4,345095,101482,67107,8577
+Bperm,0,validation,z,20-50,1,343540,246688,14438,7932
+Bperm,0,validation,z,20-50,2,343388,220751,14410,6480
+Bperm,0,validation,z,20-50,4,342020,153445,14318,3572
+Bperm,0,validation,z,5-7,1,196484,62270,134576,37621
+Bperm,0,validation,z,5-7,2,196382,47949,134540,27956
+Bperm,0,validation,z,5-7,4,195550,26996,134247,13698
+Bperm,0,validation,z,7-10,1,200061,84432,95246,31990
+Bperm,0,validation,z,7-10,2,199957,68288,95195,24977
+Bperm,0,validation,z,7-10,4,199207,37733,94740,10600
+Bperm,0,validation,z,>=50,1,162541,154467,200,153
+Bperm,0,validation,z,>=50,2,162541,150460,200,115
+Bperm,0,validation,z,>=50,4,161959,131756,200,33
+Bperm,0,validation,separation_px,0-2,1,552,130,48,3
+Bperm,0,validation,separation_px,0-2,2,552,87,48,1
+Bperm,0,validation,separation_px,0-2,4,552,84,48,0
+Bperm,0,validation,separation_px,2-2.5,1,1440,434,246,50
+Bperm,0,validation,separation_px,2-2.5,2,1436,425,246,41
+Bperm,0,validation,separation_px,2-2.5,4,1436,338,242,32
+Bperm,0,validation,separation_px,2.5-3,1,12502,2930,2302,287
+Bperm,0,validation,separation_px,2.5-3,2,12498,2565,2301,214
+Bperm,0,validation,separation_px,2.5-3,4,12390,2157,2285,132
+Bperm,0,validation,separation_px,3-4,1,94658,54858,20377,7719
+Bperm,0,validation,separation_px,3-4,2,94510,41190,20336,4954
+Bperm,0,validation,separation_px,3-4,4,93988,24045,20250,1465
+Bperm,0,validation,separation_px,4-5,1,83951,25486,15418,1241
+Bperm,0,validation,separation_px,4-5,2,83953,18630,15418,929
+Bperm,0,validation,separation_px,4-5,4,83379,16631,15330,670
+Bperm,0,validation,separation_px,5-8,1,590484,356068,132488,38406
+Bperm,0,validation,separation_px,5-8,2,590036,311151,132391,27411
+Bperm,0,validation,separation_px,5-8,4,587540,206541,131772,11052
+Bperm,0,validation,separation_px,>=8,1,465820,296882,141148,53969
+Bperm,0,validation,separation_px,>=8,2,465866,276234,141135,46253
+Bperm,0,validation,separation_px,>=8,4,464546,201616,140685,23129
+Bperm,0,validation,thickness,120-300 A,1,507025,303933,126634,43035
+Bperm,0,validation,thickness,120-300 A,2,506805,273347,126570,35117
+Bperm,0,validation,thickness,120-300 A,4,504809,195303,126067,16434
+Bperm,0,validation,thickness,20-100 A,1,263834,173415,65893,27440
+Bperm,0,validation,thickness,20-100 A,2,263718,158192,65864,23848
+Bperm,0,validation,thickness,20-100 A,4,262558,118585,65565,13603
+Bperm,0,validation,thickness,320-500 A,1,478548,259440,119500,31200
+Bperm,0,validation,thickness,320-500 A,2,478328,218743,119441,20838
+Bperm,0,validation,thickness,320-500 A,4,476464,137524,118980,6443
+Bperm,1,validation,all,all,1,1249407,709328,312027,95523
+Bperm,1,validation,all,all,2,1248851,647944,311875,80055
+Bperm,1,validation,all,all,4,1243831,476660,310612,43384
+Bperm,1,validation,strength_quarter,1 strongest,1,312674,265121,0,0
+Bperm,1,validation,strength_quarter,1 strongest,2,312534,250294,0,0
+Bperm,1,validation,strength_quarter,1 strongest,4,311267,212923,0,0
+Bperm,1,validation,strength_quarter,2,1,312411,197632,0,0
+Bperm,1,validation,strength_quarter,2,2,312273,182144,0,0
+Bperm,1,validation,strength_quarter,2,4,311030,133557,0,0
+Bperm,1,validation,strength_quarter,3,1,312295,151052,0,0
+Bperm,1,validation,strength_quarter,3,2,312169,135451,0,0
+Bperm,1,validation,strength_quarter,3,4,310922,86796,0,0
+Bperm,1,validation,strength_quarter,4 weakest,1,312027,95523,312027,95523
+Bperm,1,validation,strength_quarter,4 weakest,2,311875,80055,311875,80055
+Bperm,1,validation,strength_quarter,4 weakest,4,310612,43384,310612,43384
+Bperm,1,validation,z,10-20,1,346781,178856,67567,22237
+Bperm,1,validation,z,10-20,2,346583,161203,67530,19748
+Bperm,1,validation,z,10-20,4,345095,109998,67107,10367
+Bperm,1,validation,z,20-50,1,343540,237174,14438,7848
+Bperm,1,validation,z,20-50,2,343388,218135,14410,6584
+Bperm,1,validation,z,20-50,4,342020,160244,14318,3814
+Bperm,1,validation,z,5-7,1,196484,59643,134576,35655
+Bperm,1,validation,z,5-7,2,196382,49431,134540,28989
+Bperm,1,validation,z,5-7,4,195550,30586,134247,16428
+Bperm,1,validation,z,7-10,1,200061,80005,95246,29625
+Bperm,1,validation,z,7-10,2,199957,68586,95195,24619
+Bperm,1,validation,z,7-10,4,199207,41941,94740,12737
+Bperm,1,validation,z,>=50,1,162541,153650,200,158
+Bperm,1,validation,z,>=50,2,162541,150589,200,115
+Bperm,1,validation,z,>=50,4,161959,133891,200,38
+Bperm,1,validation,separation_px,0-2,1,552,129,48,4
+Bperm,1,validation,separation_px,0-2,2,552,105,48,0
+Bperm,1,validation,separation_px,0-2,4,552,83,48,1
+Bperm,1,validation,separation_px,2-2.5,1,1440,499,246,63
+Bperm,1,validation,separation_px,2-2.5,2,1436,488,246,65
+Bperm,1,validation,separation_px,2-2.5,4,1436,458,242,29
+Bperm,1,validation,separation_px,2.5-3,1,12502,3097,2302,358
+Bperm,1,validation,separation_px,2.5-3,2,12498,2808,2301,261
+Bperm,1,validation,separation_px,2.5-3,4,12390,2325,2285,162
+Bperm,1,validation,separation_px,3-4,1,94658,52705,20377,7280
+Bperm,1,validation,separation_px,3-4,2,94510,42104,20336,5121
+Bperm,1,validation,separation_px,3-4,4,93988,24807,20250,1454
+Bperm,1,validation,separation_px,4-5,1,83951,23858,15418,1213
+Bperm,1,validation,separation_px,4-5,2,83953,19300,15418,1008
+Bperm,1,validation,separation_px,4-5,4,83379,17053,15330,657
+Bperm,1,validation,separation_px,5-8,1,590484,339675,132488,34849
+Bperm,1,validation,separation_px,5-8,2,590036,308014,132391,27346
+Bperm,1,validation,separation_px,5-8,4,587540,217272,131772,12778
+Bperm,1,validation,separation_px,>=8,1,465820,289365,141148,51756
+Bperm,1,validation,separation_px,>=8,2,465866,275125,141135,46254
+Bperm,1,validation,separation_px,>=8,4,464546,214662,140685,28303
+Bperm,1,validation,thickness,120-300 A,1,507025,294436,126634,40650
+Bperm,1,validation,thickness,120-300 A,2,506805,271965,126570,35126
+Bperm,1,validation,thickness,120-300 A,4,504809,205405,126067,19192
+Bperm,1,validation,thickness,20-100 A,1,263834,168340,65893,26294
+Bperm,1,validation,thickness,20-100 A,2,263718,159559,65864,24515
+Bperm,1,validation,thickness,20-100 A,4,262558,124128,65565,15506
+Bperm,1,validation,thickness,320-500 A,1,478548,246552,119500,28579
+Bperm,1,validation,thickness,320-500 A,2,478328,216420,119441,20414
+Bperm,1,validation,thickness,320-500 A,4,476464,147127,118980,8686
+A2,0,validation,all,all,1,1249407,731054,312027,101862
+A2,0,validation,all,all,2,1248851,632702,311875,75973
+A2,0,validation,all,all,4,1243831,444161,310612,36649
+A2,0,validation,strength_quarter,1 strongest,1,312674,267674,0,0
+A2,0,validation,strength_quarter,1 strongest,2,312534,246851,0,0
+A2,0,validation,strength_quarter,1 strongest,4,311267,206114,0,0
+A2,0,validation,strength_quarter,2,1,312411,203276,0,0
+A2,0,validation,strength_quarter,2,2,312273,178203,0,0
+A2,0,validation,strength_quarter,2,4,311030,123510,0,0
+A2,0,validation,strength_quarter,3,1,312295,158242,0,0
+A2,0,validation,strength_quarter,3,2,312169,131675,0,0
+A2,0,validation,strength_quarter,3,4,310922,77888,0,0
+A2,0,validation,strength_quarter,4 weakest,1,312027,101862,312027,101862
+A2,0,validation,strength_quarter,4 weakest,2,311875,75973,311875,75973
+A2,0,validation,strength_quarter,4 weakest,4,310612,36649,310612,36649
+A2,0,validation,z,10-20,1,346781,187264,67567,24197
+A2,0,validation,z,10-20,2,346583,157862,67530,19395
+A2,0,validation,z,10-20,4,345095,101035,67107,9043
+A2,0,validation,z,20-50,1,343540,241528,14438,7669
+A2,0,validation,z,20-50,2,343388,212195,14410,6096
+A2,0,validation,z,20-50,4,342020,148725,14318,3529
+A2,0,validation,z,5-7,1,196484,63569,134576,38090
+A2,0,validation,z,5-7,2,196382,47307,134540,27052
+A2,0,validation,z,5-7,4,195550,26668,134247,13632
+A2,0,validation,z,7-10,1,200061,84337,95246,31765
+A2,0,validation,z,7-10,2,199957,65781,95195,23327
+A2,0,validation,z,7-10,4,199207,36876,94740,10405
+A2,0,validation,z,>=50,1,162541,154356,200,141
+A2,0,validation,z,>=50,2,162541,149557,200,103
+A2,0,validation,z,>=50,4,161959,130857,200,40
+A2,0,validation,separation_px,0-2,1,552,126,48,6
+A2,0,validation,separation_px,0-2,2,552,84,48,1
+A2,0,validation,separation_px,0-2,4,552,74,48,0
+A2,0,validation,separation_px,2-2.5,1,1440,420,246,57
+A2,0,validation,separation_px,2-2.5,2,1436,437,246,51
+A2,0,validation,separation_px,2-2.5,4,1436,352,242,12
+A2,0,validation,separation_px,2.5-3,1,12502,2991,2302,331
+A2,0,validation,separation_px,2.5-3,2,12498,2576,2301,178
+A2,0,validation,separation_px,2.5-3,4,12390,1992,2285,86
+A2,0,validation,separation_px,3-4,1,94658,46743,20377,5900
+A2,0,validation,separation_px,3-4,2,94510,30788,20336,2818
+A2,0,validation,separation_px,3-4,4,93988,18409,20250,746
+A2,0,validation,separation_px,4-5,1,83951,25719,15418,1361
+A2,0,validation,separation_px,4-5,2,83953,18819,15418,956
+A2,0,validation,separation_px,4-5,4,83379,16536,15330,684
+A2,0,validation,separation_px,5-8,1,590484,357180,132488,38993
+A2,0,validation,separation_px,5-8,2,590036,306973,132391,26278
+A2,0,validation,separation_px,5-8,4,587540,200903,131772,10467
+A2,0,validation,separation_px,>=8,1,465820,297875,141148,55214
+A2,0,validation,separation_px,>=8,2,465866,273025,141135,45691
+A2,0,validation,separation_px,>=8,4,464546,205895,140685,24654
+A2,0,validation,thickness,120-300 A,1,507025,302054,126634,43226
+A2,0,validation,thickness,120-300 A,2,506805,267403,126570,33912
+A2,0,validation,thickness,120-300 A,4,504809,193021,126067,16710
+A2,0,validation,thickness,20-100 A,1,263834,171006,65893,27050
+A2,0,validation,thickness,20-100 A,2,263718,152000,65864,22061
+A2,0,validation,thickness,20-100 A,4,262558,114765,65565,13102
+A2,0,validation,thickness,320-500 A,1,478548,257994,119500,31586
+A2,0,validation,thickness,320-500 A,2,478328,213299,119441,20000
+A2,0,validation,thickness,320-500 A,4,476464,136375,118980,6837
+M0,0,validation,all,all,1,1249407,722042,312027,96022
+M0,0,validation,all,all,2,1248851,636869,311875,75737
+M0,0,validation,all,all,4,1243831,487798,310612,42667
+M0,0,validation,strength_quarter,1 strongest,1,312674,267239,0,0
+M0,0,validation,strength_quarter,1 strongest,2,312534,248321,0,0
+M0,0,validation,strength_quarter,1 strongest,4,311267,214918,0,0
+M0,0,validation,strength_quarter,2,1,312411,203117,0,0
+M0,0,validation,strength_quarter,2,2,312273,180462,0,0
+M0,0,validation,strength_quarter,2,4,311030,138691,0,0
+M0,0,validation,strength_quarter,3,1,312295,155664,0,0
+M0,0,validation,strength_quarter,3,2,312169,132349,0,0
+M0,0,validation,strength_quarter,3,4,310922,91522,0,0
+M0,0,validation,strength_quarter,4 weakest,1,312027,96022,312027,96022
+M0,0,validation,strength_quarter,4 weakest,2,311875,75737,311875,75737
+M0,0,validation,strength_quarter,4 weakest,4,310612,42667,310612,42667
+M0,0,validation,z,10-20,1,346781,183956,67567,23425
+M0,0,validation,z,10-20,2,346583,159725,67530,19857
+M0,0,validation,z,10-20,4,345095,114400,67107,10552
+M0,0,validation,z,20-50,1,343540,242842,14438,7214
+M0,0,validation,z,20-50,2,343388,214294,14410,5830
+M0,0,validation,z,20-50,4,342020,162444,14318,3678
+M0,0,validation,z,5-7,1,196484,59211,134576,34904
+M0,0,validation,z,5-7,2,196382,46730,134540,26424
+M0,0,validation,z,5-7,4,195550,31468,134247,15739
+M0,0,validation,z,7-10,1,200061,81964,95246,30320
+M0,0,validation,z,7-10,2,199957,66680,95195,23504
+M0,0,validation,z,7-10,4,199207,44468,94740,12659
+M0,0,validation,z,>=50,1,162541,154069,200,159
+M0,0,validation,z,>=50,2,162541,149440,200,122
+M0,0,validation,z,>=50,4,161959,135018,200,39
+M0,0,validation,separation_px,0-2,1,552,123,48,3
+M0,0,validation,separation_px,0-2,2,552,82,48,1
+M0,0,validation,separation_px,0-2,4,552,79,48,0
+M0,0,validation,separation_px,2-2.5,1,1440,496,246,65
+M0,0,validation,separation_px,2-2.5,2,1436,412,246,52
+M0,0,validation,separation_px,2-2.5,4,1436,426,242,41
+M0,0,validation,separation_px,2.5-3,1,12502,3130,2302,400
+M0,0,validation,separation_px,2.5-3,2,12498,2543,2301,186
+M0,0,validation,separation_px,2.5-3,4,12390,2155,2285,104
+M0,0,validation,separation_px,3-4,1,94658,48251,20377,5524
+M0,0,validation,separation_px,3-4,2,94510,30329,20336,2290
+M0,0,validation,separation_px,3-4,4,93988,18135,20250,604
+M0,0,validation,separation_px,4-5,1,83951,25445,15418,1131
+M0,0,validation,separation_px,4-5,2,83953,18049,15418,754
+M0,0,validation,separation_px,4-5,4,83379,16454,15330,665
+M0,0,validation,separation_px,5-8,1,590484,353509,132488,37084
+M0,0,validation,separation_px,5-8,2,590036,314681,132391,28183
+M0,0,validation,separation_px,5-8,4,587540,234012,131772,14894
+M0,0,validation,separation_px,>=8,1,465820,291088,141148,51815
+M0,0,validation,separation_px,>=8,2,465866,270773,141135,44271
+M0,0,validation,separation_px,>=8,4,464546,216537,140685,26359
+M0,0,validation,thickness,120-300 A,1,507025,298779,126634,41028
+M0,0,validation,thickness,120-300 A,2,506805,269857,126570,33961
+M0,0,validation,thickness,120-300 A,4,504809,212294,126067,19828
+M0,0,validation,thickness,20-100 A,1,263834,169950,65893,25852
+M0,0,validation,thickness,20-100 A,2,263718,152639,65864,22040
+M0,0,validation,thickness,20-100 A,4,262558,123420,65565,14769
+M0,0,validation,thickness,320-500 A,1,478548,253313,119500,29142
+M0,0,validation,thickness,320-500 A,2,478328,214373,119441,19736
+M0,0,validation,thickness,320-500 A,4,476464,152084,118980,8070
+M0,1,validation,all,all,1,1249407,710555,312027,93584
+M0,1,validation,all,all,2,1248851,641079,311875,77470
+M0,1,validation,all,all,4,1243831,505591,310612,48799
+M0,1,validation,strength_quarter,1 strongest,1,312674,264809,0,0
+M0,1,validation,strength_quarter,1 strongest,2,312534,247963,0,0
+M0,1,validation,strength_quarter,1 strongest,4,311267,217274,0,0
+M0,1,validation,strength_quarter,2,1,312411,200168,0,0
+M0,1,validation,strength_quarter,2,2,312273,181805,0,0
+M0,1,validation,strength_quarter,2,4,311030,142801,0,0
+M0,1,validation,strength_quarter,3,1,312295,151994,0,0
+M0,1,validation,strength_quarter,3,2,312169,133841,0,0
+M0,1,validation,strength_quarter,3,4,310922,96717,0,0
+M0,1,validation,strength_quarter,4 weakest,1,312027,93584,312027,93584
+M0,1,validation,strength_quarter,4 weakest,2,311875,77470,311875,77470
+M0,1,validation,strength_quarter,4 weakest,4,310612,48799,310612,48799
+M0,1,validation,z,10-20,1,346781,179897,67567,23348
+M0,1,validation,z,10-20,2,346583,159789,67530,20477
+M0,1,validation,z,10-20,4,345095,119435,67107,12517
+M0,1,validation,z,20-50,1,343540,242596,14438,7570
+M0,1,validation,z,20-50,2,343388,217219,14410,6101
+M0,1,validation,z,20-50,4,342020,168303,14318,4016
+M0,1,validation,z,5-7,1,196484,56143,134576,33491
+M0,1,validation,z,5-7,2,196382,46943,134540,27245
+M0,1,validation,z,5-7,4,195550,33735,134247,18010
+M0,1,validation,z,7-10,1,200061,77403,95246,29029
+M0,1,validation,z,7-10,2,199957,66396,95195,23543
+M0,1,validation,z,7-10,4,199207,46729,94740,14221
+M0,1,validation,z,>=50,1,162541,154516,200,146
+M0,1,validation,z,>=50,2,162541,150732,200,104
+M0,1,validation,z,>=50,4,161959,137389,200,35
+M0,1,validation,separation_px,0-2,1,552,130,48,2
+M0,1,validation,separation_px,0-2,2,552,99,48,0
+M0,1,validation,separation_px,0-2,4,552,77,48,0
+M0,1,validation,separation_px,2-2.5,1,1440,429,246,59
+M0,1,validation,separation_px,2-2.5,2,1436,452,246,50
+M0,1,validation,separation_px,2-2.5,4,1436,415,242,25
+M0,1,validation,separation_px,2.5-3,1,12502,3002,2302,339
+M0,1,validation,separation_px,2.5-3,2,12498,2674,2301,192
+M0,1,validation,separation_px,2.5-3,4,12390,2309,2285,123
+M0,1,validation,separation_px,3-4,1,94658,48252,20377,5961
+M0,1,validation,separation_px,3-4,2,94510,32515,20336,2793
+M0,1,validation,separation_px,3-4,4,93988,16173,20250,768
+M0,1,validation,separation_px,4-5,1,83951,22828,15418,1115
+M0,1,validation,separation_px,4-5,2,83953,17879,15418,888
+M0,1,validation,separation_px,4-5,4,83379,18071,15330,753
+M0,1,validation,separation_px,5-8,1,590484,342814,132488,35052
+M0,1,validation,separation_px,5-8,2,590036,311018,132391,28174
+M0,1,validation,separation_px,5-8,4,587540,238094,131772,15956
+M0,1,validation,separation_px,>=8,1,465820,293100,141148,51056
+M0,1,validation,separation_px,>=8,2,465866,276442,141135,45373
+M0,1,validation,separation_px,>=8,4,464546,230452,140685,31174
+M0,1,validation,thickness,120-300 A,1,507025,295410,126634,40277
+M0,1,validation,thickness,120-300 A,2,506805,270742,126570,34418
+M0,1,validation,thickness,120-300 A,4,504809,219617,126067,22233
+M0,1,validation,thickness,20-100 A,1,263834,164802,65893,25154
+M0,1,validation,thickness,20-100 A,2,263718,153819,65864,22571
+M0,1,validation,thickness,20-100 A,4,262558,125239,65565,16007
+M0,1,validation,thickness,320-500 A,1,478548,250343,119500,28153
+M0,1,validation,thickness,320-500 A,2,478328,216518,119441,20481
+M0,1,validation,thickness,320-500 A,4,476464,160735,118980,10559
+M7,0,validation,all,all,1,1249407,734464,312027,104021
+M7,0,validation,all,all,2,1248851,677298,311875,90807
+M7,0,validation,all,all,4,1243831,524262,310612,54073
+M7,0,validation,strength_quarter,1 strongest,1,312674,266790,0,0
+M7,0,validation,strength_quarter,1 strongest,2,312534,251555,0,0
+M7,0,validation,strength_quarter,1 strongest,4,311267,218953,0,0
+M7,0,validation,strength_quarter,2,1,312411,204867,0,0
+M7,0,validation,strength_quarter,2,2,312273,190434,0,0
+M7,0,validation,strength_quarter,2,4,311030,148914,0,0
+M7,0,validation,strength_quarter,3,1,312295,158786,0,0
+M7,0,validation,strength_quarter,3,2,312169,144502,0,0
+M7,0,validation,strength_quarter,3,4,310922,102322,0,0
+M7,0,validation,strength_quarter,4 weakest,1,312027,104021,312027,104021
+M7,0,validation,strength_quarter,4 weakest,2,311875,90807,311875,90807
+M7,0,validation,strength_quarter,4 weakest,4,310612,54073,310612,54073
+M7,0,validation,z,10-20,1,346781,187492,67567,26010
+M7,0,validation,z,10-20,2,346583,172483,67530,23963
+M7,0,validation,z,10-20,4,345095,125752,67107,14477
+M7,0,validation,z,20-50,1,343540,250686,14438,8213
+M7,0,validation,z,20-50,2,343388,228691,14410,6224
+M7,0,validation,z,20-50,4,342020,177562,14318,4412
+M7,0,validation,z,5-7,1,196484,59276,134576,36661
+M7,0,validation,z,5-7,2,196382,51601,134540,31682
+M7,0,validation,z,5-7,4,195550,33761,134247,18837
+M7,0,validation,z,7-10,1,200061,82304,95246,32981
+M7,0,validation,z,7-10,2,199957,72986,95195,28824
+M7,0,validation,z,7-10,4,199207,47896,94740,16286
+M7,0,validation,z,>=50,1,162541,154706,200,156
+M7,0,validation,z,>=50,2,162541,151537,200,114
+M7,0,validation,z,>=50,4,161959,139291,200,61
+M7,0,validation,separation_px,0-2,1,552,135,48,6
+M7,0,validation,separation_px,0-2,2,552,88,48,1
+M7,0,validation,separation_px,0-2,4,552,78,48,0
+M7,0,validation,separation_px,2-2.5,1,1440,432,246,43
+M7,0,validation,separation_px,2-2.5,2,1436,435,246,48
+M7,0,validation,separation_px,2-2.5,4,1436,439,242,26
+M7,0,validation,separation_px,2.5-3,1,12502,2910,2302,275
+M7,0,validation,separation_px,2.5-3,2,12498,2685,2301,235
+M7,0,validation,separation_px,2.5-3,4,12390,2174,2285,76
+M7,0,validation,separation_px,3-4,1,94658,50163,20377,6212
+M7,0,validation,separation_px,3-4,2,94510,30062,20336,2124
+M7,0,validation,separation_px,3-4,4,93988,18058,20250,627
+M7,0,validation,separation_px,4-5,1,83951,23891,15418,1155
+M7,0,validation,separation_px,4-5,2,83953,18577,15418,986
+M7,0,validation,separation_px,4-5,4,83379,16315,15330,738
+M7,0,validation,separation_px,5-8,1,590484,354958,132488,39475
+M7,0,validation,separation_px,5-8,2,590036,332074,132391,34413
+M7,0,validation,separation_px,5-8,4,587540,246636,131772,17568
+M7,0,validation,separation_px,>=8,1,465820,301975,141148,56855
+M7,0,validation,separation_px,>=8,2,465866,293377,141135,53000
+M7,0,validation,separation_px,>=8,4,464546,240562,140685,35038
+M7,0,validation,thickness,120-300 A,1,507025,303884,126634,44272
+M7,0,validation,thickness,120-300 A,2,506805,284745,126570,40061
+M7,0,validation,thickness,120-300 A,4,504809,226090,126067,24579
+M7,0,validation,thickness,20-100 A,1,263834,170388,65893,27118
+M7,0,validation,thickness,20-100 A,2,263718,159198,65864,25356
+M7,0,validation,thickness,20-100 A,4,262558,129886,65565,17907
+M7,0,validation,thickness,320-500 A,1,478548,260192,119500,32631
+M7,0,validation,thickness,320-500 A,2,478328,233355,119441,25390
+M7,0,validation,thickness,320-500 A,4,476464,168286,118980,11587
+M7,1,validation,all,all,1,1249407,697513,312027,91187
+M7,1,validation,all,all,2,1248851,668544,311875,86177
+M7,1,validation,all,all,4,1243831,530704,310612,54281
+M7,1,validation,strength_quarter,1 strongest,1,312674,258554,0,0
+M7,1,validation,strength_quarter,1 strongest,2,312534,249141,0,0
+M7,1,validation,strength_quarter,1 strongest,4,311267,220239,0,0
+M7,1,validation,strength_quarter,2,1,312411,197454,0,0
+M7,1,validation,strength_quarter,2,2,312273,190076,0,0
+M7,1,validation,strength_quarter,2,4,311030,151167,0,0
+M7,1,validation,strength_quarter,3,1,312295,150318,0,0
+M7,1,validation,strength_quarter,3,2,312169,143150,0,0
+M7,1,validation,strength_quarter,3,4,310922,105017,0,0
+M7,1,validation,strength_quarter,4 weakest,1,312027,91187,312027,91187
+M7,1,validation,strength_quarter,4 weakest,2,311875,86177,311875,86177
+M7,1,validation,strength_quarter,4 weakest,4,310612,54281,310612,54281
+M7,1,validation,z,10-20,1,346781,176770,67567,22633
+M7,1,validation,z,10-20,2,346583,169120,67530,22083
+M7,1,validation,z,10-20,4,345095,127285,67107,13587
+M7,1,validation,z,20-50,1,343540,239555,14438,7138
+M7,1,validation,z,20-50,2,343388,226714,14410,6163
+M7,1,validation,z,20-50,4,342020,176832,14318,4207
+M7,1,validation,z,5-7,1,196484,52551,134576,32243
+M7,1,validation,z,5-7,2,196382,50146,134540,30421
+M7,1,validation,z,5-7,4,195550,36258,134247,20069
+M7,1,validation,z,7-10,1,200061,75116,95246,29022
+M7,1,validation,z,7-10,2,199957,71015,95195,27404
+M7,1,validation,z,7-10,4,199207,49879,94740,16389
+M7,1,validation,z,>=50,1,162541,153521,200,151
+M7,1,validation,z,>=50,2,162541,151549,200,106
+M7,1,validation,z,>=50,4,161959,140450,200,29
+M7,1,validation,separation_px,0-2,1,552,118,48,1
+M7,1,validation,separation_px,0-2,2,552,109,48,1
+M7,1,validation,separation_px,0-2,4,552,84,48,0
+M7,1,validation,separation_px,2-2.5,1,1440,376,246,46
+M7,1,validation,separation_px,2-2.5,2,1436,399,246,40
+M7,1,validation,separation_px,2-2.5,4,1436,406,242,37
+M7,1,validation,separation_px,2.5-3,1,12502,2657,2302,239
+M7,1,validation,separation_px,2.5-3,2,12498,2563,2301,183
+M7,1,validation,separation_px,2.5-3,4,12390,2348,2285,115
+M7,1,validation,separation_px,3-4,1,94658,45930,20377,4963
+M7,1,validation,separation_px,3-4,2,94510,33836,20336,2720
+M7,1,validation,separation_px,3-4,4,93988,19110,20250,884
+M7,1,validation,separation_px,4-5,1,83951,21119,15418,948
+M7,1,validation,separation_px,4-5,2,83953,18695,15418,965
+M7,1,validation,separation_px,4-5,4,83379,17447,15330,779
+M7,1,validation,separation_px,5-8,1,590484,337048,132488,33785
+M7,1,validation,separation_px,5-8,2,590036,324342,132391,31605
+M7,1,validation,separation_px,5-8,4,587540,250607,131772,18135
+M7,1,validation,separation_px,>=8,1,465820,290265,141148,51205
+M7,1,validation,separation_px,>=8,2,465866,288600,141135,50663
+M7,1,validation,separation_px,>=8,4,464546,240702,140685,34331
+M7,1,validation,thickness,120-300 A,1,507025,288658,126634,39104
+M7,1,validation,thickness,120-300 A,2,506805,281004,126570,37895
+M7,1,validation,thickness,120-300 A,4,504809,229472,126067,25039
+M7,1,validation,thickness,20-100 A,1,263834,158889,65893,23727
+M7,1,validation,thickness,20-100 A,2,263718,157179,65864,24302
+M7,1,validation,thickness,20-100 A,4,262558,132100,65565,17769
+M7,1,validation,thickness,320-500 A,1,478548,249966,119500,28356
+M7,1,validation,thickness,320-500 A,2,478328,230361,119441,23980
+M7,1,validation,thickness,320-500 A,4,476464,169132,118980,11473
+B0,0,test,all,all,1,2433070,1413282,607656,200959
+B0,0,test,all,all,2,2432012,1255982,607391,160822
+B0,0,test,all,all,4,2421742,833793,604726,72609
+B0,0,test,strength_quarter,1 strongest,1,608922,519436,0,0
+B0,0,test,strength_quarter,1 strongest,2,608626,485918,0,0
+B0,0,test,strength_quarter,1 strongest,4,606119,390795,0,0
+B0,0,test,strength_quarter,2,1,608365,391164,0,0
+B0,0,test,strength_quarter,2,2,608132,349609,0,0
+B0,0,test,strength_quarter,2,4,605504,223933,0,0
+B0,0,test,strength_quarter,3,1,608127,301723,0,0
+B0,0,test,strength_quarter,3,2,607863,259633,0,0
+B0,0,test,strength_quarter,3,4,605393,146456,0,0
+B0,0,test,strength_quarter,4 weakest,1,607656,200959,607656,200959
+B0,0,test,strength_quarter,4 weakest,2,607391,160822,607391,160822
+B0,0,test,strength_quarter,4 weakest,4,604726,72609,604726,72609
+B0,0,test,z,10-20,1,700107,356840,140888,52163
+B0,0,test,z,10-20,2,699669,300294,140801,42220
+B0,0,test,z,10-20,4,696439,162351,139785,16528
+B0,0,test,z,20-50,1,666404,477640,31418,18319
+B0,0,test,z,20-50,2,666228,432680,31402,15793
+B0,0,test,z,20-50,4,663724,279224,31155,5981
+B0,0,test,z,5-7,1,350841,111716,248757,70891
+B0,0,test,z,5-7,2,350683,90141,248704,56083
+B0,0,test,z,5-7,4,349151,51073,248124,29431
+B0,0,test,z,7-10,1,376279,143411,185520,58678
+B0,0,test,z,7-10,2,376033,116151,185411,45823
+B0,0,test,z,7-10,4,374575,61923,184597,20073
+B0,0,test,z,>=50,1,339439,323675,1073,908
+B0,0,test,z,>=50,2,339399,316716,1073,903
+B0,0,test,z,>=50,4,337853,279222,1065,596
+B0,0,test,separation_px,0-2,1,1892,626,276,50
+B0,0,test,separation_px,0-2,2,1892,599,276,47
+B0,0,test,separation_px,0-2,4,1872,544,275,31
+B0,0,test,separation_px,2-2.5,1,11734,3873,1852,280
+B0,0,test,separation_px,2-2.5,2,11734,3256,1852,160
+B0,0,test,separation_px,2-2.5,4,11726,1811,1843,42
+B0,0,test,separation_px,2.5-3,1,30011,9018,6549,911
+B0,0,test,separation_px,2.5-3,2,30011,7603,6546,455
+B0,0,test,separation_px,2.5-3,4,29589,4471,6514,100
+B0,0,test,separation_px,3-4,1,170287,53698,29703,3216
+B0,0,test,separation_px,3-4,2,170285,37239,29702,1711
+B0,0,test,separation_px,3-4,4,169013,22963,29536,572
+B0,0,test,separation_px,4-5,1,259864,119156,53070,8630
+B0,0,test,separation_px,4-5,2,259474,98294,52985,5015
+B0,0,test,separation_px,4-5,4,258254,45983,52709,1343
+B0,0,test,separation_px,5-8,1,1066071,633998,259869,78499
+B0,0,test,separation_px,5-8,2,1065321,556839,259720,58883
+B0,0,test,separation_px,5-8,4,1060861,355598,258481,23952
+B0,0,test,separation_px,>=8,1,893211,592913,256337,109373
+B0,0,test,separation_px,>=8,2,893295,552152,256310,94551
+B0,0,test,separation_px,>=8,4,890427,402423,255368,46569
+B0,0,test,thickness,120-300 A,1,988228,580529,246818,84117
+B0,0,test,thickness,120-300 A,2,987826,527061,246718,70312
+B0,0,test,thickness,120-300 A,4,983774,363163,245663,33396
+B0,0,test,thickness,20-100 A,1,511679,330187,127797,51135
+B0,0,test,thickness,20-100 A,2,511393,301699,127723,44243
+B0,0,test,thickness,20-100 A,4,508909,210784,127078,23927
+B0,0,test,thickness,320-500 A,1,933163,502566,233041,65707
+B0,0,test,thickness,320-500 A,2,932793,427222,232950,46267
+B0,0,test,thickness,320-500 A,4,929059,259846,231985,15286
+B0,1,test,all,all,1,2433070,1345535,607656,185288
+B0,1,test,all,all,2,2432012,1217249,607391,152460
+B0,1,test,all,all,4,2421742,883861,604726,87680
+B0,1,test,strength_quarter,1 strongest,1,608922,508114,0,0
+B0,1,test,strength_quarter,1 strongest,2,608626,478648,0,0
+B0,1,test,strength_quarter,1 strongest,4,606119,395941,0,0
+B0,1,test,strength_quarter,2,1,608365,372108,0,0
+B0,1,test,strength_quarter,2,2,608132,338408,0,0
+B0,1,test,strength_quarter,2,4,605504,238485,0,0
+B0,1,test,strength_quarter,3,1,608127,280025,0,0
+B0,1,test,strength_quarter,3,2,607863,247733,0,0
+B0,1,test,strength_quarter,3,4,605393,161755,0,0
+B0,1,test,strength_quarter,4 weakest,1,607656,185288,607656,185288
+B0,1,test,strength_quarter,4 weakest,2,607391,152460,607391,152460
+B0,1,test,strength_quarter,4 weakest,4,604726,87680,604726,87680
+B0,1,test,z,10-20,1,700107,330452,140888,48396
+B0,1,test,z,10-20,2,699669,285964,140801,39818
+B0,1,test,z,10-20,4,696439,180058,139785,22108
+B0,1,test,z,20-50,1,666404,459323,31418,17693
+B0,1,test,z,20-50,2,666228,420768,31402,15423
+B0,1,test,z,20-50,4,663724,298179,31155,7639
+B0,1,test,z,5-7,1,350841,103006,248757,65281
+B0,1,test,z,5-7,2,350683,85634,248704,53290
+B0,1,test,z,5-7,4,349151,55939,248124,33428
+B0,1,test,z,7-10,1,376279,131122,185520,52993
+B0,1,test,z,7-10,2,376033,109879,185411,43027
+B0,1,test,z,7-10,4,374575,68465,184597,23853
+B0,1,test,z,>=50,1,339439,321632,1073,925
+B0,1,test,z,>=50,2,339399,315004,1073,902
+B0,1,test,z,>=50,4,337853,281220,1065,652
+B0,1,test,separation_px,0-2,1,1892,597,276,47
+B0,1,test,separation_px,0-2,2,1892,578,276,37
+B0,1,test,separation_px,0-2,4,1872,508,275,26
+B0,1,test,separation_px,2-2.5,1,11734,3798,1852,180
+B0,1,test,separation_px,2-2.5,2,11734,3245,1852,104
+B0,1,test,separation_px,2-2.5,4,11726,2156,1843,44
+B0,1,test,separation_px,2.5-3,1,30011,8206,6549,604
+B0,1,test,separation_px,2.5-3,2,30011,7175,6546,289
+B0,1,test,separation_px,2.5-3,4,29589,4887,6514,135
+B0,1,test,separation_px,3-4,1,170287,47424,29703,2454
+B0,1,test,separation_px,3-4,2,170285,34399,29702,1411
+B0,1,test,separation_px,3-4,4,169013,22069,29536,489
+B0,1,test,separation_px,4-5,1,259864,104389,53070,6592
+B0,1,test,separation_px,4-5,2,259474,91484,52985,4680
+B0,1,test,separation_px,4-5,4,258254,46101,52709,1556
+B0,1,test,separation_px,5-8,1,1066071,602981,259869,70148
+B0,1,test,separation_px,5-8,2,1065321,540543,259720,54644
+B0,1,test,separation_px,5-8,4,1060861,375838,258481,27396
+B0,1,test,separation_px,>=8,1,893211,578140,256337,105263
+B0,1,test,separation_px,>=8,2,893295,539825,256310,91295
+B0,1,test,separation_px,>=8,4,890427,432302,255368,58034
+B0,1,test,thickness,120-300 A,1,988228,553706,246818,77825
+B0,1,test,thickness,120-300 A,2,987826,511039,246718,66307
+B0,1,test,thickness,120-300 A,4,983774,381841,245663,39691
+B0,1,test,thickness,20-100 A,1,511679,318835,127797,48670
+B0,1,test,thickness,20-100 A,2,511393,297654,127723,43771
+B0,1,test,thickness,20-100 A,4,508909,223795,127078,28443
+B0,1,test,thickness,320-500 A,1,933163,472994,233041,58793
+B0,1,test,thickness,320-500 A,2,932793,408556,232950,42382
+B0,1,test,thickness,320-500 A,4,929059,278225,231985,19546
+B0.tta,0,test,all,all,1,2433070,1477036,607656,220952
+B0.tta,0,test,all,all,2,2432012,1311984,607391,175111
+B0.tta,0,test,all,all,4,2421742,904246,604726,81620
+B0.tta,0,test,strength_quarter,1 strongest,1,608922,527139,0,0
+B0.tta,0,test,strength_quarter,1 strongest,2,608626,495716,0,0
+B0.tta,0,test,strength_quarter,1 strongest,4,606119,416608,0,0
+B0.tta,0,test,strength_quarter,2,1,608365,408516,0,0
+B0.tta,0,test,strength_quarter,2,2,608132,366736,0,0
+B0.tta,0,test,strength_quarter,2,4,605504,246363,0,0
+B0.tta,0,test,strength_quarter,3,1,608127,320429,0,0
+B0.tta,0,test,strength_quarter,3,2,607863,274421,0,0
+B0.tta,0,test,strength_quarter,3,4,605393,159655,0,0
+B0.tta,0,test,strength_quarter,4 weakest,1,607656,220952,607656,220952
+B0.tta,0,test,strength_quarter,4 weakest,2,607391,175111,607391,175111
+B0.tta,0,test,strength_quarter,4 weakest,4,604726,81620,604726,81620
+B0.tta,0,test,z,10-20,1,700107,379753,140888,57085
+B0.tta,0,test,z,10-20,2,699669,320473,140801,45761
+B0.tta,0,test,z,10-20,4,696439,183753,139785,18883
+B0.tta,0,test,z,20-50,1,666404,494633,31418,19263
+B0.tta,0,test,z,20-50,2,666228,449328,31402,16663
+B0.tta,0,test,z,20-50,4,663724,306403,31155,6723
+B0.tta,0,test,z,5-7,1,350841,122078,248757,78585
+B0.tta,0,test,z,5-7,2,350683,97847,248704,61586
+B0.tta,0,test,z,5-7,4,349151,55918,248124,32707
+B0.tta,0,test,z,7-10,1,376279,155194,185520,65085
+B0.tta,0,test,z,7-10,2,376033,125301,185411,50176
+B0.tta,0,test,z,7-10,4,374575,69230,184597,22604
+B0.tta,0,test,z,>=50,1,339439,325378,1073,934
+B0.tta,0,test,z,>=50,2,339399,319035,1073,925
+B0.tta,0,test,z,>=50,4,337853,288942,1065,703
+B0.tta,0,test,separation_px,0-2,1,1892,618,276,53
+B0.tta,0,test,separation_px,0-2,2,1892,588,276,41
+B0.tta,0,test,separation_px,0-2,4,1872,480,275,26
+B0.tta,0,test,separation_px,2-2.5,1,11734,4987,1852,405
+B0.tta,0,test,separation_px,2-2.5,2,11734,4076,1852,223
+B0.tta,0,test,separation_px,2-2.5,4,11726,2491,1843,63
+B0.tta,0,test,separation_px,2.5-3,1,30011,11885,6549,1546
+B0.tta,0,test,separation_px,2.5-3,2,30011,9584,6546,798
+B0.tta,0,test,separation_px,2.5-3,4,29589,5525,6514,143
+B0.tta,0,test,separation_px,3-4,1,170287,62046,29703,4610
+B0.tta,0,test,separation_px,3-4,2,170285,45076,29702,2832
+B0.tta,0,test,separation_px,3-4,4,169013,28914,29536,913
+B0.tta,0,test,separation_px,4-5,1,259864,119948,53070,9223
+B0.tta,0,test,separation_px,4-5,2,259474,95831,52985,5428
+B0.tta,0,test,separation_px,4-5,4,258254,49282,52709,1596
+B0.tta,0,test,separation_px,5-8,1,1066071,677230,259869,90643
+B0.tta,0,test,separation_px,5-8,2,1065321,601045,259720,67548
+B0.tta,0,test,separation_px,5-8,4,1060861,401722,258481,28412
+B0.tta,0,test,separation_px,>=8,1,893211,600322,256337,114472
+B0.tta,0,test,separation_px,>=8,2,893295,555784,256310,98241
+B0.tta,0,test,separation_px,>=8,4,890427,415832,255368,50467
+B0.tta,0,test,thickness,120-300 A,1,988228,606201,246818,92390
+B0.tta,0,test,thickness,120-300 A,2,987826,549219,246718,76392
+B0.tta,0,test,thickness,120-300 A,4,983774,391128,245663,37033
+B0.tta,0,test,thickness,20-100 A,1,511679,349427,127797,58331
+B0.tta,0,test,thickness,20-100 A,2,511393,319375,127723,50067
+B0.tta,0,test,thickness,20-100 A,4,508909,234966,127078,28161
+B0.tta,0,test,thickness,320-500 A,1,933163,521408,233041,70231
+B0.tta,0,test,thickness,320-500 A,2,932793,443390,232950,48652
+B0.tta,0,test,thickness,320-500 A,4,929059,278152,231985,16426
+B0.tta,1,test,all,all,1,2433070,1419391,607656,206916
+B0.tta,1,test,all,all,2,2432012,1271581,607391,165624
+B0.tta,1,test,all,all,4,2421742,951930,604726,94600
+B0.tta,1,test,strength_quarter,1 strongest,1,608922,517625,0,0
+B0.tta,1,test,strength_quarter,1 strongest,2,608626,489526,0,0
+B0.tta,1,test,strength_quarter,1 strongest,4,606119,423072,0,0
+B0.tta,1,test,strength_quarter,2,1,608365,392254,0,0
+B0.tta,1,test,strength_quarter,2,2,608132,354331,0,0
+B0.tta,1,test,strength_quarter,2,4,605504,260455,0,0
+B0.tta,1,test,strength_quarter,3,1,608127,302596,0,0
+B0.tta,1,test,strength_quarter,3,2,607863,262100,0,0
+B0.tta,1,test,strength_quarter,3,4,605393,173803,0,0
+B0.tta,1,test,strength_quarter,4 weakest,1,607656,206916,607656,206916
+B0.tta,1,test,strength_quarter,4 weakest,2,607391,165624,607391,165624
+B0.tta,1,test,strength_quarter,4 weakest,4,604726,94600,604726,94600
+B0.tta,1,test,z,10-20,1,700107,358094,140888,53800
+B0.tta,1,test,z,10-20,2,699669,306152,140801,43403
+B0.tta,1,test,z,10-20,4,696439,200750,139785,24192
+B0.tta,1,test,z,20-50,1,666404,479793,31418,18561
+B0.tta,1,test,z,20-50,2,666228,437764,31402,16095
+B0.tta,1,test,z,20-50,4,663724,323805,31155,8129
+B0.tta,1,test,z,5-7,1,350841,113196,248757,73331
+B0.tta,1,test,z,5-7,2,350683,91842,248704,58014
+B0.tta,1,test,z,5-7,4,349151,60017,248124,35667
+B0.tta,1,test,z,7-10,1,376279,144237,185520,60303
+B0.tta,1,test,z,7-10,2,376033,118372,185411,47188
+B0.tta,1,test,z,7-10,4,374575,75671,184597,25902
+B0.tta,1,test,z,>=50,1,339439,324071,1073,921
+B0.tta,1,test,z,>=50,2,339399,317451,1073,924
+B0.tta,1,test,z,>=50,4,337853,291687,1065,710
+B0.tta,1,test,separation_px,0-2,1,1892,615,276,45
+B0.tta,1,test,separation_px,0-2,2,1892,590,276,37
+B0.tta,1,test,separation_px,0-2,4,1872,477,275,15
+B0.tta,1,test,separation_px,2-2.5,1,11734,4578,1852,327
+B0.tta,1,test,separation_px,2-2.5,2,11734,3727,1852,162
+B0.tta,1,test,separation_px,2-2.5,4,11726,2566,1843,58
+B0.tta,1,test,separation_px,2.5-3,1,30011,10620,6549,1005
+B0.tta,1,test,separation_px,2.5-3,2,30011,8823,6546,575
+B0.tta,1,test,separation_px,2.5-3,4,29589,5749,6514,154
+B0.tta,1,test,separation_px,3-4,1,170287,56587,29703,3898
+B0.tta,1,test,separation_px,3-4,2,170285,40964,29702,2194
+B0.tta,1,test,separation_px,3-4,4,169013,28691,29536,883
+B0.tta,1,test,separation_px,4-5,1,259864,104817,53070,7315
+B0.tta,1,test,separation_px,4-5,2,259474,88864,52985,4716
+B0.tta,1,test,separation_px,4-5,4,258254,48435,52709,1637
+B0.tta,1,test,separation_px,5-8,1,1066071,651947,259869,83012
+B0.tta,1,test,separation_px,5-8,2,1065321,582868,259720,62892
+B0.tta,1,test,separation_px,5-8,4,1060861,422919,258481,31182
+B0.tta,1,test,separation_px,>=8,1,893211,590227,256337,111314
+B0.tta,1,test,separation_px,>=8,2,893295,545745,256310,95048
+B0.tta,1,test,separation_px,>=8,4,890427,443093,255368,60671
+B0.tta,1,test,thickness,120-300 A,1,988228,582511,246818,86483
+B0.tta,1,test,thickness,120-300 A,2,987826,531684,246718,71817
+B0.tta,1,test,thickness,120-300 A,4,983774,409196,245663,42554
+B0.tta,1,test,thickness,20-100 A,1,511679,337729,127797,55529
+B0.tta,1,test,thickness,20-100 A,2,511393,314738,127723,49047
+B0.tta,1,test,thickness,20-100 A,4,508909,245389,127078,31559
+B0.tta,1,test,thickness,320-500 A,1,933163,499151,233041,64904
+B0.tta,1,test,thickness,320-500 A,2,932793,425159,232950,44760
+B0.tta,1,test,thickness,320-500 A,4,929059,297345,231985,20487
+B0.R1,0,test,all,all,1,2433070,1374918,607656,187576
+B0.R1,0,test,all,all,2,2432012,1267565,607391,161697
+B0.R1,0,test,all,all,4,2421742,932880,604726,85388
+B0.R1,0,test,strength_quarter,1 strongest,1,608922,514783,0,0
+B0.R1,0,test,strength_quarter,1 strongest,2,608626,490636,0,0
+B0.R1,0,test,strength_quarter,1 strongest,4,606119,425230,0,0
+B0.R1,0,test,strength_quarter,2,1,608365,383234,0,0
+B0.R1,0,test,strength_quarter,2,2,608132,354215,0,0
+B0.R1,0,test,strength_quarter,2,4,605504,255374,0,0
+B0.R1,0,test,strength_quarter,3,1,608127,289325,0,0
+B0.R1,0,test,strength_quarter,3,2,607863,261017,0,0
+B0.R1,0,test,strength_quarter,3,4,605393,166888,0,0
+B0.R1,0,test,strength_quarter,4 weakest,1,607656,187576,607656,187576
+B0.R1,0,test,strength_quarter,4 weakest,2,607391,161697,607391,161697
+B0.R1,0,test,strength_quarter,4 weakest,4,604726,85388,604726,85388
+B0.R1,0,test,z,10-20,1,700107,345800,140888,49172
+B0.R1,0,test,z,10-20,2,699669,306164,140801,43224
+B0.R1,0,test,z,10-20,4,696439,193759,139785,20172
+B0.R1,0,test,z,20-50,1,666404,467687,31418,17817
+B0.R1,0,test,z,20-50,2,666228,438404,31402,16195
+B0.R1,0,test,z,20-50,4,663724,317745,31155,7592
+B0.R1,0,test,z,5-7,1,350841,102765,248757,65137
+B0.R1,0,test,z,5-7,2,350683,87702,248704,54974
+B0.R1,0,test,z,5-7,4,349151,57988,248124,33052
+B0.R1,0,test,z,7-10,1,376279,136608,185520,54565
+B0.R1,0,test,z,7-10,2,376033,117860,185411,46420
+B0.R1,0,test,z,7-10,4,374575,73298,184597,23904
+B0.R1,0,test,z,>=50,1,339439,322058,1073,885
+B0.R1,0,test,z,>=50,2,339399,317435,1073,884
+B0.R1,0,test,z,>=50,4,337853,290090,1065,668
+B0.R1,0,test,separation_px,0-2,1,1892,600,276,44
+B0.R1,0,test,separation_px,0-2,2,1892,608,276,43
+B0.R1,0,test,separation_px,0-2,4,1872,566,275,35
+B0.R1,0,test,separation_px,2-2.5,1,11734,4152,1852,283
+B0.R1,0,test,separation_px,2-2.5,2,11734,3973,1852,230
+B0.R1,0,test,separation_px,2-2.5,4,11726,2867,1843,119
+B0.R1,0,test,separation_px,2.5-3,1,30011,9620,6549,942
+B0.R1,0,test,separation_px,2.5-3,2,30011,8961,6546,668
+B0.R1,0,test,separation_px,2.5-3,4,29589,6917,6514,377
+B0.R1,0,test,separation_px,3-4,1,170287,59644,29703,3406
+B0.R1,0,test,separation_px,3-4,2,170285,47311,29702,2211
+B0.R1,0,test,separation_px,3-4,4,169013,39655,29536,1367
+B0.R1,0,test,separation_px,4-5,1,259864,130381,53070,10759
+B0.R1,0,test,separation_px,4-5,2,259474,113453,52985,7545
+B0.R1,0,test,separation_px,4-5,4,258254,65194,52709,3474
+B0.R1,0,test,separation_px,5-8,1,1066071,592796,259869,68453
+B0.R1,0,test,separation_px,5-8,2,1065321,539647,259720,56251
+B0.R1,0,test,separation_px,5-8,4,1060861,392674,258481,28211
+B0.R1,0,test,separation_px,>=8,1,893211,577725,256337,103689
+B0.R1,0,test,separation_px,>=8,2,893295,553612,256310,94749
+B0.R1,0,test,separation_px,>=8,4,890427,425007,255368,51805
+B0.R1,0,test,thickness,120-300 A,1,988228,567168,246818,78931
+B0.R1,0,test,thickness,120-300 A,2,987826,535371,246718,71488
+B0.R1,0,test,thickness,120-300 A,4,983774,406073,245663,39704
+B0.R1,0,test,thickness,20-100 A,1,511679,325498,127797,50438
+B0.R1,0,test,thickness,20-100 A,2,511393,302223,127723,45401
+B0.R1,0,test,thickness,20-100 A,4,508909,232140,127078,27994
+B0.R1,0,test,thickness,320-500 A,1,933163,482252,233041,58207
+B0.R1,0,test,thickness,320-500 A,2,932793,429971,232950,44808
+B0.R1,0,test,thickness,320-500 A,4,929059,294667,231985,17690
+B0.R1,1,test,all,all,1,2433070,1335436,607656,179650
+B0.R1,1,test,all,all,2,2432012,1227721,607391,150852
+B0.R1,1,test,all,all,4,2421742,920106,604726,86245
+B0.R1,1,test,strength_quarter,1 strongest,1,608922,508101,0,0
+B0.R1,1,test,strength_quarter,1 strongest,2,608626,481900,0,0
+B0.R1,1,test,strength_quarter,1 strongest,4,606119,413622,0,0
+B0.R1,1,test,strength_quarter,2,1,608365,371444,0,0
+B0.R1,1,test,strength_quarter,2,2,608132,344705,0,0
+B0.R1,1,test,strength_quarter,2,4,605504,253191,0,0
+B0.R1,1,test,strength_quarter,3,1,608127,276241,0,0
+B0.R1,1,test,strength_quarter,3,2,607863,250264,0,0
+B0.R1,1,test,strength_quarter,3,4,605393,167048,0,0
+B0.R1,1,test,strength_quarter,4 weakest,1,607656,179650,607656,179650
+B0.R1,1,test,strength_quarter,4 weakest,2,607391,150852,607391,150852
+B0.R1,1,test,strength_quarter,4 weakest,4,604726,86245,604726,86245
+B0.R1,1,test,z,10-20,1,700107,329465,140888,47253
+B0.R1,1,test,z,10-20,2,699669,291063,140801,39272
+B0.R1,1,test,z,10-20,4,696439,191929,139785,21124
+B0.R1,1,test,z,20-50,1,666404,457009,31418,17747
+B0.R1,1,test,z,20-50,2,666228,424631,31402,15376
+B0.R1,1,test,z,20-50,4,663724,313026,31155,7562
+B0.R1,1,test,z,5-7,1,350841,99023,248757,62893
+B0.R1,1,test,z,5-7,2,350683,84894,248704,52556
+B0.R1,1,test,z,5-7,4,349151,57241,248124,33185
+B0.R1,1,test,z,7-10,1,376279,128932,185520,50834
+B0.R1,1,test,z,7-10,2,376033,111974,185411,42754
+B0.R1,1,test,z,7-10,4,374575,72498,184597,23743
+B0.R1,1,test,z,>=50,1,339439,321007,1073,923
+B0.R1,1,test,z,>=50,2,339399,315159,1073,894
+B0.R1,1,test,z,>=50,4,337853,285412,1065,631
+B0.R1,1,test,separation_px,0-2,1,1892,581,276,43
+B0.R1,1,test,separation_px,0-2,2,1892,573,276,35
+B0.R1,1,test,separation_px,0-2,4,1872,511,275,29
+B0.R1,1,test,separation_px,2-2.5,1,11734,3833,1852,211
+B0.R1,1,test,separation_px,2-2.5,2,11734,3563,1852,156
+B0.R1,1,test,separation_px,2-2.5,4,11726,2917,1843,93
+B0.R1,1,test,separation_px,2.5-3,1,30011,8378,6549,706
+B0.R1,1,test,separation_px,2.5-3,2,30011,8181,6546,501
+B0.R1,1,test,separation_px,2.5-3,4,29589,6477,6514,281
+B0.R1,1,test,separation_px,3-4,1,170287,52308,29703,2661
+B0.R1,1,test,separation_px,3-4,2,170285,42865,29702,1754
+B0.R1,1,test,separation_px,3-4,4,169013,33612,29536,891
+B0.R1,1,test,separation_px,4-5,1,259864,114354,53070,8161
+B0.R1,1,test,separation_px,4-5,2,259474,104135,52985,6629
+B0.R1,1,test,separation_px,4-5,4,258254,55169,52709,2500
+B0.R1,1,test,separation_px,5-8,1,1066071,587916,259869,67049
+B0.R1,1,test,separation_px,5-8,2,1065321,538247,259720,54703
+B0.R1,1,test,separation_px,5-8,4,1060861,395621,258481,28826
+B0.R1,1,test,separation_px,>=8,1,893211,568066,256337,100819
+B0.R1,1,test,separation_px,>=8,2,893295,530157,256310,87074
+B0.R1,1,test,separation_px,>=8,4,890427,425799,255368,53625
+B0.R1,1,test,thickness,120-300 A,1,988228,549495,246818,75098
+B0.R1,1,test,thickness,120-300 A,2,987826,516299,246718,65673
+B0.R1,1,test,thickness,120-300 A,4,983774,400686,245663,40124
+B0.R1,1,test,thickness,20-100 A,1,511679,322777,127797,50144
+B0.R1,1,test,thickness,20-100 A,2,511393,298504,127723,44587
+B0.R1,1,test,thickness,20-100 A,4,508909,223294,127078,27044
+B0.R1,1,test,thickness,320-500 A,1,933163,463164,233041,54408
+B0.R1,1,test,thickness,320-500 A,2,932793,412918,232950,40592
+B0.R1,1,test,thickness,320-500 A,4,929059,296126,231985,19077
+B0.R2,0,test,all,all,1,2433070,1523213,607656,244364
+B0.R2,0,test,all,all,2,2432012,1405541,607391,212985
+B0.R2,0,test,all,all,4,2421742,1106781,604726,135674
+B0.R2,0,test,strength_quarter,1 strongest,1,608922,527846,0,0
+B0.R2,0,test,strength_quarter,1 strongest,2,608626,501889,0,0
+B0.R2,0,test,strength_quarter,1 strongest,4,606119,444056,0,0
+B0.R2,0,test,strength_quarter,2,1,608365,415656,0,0
+B0.R2,0,test,strength_quarter,2,2,608132,385729,0,0
+B0.R2,0,test,strength_quarter,2,4,605504,305306,0,0
+B0.R2,0,test,strength_quarter,3,1,608127,335347,0,0
+B0.R2,0,test,strength_quarter,3,2,607863,304938,0,0
+B0.R2,0,test,strength_quarter,3,4,605393,221745,0,0
+B0.R2,0,test,strength_quarter,4 weakest,1,607656,244364,607656,244364
+B0.R2,0,test,strength_quarter,4 weakest,2,607391,212985,607391,212985
+B0.R2,0,test,strength_quarter,4 weakest,4,604726,135674,604726,135674
+B0.R2,0,test,z,10-20,1,700107,398279,140888,68372
+B0.R2,0,test,z,10-20,2,699669,353390,140801,60228
+B0.R2,0,test,z,10-20,4,696439,247296,139785,36552
+B0.R2,0,test,z,20-50,1,666404,518464,31418,22650
+B0.R2,0,test,z,20-50,2,666228,488101,31402,21087
+B0.R2,0,test,z,20-50,4,663724,388957,31155,13878
+B0.R2,0,test,z,5-7,1,350841,120105,248757,80874
+B0.R2,0,test,z,5-7,2,350683,103155,248704,69236
+B0.R2,0,test,z,5-7,4,349151,73213,248124,46631
+B0.R2,0,test,z,7-10,1,376279,158565,185520,71515
+B0.R2,0,test,z,7-10,2,376033,137746,185411,61477
+B0.R2,0,test,z,7-10,4,374575,93525,184597,37808
+B0.R2,0,test,z,>=50,1,339439,327800,1073,953
+B0.R2,0,test,z,>=50,2,339399,323149,1073,957
+B0.R2,0,test,z,>=50,4,337853,303790,1065,805
+B0.R2,0,test,separation_px,0-2,1,1892,680,276,48
+B0.R2,0,test,separation_px,0-2,2,1892,648,276,45
+B0.R2,0,test,separation_px,0-2,4,1872,604,275,46
+B0.R2,0,test,separation_px,2-2.5,1,11734,4413,1852,372
+B0.R2,0,test,separation_px,2-2.5,2,11734,3938,1852,274
+B0.R2,0,test,separation_px,2-2.5,4,11726,3163,1843,176
+B0.R2,0,test,separation_px,2.5-3,1,30011,10523,6549,1235
+B0.R2,0,test,separation_px,2.5-3,2,30011,9102,6546,878
+B0.R2,0,test,separation_px,2.5-3,4,29589,7314,6514,514
+B0.R2,0,test,separation_px,3-4,1,170287,64645,29703,4142
+B0.R2,0,test,separation_px,3-4,2,170285,50967,29702,2942
+B0.R2,0,test,separation_px,3-4,4,169013,41432,29536,1816
+B0.R2,0,test,separation_px,4-5,1,259864,131923,53070,12702
+B0.R2,0,test,separation_px,4-5,2,259474,116985,52985,9795
+B0.R2,0,test,separation_px,4-5,4,258254,69536,52709,4145
+B0.R2,0,test,separation_px,5-8,1,1066071,666076,259869,96257
+B0.R2,0,test,separation_px,5-8,2,1065321,608986,259720,81392
+B0.R2,0,test,separation_px,5-8,4,1060861,477947,258481,49627
+B0.R2,0,test,separation_px,>=8,1,893211,644953,256337,129608
+B0.R2,0,test,separation_px,>=8,2,893295,614915,256310,117659
+B0.R2,0,test,separation_px,>=8,4,890427,506785,255368,79350
+B0.R2,0,test,thickness,120-300 A,1,988228,621802,246818,101157
+B0.R2,0,test,thickness,120-300 A,2,987826,584053,246718,91613
+B0.R2,0,test,thickness,120-300 A,4,983774,476079,245663,62728
+B0.R2,0,test,thickness,20-100 A,1,511679,340685,127797,56702
+B0.R2,0,test,thickness,20-100 A,2,511393,316145,127723,50789
+B0.R2,0,test,thickness,20-100 A,4,508909,253991,127078,35708
+B0.R2,0,test,thickness,320-500 A,1,933163,560726,233041,86505
+B0.R2,0,test,thickness,320-500 A,2,932793,505343,232950,70583
+B0.R2,0,test,thickness,320-500 A,4,929059,376711,231985,37238
+B0.R2,1,test,all,all,1,2433070,1511927,607656,247667
+B0.R2,1,test,all,all,2,2432012,1379429,607391,210126
+B0.R2,1,test,all,all,4,2421742,1106805,604726,140947
+B0.R2,1,test,strength_quarter,1 strongest,1,608922,521794,0,0
+B0.R2,1,test,strength_quarter,1 strongest,2,608626,493283,0,0
+B0.R2,1,test,strength_quarter,1 strongest,4,606119,437643,0,0
+B0.R2,1,test,strength_quarter,2,1,608365,409936,0,0
+B0.R2,1,test,strength_quarter,2,2,608132,377524,0,0
+B0.R2,1,test,strength_quarter,2,4,605504,304743,0,0
+B0.R2,1,test,strength_quarter,3,1,608127,332530,0,0
+B0.R2,1,test,strength_quarter,3,2,607863,298496,0,0
+B0.R2,1,test,strength_quarter,3,4,605393,223472,0,0
+B0.R2,1,test,strength_quarter,4 weakest,1,607656,247667,607656,247667
+B0.R2,1,test,strength_quarter,4 weakest,2,607391,210126,607391,210126
+B0.R2,1,test,strength_quarter,4 weakest,4,604726,140947,604726,140947
+B0.R2,1,test,z,10-20,1,700107,394284,140888,70059
+B0.R2,1,test,z,10-20,2,699669,342744,140801,60490
+B0.R2,1,test,z,10-20,4,696439,249649,139785,39354
+B0.R2,1,test,z,20-50,1,666404,516934,31418,23381
+B0.R2,1,test,z,20-50,2,666228,482359,31402,21893
+B0.R2,1,test,z,20-50,4,663724,389239,31155,14873
+B0.R2,1,test,z,5-7,1,350841,117619,248757,81289
+B0.R2,1,test,z,5-7,2,350683,99722,248704,67114
+B0.R2,1,test,z,5-7,4,349151,71968,248124,46739
+B0.R2,1,test,z,7-10,1,376279,155935,185520,71979
+B0.R2,1,test,z,7-10,2,376033,132016,185411,59670
+B0.R2,1,test,z,7-10,4,374575,94119,184597,39133
+B0.R2,1,test,z,>=50,1,339439,327155,1073,959
+B0.R2,1,test,z,>=50,2,339399,322588,1073,959
+B0.R2,1,test,z,>=50,4,337853,301830,1065,848
+B0.R2,1,test,separation_px,0-2,1,1892,646,276,56
+B0.R2,1,test,separation_px,0-2,2,1892,631,276,48
+B0.R2,1,test,separation_px,0-2,4,1872,506,275,33
+B0.R2,1,test,separation_px,2-2.5,1,11734,4954,1852,455
+B0.R2,1,test,separation_px,2-2.5,2,11734,3900,1852,268
+B0.R2,1,test,separation_px,2-2.5,4,11726,3226,1843,136
+B0.R2,1,test,separation_px,2.5-3,1,30011,11039,6549,1371
+B0.R2,1,test,separation_px,2.5-3,2,30011,9018,6546,871
+B0.R2,1,test,separation_px,2.5-3,4,29589,7027,6514,420
+B0.R2,1,test,separation_px,3-4,1,170287,62023,29703,4228
+B0.R2,1,test,separation_px,3-4,2,170285,47753,29702,2546
+B0.R2,1,test,separation_px,3-4,4,169013,39077,29536,1668
+B0.R2,1,test,separation_px,4-5,1,259864,123549,53070,12330
+B0.R2,1,test,separation_px,4-5,2,259474,102639,52985,8244
+B0.R2,1,test,separation_px,4-5,4,258254,66358,52709,4205
+B0.R2,1,test,separation_px,5-8,1,1066071,663123,259869,97073
+B0.R2,1,test,separation_px,5-8,2,1065321,602691,259720,79563
+B0.R2,1,test,separation_px,5-8,4,1060861,473772,258481,49760
+B0.R2,1,test,separation_px,>=8,1,893211,646593,256337,132154
+B0.R2,1,test,separation_px,>=8,2,893295,612797,256310,118586
+B0.R2,1,test,separation_px,>=8,4,890427,516839,255368,84725
+B0.R2,1,test,thickness,120-300 A,1,988228,619121,246818,103040
+B0.R2,1,test,thickness,120-300 A,2,987826,573219,246718,89472
+B0.R2,1,test,thickness,120-300 A,4,983774,475704,245663,64982
+B0.R2,1,test,thickness,20-100 A,1,511679,336053,127797,57338
+B0.R2,1,test,thickness,20-100 A,2,511393,304461,127723,48982
+B0.R2,1,test,thickness,20-100 A,4,508909,251911,127078,36484
+B0.R2,1,test,thickness,320-500 A,1,933163,556753,233041,87289
+B0.R2,1,test,thickness,320-500 A,2,932793,501749,232950,71672
+B0.R2,1,test,thickness,320-500 A,4,929059,379190,231985,39481
+B0.R3,0,test,all,all,1,2433070,1396947,607656,197531
+B0.R3,0,test,all,all,2,2432012,1278007,607391,165063
+B0.R3,0,test,all,all,4,2421742,969232,604726,95319
+B0.R3,0,test,strength_quarter,1 strongest,1,608922,516187,0,0
+B0.R3,0,test,strength_quarter,1 strongest,2,608626,494618,0,0
+B0.R3,0,test,strength_quarter,1 strongest,4,606119,427085,0,0
+B0.R3,0,test,strength_quarter,2,1,608365,388923,0,0
+B0.R3,0,test,strength_quarter,2,2,608132,357622,0,0
+B0.R3,0,test,strength_quarter,2,4,605504,268639,0,0
+B0.R3,0,test,strength_quarter,3,1,608127,294306,0,0
+B0.R3,0,test,strength_quarter,3,2,607863,260704,0,0
+B0.R3,0,test,strength_quarter,3,4,605393,178189,0,0
+B0.R3,0,test,strength_quarter,4 weakest,1,607656,197531,607656,197531
+B0.R3,0,test,strength_quarter,4 weakest,2,607391,165063,607391,165063
+B0.R3,0,test,strength_quarter,4 weakest,4,604726,95319,604726,95319
+B0.R3,0,test,z,10-20,1,700107,353803,140888,53501
+B0.R3,0,test,z,10-20,2,699669,310316,140801,45330
+B0.R3,0,test,z,10-20,4,696439,205642,139785,23210
+B0.R3,0,test,z,20-50,1,666404,473609,31418,19610
+B0.R3,0,test,z,20-50,2,666228,438756,31402,17802
+B0.R3,0,test,z,20-50,4,663724,329892,31155,9319
+B0.R3,0,test,z,5-7,1,350841,106283,248757,66904
+B0.R3,0,test,z,5-7,2,350683,90163,248704,54523
+B0.R3,0,test,z,5-7,4,349151,62376,248124,35720
+B0.R3,0,test,z,7-10,1,376279,140753,185520,56597
+B0.R3,0,test,z,7-10,2,376033,120761,185411,46479
+B0.R3,0,test,z,7-10,4,374575,78739,184597,26327
+B0.R3,0,test,z,>=50,1,339439,322499,1073,919
+B0.R3,0,test,z,>=50,2,339399,318011,1073,929
+B0.R3,0,test,z,>=50,4,337853,292583,1065,743
+B0.R3,0,test,separation_px,0-2,1,1892,598,276,22
+B0.R3,0,test,separation_px,0-2,2,1892,604,276,30
+B0.R3,0,test,separation_px,0-2,4,1872,571,275,27
+B0.R3,0,test,separation_px,2-2.5,1,11734,4108,1852,348
+B0.R3,0,test,separation_px,2-2.5,2,11734,4091,1852,252
+B0.R3,0,test,separation_px,2-2.5,4,11726,3661,1843,180
+B0.R3,0,test,separation_px,2.5-3,1,30011,10012,6549,1284
+B0.R3,0,test,separation_px,2.5-3,2,30011,9391,6546,848
+B0.R3,0,test,separation_px,2.5-3,4,29589,8406,6514,645
+B0.R3,0,test,separation_px,3-4,1,170287,66181,29703,4252
+B0.R3,0,test,separation_px,3-4,2,170285,59227,29702,3303
+B0.R3,0,test,separation_px,3-4,4,169013,48278,29536,2329
+B0.R3,0,test,separation_px,4-5,1,259864,136686,53070,12409
+B0.R3,0,test,separation_px,4-5,2,259474,113794,52985,8506
+B0.R3,0,test,separation_px,4-5,4,258254,68488,52709,4745
+B0.R3,0,test,separation_px,5-8,1,1066071,590864,259869,67933
+B0.R3,0,test,separation_px,5-8,2,1065321,535848,259720,53486
+B0.R3,0,test,separation_px,5-8,4,1060861,399825,258481,29130
+B0.R3,0,test,separation_px,>=8,1,893211,588498,256337,111283
+B0.R3,0,test,separation_px,>=8,2,893295,555052,256310,98638
+B0.R3,0,test,separation_px,>=8,4,890427,440003,255368,58263
+B0.R3,0,test,thickness,120-300 A,1,988228,572773,246818,81795
+B0.R3,0,test,thickness,120-300 A,2,987826,535889,246718,71677
+B0.R3,0,test,thickness,120-300 A,4,983774,416093,245663,43108
+B0.R3,0,test,thickness,20-100 A,1,511679,329703,127797,51862
+B0.R3,0,test,thickness,20-100 A,2,511393,305325,127723,45384
+B0.R3,0,test,thickness,20-100 A,4,508909,242987,127078,31379
+B0.R3,0,test,thickness,320-500 A,1,933163,494471,233041,63874
+B0.R3,0,test,thickness,320-500 A,2,932793,436793,232950,48002
+B0.R3,0,test,thickness,320-500 A,4,929059,310152,231985,20832
+B0.R3,1,test,all,all,1,2433070,1368414,607656,184757
+B0.R3,1,test,all,all,2,2432012,1252802,607391,155675
+B0.R3,1,test,all,all,4,2421742,952676,604726,89916
+B0.R3,1,test,strength_quarter,1 strongest,1,608922,514146,0,0
+B0.R3,1,test,strength_quarter,1 strongest,2,608626,492563,0,0
+B0.R3,1,test,strength_quarter,1 strongest,4,606119,423264,0,0
+B0.R3,1,test,strength_quarter,2,1,608365,384421,0,0
+B0.R3,1,test,strength_quarter,2,2,608132,352475,0,0
+B0.R3,1,test,strength_quarter,2,4,605504,265100,0,0
+B0.R3,1,test,strength_quarter,3,1,608127,285090,0,0
+B0.R3,1,test,strength_quarter,3,2,607863,252089,0,0
+B0.R3,1,test,strength_quarter,3,4,605393,174396,0,0
+B0.R3,1,test,strength_quarter,4 weakest,1,607656,184757,607656,184757
+B0.R3,1,test,strength_quarter,4 weakest,2,607391,155675,607391,155675
+B0.R3,1,test,strength_quarter,4 weakest,4,604726,89916,604726,89916
+B0.R3,1,test,z,10-20,1,700107,344649,140888,49015
+B0.R3,1,test,z,10-20,2,699669,302501,140801,42577
+B0.R3,1,test,z,10-20,4,696439,203804,139785,22885
+B0.R3,1,test,z,20-50,1,666404,466178,31418,18754
+B0.R3,1,test,z,20-50,2,666228,431926,31402,17452
+B0.R3,1,test,z,20-50,4,663724,326577,31155,9169
+B0.R3,1,test,z,5-7,1,350841,101085,248757,63320
+B0.R3,1,test,z,5-7,2,350683,86779,248704,51357
+B0.R3,1,test,z,5-7,4,349151,58647,248124,32884
+B0.R3,1,test,z,7-10,1,376279,134673,185520,52722
+B0.R3,1,test,z,7-10,2,376033,115804,185411,43338
+B0.R3,1,test,z,7-10,4,374575,75971,184597,24272
+B0.R3,1,test,z,>=50,1,339439,321829,1073,946
+B0.R3,1,test,z,>=50,2,339399,315792,1073,951
+B0.R3,1,test,z,>=50,4,337853,287677,1065,706
+B0.R3,1,test,separation_px,0-2,1,1892,525,276,20
+B0.R3,1,test,separation_px,0-2,2,1892,523,276,22
+B0.R3,1,test,separation_px,0-2,4,1872,520,275,7
+B0.R3,1,test,separation_px,2-2.5,1,11734,4390,1852,304
+B0.R3,1,test,separation_px,2-2.5,2,11734,4292,1852,267
+B0.R3,1,test,separation_px,2-2.5,4,11726,3376,1843,114
+B0.R3,1,test,separation_px,2.5-3,1,30011,9100,6549,712
+B0.R3,1,test,separation_px,2.5-3,2,30011,9603,6546,889
+B0.R3,1,test,separation_px,2.5-3,4,29589,7263,6514,383
+B0.R3,1,test,separation_px,3-4,1,170287,66290,29703,3898
+B0.R3,1,test,separation_px,3-4,2,170285,56632,29702,2885
+B0.R3,1,test,separation_px,3-4,4,169013,41580,29536,1442
+B0.R3,1,test,separation_px,4-5,1,259864,121686,53070,8650
+B0.R3,1,test,separation_px,4-5,2,259474,110429,52985,7298
+B0.R3,1,test,separation_px,4-5,4,258254,62624,52709,3429
+B0.R3,1,test,separation_px,5-8,1,1066071,593223,259869,67102
+B0.R3,1,test,separation_px,5-8,2,1065321,524031,259720,49537
+B0.R3,1,test,separation_px,5-8,4,1060861,397136,258481,27325
+B0.R3,1,test,separation_px,>=8,1,893211,573200,256337,104071
+B0.R3,1,test,separation_px,>=8,2,893295,547292,256310,94777
+B0.R3,1,test,separation_px,>=8,4,890427,440177,255368,57216
+B0.R3,1,test,thickness,120-300 A,1,988228,564822,246818,77646
+B0.R3,1,test,thickness,120-300 A,2,987826,524898,246718,67567
+B0.R3,1,test,thickness,120-300 A,4,983774,405338,245663,40368
+B0.R3,1,test,thickness,20-100 A,1,511679,322787,127797,48769
+B0.R3,1,test,thickness,20-100 A,2,511393,302757,127723,43881
+B0.R3,1,test,thickness,20-100 A,4,508909,236459,127078,28799
+B0.R3,1,test,thickness,320-500 A,1,933163,480805,233041,58342
+B0.R3,1,test,thickness,320-500 A,2,932793,425147,232950,44227
+B0.R3,1,test,thickness,320-500 A,4,929059,310879,231985,20749
+A1,0,test,all,all,1,2433070,1384429,607656,200082
+A1,0,test,all,all,2,2432012,1221321,607391,160670
+A1,0,test,all,all,4,2421742,807825,604726,75275
+A1,0,test,strength_quarter,1 strongest,1,608922,510525,0,0
+A1,0,test,strength_quarter,1 strongest,2,608626,471553,0,0
+A1,0,test,strength_quarter,1 strongest,4,606119,374559,0,0
+A1,0,test,strength_quarter,2,1,608365,379767,0,0
+A1,0,test,strength_quarter,2,2,608132,335753,0,0
+A1,0,test,strength_quarter,2,4,605504,214498,0,0
+A1,0,test,strength_quarter,3,1,608127,294055,0,0
+A1,0,test,strength_quarter,3,2,607863,253345,0,0
+A1,0,test,strength_quarter,3,4,605393,143493,0,0
+A1,0,test,strength_quarter,4 weakest,1,607656,200082,607656,200082
+A1,0,test,strength_quarter,4 weakest,2,607391,160670,607391,160670
+A1,0,test,strength_quarter,4 weakest,4,604726,75275,604726,75275
+A1,0,test,z,10-20,1,700107,345792,140888,52725
+A1,0,test,z,10-20,2,699669,288649,140801,42923
+A1,0,test,z,10-20,4,696439,159663,139785,18239
+A1,0,test,z,20-50,1,666404,468178,31418,18108
+A1,0,test,z,20-50,2,666228,419322,31402,15455
+A1,0,test,z,20-50,4,663724,265900,31155,5986
+A1,0,test,z,5-7,1,350841,109460,248757,69924
+A1,0,test,z,5-7,2,350683,88207,248704,55581
+A1,0,test,z,5-7,4,349151,50855,248124,29856
+A1,0,test,z,7-10,1,376279,139069,185520,58421
+A1,0,test,z,7-10,2,376033,111690,185411,45832
+A1,0,test,z,7-10,4,374575,61540,184597,20653
+A1,0,test,z,>=50,1,339439,321930,1073,904
+A1,0,test,z,>=50,2,339399,313453,1073,879
+A1,0,test,z,>=50,4,337853,269867,1065,541
+A1,0,test,separation_px,0-2,1,1892,617,276,48
+A1,0,test,separation_px,0-2,2,1892,597,276,47
+A1,0,test,separation_px,0-2,4,1872,510,275,37
+A1,0,test,separation_px,2-2.5,1,11734,3210,1852,167
+A1,0,test,separation_px,2-2.5,2,11734,2308,1852,73
+A1,0,test,separation_px,2-2.5,4,11726,1369,1843,24
+A1,0,test,separation_px,2.5-3,1,30011,7330,6549,472
+A1,0,test,separation_px,2.5-3,2,30011,5465,6546,195
+A1,0,test,separation_px,2.5-3,4,29589,3450,6514,72
+A1,0,test,separation_px,3-4,1,170287,46564,29703,2090
+A1,0,test,separation_px,3-4,2,170285,28706,29702,947
+A1,0,test,separation_px,3-4,4,169013,17543,29536,311
+A1,0,test,separation_px,4-5,1,259864,107047,53070,6720
+A1,0,test,separation_px,4-5,2,259474,84008,52985,3530
+A1,0,test,separation_px,4-5,4,258254,38112,52709,700
+A1,0,test,separation_px,5-8,1,1066071,627185,259869,79327
+A1,0,test,separation_px,5-8,2,1065321,552135,259720,60063
+A1,0,test,separation_px,5-8,4,1060861,346142,258481,24166
+A1,0,test,separation_px,>=8,1,893211,592476,256337,111258
+A1,0,test,separation_px,>=8,2,893295,548102,256310,95815
+A1,0,test,separation_px,>=8,4,890427,400699,255368,49965
+A1,0,test,thickness,120-300 A,1,988228,567134,246818,83406
+A1,0,test,thickness,120-300 A,2,987826,512169,246718,70467
+A1,0,test,thickness,120-300 A,4,983774,353138,245663,34538
+A1,0,test,thickness,20-100 A,1,511679,323533,127797,50829
+A1,0,test,thickness,20-100 A,2,511393,290478,127723,43340
+A1,0,test,thickness,20-100 A,4,508909,204332,127078,24118
+A1,0,test,thickness,320-500 A,1,933163,493762,233041,65847
+A1,0,test,thickness,320-500 A,2,932793,418674,232950,46863
+A1,0,test,thickness,320-500 A,4,929059,250355,231985,16619
+A1,1,test,all,all,1,2433070,1312126,607656,180980
+A1,1,test,all,all,2,2432012,1165885,607391,144811
+A1,1,test,all,all,4,2421742,824738,604726,76487
+A1,1,test,strength_quarter,1 strongest,1,608922,498952,0,0
+A1,1,test,strength_quarter,1 strongest,2,608626,463755,0,0
+A1,1,test,strength_quarter,1 strongest,4,606119,378082,0,0
+A1,1,test,strength_quarter,2,1,608365,359345,0,0
+A1,1,test,strength_quarter,2,2,608132,321431,0,0
+A1,1,test,strength_quarter,2,4,605504,221888,0,0
+A1,1,test,strength_quarter,3,1,608127,272849,0,0
+A1,1,test,strength_quarter,3,2,607863,235888,0,0
+A1,1,test,strength_quarter,3,4,605393,148281,0,0
+A1,1,test,strength_quarter,4 weakest,1,607656,180980,607656,180980
+A1,1,test,strength_quarter,4 weakest,2,607391,144811,607391,144811
+A1,1,test,strength_quarter,4 weakest,4,604726,76487,604726,76487
+A1,1,test,z,10-20,1,700107,317924,140888,47372
+A1,1,test,z,10-20,2,699669,266801,140801,37804
+A1,1,test,z,10-20,4,696439,160819,139785,18719
+A1,1,test,z,20-50,1,666404,447474,31418,17419
+A1,1,test,z,20-50,2,666228,402453,31402,14589
+A1,1,test,z,20-50,4,663724,276356,31155,6810
+A1,1,test,z,5-7,1,350841,101016,248757,64056
+A1,1,test,z,5-7,2,350683,82314,248704,51484
+A1,1,test,z,5-7,4,349151,51225,248124,29898
+A1,1,test,z,7-10,1,376279,125811,185520,51248
+A1,1,test,z,7-10,2,376033,102176,185411,40052
+A1,1,test,z,7-10,4,374575,60816,184597,20404
+A1,1,test,z,>=50,1,339439,319901,1073,885
+A1,1,test,z,>=50,2,339399,312141,1073,882
+A1,1,test,z,>=50,4,337853,275522,1065,656
+A1,1,test,separation_px,0-2,1,1892,623,276,46
+A1,1,test,separation_px,0-2,2,1892,596,276,48
+A1,1,test,separation_px,0-2,4,1872,504,275,32
+A1,1,test,separation_px,2-2.5,1,11734,2693,1852,117
+A1,1,test,separation_px,2-2.5,2,11734,2145,1852,60
+A1,1,test,separation_px,2-2.5,4,11726,1384,1843,25
+A1,1,test,separation_px,2.5-3,1,30011,6223,6549,387
+A1,1,test,separation_px,2.5-3,2,30011,5148,6546,174
+A1,1,test,separation_px,2.5-3,4,29589,3261,6514,47
+A1,1,test,separation_px,3-4,1,170287,39279,29703,1883
+A1,1,test,separation_px,3-4,2,170285,25959,29702,995
+A1,1,test,separation_px,3-4,4,169013,18011,29536,234
+A1,1,test,separation_px,4-5,1,259864,97657,53070,5232
+A1,1,test,separation_px,4-5,2,259474,76376,52985,2904
+A1,1,test,separation_px,4-5,4,258254,36110,52709,842
+A1,1,test,separation_px,5-8,1,1066071,593848,259869,69068
+A1,1,test,separation_px,5-8,2,1065321,525166,259720,51837
+A1,1,test,separation_px,5-8,4,1060861,354131,258481,24768
+A1,1,test,separation_px,>=8,1,893211,571803,256337,104247
+A1,1,test,separation_px,>=8,2,893295,530495,256310,88793
+A1,1,test,separation_px,>=8,4,890427,411337,255368,50539
+A1,1,test,thickness,120-300 A,1,988228,539762,246818,76097
+A1,1,test,thickness,120-300 A,2,987826,488903,246718,63236
+A1,1,test,thickness,120-300 A,4,983774,356948,245663,34548
+A1,1,test,thickness,20-100 A,1,511679,311561,127797,47620
+A1,1,test,thickness,20-100 A,2,511393,286325,127723,42169
+A1,1,test,thickness,20-100 A,4,508909,213465,127078,26215
+A1,1,test,thickness,320-500 A,1,933163,460803,233041,57263
+A1,1,test,thickness,320-500 A,2,932793,390657,232950,39406
+A1,1,test,thickness,320-500 A,4,929059,254325,231985,15724
+B1,0,test,all,all,1,2433070,1413891,607656,202854
+B1,0,test,all,all,2,2432012,1263201,607391,163644
+B1,0,test,all,all,4,2421742,838945,604726,74301
+B1,0,test,strength_quarter,1 strongest,1,608922,516998,0,0
+B1,0,test,strength_quarter,1 strongest,2,608626,485267,0,0
+B1,0,test,strength_quarter,1 strongest,4,606119,390309,0,0
+B1,0,test,strength_quarter,2,1,608365,390964,0,0
+B1,0,test,strength_quarter,2,2,608132,351784,0,0
+B1,0,test,strength_quarter,2,4,605504,225808,0,0
+B1,0,test,strength_quarter,3,1,608127,303075,0,0
+B1,0,test,strength_quarter,3,2,607863,262506,0,0
+B1,0,test,strength_quarter,3,4,605393,148527,0,0
+B1,0,test,strength_quarter,4 weakest,1,607656,202854,607656,202854
+B1,0,test,strength_quarter,4 weakest,2,607391,163644,607391,163644
+B1,0,test,strength_quarter,4 weakest,4,604726,74301,604726,74301
+B1,0,test,z,10-20,1,700107,357221,140888,52820
+B1,0,test,z,10-20,2,699669,303176,140801,43128
+B1,0,test,z,10-20,4,696439,163820,139785,17148
+B1,0,test,z,20-50,1,666404,478469,31418,18485
+B1,0,test,z,20-50,2,666228,435581,31402,16109
+B1,0,test,z,20-50,4,663724,282008,31155,6231
+B1,0,test,z,5-7,1,350841,111153,248757,71326
+B1,0,test,z,5-7,2,350683,90348,248704,56827
+B1,0,test,z,5-7,4,349151,50886,248124,29702
+B1,0,test,z,7-10,1,376279,143403,185520,59310
+B1,0,test,z,7-10,2,376033,117046,185411,46673
+B1,0,test,z,7-10,4,374575,62149,184597,20610
+B1,0,test,z,>=50,1,339439,323645,1073,913
+B1,0,test,z,>=50,2,339399,317050,1073,907
+B1,0,test,z,>=50,4,337853,280082,1065,610
+B1,0,test,separation_px,0-2,1,1892,624,276,50
+B1,0,test,separation_px,0-2,2,1892,598,276,45
+B1,0,test,separation_px,0-2,4,1872,543,275,33
+B1,0,test,separation_px,2-2.5,1,11734,3945,1852,300
+B1,0,test,separation_px,2-2.5,2,11734,3413,1852,185
+B1,0,test,separation_px,2-2.5,4,11726,1869,1843,47
+B1,0,test,separation_px,2.5-3,1,30011,9225,6549,991
+B1,0,test,separation_px,2.5-3,2,30011,7999,6546,521
+B1,0,test,separation_px,2.5-3,4,29589,4603,6514,110
+B1,0,test,separation_px,3-4,1,170287,53391,29703,3323
+B1,0,test,separation_px,3-4,2,170285,37991,29702,1921
+B1,0,test,separation_px,3-4,4,169013,23240,29536,620
+B1,0,test,separation_px,4-5,1,259864,119540,53070,8927
+B1,0,test,separation_px,4-5,2,259474,99824,52985,5426
+B1,0,test,separation_px,4-5,4,258254,46875,52709,1499
+B1,0,test,separation_px,5-8,1,1066071,632879,259869,79262
+B1,0,test,separation_px,5-8,2,1065321,558452,259720,59866
+B1,0,test,separation_px,5-8,4,1060861,356230,258481,24460
+B1,0,test,separation_px,>=8,1,893211,594287,256337,110001
+B1,0,test,separation_px,>=8,2,893295,554924,256310,95680
+B1,0,test,separation_px,>=8,4,890427,405585,255368,47532
+B1,0,test,thickness,120-300 A,1,988228,581319,246818,85000
+B1,0,test,thickness,120-300 A,2,987826,530492,246718,71642
+B1,0,test,thickness,120-300 A,4,983774,365794,245663,34306
+B1,0,test,thickness,20-100 A,1,511679,331370,127797,51865
+B1,0,test,thickness,20-100 A,2,511393,304069,127723,45172
+B1,0,test,thickness,20-100 A,4,508909,212951,127078,24621
+B1,0,test,thickness,320-500 A,1,933163,501202,233041,65989
+B1,0,test,thickness,320-500 A,2,932793,428640,232950,46830
+B1,0,test,thickness,320-500 A,4,929059,260200,231985,15374
+B1,1,test,all,all,1,2433070,1347090,607656,187717
+B1,1,test,all,all,2,2432012,1226618,607391,156321
+B1,1,test,all,all,4,2421742,886205,604726,89435
+B1,1,test,strength_quarter,1 strongest,1,608922,505177,0,0
+B1,1,test,strength_quarter,1 strongest,2,608626,477328,0,0
+B1,1,test,strength_quarter,1 strongest,4,606119,394032,0,0
+B1,1,test,strength_quarter,2,1,608365,372136,0,0
+B1,1,test,strength_quarter,2,2,608132,341222,0,0
+B1,1,test,strength_quarter,2,4,605504,239512,0,0
+B1,1,test,strength_quarter,3,1,608127,282060,0,0
+B1,1,test,strength_quarter,3,2,607863,251747,0,0
+B1,1,test,strength_quarter,3,4,605393,163226,0,0
+B1,1,test,strength_quarter,4 weakest,1,607656,187717,607656,187717
+B1,1,test,strength_quarter,4 weakest,2,607391,156321,607391,156321
+B1,1,test,strength_quarter,4 weakest,4,604726,89435,604726,89435
+B1,1,test,z,10-20,1,700107,331278,140888,49284
+B1,1,test,z,10-20,2,699669,289015,140801,40971
+B1,1,test,z,10-20,4,696439,180645,139785,22720
+B1,1,test,z,20-50,1,666404,460629,31418,18000
+B1,1,test,z,20-50,2,666228,424655,31402,15744
+B1,1,test,z,20-50,4,663724,300026,31155,7876
+B1,1,test,z,5-7,1,350841,102494,248757,65690
+B1,1,test,z,5-7,2,350683,86253,248704,54430
+B1,1,test,z,5-7,4,349151,55418,248124,33696
+B1,1,test,z,7-10,1,376279,131055,185520,53812
+B1,1,test,z,7-10,2,376033,111253,185411,44266
+B1,1,test,z,7-10,4,374575,68384,184597,24475
+B1,1,test,z,>=50,1,339439,321634,1073,931
+B1,1,test,z,>=50,2,339399,315442,1073,910
+B1,1,test,z,>=50,4,337853,281732,1065,668
+B1,1,test,separation_px,0-2,1,1892,587,276,47
+B1,1,test,separation_px,0-2,2,1892,579,276,37
+B1,1,test,separation_px,0-2,4,1872,508,275,26
+B1,1,test,separation_px,2-2.5,1,11734,3851,1852,202
+B1,1,test,separation_px,2-2.5,2,11734,3321,1852,116
+B1,1,test,separation_px,2-2.5,4,11726,2247,1843,51
+B1,1,test,separation_px,2.5-3,1,30011,8380,6549,629
+B1,1,test,separation_px,2.5-3,2,30011,7389,6546,330
+B1,1,test,separation_px,2.5-3,4,29589,5146,6514,147
+B1,1,test,separation_px,3-4,1,170287,46544,29703,2493
+B1,1,test,separation_px,3-4,2,170285,34471,29702,1501
+B1,1,test,separation_px,3-4,4,169013,22214,29536,541
+B1,1,test,separation_px,4-5,1,259864,104328,53070,6746
+B1,1,test,separation_px,4-5,2,259474,92671,52985,5004
+B1,1,test,separation_px,4-5,4,258254,46585,52709,1773
+B1,1,test,separation_px,5-8,1,1066071,602649,259869,71120
+B1,1,test,separation_px,5-8,2,1065321,543491,259720,56215
+B1,1,test,separation_px,5-8,4,1060861,374534,258481,27740
+B1,1,test,separation_px,>=8,1,893211,580751,256337,106480
+B1,1,test,separation_px,>=8,2,893295,544696,256310,93118
+B1,1,test,separation_px,>=8,4,890427,434971,255368,59157
+B1,1,test,thickness,120-300 A,1,988228,554964,246818,78998
+B1,1,test,thickness,120-300 A,2,987826,515368,246718,67976
+B1,1,test,thickness,120-300 A,4,983774,383035,245663,40495
+B1,1,test,thickness,20-100 A,1,511679,320703,127797,49612
+B1,1,test,thickness,20-100 A,2,511393,300482,127723,44988
+B1,1,test,thickness,20-100 A,4,508909,225280,127078,29091
+B1,1,test,thickness,320-500 A,1,933163,471423,233041,59107
+B1,1,test,thickness,320-500 A,2,932793,410768,232950,43357
+B1,1,test,thickness,320-500 A,4,929059,277890,231985,19849
+Bperm,0,test,all,all,1,2433070,1415780,607656,202123
+Bperm,0,test,all,all,2,2432012,1263663,607391,162767
+Bperm,0,test,all,all,4,2421742,839651,604726,73602
+Bperm,0,test,strength_quarter,1 strongest,1,608922,518795,0,0
+Bperm,0,test,strength_quarter,1 strongest,2,608626,486819,0,0
+Bperm,0,test,strength_quarter,1 strongest,4,606119,392301,0,0
+Bperm,0,test,strength_quarter,2,1,608365,391933,0,0
+Bperm,0,test,strength_quarter,2,2,608132,352059,0,0
+Bperm,0,test,strength_quarter,2,4,605504,225841,0,0
+Bperm,0,test,strength_quarter,3,1,608127,302929,0,0
+Bperm,0,test,strength_quarter,3,2,607863,262018,0,0
+Bperm,0,test,strength_quarter,3,4,605393,147907,0,0
+Bperm,0,test,strength_quarter,4 weakest,1,607656,202123,607656,202123
+Bperm,0,test,strength_quarter,4 weakest,2,607391,162767,607391,162767
+Bperm,0,test,strength_quarter,4 weakest,4,604726,73602,604726,73602
+Bperm,0,test,z,10-20,1,700107,357646,140888,52459
+Bperm,0,test,z,10-20,2,699669,303123,140801,42813
+Bperm,0,test,z,10-20,4,696439,163917,139785,16926
+Bperm,0,test,z,20-50,1,666404,479006,31418,18464
+Bperm,0,test,z,20-50,2,666228,435662,31402,16029
+Bperm,0,test,z,20-50,4,663724,282006,31155,6200
+Bperm,0,test,z,5-7,1,350841,111585,248757,71150
+Bperm,0,test,z,5-7,2,350683,90524,248704,56586
+Bperm,0,test,z,5-7,4,349151,51075,248124,29553
+Bperm,0,test,z,7-10,1,376279,143765,185520,59138
+Bperm,0,test,z,7-10,2,376033,117224,185411,46425
+Bperm,0,test,z,7-10,4,374575,62287,184597,20317
+Bperm,0,test,z,>=50,1,339439,323778,1073,912
+Bperm,0,test,z,>=50,2,339399,317130,1073,914
+Bperm,0,test,z,>=50,4,337853,280366,1065,606
+Bperm,0,test,separation_px,0-2,1,1892,630,276,52
+Bperm,0,test,separation_px,0-2,2,1892,598,276,44
+Bperm,0,test,separation_px,0-2,4,1872,544,275,30
+Bperm,0,test,separation_px,2-2.5,1,11734,4011,1852,310
+Bperm,0,test,separation_px,2-2.5,2,11734,3429,1852,176
+Bperm,0,test,separation_px,2-2.5,4,11726,1871,1843,44
+Bperm,0,test,separation_px,2.5-3,1,30011,9393,6549,1023
+Bperm,0,test,separation_px,2.5-3,2,30011,7958,6546,507
+Bperm,0,test,separation_px,2.5-3,4,29589,4685,6514,115
+Bperm,0,test,separation_px,3-4,1,170287,54101,29703,3380
+Bperm,0,test,separation_px,3-4,2,170285,38471,29702,1913
+Bperm,0,test,separation_px,3-4,4,169013,23594,29536,624
+Bperm,0,test,separation_px,4-5,1,259864,120057,53070,8990
+Bperm,0,test,separation_px,4-5,2,259474,100270,52985,5423
+Bperm,0,test,separation_px,4-5,4,258254,47289,52709,1526
+Bperm,0,test,separation_px,5-8,1,1066071,633900,259869,78743
+Bperm,0,test,separation_px,5-8,2,1065321,559198,259720,59622
+Bperm,0,test,separation_px,5-8,4,1060861,357216,258481,24245
+Bperm,0,test,separation_px,>=8,1,893211,593688,256337,109625
+Bperm,0,test,separation_px,>=8,2,893295,553739,256310,95082
+Bperm,0,test,separation_px,>=8,4,890427,404452,255368,47018
+Bperm,0,test,thickness,120-300 A,1,988228,581885,246818,84662
+Bperm,0,test,thickness,120-300 A,2,987826,530697,246718,71190
+Bperm,0,test,thickness,120-300 A,4,983774,365920,245663,33926
+Bperm,0,test,thickness,20-100 A,1,511679,332198,127797,51865
+Bperm,0,test,thickness,20-100 A,2,511393,304648,127723,45199
+Bperm,0,test,thickness,20-100 A,4,508909,213261,127078,24497
+Bperm,0,test,thickness,320-500 A,1,933163,501697,233041,65596
+Bperm,0,test,thickness,320-500 A,2,932793,428318,232950,46378
+Bperm,0,test,thickness,320-500 A,4,929059,260470,231985,15179
+Bperm,1,test,all,all,1,2433070,1345417,607656,186175
+Bperm,1,test,all,all,2,2432012,1225120,607391,155171
+Bperm,1,test,all,all,4,2421742,890619,604726,89232
+Bperm,1,test,strength_quarter,1 strongest,1,608922,506598,0,0
+Bperm,1,test,strength_quarter,1 strongest,2,608626,478367,0,0
+Bperm,1,test,strength_quarter,1 strongest,4,606119,396937,0,0
+Bperm,1,test,strength_quarter,2,1,608365,372098,0,0
+Bperm,1,test,strength_quarter,2,2,608132,340960,0,0
+Bperm,1,test,strength_quarter,2,4,605504,240620,0,0
+Bperm,1,test,strength_quarter,3,1,608127,280546,0,0
+Bperm,1,test,strength_quarter,3,2,607863,250622,0,0
+Bperm,1,test,strength_quarter,3,4,605393,163830,0,0
+Bperm,1,test,strength_quarter,4 weakest,1,607656,186175,607656,186175
+Bperm,1,test,strength_quarter,4 weakest,2,607391,155171,607391,155171
+Bperm,1,test,strength_quarter,4 weakest,4,604726,89232,604726,89232
+Bperm,1,test,z,10-20,1,700107,330567,140888,48912
+Bperm,1,test,z,10-20,2,699669,288634,140801,40666
+Bperm,1,test,z,10-20,4,696439,181876,139785,22611
+Bperm,1,test,z,20-50,1,666404,460031,31418,17872
+Bperm,1,test,z,20-50,2,666228,423939,31402,15690
+Bperm,1,test,z,20-50,4,663724,301316,31155,7846
+Bperm,1,test,z,5-7,1,350841,102415,248757,65224
+Bperm,1,test,z,5-7,2,350683,86115,248704,54018
+Bperm,1,test,z,5-7,4,349151,56068,248124,33744
+Bperm,1,test,z,7-10,1,376279,130754,185520,53239
+Bperm,1,test,z,7-10,2,376033,110972,185411,43886
+Bperm,1,test,z,7-10,4,374575,69103,184597,24367
+Bperm,1,test,z,>=50,1,339439,321650,1073,928
+Bperm,1,test,z,>=50,2,339399,315460,1073,911
+Bperm,1,test,z,>=50,4,337853,282256,1065,664
+Bperm,1,test,separation_px,0-2,1,1892,594,276,46
+Bperm,1,test,separation_px,0-2,2,1892,584,276,38
+Bperm,1,test,separation_px,0-2,4,1872,509,275,25
+Bperm,1,test,separation_px,2-2.5,1,11734,3885,1852,195
+Bperm,1,test,separation_px,2-2.5,2,11734,3345,1852,115
+Bperm,1,test,separation_px,2-2.5,4,11726,2278,1843,44
+Bperm,1,test,separation_px,2.5-3,1,30011,8461,6549,619
+Bperm,1,test,separation_px,2.5-3,2,30011,7419,6546,320
+Bperm,1,test,separation_px,2.5-3,4,29589,5131,6514,145
+Bperm,1,test,separation_px,3-4,1,170287,46951,29703,2476
+Bperm,1,test,separation_px,3-4,2,170285,34694,29702,1500
+Bperm,1,test,separation_px,3-4,4,169013,22630,29536,551
+Bperm,1,test,separation_px,4-5,1,259864,104773,53070,6687
+Bperm,1,test,separation_px,4-5,2,259474,92617,52985,4928
+Bperm,1,test,separation_px,4-5,4,258254,46984,52709,1704
+Bperm,1,test,separation_px,5-8,1,1066071,601386,259869,70219
+Bperm,1,test,separation_px,5-8,2,1065321,542982,259720,55605
+Bperm,1,test,separation_px,5-8,4,1060861,377595,258481,27802
+Bperm,1,test,separation_px,>=8,1,893211,579367,256337,105933
+Bperm,1,test,separation_px,>=8,2,893295,543479,256310,92665
+Bperm,1,test,separation_px,>=8,4,890427,435492,255368,58961
+Bperm,1,test,thickness,120-300 A,1,988228,553983,246818,78211
+Bperm,1,test,thickness,120-300 A,2,987826,514601,246718,67487
+Bperm,1,test,thickness,120-300 A,4,983774,384739,245663,40418
+Bperm,1,test,thickness,20-100 A,1,511679,320655,127797,49438
+Bperm,1,test,thickness,20-100 A,2,511393,300333,127723,44753
+Bperm,1,test,thickness,20-100 A,4,508909,225884,127078,29062
+Bperm,1,test,thickness,320-500 A,1,933163,470779,233041,58526
+Bperm,1,test,thickness,320-500 A,2,932793,410186,232950,42931
+Bperm,1,test,thickness,320-500 A,4,929059,279996,231985,19752

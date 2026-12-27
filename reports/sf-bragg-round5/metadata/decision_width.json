@@ -1,0 +1,40 @@
+{
+  "base": {
+    "ap": 0.6712976101677942,
+    "pair": 0.19081527190929265,
+    "weak": 0.23132772756748426
+  },
+  "candidates": {
+    "A1": {
+      "checks": {
+        "ap": true,
+        "pair_defined": true,
+        "weak": true
+      },
+      "qualifies": true,
+      "values": {
+        "ap": 0.6808864957606977,
+        "pair": 0.16060355047572727,
+        "weak": 0.2366577707771098
+      }
+    },
+    "A2": {
+      "checks": {
+        "ap": true,
+        "pair_defined": true,
+        "weak": true
+      },
+      "qualifies": true,
+      "values": {
+        "ap": 0.6727415457569595,
+        "pair": 0.14110329209350397,
+        "weak": 0.2295139505668187
+      }
+    }
+  },
+  "content_sha256": "0aac9a5d456f90bd043e8054e95c636e38505146a9dc4b4c8f47e0d7df34112d",
+  "created_utc": "2026-12-27T08:41:10Z",
+  "reason": "higher primary-pair recovery",
+  "seed": 0,
+  "selected": "A1"
+}

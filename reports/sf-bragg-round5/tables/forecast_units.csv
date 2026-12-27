@@ -1,0 +1,29 @@
+unit,hours,receipts,after,condition
+start and calibration,0.04,['calibration'],[],always
+"B0-s0 to epoch 2, panel",0.2075649313,['proposals-B0-s0-panel'],['start and calibration'],always
+B0-s0,0.1956178202,['fit-B0-s0-e4'],"['B0-s0 to epoch 2, panel']",always
+B0-s0 inference,0.03968180556,"['proposals-B0-s0-validation', 'proposals-B0-s0-head']",['B0-s0'],always
+heads on B0-s0,0.1458333333,['heads-B0-s0'],['B0-s0 inference'],always
+B0-s1,0.3829023071,['fit-B0-s1-e4'],['start and calibration'],always
+B0-s1 inference,0.03968180556,"['proposals-B0-s1-validation', 'proposals-B0-s1-head']",['B0-s1'],always
+heads on B0-s1,0.1458333333,['heads-B0-s1'],['B0-s1 inference'],always
+A1-s0,0.3829023071,['fit-A1-s0-e4'],['start and calibration'],always
+A1-s0 inference,0.01111527778,['proposals-A1-s0-validation'],['A1-s0'],always
+A2-s0,0.3829023071,['fit-A2-s0-e4'],['start and calibration'],always
+A2-s0 inference,0.01111527778,['proposals-A2-s0-validation'],['A2-s0'],always
+A1-s1,0.3829023071,['fit-A1-s1-e4'],"['A1-s0 inference', 'A2-s0 inference']",always
+A1-s1 inference,0.01111527778,['proposals-A1-s1-validation'],['A1-s1'],always
+B1-s0,0.2232938266,['fit-B1-s0-e4'],"['B0-s0', 'B0-s0 to epoch 2, panel']",always
+B1-s0 inference,0.01111527778,['proposals-B1-s0-validation'],['B1-s0'],always
+Bperm-s0,0.2232938266,['fit-Bperm-s0-e4'],"['B0-s0', 'B0-s0 to epoch 2, panel']",always
+Bperm-s0 inference,0.01111527778,['proposals-Bperm-s0-validation'],['Bperm-s0'],always
+B1-s1,0.2232938266,['fit-B1-s1-e4'],"['B0-s1', 'B0-s0 to epoch 2, panel']",always
+B1-s1 inference,0.01111527778,['proposals-B1-s1-validation'],['B1-s1'],always
+Bperm-s1,0.2232938266,['fit-Bperm-s1-e4'],"['B0-s1', 'B0-s0 to epoch 2, panel']",always
+Bperm-s1 inference,0.01111527778,['proposals-Bperm-s1-validation'],['Bperm-s1'],always
+diagnostics,0.05,['latency'],['B0-s0'],always
+wait for the combination,0.1,['combination'],[],always
+lock,0.03,['lock'],[],always
+"test inference (B0, heads, TTA)",0.1226788889,['test-complete'],[],always
+test inference (width),0.03852222222,['test-complete'],[],always
+test inference (penalty),0.07704444444,['test-complete'],[],always
