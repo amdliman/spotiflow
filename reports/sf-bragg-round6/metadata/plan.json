@@ -1,0 +1,205 @@
+{
+  "archived": [
+    0,
+    1
+  ],
+  "choice": {
+    "available_seconds": 12613.840848684311,
+    "options": [
+      {
+        "epochs": 4,
+        "fits": true,
+        "role": "preferred comparison",
+        "seconds": 8400.572400464865,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "with_margin": 10260.686880557838
+      },
+      {
+        "epochs": 4,
+        "fits": true,
+        "role": "main fallback",
+        "seconds": 4796.8574618564935,
+        "seeds": [
+          0,
+          1
+        ],
+        "with_margin": 5936.228954227792
+      },
+      {
+        "epochs": 3,
+        "fits": true,
+        "role": "shorter exploratory comparison",
+        "seconds": 5819.227944587219,
+        "seeds": [
+          0,
+          1
+        ],
+        "with_margin": 7163.073533504663
+      },
+      {
+        "epochs": 2,
+        "fits": true,
+        "role": "minimum exploratory comparison",
+        "seconds": 4131.026011957696,
+        "seeds": [
+          0,
+          1
+        ],
+        "with_margin": 5137.231214349235
+      }
+    ],
+    "plan": {
+      "epochs": 4,
+      "role": "preferred comparison",
+      "seeds": [
+        0,
+        1,
+        2
+      ]
+    },
+    "rule": "first row whose remaining cost times the margin plus the exit reserve fits; cost only"
+  },
+  "epochs": 4,
+  "full_schedule": true,
+  "resizing": "feature",
+  "role": "preferred comparison",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "timing": {
+    "data_wait_seconds": {
+      "MS16": 0.0001415595761500299,
+      "MS4": 0.00016320152790285646
+    },
+    "device": "NVIDIA A100-SXM4-40GB",
+    "epoch_seconds": {
+      "MS16": 8.732950965873897,
+      "MS4": 6.2420016101095825
+    },
+    "finish_seconds": 300.0,
+    "frame_seconds": 0.00585099287900448,
+    "peak_allocated_bytes": {
+      "MS16": 9962584576,
+      "MS4": 7392616960
+    },
+    "peak_reserved_bytes": {
+      "MS16": 12450791424,
+      "MS4": 8692695040
+    },
+    "repeated_step_identical": {
+      "MS16": true,
+      "MS4": true
+    },
+    "setup_seconds": 0.0,
+    "source": "measured in the GPU job",
+    "timed_updates": 40,
+    "update_seconds": {
+      "MS16": 0.16843502830015494,
+      "MS4": 0.11281531557324342
+    },
+    "utc": "2026-12-27T20:38:43Z"
+  },
+  "units": [
+    {
+      "receipt": "plan",
+      "seconds": 0.0,
+      "unit": "setup, checks and timing"
+    },
+    {
+      "receipt": "fit-MS16-s0",
+      "seconds": 2021.1176575789227,
+      "unit": "fit MS16-s0",
+      "updates": 11792
+    },
+    {
+      "receipt": "fit-MS16-s1",
+      "seconds": 2021.1176575789227,
+      "unit": "fit MS16-s1",
+      "updates": 11792
+    },
+    {
+      "receipt": "fit-MS4-s2",
+      "seconds": 1355.2862076801248,
+      "unit": "fit MS4-s2",
+      "updates": 11792
+    },
+    {
+      "receipt": "fit-MS16-s2",
+      "seconds": 2021.1176575789227,
+      "unit": "fit MS16-s2",
+      "updates": 11792
+    },
+    {
+      "receipt": "proposals-MS4-s0-validation",
+      "seconds": 38.17772853550423,
+      "unit": "validation MS4-s0"
+    },
+    {
+      "receipt": "proposals-MS16-s0-validation",
+      "seconds": 38.17772853550423,
+      "unit": "validation MS16-s0"
+    },
+    {
+      "receipt": "proposals-MS4-s1-validation",
+      "seconds": 38.17772853550423,
+      "unit": "validation MS4-s1"
+    },
+    {
+      "receipt": "proposals-MS16-s1-validation",
+      "seconds": 38.17772853550423,
+      "unit": "validation MS16-s1"
+    },
+    {
+      "receipt": "proposals-MS4-s2-validation",
+      "seconds": 38.17772853550423,
+      "unit": "validation MS4-s2"
+    },
+    {
+      "receipt": "proposals-MS16-s2-validation",
+      "seconds": 38.17772853550423,
+      "unit": "validation MS16-s2"
+    },
+    {
+      "receipt": "lock",
+      "seconds": 300.0,
+      "unit": "last scoring, latency and lock"
+    },
+    {
+      "receipt": "proposals-MS4-s0-test",
+      "seconds": 75.47780813915779,
+      "unit": "test MS4-s0"
+    },
+    {
+      "receipt": "proposals-MS16-s0-test",
+      "seconds": 75.47780813915779,
+      "unit": "test MS16-s0"
+    },
+    {
+      "receipt": "proposals-MS4-s1-test",
+      "seconds": 75.47780813915779,
+      "unit": "test MS4-s1"
+    },
+    {
+      "receipt": "proposals-MS16-s1-test",
+      "seconds": 75.47780813915779,
+      "unit": "test MS16-s1"
+    },
+    {
+      "receipt": "proposals-MS4-s2-test",
+      "seconds": 75.47780813915779,
+      "unit": "test MS4-s2"
+    },
+    {
+      "receipt": "proposals-MS16-s2-test",
+      "seconds": 75.47780813915779,
+      "unit": "test MS16-s2"
+    }
+  ],
+  "utc": "2026-12-27T20:39:35Z"
+}

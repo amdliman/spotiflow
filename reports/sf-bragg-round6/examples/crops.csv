@@ -1,0 +1,9 @@
+key,kind,pair_id,first_row,first_col,size_px
+test-0853fce4-d02-4mrad,recovered by MS16 only,140,116,43,24
+test-ab779497-d02-1mrad,recovered by MS16 only,35,108,79,24
+test-ab779497-d02-1mrad,recovered by both,0,119,132,24
+test-c5559671-d00-1mrad,recovered by both,0,128,104,24
+test-ab779497-d02-1mrad,lost by MS16,10,137,113,24
+test-c5559671-d00-1mrad,lost by MS16,19,89,107,24
+validation-151e7407-d09-1mrad,merged by MS16,0,123,112,24
+validation-151e7407-d09-2mrad,merged by MS16,0,123,112,24

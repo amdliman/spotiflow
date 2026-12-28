@@ -1,0 +1,258 @@
+{
+  "code": {
+    "commit": "8400ceadad4b9982376b527891671455f045c70f",
+    "diff_sha256": "4872e7e18441bb177110121efd58a56aa26faeb527164c16815ca45bfc79605b",
+    "status": "M README.md\n?? configs/round6.yaml\n?? slurm/launch_round6.sh\n?? slurm/round6_cpu.sbatch\n?? slurm/round6_gpu.sbatch\n?? src/bragg_spotiflow/round6/\n?? tests/round6_helpers.py\n?? tests/test_round6_evaluation.py\n?? tests/test_round6_grids.py\n?? tests/test_round6_launcher.py\n?? tests/test_round6_outputs.py\n?? tests/test_round6_training.py"
+  },
+  "code_digests": {
+    "evaluation": "aaf9fd62a1e35798d144fe4c7f86535a1ee572029dfba67b365df87d65e61484",
+    "export": "aa1b24fea623f90f23db04bf2830e6aec7ce111f8a32f249139d4d19b0ddedbc",
+    "inference": "8b150e07f99b10cc492c703a0ed4d2e77bab8c781b77b96b42827c1d35261387",
+    "prepare": "9d0092d394a1a12ff177053f1ab57a764908343230f60ba10f324fdb77ff6a75",
+    "training": "3082500020fc356cb150a5f654ec868b7abf5bca12b0e09a4fc5a5bf97cf6ebd"
+  },
+  "coefficients": {
+    "MS16": {
+      "111": 0.0125,
+      "128": 0.05,
+      "147": 0.05,
+      "169": 0.05,
+      "194": 0.05,
+      "223": 0.05,
+      "256": 1.0,
+      "32": 0.003125,
+      "37": 0.003125,
+      "42": 0.003125,
+      "49": 0.003125,
+      "56": 0.003125,
+      "64": 0.0125,
+      "74": 0.0125,
+      "84": 0.0125,
+      "97": 0.0125
+    },
+    "MS4": {
+      "128": 0.25,
+      "256": 1.0,
+      "32": 0.015625,
+      "64": 0.0625
+    }
+  },
+  "created_utc": "2026-12-27T19:36:40Z",
+  "environment": {
+    "cuda_available": true,
+    "cudnn": 92400,
+    "gpus": [
+      "NVIDIA A100-PCIE-40GB"
+    ],
+    "platform": "Linux-6.4.0-150600.23.146_15.0.61-cray_shasta_c-x86_64-with-glibc2.38",
+    "problems": [],
+    "python": "3.12.12",
+    "spotiflow_file": "/pscratch/sd/i/iman/0_conda/spotiflow/lib/python3.12/site-packages/spotiflow/__init__.py",
+    "spotiflow_version": "0.6.5",
+    "sys_executable": "/pscratch/sd/i/iman/0_conda/spotiflow/bin/python",
+    "torch_cuda_runtime": "13.0",
+    "versions": {
+      "csbdeep": "0.8.2",
+      "h5py": "3.16.0",
+      "lightning": "2.6.6",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "py4DSTEM": "0.14.16",
+      "pyarrow": "26.0.1",
+      "pyyaml": "6.0.3",
+      "scikit-image": "0.26.0",
+      "scikit-learn": "1.4.2",
+      "scipy": "1.18.1",
+      "spotiflow": "0.6.5",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130"
+    }
+  },
+  "evaluation": {
+    "bootstrap": {
+      "draws": 2000,
+      "seed": 0
+    },
+    "budget": 50,
+    "density_edges": [
+      0,
+      425,
+      710
+    ],
+    "fine_pair_bin_px": 0.25,
+    "fp_band": [
+      45.0,
+      55.0
+    ],
+    "fp_marks": [
+      10,
+      25,
+      50,
+      100,
+      200
+    ],
+    "ignore_radius_px": 2.0,
+    "localization_px": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "match_radius_px": 2.0,
+    "min_valid_fraction": 0.99,
+    "near_duplicate_px": 1.0,
+    "neighbor_edges_px": [
+      0.0,
+      2.0,
+      3.0,
+      5.0,
+      10.0
+    ],
+    "overlap_edges": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "pair_edges_px": [
+      0.0,
+      2.0,
+      2.5,
+      3.0,
+      4.0,
+      5.0
+    ],
+    "pair_max_px": 5.0,
+    "pair_mechanism": {
+      "angle": 1,
+      "gain": 0.05,
+      "range_px": [
+        3.0,
+        4.0
+      ]
+    },
+    "pair_primary_px": [
+      2.5,
+      4.0
+    ],
+    "sensitivity_match_px": 1.0,
+    "separation_edges_px": [
+      0.0,
+      2.0,
+      2.5,
+      3.0,
+      4.0,
+      5.0,
+      8.0
+    ],
+    "thickness_bands_A": [
+      [
+        20,
+        100
+      ],
+      [
+        120,
+        300
+      ],
+      [
+        320,
+        500
+      ]
+    ],
+    "transfer_marks": [
+      50
+    ],
+    "z_edges": [
+      5,
+      7,
+      10,
+      20,
+      50
+    ]
+  },
+  "identity": {
+    "inputs": {
+      "inner_split": {
+        "counts": {
+          "detector": {
+            "1": 15725,
+            "2": 15725,
+            "4": 15725
+          },
+          "head": {
+            "1": 1725,
+            "2": 1725,
+            "4": 1725
+          }
+        },
+        "families": {
+          "detector": 598,
+          "head": 67
+        },
+        "frames": {
+          "detector": 47175,
+          "head": 5175
+        },
+        "mapping_sha256": "207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e",
+        "text": "round5-head-v1"
+      },
+      "kernels": "dc6accfb1d411528562af8acf157694567ad2f56d6a822410b84a662e7e2ffaa",
+      "labels": {
+        "train": {
+          "frame_order_sha256": "f8382a19bb162c18835a2149fc8d8fc5583e22f96816b83af973adf552e5ef7f",
+          "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+          "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9"
+        },
+        "validation": {
+          "frame_order_sha256": "623b74fb3f43576d53490ae1ed672294992d57427eccb11c6713201029a6c7bb",
+          "label_sha256": "431ee5c75efc1b1517b6eb2c3d8f7aef4d0af6d92606d756b88d229d3f8b8b50",
+          "labels_content_sha256": "1c08e8ce0fbadcaabff6daac7c18392efb44cde4c160b18ece27d42b7d076ad9"
+        }
+      }
+    },
+    "science_sha256": "c8fb94c1a49f026e1e395a8bbd7a8113aed645209d695ae422a3dd6ce48e4f9a",
+    "training_code_sha256": "3082500020fc356cb150a5f654ec868b7abf5bca12b0e09a4fc5a5bf97cf6ebd"
+  },
+  "identity_sha256": "563c1d26566e429aea268174efdfde80ecad315ab046c06863838841def4c029",
+  "plans": [
+    {
+      "epochs": 4,
+      "role": "preferred comparison",
+      "seeds": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "epochs": 4,
+      "role": "main fallback",
+      "seeds": [
+        0,
+        1
+      ]
+    },
+    {
+      "epochs": 3,
+      "role": "shorter exploratory comparison",
+      "seeds": [
+        0,
+        1
+      ]
+    },
+    {
+      "epochs": 2,
+      "role": "minimum exploratory comparison",
+      "seeds": [
+        0,
+        1
+      ]
+    }
+  ],
+  "rules": {
+    "alert_4mrad": 0.01,
+    "pair_gain": 0.02,
+    "safeguard": 0.01
+  }
+}

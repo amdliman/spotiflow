@@ -1,0 +1,98 @@
+# Spotiflow Round 6: do sixteen supervised heatmap grids (MS16) recover more close Bragg pairs than four (MS4)?
+# Brief: prompts/Spotiflow_Round_6_Agent_Prompt.md.
+#
+# Data, split, inputs, masks, network, optimizer, decoder, matching and brightness classes come unchanged from the
+# earlier configurations through configs/round5.yaml. This file holds what Round 6 adds or restates. Everything except
+# `resources` is part of the run identity.
+experiment_id: sf-bragg-round6
+
+round5:
+  config: configs/round5.yaml
+  experiment_id: sf-bragg-round5         # read-only: archived B0 fits, frozen brightness kernels
+  archived_system: B0                    # the fit that MS4 reproduces
+
+angles: [1, 2, 4]
+
+grids:                                   # side of an output in pixels; where its prediction comes from
+  native: {256: 0, 128: 1, 64: 2, 32: 3}                       # side: level of the decoder pyramid
+  extra: {256: [223, 194, 169, 147], 128: [111, 97, 84, 74], 64: [56, 49, 42, 37]}     # source side: output sides
+  prediction: feature                    # expected result of the resizing diagnostic; checked, never assumed
+  smoothing: octave                      # sigma = min(1, log2(256/R)) output pixels, unit impulse kept at height 1
+
+systems:                                 # loss coefficient of every supervised output
+  MS4: {256: 1.0, 128: 0.25, 64: 0.0625, 32: 0.015625}
+  MS16: {256: 1.0,
+         223: 0.05, 194: 0.05, 169: 0.05, 147: 0.05, 128: 0.05,
+         111: 0.0125, 97: 0.0125, 84: 0.0125, 74: 0.0125, 64: 0.0125,
+         56: 0.003125, 49: 0.003125, 42: 0.003125, 37: 0.003125, 32: 0.003125}
+auxiliary_sum: 0.328125                  # of both systems, checked
+
+plans:                                   # the first one that fits is frozen before any fit; chosen on cost only
+  - {seeds: [0, 1, 2], epochs: 4, role: preferred comparison}
+  - {seeds: [0, 1], epochs: 4, role: main fallback}
+  - {seeds: [0, 1], epochs: 3, role: shorter exploratory comparison}
+  - {seeds: [0, 1], epochs: 2, role: minimum exploratory comparison}
+full_epochs: 4                           # a shorter schedule stays exploratory whatever it shows
+capture_epochs: [1, 2]                   # and the last one
+checkpoint_every_updates: 500
+
+reuse:                                   # tolerances of the check of an archived fit
+  frames_per_angle: 32                   # fixed validation frames whose saved maxima are compared
+  moved_px: 0.05                         # a shared maximum has moved if its refined position differs by more
+  # Round 5 predicted on an A100 with TF32 convolutions. The GPU job decides under the strict limits. The CPU has no
+  # TF32, so its preview uses the 0.05 logits that Round 5 allowed between CPU maps and saved scores. TF32 rounding
+  # emulated on the CPU alone gives 0.990 common maxima, 0.054 logits and a moved share of 0.0014.
+  limits:
+    cuda: {min_common_anchors: 0.999, max_logit_difference: 0.01, max_moved_share: 0.001}
+    cpu: {min_common_anchors: 0.99, max_logit_difference: 0.05, max_moved_share: 0.002}
+  relative_tolerance: 1.0e-6             # loss, gradients and weights after one step, MS4 against B0
+
+diagnostics:
+  frames_per_angle: 60                   # the frames of the Round 5 target audit
+  text: round5-ideal
+  peak_height: 0.5                       # smallest value of a counted maximum of a target
+  match_grid_px: 1.0                     # one-to-one association of sites and maxima on an output grid
+  phases_per_side: 5
+  separations_px: [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 7.0, 10.0]
+  directions_deg: [0.0, 22.5, 45.0]
+  gradient_batches: 4
+  equivalence_tolerance: 1.0e-4          # largest relative difference at which both resizing paths count as equal
+  heatmap_frames_per_angle: 16           # fixed validation frames of the heatmap comparison
+  final_gradient_frames: 8
+
+evaluation:
+  transfer_marks: [50]                   # frozen validation cutoffs, counted FP per frame
+  density_edges: [0, 425, 710]           # accepted sites per frame; terciles of the training frames
+  neighbor_edges_px: [0.0, 2.0, 3.0, 5.0, 10.0]
+  overlap_edges: [0.0, 0.25, 0.5, 0.75, 1.0]                   # separation over nominal disk diameter
+  localization_px: [0.5, 1.0, 2.0]
+
+rules:
+  pair_gain: 0.020
+  safeguard: 0.010
+  alert_4mrad: 0.010
+
+examples:
+  development: {train: [D03, D16, D19], validation: [D07, D14, D15, D18]}
+  historical_case: "04"
+  text: round6-test-examples
+  per_angle: 4
+  crop_px: 24
+
+latency: {frames: 32, rounds: 5, warmup_rounds: 1}
+
+resources:                               # not part of the identity
+  gpu_hours_ceiling: 4.0                 # of the whole round, failures included; the code refuses more than 4
+  gpu_cpus: 32
+  cpu_cpus: 64
+  cpu_walltime: "03:00:00"
+  decode_workers: 8
+  background_workers: 6
+  test_processes: 6
+  timed_updates: 40
+  margin: 1.20                           # on the measured cost of all remaining work
+  exit_reserve_seconds: 180              # for the last checkpoint, inside the walltime
+  unrequested_seconds: 300               # of the balance, never asked from Slurm
+  pace_check_updates: 100
+  max_memory_fraction: 0.90              # of the cgroup limit, without file cache; above it the job saves and stops
+  min_free_disk_gb: 100

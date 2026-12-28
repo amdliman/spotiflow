@@ -1,3 +1,138 @@
+# Project record — Round 6: more heatmap grids for close pairs (`sf-bragg-round6`)
+
+Stage: **complete and verified (2026-12-27). MS16 is not adopted: the test excludes a useful gain on close pairs. Waiting
+for the PI's decision on the next stage.**
+
+Brief: `prompts/Spotiflow_Round_6_Agent_Prompt.md` (commit `8400cea`). Usage: README, *Round 6*.
+
+## Stage definition
+
+- **Hypothesis.** Supervising twelve extra intermediate heatmap grids (MS16) lets the same detector find both members of
+  close pairs more often than the four native grids (MS4), at the same false-positive cost.
+- **Physical assumptions and units.** A8 peaks (z >= 5) from the simulated potentials are the reference; unresolved sites
+  count neither way. Distances are detector pixels on the 256 grid, angles mrad (1, 2, 4).
+- **Baseline.** MS4 is the Round 5 system B0: same network, flow, input, labels, order, optimizer and decoder. MS16 adds
+  no parameter. Both give the auxiliary heatmaps the same total weight.
+- **Acceptance (test, paired whole-family bootstrap, 2,000 draws, seed 0).** MS16 minus MS4 in the share of pairs at
+  2.5 <= d < 4.0 px with both centers found at 50 counted FP per frame. Adopt only on the full schedule with a mean of
+  at least +0.020, every seed favorable, lower bound above 0, and AP and weak-recall bounds of at least -0.010. An upper
+  bound below +0.020 excludes a useful gain. A shorter schedule is exploratory.
+- **Data and seeds.** The Round 5 split: training 47,175 frames of 598 families, 2,948 updates per epoch; validation
+  6,525; test 12,900, opened once after the lock; 3,225 withheld frames stay closed. Seeds 0, 1, 2.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`: Python 3.12.12, torch 2.14.1+cu130, spotiflow 0.6.5.
+
+## Result (2026-12-27, test split, 12,900 frames, 161 families)
+
+Means over three seeds, four epochs (the preferred schedule), at 50 counted FP per frame; brackets are 95% family bootstrap
+intervals. Lock `3dd4a4349e11`, package `reports/sf-bragg-round6/`, independent recount passed (`metadata/verification.json`).
+
+| Endpoint | MS4 | MS16 | MS16 minus MS4 | Seeds 0, 1, 2 | Needed | Met |
+|---|---|---|---|---|---|---|
+| Pairs at 2.5-4 px found | 0.059 | 0.048 | -0.010 [-0.014, -0.004] | -0.003, -0.011, -0.017 | mean +0.020, bound and every seed above 0 | no |
+| AP | 0.644 | 0.646 | +0.002 [-0.000, 0.004] | +0.006, +0.013, -0.013 | bound -0.010 | yes |
+| Weak recall | 0.215 | 0.218 | +0.003 [0.000, 0.006] | +0.005, +0.012, -0.008 | bound -0.010 | yes |
+| Weak recall, 4 mrad | 0.155 | 0.164 | +0.009 [0.005, 0.013] | +0.013, +0.018, -0.004 | alert below -0.010 | no alert |
+
+- **Verdict: gain excluded.** The upper bound (-0.004) is far below +0.020. The two safeguards hold.
+- **A useful gain is ruled out; harm is only suggested.** The family interval is conditional on the three trained seeds. A
+  t interval over the seed differences, computed after the run, is [-0.028, +0.007]: it also excludes +0.020 but contains 0.
+- **The endpoint rests on few families.** 76 of 161 test families have such pairs; five hold 63% of them and 95% of those
+  MS4 finds. Among the 76, MS16 is worse in 13, better in 11 and equal in 52. Leaving out any one family keeps the mean
+  between -0.011 and -0.009. (Computed after the run from `tables/family_counts.csv.gz`.)
+- **Robustness.** The mean is also negative with a 1 px match radius (seeds -0.003, -0.008, -0.007), at equal recall
+  (-0.009 [-0.013, -0.003]), at the cutoffs frozen on validation (-0.010 [-0.014, -0.004]) and on validation (-0.040 [-0.061, -0.006]).
+- **Where pairs are lost.** 70% of the close pairs in MS4 and 72% in MS16 never have two raw maxima on the 256 heatmap; 18%
+  and 17% have them but rank too low; the flow moves 6 to 7% away; suppression loses none. The extra grids did not
+  separate centers better at 256. The loss grows as the angle falls: 1 mrad -0.024, 2 mrad -0.007, 4 mrad 0.000.
+- **Consistent with the target study below.** Only two of the twelve extra targets keep close pairs apart. That these
+  blurred targets caused the loss is a hypothesis; no ablation separates the grids.
+- **Cost.** An MS16 update takes 1.49 times as long (168 against 113 ms) and 10.0 against 7.4 GB. The deployed
+  network is the same.
+- **Limits.** Simulated data and labels; three seeds; four epochs; the test split was used in earlier rounds. The validation
+  cutoffs for 50 FP give 58 to 60 FP per frame on test, for both systems alike.
+
+## Known before the first fit
+
+- **Which extra grids can show two centers.** Ideal targets of 180 training frames, 107,701 sites, 7,570 pairs at 2.5-4 px;
+  a maximum counts from height 0.5. Source: `<runs>/sf-bragg-round6/diagnostics/targets.csv`.
+
+| Grid side | 256 | 223 | 194 | 169 | 147 | 128 | 111 and coarser |
+|---|---|---|---|---|---|---|---|
+| Single sites kept | 1.000 | 0.975 | 0.946 | 0.715 | 0.408 | 0.336 | 0.125 or less |
+| Pairs at 2.5-4 px kept | 1.000 | 0.613 | 0.422 | 0.000 | 0.000 | 0.000 | 0.000 |
+
+- **What this means.** Only 223 and 194 of the twelve extra targets still separate close pairs. The other ten, like the
+  native 128, 64 and 32, show one blob or a saturated area. If MS16 helps pairs, it is likely mostly through these two
+  grids or through the larger weight on fine features. This is a finding, not a reason to change the design.
+- **Resizing path.** The shared heads contain 3x3 convolutions and nonlinearities, so resizing features and resizing
+  logits are not equivalent. MS16 keeps the feature-first path of the brief.
+- **Baseline reuse.** Both archived B0 fits (seeds 0 and 1) pass every check on the CPU: hashes, code and configuration,
+  data digests, initialization, orders, horizon, numerics, and a step identical to MS4 in outputs, losses, gradients and
+  weights (difference 0). Against the proposals Round 5 saved for 96 validation frames (115,000 maxima per seed), 99.7%
+  of the maxima agree, the median logit difference is 0.0007 to 0.0009 and the largest 0.022. Emulated TF32 rounding
+  alone changes more on the same CPU (99.0%, largest 0.054), and wrong weights share only 30 to 42%. The GPU job repeats
+  the check under strict limits before it adopts a fit. Seed 2 has no archive. Source: `<runs>/sf-bragg-round6/reuse.json`.
+
+## Budget
+
+Hard cap 4.0 GPU-hours for the whole round, failures included; **2.25 used in one job**, 1.75 left unused. The forecast
+below was made before the launch, assuming 1.25, 1.45 and 2.0 times the MS4 update; measured: 1.49.
+
+| 3 seeds x 4 epochs, four new fits | GPU-hours | With 20% margin |
+|---|---|---|
+| Optimistic | 2.09 | 2.56 |
+| Expected | 2.31 | 2.83 |
+| Conservative | 2.92 | 3.56 |
+
+- **Requests.** GPU: one shared A100, 03:34:00. CPU: 64 threads, up to 3 h, only after the GPU job succeeds.
+- **Worst case.** The first job cannot charge more than its 3.57 h. A resume can use only what is left of the 4 h.
+- **If the GPU rejects an archived fit.** That seed needs a new MS4 fit. With both rejected, three seeds are expected to
+  need 3.07 h (3.73 with margin), more than the request, so the job would fall back to two seeds at four epochs.
+- **Host memory at full size** (without file cache): background scorer with 6 workers 8.0 GB, main process with the
+  training data 2.4 GB. Loader workers and CUDA come on top; the limit is about 57 GB. The job samples its memory every
+  20 s and saves and stops above 90%. The 54.1 GB peak of the Round 5 job is still untraced.
+- **Outcome.** GPU job 64030338: completed in 2 h 15 min (forecast 2.31 h), GPU idle 4.5% of the time, host peak 37.9 of 60.3 GB
+  with file cache. CPU job 64030339: completed in 38 min after 2 h 20 min in the queue.
+
+## Deviations and choices
+
+- **Reuse limits, changed after a first result.** The first full CPU check rejected both archived fits, because it applied
+  one set of limits (0.999 common maxima, 0.01 logits, no maximum moved by more than 0.05 px) on every device. Round 5
+  predicted on an A100 with TF32 convolutions, which a CPU cannot reproduce. The strict limits now apply in the GPU job,
+  on the device type of Round 5; the CPU preview allows 0.99, 0.05 logits (the limit Round 5 used for the same
+  comparison) and 0.2% moved maxima. On both devices positions are judged by the share of maxima that moved, because
+  rounding alone can move a single one by a pixel. No Round 6 model or test result existed at that time.
+- **Smoothing of the extra targets.** The native code defines factors 1, 2, 4 and 8 only. The frozen rule is
+  sigma = min(1, log2(256/R)) output pixels with a gain that keeps a single unit pixel at height 1. From factor 2 on it
+  equals the native operation.
+- **Final gradient diagnostics and all scoring of test data run in the CPU job**, as the brief allows.
+
+## Handoff
+
+- **Implementation.** Revision `8400cea` plus uncommitted files: `configs/round6.yaml`, `src/bragg_spotiflow/round6/`,
+  `slurm/launch_round6.sh`, `slurm/round6_{gpu,cpu}.sbatch`, `tests/test_round6_*.py`, `tests/round6_helpers.py`, the
+  README section and this record. No existing source file changed. Outcome: complete.
+- **Static validation.** `ruff check` on the new code and `tests`, `compileall` and `bash -n` pass. `launch_round6.sh
+  preflight` (`sbatch --test-only`) accepted both requests and `all --dry-run` printed them. No job was created.
+- **Runtime testing.** On a login node CPU, 2026-12-27:
+  - 215 Round 6 tests pass: launcher and budget 61, evaluation and reuse 64, grids 55, outputs 23, training 12.
+  - 474 tests of the earlier rounds pass; one is skipped because it needs CUDA (Round 2).
+  - `prepare` ran at full size in about 7 min; all four steps are complete.
+  - A miniature of the whole chain (2 seeds, a few updates) ran from nothing on the final code: preparation, a fit
+    interrupted by the signal and resumed, lock, test passes, scoring, decision, figures, package. Its independent recount
+    passed (`verified: true`). It rejects all seven altered copies of the package and an altered event list. Its numbers
+    have no scientific meaning. Evidence: `<runs>/sf-bragg-round6-smoke/`.
+  - The scorer reproduces the Round 5 validation points of B0 seed 0 exactly at full size.
+  - Production, submitted by the PI: jobs 64030338 (GPU) and 64030339 (CPU) completed with exit code 0. On the GPU both
+    archived B0 fits reproduced the Round 5 predictions on 96 frames without any difference, so four fits were trained
+    (MS4 seed 2, MS16 seeds 0 to 2). Afterwards all 485 checksums and the archive match the package.
+- **Scientific validation.** Complete within the limits above: hypothesis not supported, verdict "gain excluded". The
+  independent recount reproduced endpoints, effects, decision and lock without a problem. Unrun: experimental data, an
+  ablation of single grids, more than three seeds.
+- **PI approval.** The PI approved the implementation and launched both jobs. No approval exists for a next stage.
+- **Next authorized action.** None beyond the report: the PI passes `reports/sf-bragg-round6.zip` to ChatGPT for the HTML
+  report, then decides on the next stage. MS4 remains the baseline.
+
 # Project record — Round 5: center formation, candidate ranking and bright false positives (`sf-bragg-round5`)
 
 Stage: **complete and verified (2026-12-27). None of the three hypotheses met its criterion. Waiting for the PI's

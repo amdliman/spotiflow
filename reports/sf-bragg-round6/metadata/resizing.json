@@ -1,0 +1,189 @@
+{
+  "expected": "feature",
+  "path": "feature",
+  "results": {
+    "archived B0 seed 0": {
+      "equivalent": false,
+      "path": "feature",
+      "structure": {
+        "128": {
+          "buffers": [],
+          "kernel_sizes": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "nonlinearities": [
+            "LeakyReLU",
+            "LeakyReLU",
+            "LeakyReLU"
+          ],
+          "normalization": [],
+          "pointwise_affine": false
+        },
+        "256": {
+          "buffers": [],
+          "kernel_sizes": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "nonlinearities": [
+            "LeakyReLU",
+            "LeakyReLU",
+            "LeakyReLU"
+          ],
+          "normalization": [],
+          "pointwise_affine": false
+        },
+        "64": {
+          "buffers": [],
+          "kernel_sizes": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "nonlinearities": [
+            "LeakyReLU",
+            "LeakyReLU",
+            "LeakyReLU"
+          ],
+          "normalization": [],
+          "pointwise_affine": false
+        }
+      },
+      "tolerance": 0.0001
+    },
+    "initial": {
+      "equivalent": false,
+      "path": "feature",
+      "structure": {
+        "128": {
+          "buffers": [],
+          "kernel_sizes": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "nonlinearities": [
+            "LeakyReLU",
+            "LeakyReLU",
+            "LeakyReLU"
+          ],
+          "normalization": [],
+          "pointwise_affine": false
+        },
+        "256": {
+          "buffers": [],
+          "kernel_sizes": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "nonlinearities": [
+            "LeakyReLU",
+            "LeakyReLU",
+            "LeakyReLU"
+          ],
+          "normalization": [],
+          "pointwise_affine": false
+        },
+        "64": {
+          "buffers": [],
+          "kernel_sizes": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "nonlinearities": [
+            "LeakyReLU",
+            "LeakyReLU",
+            "LeakyReLU"
+          ],
+          "normalization": [],
+          "pointwise_affine": false
+        }
+      },
+      "tolerance": 0.0001
+    }
+  },
+  "utc": "2026-12-27T19:38:23Z"
+}

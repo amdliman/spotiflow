@@ -1,0 +1,33 @@
+{
+  "data_wait_seconds": {
+    "MS16": 0.0001415595761500299,
+    "MS4": 0.00016320152790285646
+  },
+  "device": "NVIDIA A100-SXM4-40GB",
+  "epoch_seconds": {
+    "MS16": 8.732950965873897,
+    "MS4": 6.2420016101095825
+  },
+  "finish_seconds": 300.0,
+  "frame_seconds": 0.00585099287900448,
+  "peak_allocated_bytes": {
+    "MS16": 9962584576,
+    "MS4": 7392616960
+  },
+  "peak_reserved_bytes": {
+    "MS16": 12450791424,
+    "MS4": 8692695040
+  },
+  "repeated_step_identical": {
+    "MS16": true,
+    "MS4": true
+  },
+  "setup_seconds": 0.0,
+  "source": "measured in the GPU job",
+  "timed_updates": 40,
+  "update_seconds": {
+    "MS16": 0.16843502830015494,
+    "MS4": 0.11281531557324342
+  },
+  "utc": "2026-12-27T20:38:43Z"
+}

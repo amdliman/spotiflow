@@ -1,0 +1,3 @@
+system,parameters,fits,new_fits,training_minutes_per_fit,training_minutes_all_fits,seconds_per_epoch,update_ms,update_ms_in_fits,data_wait_ms,peak_gpu_gb,peak_gpu_reserved_gb,checkpoint_mb
+MS4,11843331,3,1,22.3784774,67.1354322,335.677161,112.8153156,113.8660655,0.1632015279,7.39261696,8.69269504,47.49393567
+MS16,11843331,3,3,33.21441002,99.64323006,498.2161503,168.4350283,169.0014078,0.1415595762,9.962584576,12.45079142,47.495941

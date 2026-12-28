@@ -1,0 +1,5 @@
+epochs,fits,role,seconds,seeds,with_margin
+4,True,preferred comparison,8400.5724,0 1 2,10260.68688
+4,True,main fallback,4796.857462,0 1,5936.228954
+3,True,shorter exploratory comparison,5819.227945,0 1,7163.073534
+2,True,minimum exploratory comparison,4131.026012,0 1,5137.231214

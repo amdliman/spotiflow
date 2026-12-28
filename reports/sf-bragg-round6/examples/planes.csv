@@ -1,0 +1,206 @@
+key,plane,png,display_low,display_high,display,arrays
+train-01ea7588-d15-2mrad,measured_log,previews/train-01ea7588-d15-2mrad_measured_log.png,0.0,1.0,linear,arrays/train-01ea7588-d15-2mrad.npz
+train-01ea7588-d15-2mrad,potential_mean,previews/train-01ea7588-d15-2mrad_potential_mean.png,0.0,499.6443786621094,linear,arrays/train-01ea7588-d15-2mrad.npz
+train-01ea7588-d15-2mrad,target_256,previews/train-01ea7588-d15-2mrad_target_256.png,0.0,1.0,linear,arrays/train-01ea7588-d15-2mrad.npz
+train-01ea7588-d15-2mrad,prediction_MS4,previews/train-01ea7588-d15-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-01ea7588-d15-2mrad_MS4.npz
+train-01ea7588-d15-2mrad,prediction_MS16,previews/train-01ea7588-d15-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-01ea7588-d15-2mrad_MS16.npz
+train-01ea7588-d15-1mrad,measured_log,previews/train-01ea7588-d15-1mrad_measured_log.png,0.0,1.0,linear,arrays/train-01ea7588-d15-1mrad.npz
+train-01ea7588-d15-1mrad,potential_mean,previews/train-01ea7588-d15-1mrad_potential_mean.png,0.0,499.6443786621094,linear,arrays/train-01ea7588-d15-1mrad.npz
+train-01ea7588-d15-1mrad,target_256,previews/train-01ea7588-d15-1mrad_target_256.png,0.0,1.0,linear,arrays/train-01ea7588-d15-1mrad.npz
+train-01ea7588-d15-1mrad,prediction_MS4,previews/train-01ea7588-d15-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-01ea7588-d15-1mrad_MS4.npz
+train-01ea7588-d15-1mrad,prediction_MS16,previews/train-01ea7588-d15-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-01ea7588-d15-1mrad_MS16.npz
+train-01ea7588-d15-4mrad,measured_log,previews/train-01ea7588-d15-4mrad_measured_log.png,0.0,1.0,linear,arrays/train-01ea7588-d15-4mrad.npz
+train-01ea7588-d15-4mrad,potential_mean,previews/train-01ea7588-d15-4mrad_potential_mean.png,0.0,499.6443786621094,linear,arrays/train-01ea7588-d15-4mrad.npz
+train-01ea7588-d15-4mrad,target_256,previews/train-01ea7588-d15-4mrad_target_256.png,0.0,1.0,linear,arrays/train-01ea7588-d15-4mrad.npz
+train-01ea7588-d15-4mrad,prediction_MS4,previews/train-01ea7588-d15-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-01ea7588-d15-4mrad_MS4.npz
+train-01ea7588-d15-4mrad,prediction_MS16,previews/train-01ea7588-d15-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-01ea7588-d15-4mrad_MS16.npz
+train-1124c3ea-d09-1mrad,measured_log,previews/train-1124c3ea-d09-1mrad_measured_log.png,0.0,1.0,linear,arrays/train-1124c3ea-d09-1mrad.npz
+train-1124c3ea-d09-1mrad,potential_mean,previews/train-1124c3ea-d09-1mrad_potential_mean.png,0.0,136.2239990234375,linear,arrays/train-1124c3ea-d09-1mrad.npz
+train-1124c3ea-d09-1mrad,target_256,previews/train-1124c3ea-d09-1mrad_target_256.png,0.0,1.0,linear,arrays/train-1124c3ea-d09-1mrad.npz
+train-1124c3ea-d09-1mrad,prediction_MS4,previews/train-1124c3ea-d09-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-1124c3ea-d09-1mrad_MS4.npz
+train-1124c3ea-d09-1mrad,prediction_MS16,previews/train-1124c3ea-d09-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-1124c3ea-d09-1mrad_MS16.npz
+train-1124c3ea-d09-4mrad,measured_log,previews/train-1124c3ea-d09-4mrad_measured_log.png,0.0,1.0,linear,arrays/train-1124c3ea-d09-4mrad.npz
+train-1124c3ea-d09-4mrad,potential_mean,previews/train-1124c3ea-d09-4mrad_potential_mean.png,0.0,136.2239990234375,linear,arrays/train-1124c3ea-d09-4mrad.npz
+train-1124c3ea-d09-4mrad,target_256,previews/train-1124c3ea-d09-4mrad_target_256.png,0.0,1.0,linear,arrays/train-1124c3ea-d09-4mrad.npz
+train-1124c3ea-d09-4mrad,prediction_MS4,previews/train-1124c3ea-d09-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-1124c3ea-d09-4mrad_MS4.npz
+train-1124c3ea-d09-4mrad,prediction_MS16,previews/train-1124c3ea-d09-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-1124c3ea-d09-4mrad_MS16.npz
+train-1124c3ea-d09-2mrad,measured_log,previews/train-1124c3ea-d09-2mrad_measured_log.png,0.0,1.0,linear,arrays/train-1124c3ea-d09-2mrad.npz
+train-1124c3ea-d09-2mrad,potential_mean,previews/train-1124c3ea-d09-2mrad_potential_mean.png,0.0,136.2239990234375,linear,arrays/train-1124c3ea-d09-2mrad.npz
+train-1124c3ea-d09-2mrad,target_256,previews/train-1124c3ea-d09-2mrad_target_256.png,0.0,1.0,linear,arrays/train-1124c3ea-d09-2mrad.npz
+train-1124c3ea-d09-2mrad,prediction_MS4,previews/train-1124c3ea-d09-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-1124c3ea-d09-2mrad_MS4.npz
+train-1124c3ea-d09-2mrad,prediction_MS16,previews/train-1124c3ea-d09-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-1124c3ea-d09-2mrad_MS16.npz
+train-203650df-d20-1mrad,measured_log,previews/train-203650df-d20-1mrad_measured_log.png,0.0,1.0,linear,arrays/train-203650df-d20-1mrad.npz
+train-203650df-d20-1mrad,potential_mean,previews/train-203650df-d20-1mrad_potential_mean.png,0.0,375.2872009277344,linear,arrays/train-203650df-d20-1mrad.npz
+train-203650df-d20-1mrad,target_256,previews/train-203650df-d20-1mrad_target_256.png,0.0,1.0,linear,arrays/train-203650df-d20-1mrad.npz
+train-203650df-d20-1mrad,prediction_MS4,previews/train-203650df-d20-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-203650df-d20-1mrad_MS4.npz
+train-203650df-d20-1mrad,prediction_MS16,previews/train-203650df-d20-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-203650df-d20-1mrad_MS16.npz
+train-203650df-d20-2mrad,measured_log,previews/train-203650df-d20-2mrad_measured_log.png,0.0,1.0,linear,arrays/train-203650df-d20-2mrad.npz
+train-203650df-d20-2mrad,potential_mean,previews/train-203650df-d20-2mrad_potential_mean.png,0.0,375.2872009277344,linear,arrays/train-203650df-d20-2mrad.npz
+train-203650df-d20-2mrad,target_256,previews/train-203650df-d20-2mrad_target_256.png,0.0,1.0,linear,arrays/train-203650df-d20-2mrad.npz
+train-203650df-d20-2mrad,prediction_MS4,previews/train-203650df-d20-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-203650df-d20-2mrad_MS4.npz
+train-203650df-d20-2mrad,prediction_MS16,previews/train-203650df-d20-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-203650df-d20-2mrad_MS16.npz
+train-203650df-d20-4mrad,measured_log,previews/train-203650df-d20-4mrad_measured_log.png,0.0,1.0,linear,arrays/train-203650df-d20-4mrad.npz
+train-203650df-d20-4mrad,potential_mean,previews/train-203650df-d20-4mrad_potential_mean.png,0.0,375.2872009277344,linear,arrays/train-203650df-d20-4mrad.npz
+train-203650df-d20-4mrad,target_256,previews/train-203650df-d20-4mrad_target_256.png,0.0,1.0,linear,arrays/train-203650df-d20-4mrad.npz
+train-203650df-d20-4mrad,prediction_MS4,previews/train-203650df-d20-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-203650df-d20-4mrad_MS4.npz
+train-203650df-d20-4mrad,prediction_MS16,previews/train-203650df-d20-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/train-203650df-d20-4mrad_MS16.npz
+validation-01d19623-d01-4mrad,measured_log,previews/validation-01d19623-d01-4mrad_measured_log.png,0.0,1.0,linear,arrays/validation-01d19623-d01-4mrad.npz
+validation-01d19623-d01-4mrad,potential_mean,previews/validation-01d19623-d01-4mrad_potential_mean.png,0.0,7.542617321014404,linear,arrays/validation-01d19623-d01-4mrad.npz
+validation-01d19623-d01-4mrad,target_256,previews/validation-01d19623-d01-4mrad_target_256.png,0.0,1.0,linear,arrays/validation-01d19623-d01-4mrad.npz
+validation-01d19623-d01-4mrad,prediction_MS4,previews/validation-01d19623-d01-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-01d19623-d01-4mrad_MS4.npz
+validation-01d19623-d01-4mrad,prediction_MS16,previews/validation-01d19623-d01-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-01d19623-d01-4mrad_MS16.npz
+validation-01d19623-d01-2mrad,measured_log,previews/validation-01d19623-d01-2mrad_measured_log.png,0.0,1.0,linear,arrays/validation-01d19623-d01-2mrad.npz
+validation-01d19623-d01-2mrad,potential_mean,previews/validation-01d19623-d01-2mrad_potential_mean.png,0.0,7.542617321014404,linear,arrays/validation-01d19623-d01-2mrad.npz
+validation-01d19623-d01-2mrad,target_256,previews/validation-01d19623-d01-2mrad_target_256.png,0.0,1.0,linear,arrays/validation-01d19623-d01-2mrad.npz
+validation-01d19623-d01-2mrad,prediction_MS4,previews/validation-01d19623-d01-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-01d19623-d01-2mrad_MS4.npz
+validation-01d19623-d01-2mrad,prediction_MS16,previews/validation-01d19623-d01-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-01d19623-d01-2mrad_MS16.npz
+validation-01d19623-d01-1mrad,measured_log,previews/validation-01d19623-d01-1mrad_measured_log.png,0.0,1.0,linear,arrays/validation-01d19623-d01-1mrad.npz
+validation-01d19623-d01-1mrad,potential_mean,previews/validation-01d19623-d01-1mrad_potential_mean.png,0.0,7.542617321014404,linear,arrays/validation-01d19623-d01-1mrad.npz
+validation-01d19623-d01-1mrad,target_256,previews/validation-01d19623-d01-1mrad_target_256.png,0.0,1.0,linear,arrays/validation-01d19623-d01-1mrad.npz
+validation-01d19623-d01-1mrad,prediction_MS4,previews/validation-01d19623-d01-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-01d19623-d01-1mrad_MS4.npz
+validation-01d19623-d01-1mrad,prediction_MS16,previews/validation-01d19623-d01-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-01d19623-d01-1mrad_MS16.npz
+validation-151e7407-d09-1mrad,measured_log,previews/validation-151e7407-d09-1mrad_measured_log.png,0.0,1.0,linear,arrays/validation-151e7407-d09-1mrad.npz
+validation-151e7407-d09-1mrad,potential_mean,previews/validation-151e7407-d09-1mrad_potential_mean.png,0.0,31.743993759155273,linear,arrays/validation-151e7407-d09-1mrad.npz
+validation-151e7407-d09-1mrad,target_256,previews/validation-151e7407-d09-1mrad_target_256.png,0.0,1.0,linear,arrays/validation-151e7407-d09-1mrad.npz
+validation-151e7407-d09-1mrad,prediction_MS4,previews/validation-151e7407-d09-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-151e7407-d09-1mrad_MS4.npz
+validation-151e7407-d09-1mrad,prediction_MS16,previews/validation-151e7407-d09-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-151e7407-d09-1mrad_MS16.npz
+validation-151e7407-d09-2mrad,measured_log,previews/validation-151e7407-d09-2mrad_measured_log.png,0.0,1.0,linear,arrays/validation-151e7407-d09-2mrad.npz
+validation-151e7407-d09-2mrad,potential_mean,previews/validation-151e7407-d09-2mrad_potential_mean.png,0.0,31.743993759155273,linear,arrays/validation-151e7407-d09-2mrad.npz
+validation-151e7407-d09-2mrad,target_256,previews/validation-151e7407-d09-2mrad_target_256.png,0.0,1.0,linear,arrays/validation-151e7407-d09-2mrad.npz
+validation-151e7407-d09-2mrad,prediction_MS4,previews/validation-151e7407-d09-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-151e7407-d09-2mrad_MS4.npz
+validation-151e7407-d09-2mrad,prediction_MS16,previews/validation-151e7407-d09-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-151e7407-d09-2mrad_MS16.npz
+validation-151e7407-d09-4mrad,measured_log,previews/validation-151e7407-d09-4mrad_measured_log.png,0.0,1.0,linear,arrays/validation-151e7407-d09-4mrad.npz
+validation-151e7407-d09-4mrad,potential_mean,previews/validation-151e7407-d09-4mrad_potential_mean.png,0.0,31.743993759155273,linear,arrays/validation-151e7407-d09-4mrad.npz
+validation-151e7407-d09-4mrad,target_256,previews/validation-151e7407-d09-4mrad_target_256.png,0.0,1.0,linear,arrays/validation-151e7407-d09-4mrad.npz
+validation-151e7407-d09-4mrad,prediction_MS4,previews/validation-151e7407-d09-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-151e7407-d09-4mrad_MS4.npz
+validation-151e7407-d09-4mrad,prediction_MS16,previews/validation-151e7407-d09-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-151e7407-d09-4mrad_MS16.npz
+validation-1f1d9938-d05-1mrad,measured_log,previews/validation-1f1d9938-d05-1mrad_measured_log.png,0.0,1.0,linear,arrays/validation-1f1d9938-d05-1mrad.npz
+validation-1f1d9938-d05-1mrad,potential_mean,previews/validation-1f1d9938-d05-1mrad_potential_mean.png,0.0,64.81729125976562,linear,arrays/validation-1f1d9938-d05-1mrad.npz
+validation-1f1d9938-d05-1mrad,target_256,previews/validation-1f1d9938-d05-1mrad_target_256.png,0.0,1.0,linear,arrays/validation-1f1d9938-d05-1mrad.npz
+validation-1f1d9938-d05-1mrad,prediction_MS4,previews/validation-1f1d9938-d05-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-1f1d9938-d05-1mrad_MS4.npz
+validation-1f1d9938-d05-1mrad,prediction_MS16,previews/validation-1f1d9938-d05-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-1f1d9938-d05-1mrad_MS16.npz
+validation-1f1d9938-d05-4mrad,measured_log,previews/validation-1f1d9938-d05-4mrad_measured_log.png,0.0,1.0,linear,arrays/validation-1f1d9938-d05-4mrad.npz
+validation-1f1d9938-d05-4mrad,potential_mean,previews/validation-1f1d9938-d05-4mrad_potential_mean.png,0.0,64.81729125976562,linear,arrays/validation-1f1d9938-d05-4mrad.npz
+validation-1f1d9938-d05-4mrad,target_256,previews/validation-1f1d9938-d05-4mrad_target_256.png,0.0,1.0,linear,arrays/validation-1f1d9938-d05-4mrad.npz
+validation-1f1d9938-d05-4mrad,prediction_MS4,previews/validation-1f1d9938-d05-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-1f1d9938-d05-4mrad_MS4.npz
+validation-1f1d9938-d05-4mrad,prediction_MS16,previews/validation-1f1d9938-d05-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-1f1d9938-d05-4mrad_MS16.npz
+validation-1f1d9938-d05-2mrad,measured_log,previews/validation-1f1d9938-d05-2mrad_measured_log.png,0.0,1.0,linear,arrays/validation-1f1d9938-d05-2mrad.npz
+validation-1f1d9938-d05-2mrad,potential_mean,previews/validation-1f1d9938-d05-2mrad_potential_mean.png,0.0,64.81729125976562,linear,arrays/validation-1f1d9938-d05-2mrad.npz
+validation-1f1d9938-d05-2mrad,target_256,previews/validation-1f1d9938-d05-2mrad_target_256.png,0.0,1.0,linear,arrays/validation-1f1d9938-d05-2mrad.npz
+validation-1f1d9938-d05-2mrad,prediction_MS4,previews/validation-1f1d9938-d05-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-1f1d9938-d05-2mrad_MS4.npz
+validation-1f1d9938-d05-2mrad,prediction_MS16,previews/validation-1f1d9938-d05-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-1f1d9938-d05-2mrad_MS16.npz
+validation-82bf4921-d05-1mrad,measured_log,previews/validation-82bf4921-d05-1mrad_measured_log.png,0.0,1.0,linear,arrays/validation-82bf4921-d05-1mrad.npz
+validation-82bf4921-d05-1mrad,potential_mean,previews/validation-82bf4921-d05-1mrad_potential_mean.png,0.0,52.075435638427734,linear,arrays/validation-82bf4921-d05-1mrad.npz
+validation-82bf4921-d05-1mrad,target_256,previews/validation-82bf4921-d05-1mrad_target_256.png,0.0,1.0,linear,arrays/validation-82bf4921-d05-1mrad.npz
+validation-82bf4921-d05-1mrad,prediction_MS4,previews/validation-82bf4921-d05-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-82bf4921-d05-1mrad_MS4.npz
+validation-82bf4921-d05-1mrad,prediction_MS16,previews/validation-82bf4921-d05-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-82bf4921-d05-1mrad_MS16.npz
+validation-82bf4921-d05-2mrad,measured_log,previews/validation-82bf4921-d05-2mrad_measured_log.png,0.0,1.0,linear,arrays/validation-82bf4921-d05-2mrad.npz
+validation-82bf4921-d05-2mrad,potential_mean,previews/validation-82bf4921-d05-2mrad_potential_mean.png,0.0,52.075435638427734,linear,arrays/validation-82bf4921-d05-2mrad.npz
+validation-82bf4921-d05-2mrad,target_256,previews/validation-82bf4921-d05-2mrad_target_256.png,0.0,1.0,linear,arrays/validation-82bf4921-d05-2mrad.npz
+validation-82bf4921-d05-2mrad,prediction_MS4,previews/validation-82bf4921-d05-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-82bf4921-d05-2mrad_MS4.npz
+validation-82bf4921-d05-2mrad,prediction_MS16,previews/validation-82bf4921-d05-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-82bf4921-d05-2mrad_MS16.npz
+validation-82bf4921-d05-4mrad,measured_log,previews/validation-82bf4921-d05-4mrad_measured_log.png,0.0,1.0,linear,arrays/validation-82bf4921-d05-4mrad.npz
+validation-82bf4921-d05-4mrad,potential_mean,previews/validation-82bf4921-d05-4mrad_potential_mean.png,0.0,52.075435638427734,linear,arrays/validation-82bf4921-d05-4mrad.npz
+validation-82bf4921-d05-4mrad,target_256,previews/validation-82bf4921-d05-4mrad_target_256.png,0.0,1.0,linear,arrays/validation-82bf4921-d05-4mrad.npz
+validation-82bf4921-d05-4mrad,prediction_MS4,previews/validation-82bf4921-d05-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-82bf4921-d05-4mrad_MS4.npz
+validation-82bf4921-d05-4mrad,prediction_MS16,previews/validation-82bf4921-d05-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/validation-82bf4921-d05-4mrad_MS16.npz
+test-0853fce4-d02-4mrad,measured_log,previews/test-0853fce4-d02-4mrad_measured_log.png,0.0,1.0,linear,arrays/test-0853fce4-d02-4mrad.npz
+test-0853fce4-d02-4mrad,potential_mean,previews/test-0853fce4-d02-4mrad_potential_mean.png,0.0,40.68985366821289,linear,arrays/test-0853fce4-d02-4mrad.npz
+test-0853fce4-d02-4mrad,target_256,previews/test-0853fce4-d02-4mrad_target_256.png,0.0,1.0,linear,arrays/test-0853fce4-d02-4mrad.npz
+test-0853fce4-d02-4mrad,prediction_MS4,previews/test-0853fce4-d02-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-0853fce4-d02-4mrad_MS4.npz
+test-0853fce4-d02-4mrad,prediction_MS16,previews/test-0853fce4-d02-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-0853fce4-d02-4mrad_MS16.npz
+test-31ac7fb4-d00-1mrad,measured_log,previews/test-31ac7fb4-d00-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-31ac7fb4-d00-1mrad.npz
+test-31ac7fb4-d00-1mrad,potential_mean,previews/test-31ac7fb4-d00-1mrad_potential_mean.png,0.0,6.17717981338501,linear,arrays/test-31ac7fb4-d00-1mrad.npz
+test-31ac7fb4-d00-1mrad,target_256,previews/test-31ac7fb4-d00-1mrad_target_256.png,0.0,1.0,linear,arrays/test-31ac7fb4-d00-1mrad.npz
+test-31ac7fb4-d00-1mrad,prediction_MS4,previews/test-31ac7fb4-d00-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-31ac7fb4-d00-1mrad_MS4.npz
+test-31ac7fb4-d00-1mrad,prediction_MS16,previews/test-31ac7fb4-d00-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-31ac7fb4-d00-1mrad_MS16.npz
+test-321a7253-d19-1mrad,measured_log,previews/test-321a7253-d19-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-321a7253-d19-1mrad.npz
+test-321a7253-d19-1mrad,potential_mean,previews/test-321a7253-d19-1mrad_potential_mean.png,0.0,130.44358825683594,linear,arrays/test-321a7253-d19-1mrad.npz
+test-321a7253-d19-1mrad,target_256,previews/test-321a7253-d19-1mrad_target_256.png,0.0,1.0,linear,arrays/test-321a7253-d19-1mrad.npz
+test-321a7253-d19-1mrad,prediction_MS4,previews/test-321a7253-d19-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-321a7253-d19-1mrad_MS4.npz
+test-321a7253-d19-1mrad,prediction_MS16,previews/test-321a7253-d19-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-321a7253-d19-1mrad_MS16.npz
+test-45921095-d10-4mrad,measured_log,previews/test-45921095-d10-4mrad_measured_log.png,0.0,1.0,linear,arrays/test-45921095-d10-4mrad.npz
+test-45921095-d10-4mrad,potential_mean,previews/test-45921095-d10-4mrad_potential_mean.png,0.0,59.0602912902832,linear,arrays/test-45921095-d10-4mrad.npz
+test-45921095-d10-4mrad,target_256,previews/test-45921095-d10-4mrad_target_256.png,0.0,1.0,linear,arrays/test-45921095-d10-4mrad.npz
+test-45921095-d10-4mrad,prediction_MS4,previews/test-45921095-d10-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-45921095-d10-4mrad_MS4.npz
+test-45921095-d10-4mrad,prediction_MS16,previews/test-45921095-d10-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-45921095-d10-4mrad_MS16.npz
+test-45a56a07-d09-2mrad,measured_log,previews/test-45a56a07-d09-2mrad_measured_log.png,0.0,1.0,linear,arrays/test-45a56a07-d09-2mrad.npz
+test-45a56a07-d09-2mrad,potential_mean,previews/test-45a56a07-d09-2mrad_potential_mean.png,0.0,137.0126953125,linear,arrays/test-45a56a07-d09-2mrad.npz
+test-45a56a07-d09-2mrad,target_256,previews/test-45a56a07-d09-2mrad_target_256.png,0.0,1.0,linear,arrays/test-45a56a07-d09-2mrad.npz
+test-45a56a07-d09-2mrad,prediction_MS4,previews/test-45a56a07-d09-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-45a56a07-d09-2mrad_MS4.npz
+test-45a56a07-d09-2mrad,prediction_MS16,previews/test-45a56a07-d09-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-45a56a07-d09-2mrad_MS16.npz
+test-47cd8060-d14-1mrad,measured_log,previews/test-47cd8060-d14-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-47cd8060-d14-1mrad.npz
+test-47cd8060-d14-1mrad,potential_mean,previews/test-47cd8060-d14-1mrad_potential_mean.png,0.0,175.11346435546875,linear,arrays/test-47cd8060-d14-1mrad.npz
+test-47cd8060-d14-1mrad,target_256,previews/test-47cd8060-d14-1mrad_target_256.png,0.0,1.0,linear,arrays/test-47cd8060-d14-1mrad.npz
+test-47cd8060-d14-1mrad,prediction_MS4,previews/test-47cd8060-d14-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-47cd8060-d14-1mrad_MS4.npz
+test-47cd8060-d14-1mrad,prediction_MS16,previews/test-47cd8060-d14-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-47cd8060-d14-1mrad_MS16.npz
+test-55767653-d14-2mrad,measured_log,previews/test-55767653-d14-2mrad_measured_log.png,0.0,1.0,linear,arrays/test-55767653-d14-2mrad.npz
+test-55767653-d14-2mrad,potential_mean,previews/test-55767653-d14-2mrad_potential_mean.png,0.0,167.72576904296875,linear,arrays/test-55767653-d14-2mrad.npz
+test-55767653-d14-2mrad,target_256,previews/test-55767653-d14-2mrad_target_256.png,0.0,1.0,linear,arrays/test-55767653-d14-2mrad.npz
+test-55767653-d14-2mrad,prediction_MS4,previews/test-55767653-d14-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-55767653-d14-2mrad_MS4.npz
+test-55767653-d14-2mrad,prediction_MS16,previews/test-55767653-d14-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-55767653-d14-2mrad_MS16.npz
+test-5d8db7a1-d17-2mrad,measured_log,previews/test-5d8db7a1-d17-2mrad_measured_log.png,0.0,1.0,linear,arrays/test-5d8db7a1-d17-2mrad.npz
+test-5d8db7a1-d17-2mrad,potential_mean,previews/test-5d8db7a1-d17-2mrad_potential_mean.png,0.0,267.11492919921875,linear,arrays/test-5d8db7a1-d17-2mrad.npz
+test-5d8db7a1-d17-2mrad,target_256,previews/test-5d8db7a1-d17-2mrad_target_256.png,0.0,1.0,linear,arrays/test-5d8db7a1-d17-2mrad.npz
+test-5d8db7a1-d17-2mrad,prediction_MS4,previews/test-5d8db7a1-d17-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-5d8db7a1-d17-2mrad_MS4.npz
+test-5d8db7a1-d17-2mrad,prediction_MS16,previews/test-5d8db7a1-d17-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-5d8db7a1-d17-2mrad_MS16.npz
+test-79843a27-d19-4mrad,measured_log,previews/test-79843a27-d19-4mrad_measured_log.png,0.0,1.0,linear,arrays/test-79843a27-d19-4mrad.npz
+test-79843a27-d19-4mrad,potential_mean,previews/test-79843a27-d19-4mrad_potential_mean.png,0.0,174.74664306640625,linear,arrays/test-79843a27-d19-4mrad.npz
+test-79843a27-d19-4mrad,target_256,previews/test-79843a27-d19-4mrad_target_256.png,0.0,1.0,linear,arrays/test-79843a27-d19-4mrad.npz
+test-79843a27-d19-4mrad,prediction_MS4,previews/test-79843a27-d19-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-79843a27-d19-4mrad_MS4.npz
+test-79843a27-d19-4mrad,prediction_MS16,previews/test-79843a27-d19-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-79843a27-d19-4mrad_MS16.npz
+test-7cf65c7d-d02-1mrad,measured_log,previews/test-7cf65c7d-d02-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-7cf65c7d-d02-1mrad.npz
+test-7cf65c7d-d02-1mrad,potential_mean,previews/test-7cf65c7d-d02-1mrad_potential_mean.png,0.0,17.012033462524414,linear,arrays/test-7cf65c7d-d02-1mrad.npz
+test-7cf65c7d-d02-1mrad,target_256,previews/test-7cf65c7d-d02-1mrad_target_256.png,0.0,1.0,linear,arrays/test-7cf65c7d-d02-1mrad.npz
+test-7cf65c7d-d02-1mrad,prediction_MS4,previews/test-7cf65c7d-d02-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-7cf65c7d-d02-1mrad_MS4.npz
+test-7cf65c7d-d02-1mrad,prediction_MS16,previews/test-7cf65c7d-d02-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-7cf65c7d-d02-1mrad_MS16.npz
+test-7d29b093-d24-1mrad,measured_log,previews/test-7d29b093-d24-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-7d29b093-d24-1mrad.npz
+test-7d29b093-d24-1mrad,potential_mean,previews/test-7d29b093-d24-1mrad_potential_mean.png,0.0,557.0795288085938,linear,arrays/test-7d29b093-d24-1mrad.npz
+test-7d29b093-d24-1mrad,target_256,previews/test-7d29b093-d24-1mrad_target_256.png,0.0,1.0,linear,arrays/test-7d29b093-d24-1mrad.npz
+test-7d29b093-d24-1mrad,prediction_MS4,previews/test-7d29b093-d24-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-7d29b093-d24-1mrad_MS4.npz
+test-7d29b093-d24-1mrad,prediction_MS16,previews/test-7d29b093-d24-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-7d29b093-d24-1mrad_MS16.npz
+test-999c4d1a-d15-1mrad,measured_log,previews/test-999c4d1a-d15-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-999c4d1a-d15-1mrad.npz
+test-999c4d1a-d15-1mrad,potential_mean,previews/test-999c4d1a-d15-1mrad_potential_mean.png,0.0,97.53118896484375,linear,arrays/test-999c4d1a-d15-1mrad.npz
+test-999c4d1a-d15-1mrad,target_256,previews/test-999c4d1a-d15-1mrad_target_256.png,0.0,1.0,linear,arrays/test-999c4d1a-d15-1mrad.npz
+test-999c4d1a-d15-1mrad,prediction_MS4,previews/test-999c4d1a-d15-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-999c4d1a-d15-1mrad_MS4.npz
+test-999c4d1a-d15-1mrad,prediction_MS16,previews/test-999c4d1a-d15-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-999c4d1a-d15-1mrad_MS16.npz
+test-ab779497-d03-4mrad,measured_log,previews/test-ab779497-d03-4mrad_measured_log.png,0.0,1.0,linear,arrays/test-ab779497-d03-4mrad.npz
+test-ab779497-d03-4mrad,potential_mean,previews/test-ab779497-d03-4mrad_potential_mean.png,0.0,41.21116256713867,linear,arrays/test-ab779497-d03-4mrad.npz
+test-ab779497-d03-4mrad,target_256,previews/test-ab779497-d03-4mrad_target_256.png,0.0,1.0,linear,arrays/test-ab779497-d03-4mrad.npz
+test-ab779497-d03-4mrad,prediction_MS4,previews/test-ab779497-d03-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-ab779497-d03-4mrad_MS4.npz
+test-ab779497-d03-4mrad,prediction_MS16,previews/test-ab779497-d03-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-ab779497-d03-4mrad_MS16.npz
+test-ab779497-d02-1mrad,measured_log,previews/test-ab779497-d02-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-ab779497-d02-1mrad.npz
+test-ab779497-d02-1mrad,potential_mean,previews/test-ab779497-d02-1mrad_potential_mean.png,0.0,28.88975715637207,linear,arrays/test-ab779497-d02-1mrad.npz
+test-ab779497-d02-1mrad,target_256,previews/test-ab779497-d02-1mrad_target_256.png,0.0,1.0,linear,arrays/test-ab779497-d02-1mrad.npz
+test-ab779497-d02-1mrad,prediction_MS4,previews/test-ab779497-d02-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-ab779497-d02-1mrad_MS4.npz
+test-ab779497-d02-1mrad,prediction_MS16,previews/test-ab779497-d02-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-ab779497-d02-1mrad_MS16.npz
+test-b8aca258-d00-4mrad,measured_log,previews/test-b8aca258-d00-4mrad_measured_log.png,0.0,1.0,linear,arrays/test-b8aca258-d00-4mrad.npz
+test-b8aca258-d00-4mrad,potential_mean,previews/test-b8aca258-d00-4mrad_potential_mean.png,0.0,3.930767774581909,linear,arrays/test-b8aca258-d00-4mrad.npz
+test-b8aca258-d00-4mrad,target_256,previews/test-b8aca258-d00-4mrad_target_256.png,0.0,1.0,linear,arrays/test-b8aca258-d00-4mrad.npz
+test-b8aca258-d00-4mrad,prediction_MS4,previews/test-b8aca258-d00-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-b8aca258-d00-4mrad_MS4.npz
+test-b8aca258-d00-4mrad,prediction_MS16,previews/test-b8aca258-d00-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-b8aca258-d00-4mrad_MS16.npz
+test-c5559671-d00-1mrad,measured_log,previews/test-c5559671-d00-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-c5559671-d00-1mrad.npz
+test-c5559671-d00-1mrad,potential_mean,previews/test-c5559671-d00-1mrad_potential_mean.png,0.0,6.893075466156006,linear,arrays/test-c5559671-d00-1mrad.npz
+test-c5559671-d00-1mrad,target_256,previews/test-c5559671-d00-1mrad_target_256.png,0.0,1.0,linear,arrays/test-c5559671-d00-1mrad.npz
+test-c5559671-d00-1mrad,prediction_MS4,previews/test-c5559671-d00-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-c5559671-d00-1mrad_MS4.npz
+test-c5559671-d00-1mrad,prediction_MS16,previews/test-c5559671-d00-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-c5559671-d00-1mrad_MS16.npz
+test-d39ceefc-d23-1mrad,measured_log,previews/test-d39ceefc-d23-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-d39ceefc-d23-1mrad.npz
+test-d39ceefc-d23-1mrad,potential_mean,previews/test-d39ceefc-d23-1mrad_potential_mean.png,0.0,572.1043090820312,linear,arrays/test-d39ceefc-d23-1mrad.npz
+test-d39ceefc-d23-1mrad,target_256,previews/test-d39ceefc-d23-1mrad_target_256.png,0.0,1.0,linear,arrays/test-d39ceefc-d23-1mrad.npz
+test-d39ceefc-d23-1mrad,prediction_MS4,previews/test-d39ceefc-d23-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-d39ceefc-d23-1mrad_MS4.npz
+test-d39ceefc-d23-1mrad,prediction_MS16,previews/test-d39ceefc-d23-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-d39ceefc-d23-1mrad_MS16.npz
+test-ec2d9b35-d02-2mrad,measured_log,previews/test-ec2d9b35-d02-2mrad_measured_log.png,0.0,1.0,linear,arrays/test-ec2d9b35-d02-2mrad.npz
+test-ec2d9b35-d02-2mrad,potential_mean,previews/test-ec2d9b35-d02-2mrad_potential_mean.png,0.0,8.264915466308594,linear,arrays/test-ec2d9b35-d02-2mrad.npz
+test-ec2d9b35-d02-2mrad,target_256,previews/test-ec2d9b35-d02-2mrad_target_256.png,0.0,1.0,linear,arrays/test-ec2d9b35-d02-2mrad.npz
+test-ec2d9b35-d02-2mrad,prediction_MS4,previews/test-ec2d9b35-d02-2mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-ec2d9b35-d02-2mrad_MS4.npz
+test-ec2d9b35-d02-2mrad,prediction_MS16,previews/test-ec2d9b35-d02-2mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-ec2d9b35-d02-2mrad_MS16.npz
+test-f419e97e-d22-4mrad,measured_log,previews/test-f419e97e-d22-4mrad_measured_log.png,0.0,1.0,linear,arrays/test-f419e97e-d22-4mrad.npz
+test-f419e97e-d22-4mrad,potential_mean,previews/test-f419e97e-d22-4mrad_potential_mean.png,0.0,595.4396362304688,linear,arrays/test-f419e97e-d22-4mrad.npz
+test-f419e97e-d22-4mrad,target_256,previews/test-f419e97e-d22-4mrad_target_256.png,0.0,1.0,linear,arrays/test-f419e97e-d22-4mrad.npz
+test-f419e97e-d22-4mrad,prediction_MS4,previews/test-f419e97e-d22-4mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-f419e97e-d22-4mrad_MS4.npz
+test-f419e97e-d22-4mrad,prediction_MS16,previews/test-f419e97e-d22-4mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-f419e97e-d22-4mrad_MS16.npz
+test-f78af8d7-d03-1mrad,measured_log,previews/test-f78af8d7-d03-1mrad_measured_log.png,0.0,1.0,linear,arrays/test-f78af8d7-d03-1mrad.npz
+test-f78af8d7-d03-1mrad,potential_mean,previews/test-f78af8d7-d03-1mrad_potential_mean.png,0.0,77.37551879882812,linear,arrays/test-f78af8d7-d03-1mrad.npz
+test-f78af8d7-d03-1mrad,target_256,previews/test-f78af8d7-d03-1mrad_target_256.png,0.0,1.0,linear,arrays/test-f78af8d7-d03-1mrad.npz
+test-f78af8d7-d03-1mrad,prediction_MS4,previews/test-f78af8d7-d03-1mrad_prediction_MS4.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-f78af8d7-d03-1mrad_MS4.npz
+test-f78af8d7-d03-1mrad,prediction_MS16,previews/test-f78af8d7-d03-1mrad_prediction_MS16.png,0.0,1.0,sigmoid of the 256 logits,arrays/test-f78af8d7-d03-1mrad_MS16.npz

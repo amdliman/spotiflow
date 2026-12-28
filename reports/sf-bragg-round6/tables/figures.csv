@@ -1,0 +1,19 @@
+file,title,sources
+figures/architecture.png,"Shared network, supervised grids, loss weights and the deployed path",tables/routing.csv
+figures/projected_spacing.png,Pair separation after projection to each grid,tables/projected_spacing.csv
+figures/saturation.png,Saturation and retention of targets and predictions by grid,tables/targets.csv; tables/heatmaps.csv
+figures/effects.png,Paired differences with 95 % family intervals and seed values,tables/effects.csv
+figures/fp_curves.png,Recovery against counted false positives per frame,tables/curves.csv.gz
+figures/precision_recall.png,Precision against recall,tables/curves.csv.gz
+figures/localization.png,Localization on common sites before and after the flow,tables/localization_histogram.csv
+figures/pairs_by_distance_and_overlap.png,Pair recovery by separation and by nominal overlap,tables/groups.csv.gz
+figures/angle_and_thickness.png,Close pairs and weak sites by angle and thickness,tables/groups.csv.gz
+figures/strength_density_neighbors.png,"Site recall by strength, density and nearest neighbor",tables/groups.csv.gz
+figures/loss_stages.png,First step at which close pairs are lost,tables/pair_stages.csv
+figures/learning_curves.png,Losses per epoch,tables/learning_curves.csv
+figures/compute.png,"Training time, memory and latency",tables/efficiency.csv; tables/latency.csv
+figures/targets_16.png,The sixteen targets of a training frame with the pairs each keeps,tables/targets.csv
+figures/training_progress.png,Finest heatmap of a development frame during training,examples/progress.csv
+figures/close_pair_crops.png,"Close pairs: pattern, target and both predictions",examples/crops.csv; examples/detections.csv.gz
+figures/predicted_grids.png,Every trained output of both systems for one frame,examples/planes.csv
+figures/example_targets.png,The sixteen targets of the same frame,examples/planes.csv

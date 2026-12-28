@@ -1,0 +1,57 @@
+device,seed,check,passed,expected,found
+cpu,0,Round 5 receipt valid under the present Round 5 configuration and training code,True,true,true
+cpu,0,Round 5 validation proposals valid,True,true,true
+cpu,0,Round 6 training configuration,True,"""b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287""","""b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287"""
+cpu,0,checkpoint hash,True,"""cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587""","""cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587"""
+cpu,0,complete,True,"[""complete"", 4, 11792]","[""complete"", 4, 11792]"
+cpu,0,data digests,True,"{""frames"": ""6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5"", ""inner_split"": ""207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e""}","{""frames"": ""6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5"", ""inner_split"": ""207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e""}"
+cpu,0,example orders,True,"{""0"": ""17898e797c08d8deab2f48a7b2e99ab3d7153abb14ea953033df465167019585"", ""1"": ""e9f651991be56340ed3eda749b8c8223aff5ecf51002faad8bd099988c54b7e9"", ""2"": ""40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f2","{""0"": ""17898e797c08d8deab2f48a7b2e99ab3d7153abb14ea953033df465167019585"", ""1"": ""e9f651991be56340ed3eda749b8c8223aff5ecf51002faad8bd099988c54b7e9"", ""2"": ""40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f2"
+cpu,0,files present,True,[],[]
+cpu,0,final update of the checkpoint,True,11792,11792
+cpu,0,fit signature,True,"""e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce""","""e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce"""
+cpu,0,horizon,True,11792,11792
+cpu,0,initialization,True,"{""detector"": ""a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b"", ""unet"": ""1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97""}","{""detector"": ""a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b"", ""unet"": ""1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97""}"
+cpu,0,last logged update,True,11792,11792
+cpu,0,numerics,True,"{""cudnn_allow_tf32"": true, ""deterministic"": true, ""matmul_allow_tf32"": false, ""precision"": ""fp32""}","{""cudnn_allow_tf32"": true, ""deterministic"": true, ""matmul_allow_tf32"": false, ""precision"": ""fp32""}"
+cpu,0,parameters,True,11843331,11843331
+cpu,0,recorded predictions: common_anchors,True,0.99,0.9972170767130197
+cpu,0,recorded predictions: largest_logit_difference,True,0.05,0.02205681800842285
+cpu,0,recorded predictions: moved_share,True,0.002,0.00047092886357888496
+cpu,0,sidecar signature,True,"""e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce""","""e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce"""
+cpu,0,"step parity, final weights",True,1e-06,0.0
+cpu,0,"step parity, initial weights",True,1e-06,0.0
+cpu,0,training rows,True,47175,47175
+cpu,1,Round 5 receipt valid under the present Round 5 configuration and training code,True,true,true
+cpu,1,Round 5 validation proposals valid,True,true,true
+cpu,1,Round 6 training configuration,True,"""b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287""","""b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287"""
+cpu,1,checkpoint hash,True,"""0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224""","""0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224"""
+cpu,1,complete,True,"[""complete"", 4, 11792]","[""complete"", 4, 11792]"
+cpu,1,data digests,True,"{""frames"": ""6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5"", ""inner_split"": ""207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e""}","{""frames"": ""6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5"", ""inner_split"": ""207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e""}"
+cpu,1,example orders,True,"{""0"": ""146487edd2efe09c45362cd26ba20e2bba2ae2b617f331e0b95a42030b299382"", ""1"": ""3730485f9a9802a5d7f3baab5058cbfd2b5b2cb225a6a2593b274e0607c6775e"", ""2"": ""7e4da86114256fb8884167a71c10887b2fd749fd3c667dd","{""0"": ""146487edd2efe09c45362cd26ba20e2bba2ae2b617f331e0b95a42030b299382"", ""1"": ""3730485f9a9802a5d7f3baab5058cbfd2b5b2cb225a6a2593b274e0607c6775e"", ""2"": ""7e4da86114256fb8884167a71c10887b2fd749fd3c667dd"
+cpu,1,files present,True,[],[]
+cpu,1,final update of the checkpoint,True,11792,11792
+cpu,1,fit signature,True,"""1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8""","""1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8"""
+cpu,1,horizon,True,11792,11792
+cpu,1,initialization,True,"{""detector"": ""dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0"", ""unet"": ""99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697""}","{""detector"": ""dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0"", ""unet"": ""99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697""}"
+cpu,1,last logged update,True,11792,11792
+cpu,1,numerics,True,"{""cudnn_allow_tf32"": true, ""deterministic"": true, ""matmul_allow_tf32"": false, ""precision"": ""fp32""}","{""cudnn_allow_tf32"": true, ""deterministic"": true, ""matmul_allow_tf32"": false, ""precision"": ""fp32""}"
+cpu,1,parameters,True,11843331,11843331
+cpu,1,recorded predictions: common_anchors,True,0.99,0.9968979143895175
+cpu,1,recorded predictions: largest_logit_difference,True,0.05,0.01990342140197754
+cpu,1,recorded predictions: moved_share,True,0.002,0.00042614393011239544
+cpu,1,sidecar signature,True,"""1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8""","""1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8"""
+cpu,1,"step parity, final weights",True,1e-06,0.0
+cpu,1,"step parity, initial weights",True,1e-06,0.0
+cpu,1,training rows,True,47175,47175
+cuda,0,checkpoint hash,True,"""cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587""","""cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587"""
+cuda,0,recorded predictions: common_anchors,True,0.999,1.0
+cuda,0,recorded predictions: largest_logit_difference,True,0.01,0.0
+cuda,0,recorded predictions: moved_share,True,0.001,0.0
+cuda,0,"step parity, final weights",True,1e-06,0.0
+cuda,0,"step parity, initial weights",True,1e-06,0.0
+cuda,1,checkpoint hash,True,"""0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224""","""0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224"""
+cuda,1,recorded predictions: common_anchors,True,0.999,1.0
+cuda,1,recorded predictions: largest_logit_difference,True,0.01,0.0
+cuda,1,recorded predictions: moved_share,True,0.001,0.0
+cuda,1,"step parity, final weights",True,1e-06,0.0
+cuda,1,"step parity, initial weights",True,1e-06,0.0

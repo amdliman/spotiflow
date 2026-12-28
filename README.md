@@ -381,6 +381,60 @@ python -m pytest tests/test_round5_*.py         # ~4 min on CPU
 
 The package holds data only; the report is written elsewhere. Results count only if the summary says `verified: true`.
 
+## Round 6: more heatmap grids for close pairs (`sf-bragg-round6`)
+
+Does supervising twelve extra intermediate heatmap grids recover more close pairs at the same false-positive cost?
+
+| System | Supervised heatmaps | Rest |
+|---|---|---|
+| MS4 | 256, 128, 64, 32 (the Round 5 baseline B0) | same U-Net, flow, input, labels, order, optimizer and decoder |
+| MS16 | the same four and 223, 194, 169, 147, 111, 97, 84, 74, 56, 49, 42, 37 | the same; no extra parameters, only the 256 map is decoded |
+
+Both systems give the auxiliary heatmaps the same total loss weight. The endpoint is the share of A8 pairs at 2.5 to 4 px
+with both centers found at 50 counted FP per frame on test, MS16 minus MS4, over three paired seeds.
+
+The brief is `prompts/Spotiflow_Round_6_Agent_Prompt.md`; settings: `configs/round6.yaml`; code:
+`src/bragg_spotiflow/round6/`. Earlier runs are only read; the 3,225 withheld frames stay closed.
+
+```bash
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round6.sh all --gpu-hours 4
+```
+
+The command finishes missing CPU checks on the login node, validates both requests with `sbatch --test-only` and submits
+two jobs. Repeating it after a pause or failure runs only what is missing; nothing is requeued automatically.
+
+| Job | Node, limit | Work |
+|---|---|---|
+| `sfb6-gpu-<token>` | 1 shared A100, 03:34:00 on a fresh budget (about 2.3 h expected) | reuse check of B0 on the GPU, timing, the schedule, all fits, validation, the lock, one test pass per fit |
+| `sfb6-cpu` | 64 shared CPU threads, 3 h, after the GPU job succeeds | test labels, scoring, paired family bootstrap, decision, figures, data package, independent recount |
+
+- **Budget.** `--gpu-hours` limits all GPU time of the round, failed and earlier jobs included, and can never exceed 4. The
+  record is `<runs>/sf-bragg-round6-budget/`. A job without final accounting keeps its whole request reserved and blocks
+  a new one. Do not delete this folder.
+- **Baseline.** The Round 5 fits B0 seeds 0 and 1 stand for MS4 only if every reuse check passes on the CPU and on the GPU.
+  Otherwise the seed is trained again.
+- **Schedule.** The job times both systems and takes the first row that fits with a 20% margin: 3 seeds x 4 epochs, 2 x 4,
+  2 x 3, 2 x 2. Results never enter this choice. If no row fits, no fit starts.
+
+```bash
+bash slurm/launch_round6.sh status              # units, schedule, GPU balance, verdict; changes nothing
+bash slurm/launch_round6.sh prepare             # only the CPU checks, about 8 min on a login node
+bash slurm/launch_round6.sh preflight           # forecast; let Slurm validate both requests, submit nothing
+bash slurm/launch_round6.sh all --dry-run       # print the two sbatch commands
+python -m pytest tests/test_round6_*.py         # CPU, about 6 min
+eval "$(python -m bragg_spotiflow.round6 make-smoke)"      # miniature of the whole chain on the CPU, about 20 min
+python -m bragg_spotiflow.round6 launch prepare && python -m bragg_spotiflow.round6 run-gpu --device cpu
+python -m bragg_spotiflow.round6 run-cpu --workers 3 && python -m bragg_spotiflow.round6 check-smoke
+```
+
+| Output | Content |
+|---|---|
+| `reports/sf-bragg-round6/`, `.zip` | `round6_summary.json` (start here), `FIELDS.csv`, `tables/`, `figures/`, `examples/`, `metadata/`, `SHA256SUMS` |
+| `<runs>/sf-bragg-round6/` | checkpoints, candidates, events, bootstrap draws, the lock, logs |
+
+The package holds data and figures; the report is written elsewhere. Results count only if the summary says
+`verified: true`.
+
 ## Tests
 
 ```bash

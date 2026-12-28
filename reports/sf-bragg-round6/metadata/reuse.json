@@ -1,0 +1,378 @@
+{
+  "device": "cpu",
+  "frames": "d7de4300478a32cc3081541604bf60f003dc13d2fe3a968e4b5aebdb296890df",
+  "not_archived": [
+    2
+  ],
+  "seeds": {
+    "0": {
+      "accepted": true,
+      "checks": {
+        "Round 5 receipt valid under the present Round 5 configuration and training code": {
+          "expected": true,
+          "found": true,
+          "passed": true
+        },
+        "Round 5 validation proposals valid": {
+          "expected": true,
+          "found": true,
+          "passed": true
+        },
+        "Round 6 training configuration": {
+          "expected": "b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287",
+          "found": "b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287",
+          "passed": true
+        },
+        "checkpoint hash": {
+          "expected": "cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587",
+          "found": "cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587",
+          "passed": true
+        },
+        "complete": {
+          "expected": [
+            "complete",
+            4,
+            11792
+          ],
+          "found": [
+            "complete",
+            4,
+            11792
+          ],
+          "passed": true
+        },
+        "data digests": {
+          "expected": {
+            "frames": "6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5",
+            "inner_split": "207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e"
+          },
+          "found": {
+            "frames": "6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5",
+            "inner_split": "207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e"
+          },
+          "passed": true
+        },
+        "example orders": {
+          "expected": {
+            "0": "17898e797c08d8deab2f48a7b2e99ab3d7153abb14ea953033df465167019585",
+            "1": "e9f651991be56340ed3eda749b8c8223aff5ecf51002faad8bd099988c54b7e9",
+            "2": "40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f26b7223556004b2087",
+            "3": "55cf73197da87fba2e5318597f26a40dea61bbb99f67b7b186b79a6314b64096"
+          },
+          "found": {
+            "0": "17898e797c08d8deab2f48a7b2e99ab3d7153abb14ea953033df465167019585",
+            "1": "e9f651991be56340ed3eda749b8c8223aff5ecf51002faad8bd099988c54b7e9",
+            "2": "40a28ac18e6573e382acdef42d27130688e1fbba6f5b2f26b7223556004b2087",
+            "3": "55cf73197da87fba2e5318597f26a40dea61bbb99f67b7b186b79a6314b64096"
+          },
+          "passed": true
+        },
+        "files present": {
+          "expected": [],
+          "found": [],
+          "passed": true
+        },
+        "final update of the checkpoint": {
+          "expected": 11792,
+          "found": 11792,
+          "passed": true
+        },
+        "fit signature": {
+          "expected": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+          "found": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+          "passed": true
+        },
+        "horizon": {
+          "expected": 11792,
+          "found": 11792,
+          "passed": true
+        },
+        "initialization": {
+          "expected": {
+            "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+            "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+          },
+          "found": {
+            "detector": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+            "unet": "1eec7d6ef8dfc0eaad12c5fa3ae94adb8863e42c3be30a209f623b90cda7ba97"
+          },
+          "passed": true
+        },
+        "last logged update": {
+          "expected": 11792,
+          "found": 11792,
+          "passed": true
+        },
+        "numerics": {
+          "expected": {
+            "cudnn_allow_tf32": true,
+            "deterministic": true,
+            "matmul_allow_tf32": false,
+            "precision": "fp32"
+          },
+          "found": {
+            "cudnn_allow_tf32": true,
+            "deterministic": true,
+            "matmul_allow_tf32": false,
+            "precision": "fp32"
+          },
+          "passed": true
+        },
+        "parameters": {
+          "expected": 11843331,
+          "found": 11843331,
+          "passed": true
+        },
+        "recorded predictions: common_anchors": {
+          "expected": 0.99,
+          "found": 0.9972170767130197,
+          "passed": true
+        },
+        "recorded predictions: largest_logit_difference": {
+          "expected": 0.05,
+          "found": 0.02205681800842285,
+          "passed": true
+        },
+        "recorded predictions: moved_share": {
+          "expected": 0.002,
+          "found": 0.00047092886357888496,
+          "passed": true
+        },
+        "sidecar signature": {
+          "expected": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+          "found": "e065cdc952a22b17507ed744748ea7fadff69c1f4771de6d745022706a3ae9ce",
+          "passed": true
+        },
+        "step parity, final weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        },
+        "step parity, initial weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        },
+        "training rows": {
+          "expected": 47175,
+          "found": 47175,
+          "passed": true
+        }
+      },
+      "device": "cpu",
+      "failed": [],
+      "live": {
+        "recorded predictions": {
+          "changed_suppression": 0,
+          "common_anchors": 0.9972170767130197,
+          "frames": 96,
+          "largest_logit_difference": 0.02205681800842285,
+          "largest_position_difference_px": 1.4141961966175796,
+          "maxima": 114995,
+          "median_logit_difference": 0.0007469654083251953,
+          "moved_share": 0.00047092886357888496,
+          "recorded_maxima": 114979
+        },
+        "step parity, final weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        },
+        "step parity, initial weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        }
+      },
+      "seed": 0,
+      "utc": "2026-12-27T19:40:59Z"
+    },
+    "1": {
+      "accepted": true,
+      "checks": {
+        "Round 5 receipt valid under the present Round 5 configuration and training code": {
+          "expected": true,
+          "found": true,
+          "passed": true
+        },
+        "Round 5 validation proposals valid": {
+          "expected": true,
+          "found": true,
+          "passed": true
+        },
+        "Round 6 training configuration": {
+          "expected": "b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287",
+          "found": "b2f8ef9df581b91849f0fdc536969e39f330c6158f44559476f9b4e4e9884287",
+          "passed": true
+        },
+        "checkpoint hash": {
+          "expected": "0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224",
+          "found": "0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224",
+          "passed": true
+        },
+        "complete": {
+          "expected": [
+            "complete",
+            4,
+            11792
+          ],
+          "found": [
+            "complete",
+            4,
+            11792
+          ],
+          "passed": true
+        },
+        "data digests": {
+          "expected": {
+            "frames": "6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5",
+            "inner_split": "207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e"
+          },
+          "found": {
+            "frames": "6dbb0842f5b25535992bafd284cb71097e3e3a5054f781e9242145fcdd0079c5",
+            "inner_split": "207c6a4a9961bdff97e35b009a173d1247caa6fb18e06ce6d824a247eda9935e"
+          },
+          "passed": true
+        },
+        "example orders": {
+          "expected": {
+            "0": "146487edd2efe09c45362cd26ba20e2bba2ae2b617f331e0b95a42030b299382",
+            "1": "3730485f9a9802a5d7f3baab5058cbfd2b5b2cb225a6a2593b274e0607c6775e",
+            "2": "7e4da86114256fb8884167a71c10887b2fd749fd3c667dd758be540821e1fcdf",
+            "3": "d3875940bf892c3ac0218959c8c73fbcf00e7b5ad69da15235fa8e827eafc2d7"
+          },
+          "found": {
+            "0": "146487edd2efe09c45362cd26ba20e2bba2ae2b617f331e0b95a42030b299382",
+            "1": "3730485f9a9802a5d7f3baab5058cbfd2b5b2cb225a6a2593b274e0607c6775e",
+            "2": "7e4da86114256fb8884167a71c10887b2fd749fd3c667dd758be540821e1fcdf",
+            "3": "d3875940bf892c3ac0218959c8c73fbcf00e7b5ad69da15235fa8e827eafc2d7"
+          },
+          "passed": true
+        },
+        "files present": {
+          "expected": [],
+          "found": [],
+          "passed": true
+        },
+        "final update of the checkpoint": {
+          "expected": 11792,
+          "found": 11792,
+          "passed": true
+        },
+        "fit signature": {
+          "expected": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+          "found": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+          "passed": true
+        },
+        "horizon": {
+          "expected": 11792,
+          "found": 11792,
+          "passed": true
+        },
+        "initialization": {
+          "expected": {
+            "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+            "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+          },
+          "found": {
+            "detector": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0",
+            "unet": "99bd04103619fa1efc783cd349911a57850f318ce555c10b4284259882bf1697"
+          },
+          "passed": true
+        },
+        "last logged update": {
+          "expected": 11792,
+          "found": 11792,
+          "passed": true
+        },
+        "numerics": {
+          "expected": {
+            "cudnn_allow_tf32": true,
+            "deterministic": true,
+            "matmul_allow_tf32": false,
+            "precision": "fp32"
+          },
+          "found": {
+            "cudnn_allow_tf32": true,
+            "deterministic": true,
+            "matmul_allow_tf32": false,
+            "precision": "fp32"
+          },
+          "passed": true
+        },
+        "parameters": {
+          "expected": 11843331,
+          "found": 11843331,
+          "passed": true
+        },
+        "recorded predictions: common_anchors": {
+          "expected": 0.99,
+          "found": 0.9968979143895175,
+          "passed": true
+        },
+        "recorded predictions: largest_logit_difference": {
+          "expected": 0.05,
+          "found": 0.01990342140197754,
+          "passed": true
+        },
+        "recorded predictions: moved_share": {
+          "expected": 0.002,
+          "found": 0.00042614393011239544,
+          "passed": true
+        },
+        "sidecar signature": {
+          "expected": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+          "found": "1e14e5358780ce5d4f7a22290d5ef716a180eaae76430dbcc7bcec336f2e7fa8",
+          "passed": true
+        },
+        "step parity, final weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        },
+        "step parity, initial weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        },
+        "training rows": {
+          "expected": 47175,
+          "found": 47175,
+          "passed": true
+        }
+      },
+      "device": "cpu",
+      "failed": [],
+      "live": {
+        "recorded predictions": {
+          "changed_suppression": 0,
+          "common_anchors": 0.9968979143895175,
+          "frames": 96,
+          "largest_logit_difference": 0.01990342140197754,
+          "largest_position_difference_px": 1.4140162052860432,
+          "maxima": 112985,
+          "median_logit_difference": 0.0009000301361083984,
+          "moved_share": 0.00042614393011239544,
+          "recorded_maxima": 112992
+        },
+        "step parity, final weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        },
+        "step parity, initial weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        }
+      },
+      "seed": 1,
+      "utc": "2026-12-27T19:42:43Z"
+    }
+  },
+  "utc": "2026-12-27T19:39:04Z"
+}

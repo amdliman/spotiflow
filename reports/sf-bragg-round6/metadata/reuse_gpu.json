@@ -1,0 +1,138 @@
+{
+  "device": "cuda",
+  "frames": "d7de4300478a32cc3081541604bf60f003dc13d2fe3a968e4b5aebdb296890df",
+  "not_archived": [
+    2
+  ],
+  "seeds": {
+    "0": {
+      "accepted": true,
+      "checks": {
+        "checkpoint hash": {
+          "expected": "cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587",
+          "found": "cd815af2641283b525d6d380927bedf88835af43d49183a423fe5d8b7094c587",
+          "passed": true
+        },
+        "recorded predictions: common_anchors": {
+          "expected": 0.999,
+          "found": 1.0,
+          "passed": true
+        },
+        "recorded predictions: largest_logit_difference": {
+          "expected": 0.01,
+          "found": 0.0,
+          "passed": true
+        },
+        "recorded predictions: moved_share": {
+          "expected": 0.001,
+          "found": 0.0,
+          "passed": true
+        },
+        "step parity, final weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        },
+        "step parity, initial weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        }
+      },
+      "device": "cuda",
+      "failed": [],
+      "live": {
+        "recorded predictions": {
+          "changed_suppression": 0,
+          "common_anchors": 1.0,
+          "frames": 96,
+          "largest_logit_difference": 0.0,
+          "largest_position_difference_px": 0.0,
+          "maxima": 114979,
+          "median_logit_difference": 0.0,
+          "moved_share": 0.0,
+          "recorded_maxima": 114979
+        },
+        "step parity, final weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        },
+        "step parity, initial weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        }
+      },
+      "seed": 0,
+      "utc": "2026-12-27T20:38:00Z"
+    },
+    "1": {
+      "accepted": true,
+      "checks": {
+        "checkpoint hash": {
+          "expected": "0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224",
+          "found": "0abaed9f0a1f65dbd1be8c18a2c3bbb2a0e608543928dacb72485a1e1ff37224",
+          "passed": true
+        },
+        "recorded predictions: common_anchors": {
+          "expected": 0.999,
+          "found": 1.0,
+          "passed": true
+        },
+        "recorded predictions: largest_logit_difference": {
+          "expected": 0.01,
+          "found": 0.0,
+          "passed": true
+        },
+        "recorded predictions: moved_share": {
+          "expected": 0.001,
+          "found": 0.0,
+          "passed": true
+        },
+        "step parity, final weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        },
+        "step parity, initial weights": {
+          "expected": 1e-06,
+          "found": 0.0,
+          "passed": true
+        }
+      },
+      "device": "cuda",
+      "failed": [],
+      "live": {
+        "recorded predictions": {
+          "changed_suppression": 0,
+          "common_anchors": 1.0,
+          "frames": 96,
+          "largest_logit_difference": 0.0,
+          "largest_position_difference_px": 0.0,
+          "maxima": 112992,
+          "median_logit_difference": 0.0,
+          "moved_share": 0.0,
+          "recorded_maxima": 112992
+        },
+        "step parity, final weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        },
+        "step parity, initial weights": {
+          "gradients": 0.0,
+          "losses": 0.0,
+          "outputs": 0.0,
+          "weights after one step": 0.0
+        }
+      },
+      "seed": 1,
+      "utc": "2026-12-27T20:38:05Z"
+    }
+  },
+  "utc": "2026-12-27T20:37:33Z"
+}
