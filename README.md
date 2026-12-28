@@ -435,6 +435,65 @@ python -m bragg_spotiflow.round6 run-cpu --workers 3 && python -m bragg_spotiflo
 The package holds data and figures; the report is written elsewhere. Results count only if the summary says
 `verified: true`.
 
+## Round 7: native simulations at other orientations (`sf-bragg-round7`)
+
+Does the detector find more weak sites if two of the four repeated views of a specimen are replaced by two native
+simulations at other orientations, at the same number of updates and the same false-positive cost?
+
+| Fit | One training slot (specimen, depth, angle) shows in four passes | Seeds |
+|---|---|---|
+| Original | the original view U four times | 0, 1 |
+| Mixed | U twice, one stored zone view Z and one stored free view F once each | 0, 1 |
+
+Network, targets, loss, optimizer and decoder are those of MS4 (Round 6), trained from random weights. Both fits of a
+seed share the initial weights and the order of the slots. The endpoint is the recall of weak A8 sites at 50 counted FP
+per frame, averaged over Z and F, Mixed minus Original, on validation families. A specimen with a distorted source cell
+is excluded with all its views. Test, withheld and reserved families stay closed: no file of theirs is opened.
+
+The brief is `prompts/Spotiflow_Round_7_Agent_Prompt.md`; settings: `configs/round7.yaml`; code:
+`src/bragg_spotiflow/round7/`. Earlier runs are only read.
+
+```bash
+bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round7.sh all --gpu-hours 6
+```
+
+The command validates three requests with `sbatch --test-only` and submits them as one chain. Each job starts only if the
+one before succeeded. Repeating the command after a pause or failure queues only what is missing; nothing is requeued
+automatically.
+
+| Job | Node, limit (expected) | Work |
+|---|---|---|
+| `sfb7-prep` | 128 shared CPU threads, 1 h (about 10 min) | cohort, exclusions, checks of every stack in use, A8 labels, inputs, calibration, training order, frozen protocol |
+| `sfb7-gpu-<token>` | 1 shared A100, 55 min (about 43 min) | timing and forecast, four fits, all candidates on the validation views |
+| `sfb7-post` | 128 shared CPU threads, 1 h (about 20 min) | scores, family bootstrap, sealed decision, other views, error analysis, package, independent recount |
+
+- **Budget.** `--gpu-hours` limits all GPU time of the round, failed and earlier jobs included, and can never exceed 6. The
+  record is `<runs>/sf-bragg-round7-budget/`. A job without final accounting keeps its whole request reserved and blocks
+  a new one. Do not delete this folder.
+- **No smaller comparison.** If the four fits and their inference do not fit the balance with a 20% margin, no fit starts;
+  the forecast and an exploratory alternative are saved.
+- **Conditional checks.** Mixed-wide (all valid views in turn) and Eight-pass (twice the schedule) never run by default.
+  `extensions` runs them only if their trigger holds and they fit the rest of the balance, and otherwise says why not.
+- **Code changes.** After the first fit a change to preparation, training or inference code needs a new `experiment_id`. A
+  change to evaluation or export code only repeats those steps.
+
+```bash
+bash slurm/launch_round7.sh status              # finished steps, jobs, GPU balance, decision; changes nothing
+bash slurm/launch_round7.sh preflight           # paths, versions, space, cohort size; let Slurm validate, submit nothing
+bash slurm/launch_round7.sh all --dry-run       # print the plan and the three sbatch commands
+bash slurm/launch_round7.sh extensions          # the conditional schedule checks, after a verified result
+bash slurm/launch_round7.sh recount --radius 1.5 --budget 25        # one CPU job: other tolerance or FP budget
+python -m pytest tests/test_round7_*.py -m "not slow"               # CPU, about 4 min
+OMP_NUM_THREADS=12 python -m pytest tests/test_round7_miniature.py  # the whole chain on a synthetic archive, ~16 min
+```
+
+| Output | Content |
+|---|---|
+| `reports/sf-bragg-round7/`, `.zip` | `summary.md` (start here), `record.md`, `tables/`, `schema.csv`, `figures/`, `examples/`, `metadata/`, `SHA256SUMS` |
+| `<runs>/sf-bragg-round7/` | protocol, manifests, calibration, checkpoints, every raw maximum, matches, scores, diagnostics, receipts, logs |
+
+Results count only if `summary.md` begins with `Status: verified`.
+
 ## Tests
 
 ```bash

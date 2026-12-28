@@ -1,3 +1,131 @@
+# Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)
+
+Stage: **implemented and checked on the CPU (2026-12-28). Nothing was submitted and no fit exists. Waiting for the PI's
+launch.**
+
+Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md` (commit `a710992` on origin/main). Usage: README, *Round 7*.
+
+## Stage definition
+
+- **Hypothesis.** On material families that the detector never saw, replacing two of four repeated original views (U) by one
+  native zone view (Z) and one native free view (F) raises the recall of weak sites at the same number of updates and the
+  same false-positive cost.
+- **Physical assumptions and units.** A8 sites from the mean of the three simulated potential planes of one view and depth
+  are the reference; unresolved sites count neither way. Distances are detector pixels (0.02 1/Å), angles mrad (1, 2, 4),
+  thickness Å (20 to 500). Zone and free are archive categories; the crystal axes that were written are not known.
+- **Baseline.** Original shows U four times per slot (parent, depth, angle). Mixed shows U twice, Z once and F once. Both
+  use the MS4 network of Round 6 from random weights, with the same initial weights, order of slots and learning rates.
+- **Acceptance (validation, paired whole-family bootstrap, 2,000 draws, seed 0).** Weak-site recall at 50 counted FP per
+  frame, mean of Z and F, Mixed minus Original. Adopt only with a mean of at least +0.030, both seeds above 0, a lower
+  bound above 0, and lower bounds of at least -0.010 for visible and for bright true sites. A loss of more than 0.030 on
+  U, Z or F holds an adoption for review. An upper bound below +0.030 excludes a useful gain.
+- **Data and seeds.** The frozen Round 5 and 6 family split without the distorted specimens (next section). Seeds 0 and 1.
+  No array of the test (161 families), withheld (42) or reserved scorer families (67) is opened. Validation families were
+  seen in earlier rounds, so the result is developmental.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`: Python 3.12.12, torch 2.14.1+cu130, spotiflow 0.6.5.
+
+## Known before the launch
+
+The metadata census reproduces every number and fingerprint of the dataset audit: 1,000 specimens in 950 families, of
+which 654 (616 families) have a distorted source cell and leave with their 6,522 complete views. What remains, before the
+stacks themselves are checked by the first job:
+
+| | Detector training | Validation |
+|---|---|---|
+| Specimens with U, Z and F (families) | 214 (210) | 37 (37) |
+| Views U / Z / F | 214 / 1,070 / 1,068 | 37 / 185 / 184 |
+| Specimens per crystal system | cubic 103, orthorhombic 74, tetragonal 37 | cubic 15, orthorhombic 14, tetragonal 7, hexagonal 1 |
+
+- **What the result can speak for.** Cubic, orthorhombic and tetragonal crystals only. Every monoclinic, triclinic and
+  trigonal specimen of both parts is distorted, and all hexagonal ones but Li2Ti3MnO8. With 37 validation families the
+  intervals will be wider than in Round 6 (161 test families).
+- **Planned per fit.** 5,344 of 5,350 triplets, 1,002 updates per pass, 4,008 updates.
+- **The threshold of the audit has no clear gap.** The relative metric change of three kept specimens is 2.1e-7 (RuF6),
+  2.5e-7 (NaFeO2) and 8.6e-7 (Li2Ti3MnO8); the smallest excluded one is 2.1e-6 (RuRhS4). The audited limit of 1e-6 is
+  used unchanged.
+- **Other defects of the legacy archive stay as limits, not as reasons for exclusion.** 817 of 1,000 supercells lack atoms,
+  6 XYZ files have one corrupted coordinate, and no written structure of a rotated view exists.
+- **Checks on real detector-training views, read through the access guard.** 22 views passed all technical checks. The
+  three potential planes are aligned within 0.001 px. A8 labels of 6 specimens equal the archived run exactly
+  (126,114 sites, difference 0). Measured disks sit on the A8 centers: median offset at most 0.015 px at 1 mrad for
+  each of U, Z and F (5,048 isolated sites in 54 views).
+- **The target can separate the close pairs in question.** After target generation and decoding, two analytic centers
+  2.5 px apart stay separate in 96 to 100% of the cases, from 2.75 px on always.
+
+## Budget
+
+Hard cap 6.0 GPU-hours for the whole round, failures and later checks included; none is used. Forecast from the unit
+times that Round 6 measured on the same GPU type; the GPU job measures its own prices before the first fit.
+
+| | Expected GPU-hours | With 20% margin |
+|---|---|---|
+| Default command: four fits 0.53, inference 0.12, start and end 0.07 | 0.72 | 0.92 (requested: 00:55:00) |
+| Mixed-wide, only through `extensions` if its trigger holds | 0.33 | 0.45 |
+| Eight-pass, only through `extensions` if its trigger holds | 1.14 | 1.42 |
+
+- **Requests.** Three jobs. CPU preparation: 128 threads, about 10 min expected, 1 h limit. GPU: one shared A100, about
+  43 min expected, 55 min limit. CPU evaluation: 128 threads, about 20 min expected, 1 h limit. The CPU times are scaled
+  from production-size measurements with fewer processes.
+- **Space.** About 44 GB on scratch.
+
+## Deviations and choices
+
+- **Timed updates.** The 200 updates of the brief are divided between the two arms; the slower price counts.
+- **Fragile results.** The complete rule, safeguards and flags included, is repeated without each family. The interval of
+  that case uses the draws that do not contain the family.
+- **One table per fit and part** instead of many shard files; it is compressed and split into row groups.
+- **Head-family arrays are not opened**, so the inputs of a later ranking comparison still have to be prepared.
+- **Layer layout.** Widths and depths come from the cached configuration file of the official model. Its weights are never
+  loaded. If the file is missing, the run stops instead of downloading it.
+- **Parallel or nearly equal views stay in the comparison.** It is repeated without them.
+- **Mixed-wide and Eight-pass are secondary.** They are scored on the primary panel only and never start by default.
+- **Later comparisons.** A route needs its minimum benefit in both seeds. The estimate assumes that new candidates would
+  be found as often as the present ones, and that a perfect ranking could use every distinct candidate except the share
+  expected by chance. Weak sites below the visibility cutoff count: 98% of the weak sites that MS4 found on the Round 6
+  validation set lie below it. Their share is shown as a risk. Among supported routes the largest recoverable loss, in
+  units of its minimum, is recommended.
+
+## Handoff
+
+- **Implementation.** Revision `6c3d2e3` plus uncommitted files: `configs/round7.yaml`, `src/bragg_spotiflow/round7/`,
+  `slurm/launch_round7.sh`, `slurm/round7_{cpu,gpu}.sbatch`, `tests/test_round7_*.py`, `tests/round7_helpers.py`, the
+  README section and this record. No existing source file changed. Outcome: complete.
+- **Static validation.** 2026-12-28: `ruff check` on `src` and `tests`, `compileall` and `bash -n` pass.
+  `launch_round7.sh preflight` (`sbatch --test-only`) accepted the three requests, and `all --gpu-hours 6 --dry-run`
+  printed them. No job was created.
+- **Runtime testing.** 2026-12-28, on a login node without a GPU. Logs and helper scripts:
+  `<runs>/sf-bragg-round7-checks/`.
+  - 184 quick Round 7 tests pass: launcher and budget 48, evaluation 45, diagnostics 31, identity and access 28,
+    labels 12, decoder 11, training 9.
+  - Three slow tests run the whole chain on a synthetic archive, from the census to the verified package, and pass.
+    Interrupted runs (Slurm signal, hard kill) end with the same weights and candidates, bit for bit, as an
+    uninterrupted one.
+  - Both conditional checks ran on the synthetic archive with forced triggers. Two extreme inputs, a much better Mixed
+    and undefined recalls, lead to "adopt" and "unresolved" as they should.
+  - Rehearsal of the whole chain on real detector-training images under synthetic names (17 depths, 24 updates per fit,
+    started from Round 6 weights): verified. It tests the code on real images; its numbers mean nothing.
+  - Real archive: the census agrees with every count and fingerprint of the audit. All tables up to the training order
+    were built at full size from it, with invented scans and labels.
+  - Production size (8,262 and 22,032 frames, made by repeating the rehearsal): scoring, family draws, diagnostics,
+    recount and the slow serial steps of the preparation were timed. This is the basis of the CPU times above.
+  - 678 tests of the earlier rounds pass. Their slow and CUDA tests were not run.
+  - Not run: anything on a GPU, and the CPU jobs on the real archive at full size.
+- **Defects that these checks found.** All are fixed, the first five with a test of their own. The first four could have
+  stopped a production job.
+  - Matching bright errors failed when every bright true site already had a partner.
+  - The list of bright detections took on the order of 100 GB per fit.
+  - The report and the recount failed on undefined values.
+  - Two broken views, each with an empty measured plane, counted as copies of each other.
+  - The eligibility figure still counted views that exist only in the catalog.
+  - A launcher test wrote its stand-in archive to `reports/sf-bragg-round7.zip`. After the real run it would have
+    replaced the finished package. The Round 7 tests now write to temporary folders only: after all quick tests the
+    project and runs folders held no new or changed file, Python caches aside.
+- **Scientific validation.** Pending. No fit exists and the hypothesis is untested.
+- **PI approval.** On 2026-12-27 the PI asked for the implementation, the CPU checks and a preflight without submission.
+  The launch, a commit and any later stage are not approved.
+- **Next authorized action.** The PI starts the round with
+  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round7.sh all --gpu-hours 6`.
+
 # Project record — Round 6: more heatmap grids for close pairs (`sf-bragg-round6`)
 
 Stage: **complete and verified (2026-12-27). MS16 is not adopted: the test excludes a useful gain on close pairs. Waiting
@@ -534,6 +662,96 @@ Stage: **completed on 2026-12-24 by the second job; the visual review is pending
 the review package is published and verified. Whether the added labels are real peaks is not decided yet.
 
 Brief: `prompts/Spotiflow_A8_Implementation_and_Visual_Review.md` (commit `f7ef7b9`). Usage: README, *A8 labels*.
+
+## K₃VO₄ at 20 Å and 4 mrad · dataMeas contrast review (2026-12-28)
+
+All five entries refer to `6c3d2e3` plus the new [contrast review](sf-bragg-a8/K3VO4_5a86166c_20A_4mrad_dataMeas_contrast/README.md)
+and this record. This follow-up revisits the measurement below for visual inspection only.
+
+- **Implementation** — The [overview](sf-bragg-a8/K3VO4_5a86166c_20A_4mrad_dataMeas_contrast/00_contrast_overview.png)
+  and [eight paired views](sf-bragg-a8/K3VO4_5a86166c_20A_4mrad_dataMeas_contrast/K3VO4_20A_4mrad_dataMeas_A8.pdf)
+  show the project's fixed log window and separate display adjustments. The right column reuses the prior A8 overlay.
+- **Static validation** — Matched the experiment constants and `inputs.log_window` to the input path. Confirmed the
+  v2 manifest identity and the 1,091 peaks and 265 unresolved sites from the prior vector PDF.
+- **Runtime testing** — One CPU process on login29. Plane digest `8880a2fb4ce21a34`, grids, single-item batch
+  equivalence, saved grayscale checks and eight PDF pages passed. The folder notes record the environment and methods.
+- **Scientific validation** — At radii ≥96 pixels, 64.1% of pixels fall below 1/255 on the fixed scale. Median
+  nearest-peak spacing is 5.86 pixels versus a nominal 20.32-pixel disk diameter. Individual disk visibility and
+  detector performance remain unverified. No training, scoring or inference ran.
+- **PI approval** — The request covers contrast views of the same 20 Å, 4 mrad `dataMeas` plane for
+  `5a86166c-37a2-4311-aec7-89db6e317515` only. Log this repeat exposure to family `fam-84ff17f6ef1c` in future
+  assessments. The family remains `withheld` / `fresh_test`. No additional depths, angles or potentials were opened.
+
+**Next authorized action** — PI visual inspection of the saved comparisons.
+
+## K₃VO₄ at 20 Å and 4 mrad · paired visual inspection (2026-12-28)
+
+**Additional exposure.** The follow-up request explicitly included the measured plane for unrotated
+`5a86166c-37a2-4311-aec7-89db6e317515`. Family `fam-84ff17f6ef1c` remains Spotiflow `withheld` and DINO V2
+`fresh_test`. Disclose the inspection of this measurement and the prior potential review in any exposure assessment.
+This review is separate from Round 7. All entries refer to `6c3d2e3` plus these two files and this entry.
+
+- **Implementation** — [Four-panel PNG](sf-bragg-a8/K3VO4_mp-560869_5a86166c_20A_4mrad/K3VO4_20A_4mrad_dataPots_dataMeas_A8.png)
+  and [single-page PDF](sf-bragg-a8/K3VO4_mp-560869_5a86166c_20A_4mrad/K3VO4_20A_4mrad_dataPots_dataMeas_A8.pdf).
+  The potential uses log limits 0.055–4.5. The measurement uses the project log1p window stretched between the
+  off-beam 1st and 99.8th percentiles. Both panels of each row use identical limits.
+- **Static validation** — Matched the v2 manifest for simulation `0d141365-eed4-432e-9318-c17d91bc07af`, depth 0.
+  Recovered the 4 mrad detector coordinates from the previous vector PDF (SHA-256 `9077e244d0a9…`). The marker
+  outlines and colored paths agree for all 1,091 peaks and 265 unresolved sites.
+- **Runtime testing** — Ad hoc CPU rendering with `/pscratch/sd/i/iman/0_conda/spotiflow/bin/python -B -i`, no seed.
+  Both plane digests and q grids matched. Verified the 3072 × 3408 PNG and rendered the PDF with Ghostscript.
+- **Scientific validation** — Both overlays use the same subpixel coordinates. The 20 strongest peaks reproduced
+  the earlier 3 × 3 local maximum check on the potential. These labels do not establish visibility in the measurement.
+- **PI approval** — The follow-up request covered this specimen's 4 mrad, 20 Å `dataPots` and `dataMeas` only.
+  No other source stack or depth was opened for this follow-up. Splits, labels and access controls are unchanged.
+
+**Next authorized action** — PI inspection of the saved figure.
+
+## K₃VO₄ at 20 Å · one-time inspection of a withheld family (2026-12-28)
+
+**Exposure record.** Unrotated `5a86166c-37a2-4311-aec7-89db6e317515` (mp-560869), family `fam-84ff17f6ef1c`,
+remains `withheld` in Spotiflow and `fresh_test` in DINO V2. Disclose this visual inspection in future assessments
+of prior exposure. This was separate from Round 7 and did not change the split, access rules or training caches.
+
+All entries refer to `6c3d2e3` plus these figures and this record. The earlier two-crystal plot supplied the layout.
+
+- **Implementation** — [PNG](sf-bragg-a8/5a86166c_20A_dataPots_A8.png) and
+  [PDF](sf-bragg-a8/5a86166c_20A_dataPots_A8.pdf) show native potentials and angle-eligible A8 sites with a
+  shared log scale of 0.055–4.5. No cached labels existed. A8 ran in memory on the mean of the three potentials.
+- **Static validation** — The rule and code digest matched `sf-bragg-a8-v1/lock/lock.json` (`431ee5c75efc…`).
+  The manifest selection matched the single UUID, family, depth index 0 and semiangles 1, 2 and 4 mrad.
+- **Runtime testing** — One CPU process on login29, no seed, GPU disabled, BLAS and OpenMP limited to one thread.
+  One-time command `/pscratch/sd/i/iman/0_conda/spotiflow/bin/python -B -u -` with standard input SHA-256
+  `5ab3fa32767751c2b2c73f0feba346567ab2ad293818aab5157d9937bdb922f4`. All three grid, thickness and potential
+  digest checks passed against the v2 manifest. PNG verification and PDF rendering passed.
+- **Scientific validation** — 1,095 / 1,095 / 1,091 eligible peaks and 265 unresolved sites per angle.
+  Heights matched the smoothed mean at all 1,360 sites. At each angle the 20 strongest eligible peaks by height
+  rounded to 3 × 3 local maxima on the native potential. No model evaluation or physical validation took place.
+- **PI approval** — The PI explicitly approved only this 20 Å inspection on 2026-12-28. Only the three requested
+  `dataPots` planes were selected. No `dataMeas`, other thickness or rotated view was opened.
+
+**Next authorized action** — PI review of the saved plots. The one-time exception is complete.
+
+## ScSn₃ and Mg₂B₄H₂₂C₂S visual review at 20, 200 and 500 Å (2026-12-28)
+
+This entry covers `6c3d2e3` plus the new [plotting script](../scripts/plot_two_crystals_a8.py), figures and this entry.
+The existing Round 7 edits are independent. Both UUIDs are in the unrotated `sf-bragg-v2` training split. No seed is used.
+
+- **Implementation** — The [six-page PDF](sf-bragg-a8/two_crystals/dataPots_A8.pdf) and adjacent PNGs show native
+  `dataPots` above the frozen `sf-bragg-a8-v1` sites for `015d53e0-89a8-4344-b418-7f678586ce74` (mp-981383) and
+  `0a55132f-928e-4bca-9da2-eafaf2c80057` (mp-1202789). Each page uses one log window across rows and angles.
+- **Static validation** — `ruff check --no-cache scripts/plot_two_crystals_a8.py` passed.
+- **Runtime testing** — From the project root on a login CPU, Python 3.12.12, Matplotlib 3.11.2,
+  `CUDA_VISIBLE_DEVICES="" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /pscratch/sd/i/iman/0_conda/spotiflow/bin/python -B scripts/plot_two_crystals_a8.py`
+  rendered all six figures. All 18 plane digests, q grids, depths and per-angle A8 counts matched. Ghostscript read
+  all six pages. The PNGs passed readback at 2800 × 2270 with grayscale top panels and both marker classes below.
+- **Scientific validation** — At depths 0, 9 and 24 the smoothed three-angle mean exactly reproduced the stored
+  heights at all 3,617 peak sites across the six triplets. Of the 20 strongest eligible peaks per panel by height,
+  348 of 360 rounded centers were 3 × 3 maxima in the individual native planes. The overlays retain the shared
+  subpixel coordinates. Physical interpretation remains open.
+- **PI approval** — The 2026-12-28 request and thickness selection cover these plots. Labels and splits are unchanged.
+
+**Next authorized action** — PI visual inspection of the two specimens.
 
 ## KRuN visual review at 200 Å (2026-12-26)
 
