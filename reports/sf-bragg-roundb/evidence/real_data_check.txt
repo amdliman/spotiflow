@@ -1,0 +1,6 @@
+context: reference Original, queries 2000, frames of pass 1 by view {'U': 16032}
+  conv: 12370236 parameters, losses [14.8477, 13.3991], finite True, without a gradient ['net._post.heads.4.0.block.0.weight', 'net._post.heads.4.0.block.0.bias', 'net._post.heads.4.1.block.0.weight', 'net._post.heads.4.1.block.0.bias', 'net._post.heads.4.2.block.0.weight', 'net._post.heads.4.2.block.0.bias', 'net._post.last_convs.4.block.0.weight']
+  attention: 12370435 parameters, losses [14.8477, 13.3998], finite True, without a gradient ['net._post.heads.4.0.block.0.weight', 'net._post.heads.4.0.block.0.bias', 'net._post.heads.4.1.block.0.weight', 'net._post.heads.4.1.block.0.bias', 'net._post.heads.4.2.block.0.weight', 'net._post.heads.4.2.block.0.bias', 'net._post.last_convs.4.block.0.weight']
+set: reference Original, queries 2000, frames of pass 1 by view {'U': 16032}
+  D0: 9975459 parameters, losses [2.0085, 1.6855], finite True, without a gradient []
+  D1: 9975715 parameters, losses [2.0085, 1.6866], finite True, without a gradient []

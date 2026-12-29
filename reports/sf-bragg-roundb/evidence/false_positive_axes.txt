@@ -1,0 +1,12 @@
+Original-s0 U: 50.0 false positives per frame; along the axes: false positives 0.764, A8 sites 0.734
+Original-s0 Z: 50.0 false positives per frame; along the axes: false positives 0.776, A8 sites 0.404
+Original-s0 F: 50.0 false positives per frame; along the axes: false positives 0.789, A8 sites 0.111
+Original-s1 U: 50.0 false positives per frame; along the axes: false positives 0.733, A8 sites 0.734
+Original-s1 Z: 50.0 false positives per frame; along the axes: false positives 0.777, A8 sites 0.404
+Original-s1 F: 50.0 false positives per frame; along the axes: false positives 0.804, A8 sites 0.111
+Mixed-s0 U: 50.0 false positives per frame; along the axes: false positives 0.657, A8 sites 0.734
+Mixed-s0 Z: 50.0 false positives per frame; along the axes: false positives 0.560, A8 sites 0.404
+Mixed-s0 F: 50.0 false positives per frame; along the axes: false positives 0.219, A8 sites 0.111
+Mixed-s1 U: 50.0 false positives per frame; along the axes: false positives 0.684, A8 sites 0.734
+Mixed-s1 Z: 50.0 false positives per frame; along the axes: false positives 0.580, A8 sites 0.404
+Mixed-s1 F: 50.0 false positives per frame; along the axes: false positives 0.236, A8 sites 0.111

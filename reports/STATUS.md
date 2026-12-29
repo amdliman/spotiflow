@@ -1,7 +1,7 @@
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 
-Stage: **ready to launch on the technical side (2026-12-29). Nothing was submitted, no GPU time was used and no real fit
-exists. Round 7 (Round A) is verified; the PI still has to confirm the reference arm.**
+Stage: **in independent review (2026-12-29). Nothing was submitted, no GPU time was used and no real fit exists. Round 7
+(Round A) is verified; the PI still has to choose the reference arm.**
 
 Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: README, *Round B*.
 
@@ -15,6 +15,8 @@ Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: READ
 2. **Lattice feature R2: rejected.** The configuration check refuses it, and the scorers refuse a table with lattice
    distances. A lattice fit may only describe finished results. It never enters inputs, targets, losses or inference.
 3. **Code: committed** to the local branch `round-b`. No push, no merge, no job.
+
+On 2026-12-29 the PI asked to push `round-b` to GitHub for an independent review by another agent. No merge, no job.
 
 ## Stage definition
 
@@ -85,8 +87,9 @@ Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: READ
   scale 2/(1+r²): at 2 px one fifth of the weight at zero. That is the wrong direction for the 90th percentile.
   Recommendation: judge `offset` and `flow_l1` first. All four are fitted in one pass, so the other two cost little, but
   they are secondary, as the brief defers the geodesic loss.
-- **Room for refinement is not known yet.** The labels are not the limit at 1 mrad: Round 7 found the disks within 0.015 px
-  (median) of the A8 centers. Round A's tables before and after the present flow decide whether 10% can be gained.
+- **Little room for refinement.** The labels are not the limit at 1 mrad: Round 7 found the disks within 0.015 px (median) of
+  the A8 centers. Round A does not support this route with Original: perfect centers would add only 2.5 and 2.3 points of
+  recall within 1 px, below the minimum of 3 (3.4 and 3.3 with Mixed).
 - **Six more comparisons on one validation panel** of 37 families, with two seeds each. A stage that
   succeeds is a lead for one locked test, not a final result.
 
@@ -115,7 +118,8 @@ measures its own prices at full size before the first fit.
   complete.
 - **Static validation.** 2026-12-28: `ruff check`, `compileall` and `bash -n` pass on all Round B files. The launcher stops
   with "Round A has not written its routes yet", as it should today. Its requests were checked against stand-ins for
-  Slurm only; `sbatch --test-only` has to wait for a verified Round 7.
+  Slurm only; `sbatch --test-only` has to wait for a verified Round 7. 2026-12-29: `ruff check` and `bash -n` pass again, and
+  `sbatch --test-only` accepts the requests of `context`.
 - **Runtime testing.** 2026-12-28, on a login node without a GPU.
   - 86 Round B tests pass. They show, among others: both context arms start with exactly the outputs of the reference;
     a penalty fit without extra weight reproduces the Round 7 fit bit by bit; interrupted D1 and D3 fits continue bit by
@@ -137,7 +141,10 @@ measures its own prices at full size before the first fit.
   - 2026-12-29, against the verified Round 7: the plan resolves (reference Original, 2,000 queries). `preflight` passes:
     Slurm accepts both requests of `context` (0.67 GPU-hours expected, 0.85 with margin). Both context arms, D0 and D1 took
     two CPU updates from the real frames and, for D0 and D1, the real checkpoint: finite losses, equal first loss
-    within each pair. Nothing was written to the runs folder. Evidence: `<runs>/sf-bragg-round7-checks/roundb_real_data.{py,txt}`.
+    within each pair. Nothing was written to the runs folder. Evidence: `reports/sf-bragg-roundb/evidence/`.
+  - 2026-12-29, before the push: 961 of the 963 tests of the repository pass, among them all 86 of Round B and all 187 of
+    Round 7 with its slow chain. One needs a GPU; one of the first detector version needs its own smoke data. Table:
+    `reports/sf-bragg-roundb/verification.md`.
   - Not run: anything on a GPU (speed, memory, repeatability on CUDA), and the head part on the real archive.
 - **Defects that the checks found, all fixed.** The refinement stage judged the 90th percentile instead of the median; the
   bright stage lacked the safeguards at common recall and the condition against shuffled weights; the price of the
@@ -146,8 +153,10 @@ measures its own prices at full size before the first fit.
 - **Scientific validation.** Pending. No fit exists and all hypotheses are untested. The numbers of the synthetic run mean
   nothing.
 - **PI approval.** On 2026-12-28 the PI approved the implementation, the start of the set detectors and the local commit,
-  and rejected R2. A launch, a push, a merge and any stage that Round 7 does not support are not approved.
-- **Next authorized action.** None on a GPU. The PI chooses the reference arm and confirms the first stage. With Original:
+  and rejected R2. On 2026-12-29 the PI approved the push of `round-b` for a review. A launch, a merge, a change of the
+  reference arm and any stage that Round 7 does not support are not approved.
+- **Next authorized action.** The independent review of `round-b` (start: `reports/sf-bragg-roundb/verification.md`). After it
+  the PI chooses the reference arm and confirms the first stage. With Original:
   `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh all --stages context`.
 
 # Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)

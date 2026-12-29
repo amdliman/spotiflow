@@ -1,0 +1,4 @@
+Round B (sf-bragg-roundb), stages: context
+  GPU budget: 4.00 h; used 0.00 h, reserved 0.00 h, left 4.00 h
+  GPU time: 0.67 h expected, 0.85 h with margin (prices: measured in job 64075300, with assumed factors per stage)
+Slurm accepts all 2 requests (--test-only)
