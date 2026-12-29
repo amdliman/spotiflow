@@ -1,0 +1,44 @@
+97675969 detections matched again, 0 with another outcome
+
+new against old | quantity | scope | recounted effect, 95 % interval, seeds (points)
+attention against conv | weak | U | -1.28 [-2.65, +0.24] -0.94 -1.61
+attention against conv | weak | Z | -0.01 [-0.51, +0.48] +0.13 -0.16
+attention against conv | weak | F | -0.03 [-0.11, +0.06] -0.02 -0.03
+attention against conv | weak | ZF | -0.02 [-0.28, +0.23] +0.06 -0.10
+attention against conv | visible | U | +0.09 [-0.20, +0.44] +0.07 +0.12
+attention against conv | visible | Z | +0.44 [-0.04, +0.95] +0.03 +0.84
+attention against conv | visible | F | -0.16 [-0.38, +0.07] -0.48 +0.16
+attention against conv | visible | ZF | +0.14 [-0.15, +0.42] -0.23 +0.50
+attention against conv | bright_ref | U | -0.52 [-1.05, +0.02] -0.71 -0.33
+attention against conv | bright_ref | Z | +0.27 [-0.41, +0.94] -0.29 +0.82
+attention against conv | bright_ref | F | -0.30 [-0.67, +0.08] -0.52 -0.08
+attention against conv | bright_ref | ZF | -0.02 [-0.43, +0.39] -0.40 +0.37
+attention against conv | distinct coverage | ZF | +0.02; decision: keep the reference
+attention against Mixed | weak | U | +1.22 [-0.17, +2.98] +2.31 +0.13
+attention against Mixed | weak | Z | +0.49 [-0.06, +1.04] +0.84 +0.15
+attention against Mixed | weak | F | -0.13 [-0.23, -0.04] -0.16 -0.10
+attention against Mixed | weak | ZF | +0.18 [-0.11, +0.46] +0.34 +0.02
+attention against Mixed | visible | U | -0.27 [-0.53, -0.01] -0.39 -0.16
+attention against Mixed | visible | Z | +0.08 [-0.50, +0.62] -0.38 +0.55
+attention against Mixed | visible | F | +0.07 [-0.22, +0.32] -0.17 +0.31
+attention against Mixed | visible | ZF | +0.08 [-0.26, +0.39] -0.28 +0.43
+attention against Mixed | bright_ref | U | -0.64 [-1.15, -0.13] -0.86 -0.41
+attention against Mixed | bright_ref | Z | -0.07 [-0.81, +0.63] -0.69 +0.56
+attention against Mixed | bright_ref | F | +0.26 [-0.15, +0.65] +0.00 +0.51
+attention against Mixed | bright_ref | ZF | +0.09 [-0.37, +0.54] -0.35 +0.53
+attention against Mixed | distinct coverage | ZF | +0.57; decision: keep the reference
+conv against Mixed | weak | U | +2.50 [+1.60, +3.65] +3.25 +1.75
+conv against Mixed | weak | Z | +0.51 [+0.27, +0.83] +0.71 +0.31
+conv against Mixed | weak | F | -0.11 [-0.16, -0.05] -0.15 -0.07
+conv against Mixed | weak | ZF | +0.20 [+0.07, +0.36] +0.28 +0.12
+conv against Mixed | visible | U | -0.37 [-0.74, -0.03] -0.45 -0.28
+conv against Mixed | visible | Z | -0.35 [-0.78, +0.05] -0.41 -0.29
+conv against Mixed | visible | F | +0.23 [+0.05, +0.40] +0.31 +0.15
+conv against Mixed | visible | ZF | -0.06 [-0.28, +0.15] -0.05 -0.07
+conv against Mixed | bright_ref | U | -0.12 [-0.66, +0.40] -0.15 -0.08
+conv against Mixed | bright_ref | Z | -0.34 [-0.74, +0.08] -0.41 -0.26
+conv against Mixed | bright_ref | F | +0.55 [+0.33, +0.72] +0.52 +0.59
+conv against Mixed | bright_ref | ZF | +0.11 [-0.08, +0.30] +0.06 +0.16
+conv against Mixed | distinct coverage | ZF | +0.56; decision: keep the reference
+
+largest difference to a published number: 5.4e-17; problems: none

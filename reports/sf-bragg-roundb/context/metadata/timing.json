@@ -1,0 +1,19 @@
+{
+  "context": {
+    "arms": {
+      "attention": {
+        "peak_allocated_bytes": 6956918272,
+        "repeated_first_step_identical": true,
+        "update_seconds": 0.13227398886810987
+      },
+      "conv": {
+        "peak_allocated_bytes": 6343237632,
+        "repeated_first_step_identical": true,
+        "update_seconds": 0.11701792702854921
+      }
+    },
+    "device": "NVIDIA A100-SXM4-40GB",
+    "job": "64157938",
+    "update_seconds": 0.13227398886810987
+  }
+}

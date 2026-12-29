@@ -1,7 +1,7 @@
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 
-Stage: **`context` with Mixed as reference is ready; the PI starts it in person (2026-12-29). Nothing was submitted, no GPU time
-was used and no real fit exists. Round 7 (Round A) is verified and unchanged.**
+Stage: **`context` is finished and verified (2026-12-29). Attention finds no more weak sites than the matched convolution, so Mixed
+stays unchanged. Waiting for the PI's decision on the next step. Round 7 (Round A) is verified and unchanged.**
 
 Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: README, *Round B*.
 
@@ -36,6 +36,29 @@ What the review found, what was confirmed and what changed: `reports/sf-bragg-ro
 2. **`context` is the next run:** Mixed as reference, FiLM kept, both seeds, 4 GPU-hours for the whole round, few jobs.
 3. **Only the PI submits jobs.** The agent prepares the command, and verifies and publishes light results afterwards:
    reports, tables and figures, no data sets, checkpoints or caches. No later stage may run.
+
+## Result of `context` (2026-12-29, validation, 8,325 frames, 37 families)
+
+Summary, figure and tables: `reports/sf-bragg-roundb/context/summary.md`. Exploratory, see the PI decision on the reference.
+
+| Weak recall on Z and F at 50 false positives per frame | Points | Seeds 0 / 1 | Rule |
+|---|---|---|---|
+| Attention against convolution (declared) | -0.02 [-0.28, +0.23] | +0.06 / -0.10 | keep the convolution: +3 is excluded |
+| Attention against Mixed | +0.18 [-0.11, +0.46] | +0.34 / +0.02 | keep Mixed: +3 is excluded |
+| Convolution against Mixed | +0.20 [+0.07, +0.36] | +0.28 / +0.12 | keep Mixed: +3 is excluded |
+
+- **Hypothesis not supported:** one global attention block at 32 x 32 does not form better candidates than a convolution block
+  of equal size. Both blocks are in use, so the null result does not come from an idle block.
+- **56% of the weak Z and F sites have no candidate within 2 px** in Mixed, attention and convolution alike. Weak sites above the
+  visibility cutoff are found to 84%, those below it to 5%.
+- **Not part of the decision:** on U the convolution finds 2.5 points more weak sites than Mixed [+1.6, +3.7], with 21% fewer
+  bright errors at the common recall [16, 27].
+
+**Recommendation (the PI decides).** Start no further GPU stage yet. First measure on the CPU, from saved tables and frames, whether
+the missed weak sites carry enough signal at their known positions to be told apart from matched background. If they do not,
+a detector could place them only by completing the pattern from its neighbors, and the primary endpoint should change. If they do,
+`set` remains worth a test, although this result weakens its case: it also aims at candidates that the heatmap does not form.
+This check does not exist yet and is not approved.
 
 ## Stage definition
 
@@ -124,7 +147,8 @@ What the review found, what was confirmed and what changed: `reports/sf-bragg-ro
 
 ## Budget
 
-Ceiling 4.0 GPU-hours for the whole round and all its configurations, failures included; none is used. Prices: Round 6 and Round 5 measurements;
+Ceiling 4.0 GPU-hours for the whole round and all its configurations, failures included. `context` used 0.64 (forecast 0.67);
+3.36 are left. `set` and `diffusion` together need 3.52 with margin and no longer fit. Prices: Round 6 and Round 5 measurements;
 the factors for the penalty (1.5), the extra block (1.1) and the set detectors (2.5) are assumptions. The GPU job
 measures its own prices at full size before the first fit. The table dates from before Round 7 had finished; with its
 measured prices `context` needs 0.67 GPU-hours, 0.85 with margin.
@@ -150,6 +174,8 @@ measured prices `context` needs 0.67 GPU-hours, 0.85 with margin.
   budget for all configurations, equal feed-forward starts, corrected noise descriptions, and the additional tables and
   conditions of the evaluation. After the second review, the commit that adds `evidence/preflight_followup.txt`: status and
   report show the declared comparison and the conclusion separately and only while current; corrected statements on the angle.
+  2026-12-29, for the CPU job of `context`: CPU jobs of at most 30 minutes go to the `debug` QOS (`roundb/launch.py`,
+  `configs/roundb.yaml`; resources are not part of the identity of a result).
 - **Static validation.** 2026-12-28: `ruff check`, `compileall` and `bash -n` pass on all Round B files. The launcher stops
   with "Round A has not written its routes yet", as it should today. Its requests were checked against stand-ins for
   Slurm only; `sbatch --test-only` has to wait for a verified Round 7. 2026-12-29: `ruff check` and `bash -n` pass again, and
@@ -189,20 +215,25 @@ measured prices `context` needs 0.67 GPU-hours, 0.85 with margin.
   - 2026-12-29, after the second review: all 124 Round B tests pass, six of them new for status and report. No other test was
     repeated, because only `roundb/{report,launch,work}.py`, tests and documents changed. The preflight passes again without
     a submission. Evidence: `reports/sf-bragg-roundb/evidence/preflight_followup.txt`.
-  - Not run: anything on a GPU (speed, memory, repeatability on CUDA), and the head part on the real archive.
+  - 2026-12-29, `context` on the real data: GPU job 64157938 (38 min, four fits of 4,008 finite updates, first step repeats
+    exactly for both arms, at most 7.8 GB of GPU memory allocated) and CPU job 64163465 (9 min), both at commit `023ec8a`, exit
+    code 0. The CPU job ran with the launcher change above, uncommitted at that time. The pending CPU job 64157940 was cancelled
+    before it started. All 124 Round B tests pass with the launcher change.
+  - Not run: `ranking`, `refine`, `bright`, `set` and `diffusion` on a GPU, and the head part on the real archive.
 - **Defects that the checks found, all fixed.** The refinement stage judged the 90th percentile instead of the median; the
   bright stage lacked the safeguards at common recall and the condition against shuffled weights; the price of the
   scorers was 2.5 times too low; the lattice distance of sites used the fitted anchors; a new wording of the report would
   have forced a repetition of the GPU inference; the job timed stages whose fits all existed.
-- **Scientific validation.** Pending. No fit exists and all hypotheses are untested. The numbers of the synthetic run mean
-  nothing.
+- **Scientific validation.** `context`: done, exploratory, negative (section *Result of `context`*). Separate code matched all
+  97,675,969 detections again and reproduced every effect, interval and decision; training and inference were not repeated.
+  Evidence: `reports/sf-bragg-roundb/evidence/context_recount.txt` and `context_block_check.txt`. All other stages: pending, their
+  hypotheses are untested.
 - **PI approval.** On 2026-12-28 the PI approved the implementation, the start of the set detectors and the local commit,
   and rejected R2. On 2026-12-29 the PI approved the push of `round-b` for a review, then Mixed as the exploratory
   reference, the changes that the review recommends, and their push, and then the reporting corrections and the preparation of
-  `context`. A merge and every later stage are not approved.
-- **Next authorized action.** The PI starts `context` (0.67 GPU-hours expected, 0.85 with margin, two jobs). The agent submits
-  nothing. After the PI reports the end of the jobs, the agent verifies the results and pushes the light reports:
-  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh all --stages context --config configs/roundb_mixed.yaml --gpu-hours 4`.
+  `context`. The PI started its jobs. A merge and every later stage are not approved. The result of `context` awaits the PI's review.
+- **Next authorized action.** None beyond the push of these results to `round-b`. The PI decides whether to do the signal check on
+  the CPU, open another stage or end Round B.
 
 # Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)
 

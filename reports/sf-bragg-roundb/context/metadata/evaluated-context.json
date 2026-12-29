@@ -1,0 +1,36 @@
+{
+  "after": {
+    "draws-attention-s0": "4554f103e4463d1301e3b9e0a480d07df55df5429698fcfff0ae9e8d772dca25",
+    "draws-attention-s1": "fcb4eab48660c42c488b3239cad5d0ad2355339fd17dd96ad48136100767fb28",
+    "draws-conv-s0": "00d91cf8b0c7ebbe0b03e632fdbe0b2d6410aa966812090af32a1b7acbadbe66",
+    "draws-conv-s1": "7fd5fcd1db05916169f87c4eec289cf5e1ac994044228c115e2b8144821780e0"
+  },
+  "code_sha256": "4c7f92362a3f965a56c82802a8634d772feab3700ee1b7a65a7ac6af59943781",
+  "job": "64163465",
+  "name": "evaluated-context",
+  "outputs": {
+    "decisions/context.json": {
+      "bytes": 26982,
+      "sha256": "36755c7b0b0782cea6993ad7dc89a12c14309bcb31c4caa27d4bd9f08e3035cd"
+    },
+    "decisions/context_effects.parquet": {
+      "bytes": 181949,
+      "sha256": "79777b8842bb576a2813be4c2f5a2c8ce12565c7fc4c2663eb2c33531e3a795c"
+    },
+    "decisions/context_views.parquet": {
+      "bytes": 15432,
+      "sha256": "8c04941297ed12c003796b8533a7b218432058ec791a774369b2477b642d8959"
+    }
+  },
+  "plan_sha256": "96a7576df87e04965a4e1edcf2761054b7b900fd915c70c583520e1a21153817",
+  "record": {
+    "actions": {
+      "attention vs conv": "keep the reference",
+      "attention vs reference": "keep the reference",
+      "conv vs reference": "keep the reference"
+    }
+  },
+  "science_sha256": "48874c0239a4097701f4e5935d58dff6e213a1f69a45375e30bff1a3309f0c9a",
+  "step": "evaluation",
+  "utc": "2026-12-29T20:40:42Z"
+}

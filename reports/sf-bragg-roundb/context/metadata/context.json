@@ -1,0 +1,1066 @@
+{
+  "axes_on_F": [
+    {
+      "a8_sites": 0.11114171892186933,
+      "arm": "reference",
+      "false_positives": 0.21871455246671204,
+      "seed": 0
+    },
+    {
+      "a8_sites": 0.11114171892186933,
+      "arm": "reference",
+      "false_positives": 0.23624229798202714,
+      "seed": 1
+    },
+    {
+      "a8_sites": 0.11114171892186933,
+      "arm": "attention",
+      "false_positives": 0.22169363340913645,
+      "seed": 0
+    },
+    {
+      "a8_sites": 0.11114171892186933,
+      "arm": "attention",
+      "false_positives": 0.22631380426487488,
+      "seed": 1
+    },
+    {
+      "a8_sites": 0.11114171892186933,
+      "arm": "conv",
+      "false_positives": 0.21836654602537828,
+      "seed": 0
+    },
+    {
+      "a8_sites": 0.11114171892186933,
+      "arm": "conv",
+      "false_positives": 0.22270610132962854,
+      "seed": 1
+    }
+  ],
+  "benefit": "weak",
+  "comparisons": [
+    {
+      "compared_with": "conv",
+      "data_validity": {
+        "reasons": [],
+        "status": "valid"
+      },
+      "distinct_coverage": {
+        "delta": 0.00023933009495354096,
+        "draws": 2000,
+        "families": 37,
+        "high": 0.004019836567316223,
+        "low": -0.0037746091996752615,
+        "new": [
+          0.4079469403253594,
+          0.44308468146636243
+        ],
+        "reference": [
+          0.4067202614149488,
+          0.44383270018686594
+        ],
+        "seeds": [
+          0.0012266789104105613,
+          -0.0007480187205034794
+        ],
+        "valid": 2000
+      },
+      "each_view": {
+        "F": {
+          "delta": -0.0002507362992340417,
+          "draws": 2000,
+          "families": 37,
+          "high": 0.0006156223790562789,
+          "low": -0.001147051516142336,
+          "new": [
+            0.03562491886071535,
+            0.03790827378876549
+          ],
+          "reference": [
+            0.03578528827037773,
+            0.03824937697757119
+          ],
+          "seeds": [
+            -0.0001603694096623809,
+            -0.00034110318880570256
+          ],
+          "valid": 2000
+        },
+        "U": {
+          "delta": -0.012773578412002412,
+          "draws": 2000,
+          "families": 37,
+          "high": 0.0023812254223414342,
+          "low": -0.026534092896025725,
+          "new": [
+            0.21996915271953194,
+            0.18535136582070336
+          ],
+          "reference": [
+            0.2294068909255459,
+            0.20146078443869422
+          ],
+          "seeds": [
+            -0.009437738206013957,
+            -0.016109418617990867
+          ],
+          "valid": 2000
+        },
+        "Z": {
+          "delta": -0.0001366748257395911,
+          "draws": 2000,
+          "families": 37,
+          "high": 0.004795069998728288,
+          "low": -0.005128596942905972,
+          "new": [
+            0.07111315433072823,
+            0.06177702123429793
+          ],
+          "reference": [
+            0.06976877104481692,
+            0.06339475417168842
+          ],
+          "seeds": [
+            0.001344383285911313,
+            -0.0016177329373904953
+          ],
+          "valid": 2000
+        }
+      },
+      "effect": {
+        "delta": -0.00019370556248681642,
+        "high": 0.0022735415306169918,
+        "low": -0.0027835336268354264,
+        "minimum": 0.03,
+        "reasons": [
+          "the mean effect is below the useful minimum",
+          "not every seed is favorable",
+          "the interval includes zero or less"
+        ],
+        "seeds": [
+          0.0005920069381244661,
+          -0.000979418063098099
+        ],
+        "status": "useful gain excluded"
+      },
+      "endpoint": "weak@50, mean of zone and free views, difference",
+      "new": "attention",
+      "recommendation": {
+        "action": "keep the reference",
+        "reason": "a gain of the useful size is excluded"
+      },
+      "role": "primary",
+      "safeguards": {
+        "each": {
+          "bright true sites": {
+            "delta": -0.00015058526787495308,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.003908692950161878,
+            "limit": -0.01,
+            "low": -0.0042858099755173394,
+            "seeds": [
+              -0.004007488607030485,
+              0.0037063180712805788
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          },
+          "distinct candidate coverage": {
+            "delta": 0.00023933009495354096,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.004019836567316223,
+            "limit": 0.0,
+            "low": -0.0037746091996752615,
+            "seeds": [
+              0.0012266789104105613,
+              -0.0007480187205034794
+            ],
+            "side": "low",
+            "status": "unresolved",
+            "valid": 2000
+          },
+          "visible sites": {
+            "delta": 0.0013674810726418685,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.004222546691684516,
+            "limit": -0.01,
+            "low": -0.0014631029468196554,
+            "seeds": [
+              -0.0022709204070176514,
+              0.005005882552301388
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          }
+        },
+        "status": "unresolved"
+      },
+      "support": {
+        "action_changes_without": [],
+        "direction_changes_without": [
+          2,
+          29,
+          35,
+          36
+        ],
+        "draws": 2000,
+        "families": 37,
+        "fragile": true,
+        "range": [
+          -0.0010447502213765288,
+          0.0001945228496553382
+        ],
+        "state_changes_without": [],
+        "status": "sufficient",
+        "valid_draws": 2000
+      },
+      "trade_offs": [
+        "0.33 more bright errors per frame at 50 false positives per frame"
+      ]
+    },
+    {
+      "compared_with": "reference",
+      "data_validity": {
+        "reasons": [],
+        "status": "valid"
+      },
+      "distinct_coverage": {
+        "delta": 0.005727627542973429,
+        "draws": 2000,
+        "families": 37,
+        "high": 0.009062334135760151,
+        "low": 0.002424154996245418,
+        "new": [
+          0.417609346228727,
+          0.4394235521152349
+        ],
+        "reference": [
+          0.4106267239274316,
+          0.43495091933058344
+        ],
+        "seeds": [
+          0.006982622301295371,
+          0.004472632784651487
+        ],
+        "valid": 2000
+      },
+      "each_view": {
+        "F": {
+          "delta": -0.0013287751086311812,
+          "draws": 2000,
+          "families": 37,
+          "high": -0.00041997672659726366,
+          "low": -0.0023067185199416237,
+          "new": [
+            0.03562491886071535,
+            0.03790827378876549
+          ],
+          "reference": [
+            0.037243886234449894,
+            0.03894685663229331
+          ],
+          "seeds": [
+            -0.0016189673737345422,
+            -0.0010385828435278202
+          ],
+          "valid": 2000
+        },
+        "U": {
+          "delta": 0.012220366853194983,
+          "draws": 2000,
+          "families": 37,
+          "high": 0.029818327355264698,
+          "low": -0.0016534480979468278,
+          "new": [
+            0.21996915271953194,
+            0.18535136582070336
+          ],
+          "reference": [
+            0.19687448216083925,
+            0.18400530267300608
+          ],
+          "seeds": [
+            0.023094670558692687,
+            0.0013460631476972795
+          ],
+          "valid": 2000
+        },
+        "Z": {
+          "delta": 0.004947628691773426,
+          "draws": 2000,
+          "families": 37,
+          "high": 0.010356088647562406,
+          "low": -0.0005882014781452566,
+          "new": [
+            0.07111315433072823,
+            0.06177702123429793
+          ],
+          "reference": [
+            0.06267659008734763,
+            0.06031832809413168
+          ],
+          "seeds": [
+            0.008436564243380601,
+            0.0014586931401662506
+          ],
+          "valid": 2000
+        }
+      },
+      "effect": {
+        "delta": 0.0018094267915711223,
+        "high": 0.0045668911275529595,
+        "low": -0.001068382186188057,
+        "minimum": 0.03,
+        "reasons": [
+          "the mean effect is below the useful minimum",
+          "the interval includes zero or less"
+        ],
+        "seeds": [
+          0.0034087984348230294,
+          0.0002100551483192152
+        ],
+        "status": "useful gain excluded"
+      },
+      "endpoint": "weak@50, mean of zone and free views, difference",
+      "new": "attention",
+      "recommendation": {
+        "action": "keep the reference",
+        "reason": "a gain of the useful size is excluded"
+      },
+      "role": "secondary",
+      "safeguards": {
+        "each": {
+          "bright true sites": {
+            "delta": 0.0009342145657647016,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.005430412656980956,
+            "limit": -0.01,
+            "low": -0.0036653260978593617,
+            "seeds": [
+              -0.0034522673946401072,
+              0.0053206965261695105
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          },
+          "distinct candidate coverage": {
+            "delta": 0.005727627542973429,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.009062334135760151,
+            "limit": 0.0,
+            "low": 0.002424154996245418,
+            "seeds": [
+              0.006982622301295371,
+              0.004472632784651487
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          },
+          "visible sites": {
+            "delta": 0.0007627626454273229,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.0039312258129909705,
+            "limit": -0.01,
+            "low": -0.0026032537242984175,
+            "seeds": [
+              -0.0027783231073793546,
+              0.004303848398234
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          }
+        },
+        "status": "kept"
+      },
+      "support": {
+        "action_changes_without": [],
+        "direction_changes_without": [],
+        "draws": 2000,
+        "families": 37,
+        "fragile": false,
+        "range": [
+          0.0011355011965493815,
+          0.0022239883160104553
+        ],
+        "state_changes_without": [],
+        "status": "sufficient",
+        "valid_draws": 2000
+      },
+      "trade_offs": [
+        "0.22 more bright errors per frame at 50 false positives per frame"
+      ]
+    },
+    {
+      "compared_with": "reference",
+      "data_validity": {
+        "reasons": [],
+        "status": "valid"
+      },
+      "distinct_coverage": {
+        "delta": 0.005555512224511547,
+        "draws": 2000,
+        "families": 37,
+        "high": 0.008033489074926835,
+        "low": 0.0033718869058734853,
+        "new": [
+          0.411577676421817,
+          0.4522395624041368
+        ],
+        "reference": [
+          0.4062892405100454,
+          0.44641697386688534
+        ],
+        "seeds": [
+          0.005288435911771611,
+          0.005822588537251483
+        ],
+        "valid": 2000
+      },
+      "each_view": {
+        "F": {
+          "delta": -0.0010780388093971395,
+          "draws": 2000,
+          "families": 37,
+          "high": -0.000534702715946701,
+          "low": -0.001580887764519265,
+          "new": [
+            0.03578528827037773,
+            0.03824937697757119
+          ],
+          "reference": [
+            0.037243886234449894,
+            0.03894685663229331
+          ],
+          "seeds": [
+            -0.0014585979640721614,
+            -0.0006974796547221176
+          ],
+          "valid": 2000
+        },
+        "U": {
+          "delta": 0.024993945265197395,
+          "draws": 2000,
+          "families": 37,
+          "high": 0.03654728401525618,
+          "low": 0.015972950344254302,
+          "new": [
+            0.2294068909255459,
+            0.20146078443869422
+          ],
+          "reference": [
+            0.19687448216083925,
+            0.18400530267300608
+          ],
+          "seeds": [
+            0.032532408764706644,
+            0.017455481765688147
+          ],
+          "valid": 2000
+        },
+        "Z": {
+          "delta": 0.005084303517513017,
+          "draws": 2000,
+          "families": 37,
+          "high": 0.00826951171184762,
+          "low": 0.00270025564475639,
+          "new": [
+            0.06976877104481692,
+            0.06339475417168842
+          ],
+          "reference": [
+            0.06267659008734763,
+            0.06031832809413168
+          ],
+          "seeds": [
+            0.007092180957469288,
+            0.003076426077556746
+          ],
+          "valid": 2000
+        }
+      },
+      "effect": {
+        "delta": 0.0020031323540579387,
+        "high": 0.0036397577293480966,
+        "low": 0.0007287334016316125,
+        "minimum": 0.03,
+        "reasons": [
+          "the mean effect is below the useful minimum"
+        ],
+        "seeds": [
+          0.0028167914966985633,
+          0.0011894732114173141
+        ],
+        "status": "useful gain excluded"
+      },
+      "endpoint": "weak@50, mean of zone and free views, difference",
+      "new": "conv",
+      "recommendation": {
+        "action": "keep the reference",
+        "reason": "a gain of the useful size is excluded"
+      },
+      "role": "secondary",
+      "safeguards": {
+        "each": {
+          "bright true sites": {
+            "delta": 0.0010847998336396547,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.0030324223447377855,
+            "limit": -0.01,
+            "low": -0.000809447096584942,
+            "seeds": [
+              0.0005552212123903777,
+              0.0016143784548889317
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          },
+          "distinct candidate coverage": {
+            "delta": 0.005555512224511547,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.008033489074926835,
+            "limit": 0.0,
+            "low": 0.0033718869058734853,
+            "seeds": [
+              0.005288435911771611,
+              0.005822588537251483
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          },
+          "visible sites": {
+            "delta": -0.0006047184272145456,
+            "draws": 2000,
+            "families": 37,
+            "high": 0.001477406652062498,
+            "limit": -0.01,
+            "low": -0.002750711126344055,
+            "seeds": [
+              -0.0005074027003617032,
+              -0.000702034154067388
+            ],
+            "side": "low",
+            "status": "kept",
+            "valid": 2000
+          }
+        },
+        "status": "kept"
+      },
+      "support": {
+        "action_changes_without": [],
+        "direction_changes_without": [],
+        "draws": 2000,
+        "families": 37,
+        "fragile": false,
+        "range": [
+          0.0017179444221959855,
+          0.0023046973988199403
+        ],
+        "state_changes_without": [],
+        "status": "sufficient",
+        "valid_draws": 2000
+      },
+      "trade_offs": []
+    }
+  ],
+  "conclusion": {
+    "candidate": "attention",
+    "reason": "attention against conv: keep conv; attention against reference: keep reference",
+    "replace_reference": false
+  },
+  "operating_points": [
+    {
+      "all@50": [
+        0.43797255955889564,
+        0.41795557637784647
+      ],
+      "all@50_1px": [
+        0.33781634994010057,
+        0.33457694183069525
+      ],
+      "arm": "reference",
+      "below_cutoff_weak@50": [
+        0.21587220331837756,
+        0.19974705652082267
+      ],
+      "bright_fp@50": [
+        6.919279279279279,
+        8.014414414414414
+      ],
+      "bright_fp@recall": [
+        11.661981981981983,
+        15.31063063063063
+      ],
+      "bright_ref@50": [
+        0.7205659542648193,
+        0.7252717997705802
+      ],
+      "scope": "U",
+      "undefined_weak@50": [
+        0.06568158671523018,
+        0.07160242357287118
+      ],
+      "visible@50": [
+        0.9230033088950885,
+        0.9273502887173165
+      ],
+      "visible_weak@50": [
+        0.7748433303491495,
+        0.7587287376902417
+      ],
+      "weak@50": [
+        0.19687448216083925,
+        0.18400530267300608
+      ],
+      "weak@50_1px": [
+        0.12051854023530612,
+        0.121377675236772
+      ]
+    },
+    {
+      "all@50": [
+        0.15860059629873047,
+        0.15869322113967047
+      ],
+      "all@50_1px": [
+        0.11624593504208502,
+        0.11800199072742841
+      ],
+      "arm": "reference",
+      "below_cutoff_weak@50": [
+        0.04968324848006663,
+        0.049154764528938244
+      ],
+      "bright_fp@50": [
+        7.53981981981982,
+        7.454774774774775
+      ],
+      "bright_fp@recall": [
+        3.0077477477477474,
+        3.163243243243243
+      ],
+      "bright_ref@50": [
+        0.5338585980463879,
+        0.5329990469701071
+      ],
+      "scope": "ZF",
+      "undefined_weak@50": [
+        0.009946462928485646,
+        0.01093780197586152
+      ],
+      "visible@50": [
+        0.8439862567896197,
+        0.8424251776205185
+      ],
+      "visible_weak@50": [
+        0.8447976925713407,
+        0.8439257480376314
+      ],
+      "weak@50": [
+        0.049960238160898764,
+        0.04963259236321249
+      ],
+      "weak@50_1px": [
+        0.030744392288338834,
+        0.03140351575890887
+      ]
+    },
+    {
+      "all@50": [
+        0.4385925602463707,
+        0.4098172716659686
+      ],
+      "all@50_1px": [
+        0.3398062084093481,
+        0.3226537047905556
+      ],
+      "arm": "attention",
+      "below_cutoff_weak@50": [
+        0.23754403926646392,
+        0.19850642898009577
+      ],
+      "bright_fp@50": [
+        6.507027027027027,
+        8.023783783783784
+      ],
+      "bright_fp@recall": [
+        11.366486486486487,
+        17.57945945945946
+      ],
+      "bright_ref@50": [
+        0.7119216057816911,
+        0.7211649512385143
+      ],
+      "scope": "U",
+      "undefined_weak@50": [
+        0.09801315357925808,
+        0.08748338540677703
+      ],
+      "visible@50": [
+        0.9191186011808213,
+        0.9257445013949264
+      ],
+      "visible_weak@50": [
+        0.7699194270367055,
+        0.7676812891674127
+      ],
+      "weak@50": [
+        0.21996915271953194,
+        0.18535136582070336
+      ],
+      "weak@50_1px": [
+        0.1368191610049585,
+        0.1165109431364801
+      ]
+    },
+    {
+      "all@50": [
+        0.15608242216094292,
+        0.15878230110174996
+      ],
+      "all@50_1px": [
+        0.11381654888987316,
+        0.11600204761221214
+      ],
+      "arm": "attention",
+      "below_cutoff_weak@50": [
+        0.05361221781680512,
+        0.04932635801046606
+      ],
+      "bright_fp@50": [
+        7.409369369369369,
+        8.024684684684685
+      ],
+      "bright_fp@recall": [
+        2.9317117117117117,
+        3.24990990990991
+      ],
+      "bright_ref@50": [
+        0.5304063306517477,
+        0.5383197434962766
+      ],
+      "scope": "ZF",
+      "undefined_weak@50": [
+        0.01054603111975115,
+        0.01129401118719561
+      ],
+      "visible@50": [
+        0.8412079336822402,
+        0.8467290260187526
+      ],
+      "visible_weak@50": [
+        0.8357740183573703,
+        0.8453119342259587
+      ],
+      "weak@50": [
+        0.05336903659572179,
+        0.04984264751153171
+      ],
+      "weak@50_1px": [
+        0.03169525267458212,
+        0.0311194754365311
+      ]
+    },
+    {
+      "all@50": [
+        0.46734047713317795,
+        0.43327226687273945
+      ],
+      "all@50_1px": [
+        0.36491369004803414,
+        0.34637541487212326
+      ],
+      "arm": "conv",
+      "below_cutoff_weak@50": [
+        0.2508928302568581,
+        0.2172995272365925
+      ],
+      "bright_fp@50": [
+        6.217657657657658,
+        7.329009009009009
+      ],
+      "bright_fp@recall": [
+        8.641441441441442,
+        12.756756756756756
+      ],
+      "bright_ref@50": [
+        0.7190273541951321,
+        0.7244339870099872
+      ],
+      "scope": "U",
+      "undefined_weak@50": [
+        0.08577445581812847,
+        0.08952029138112583
+      ],
+      "visible@50": [
+        0.9184535781483164,
+        0.9245928761435153
+      ],
+      "visible_weak@50": [
+        0.7600716204118174,
+        0.7497761862130707
+      ],
+      "weak@50": [
+        0.2294068909255459,
+        0.20146078443869422
+      ],
+      "weak@50_1px": [
+        0.146381817950058,
+        0.13460121604568456
+      ]
+    },
+    {
+      "all@50": [
+        0.16010670996811016,
+        0.160563059184661
+      ],
+      "all@50_1px": [
+        0.11736798778862648,
+        0.11903183762355467
+      ],
+      "arm": "conv",
+      "below_cutoff_weak@50": [
+        0.05266904691545553,
+        0.05023455575412838
+      ],
+      "bright_fp@50": [
+        7.441441441441442,
+        7.32900900900901
+      ],
+      "bright_fp@recall": [
+        2.8196396396396395,
+        2.9333333333333336
+      ],
+      "bright_ref@50": [
+        0.5344138192587782,
+        0.5346134254249961
+      ],
+      "scope": "ZF",
+      "undefined_weak@50": [
+        0.011811593157905633,
+        0.012969863599834795
+      ],
+      "visible@50": [
+        0.8434788540892579,
+        0.8417231434664512
+      ],
+      "visible_weak@50": [
+        0.8435834507639397,
+        0.8418046762760298
+      ],
+      "weak@50": [
+        0.05277702965759733,
+        0.05082206557462981
+      ],
+      "weak@50_1px": [
+        0.03193107899282639,
+        0.032392456147205616
+      ]
+    }
+  ],
+  "recall_targets": {
+    "not_reached": [],
+    "source": "Round 7 seal: per view, the lower all-site recall of the two Original fits at 50 false positives per frame",
+    "values": {
+      "F": 0.05254387292270406,
+      "U": 0.5186598564195534,
+      "Z": 0.14585751186325388
+    }
+  },
+  "reference": {
+    "arm": "Mixed",
+    "chosen_by": "PI, 2026-12-29",
+    "rationale": "Mixed trains on the native orientations (two U, one Z and one F view per slot) on which Round B is judged. Original stays the outcome of the declared Round A rule (weak-site gain of Mixed on Z and F +1.4 points, required +3). Chosen after inspecting the validation results, so Round B is exploratory.",
+    "round_a": {
+      "arm": "Original",
+      "primary_action": "keep the reference",
+      "provisional": false,
+      "reason": "a gain of the useful size is excluded"
+    }
+  },
+  "residual": {
+    "attention": {
+      "lost_within_1px": [
+        0.021673783921139674,
+        0.01872317207500061
+      ],
+      "uncovered": [
+        0.5692900181426659,
+        0.54600237040174
+      ]
+    },
+    "conv": {
+      "lost_within_1px": [
+        0.020845950664770935,
+        0.018429609427424193
+      ],
+      "uncovered": [
+        0.5867527863168195,
+        0.533496630077356
+      ]
+    },
+    "reference": {
+      "lost_within_1px": [
+        0.01921584587255993,
+        0.018229076604303618
+      ],
+      "uncovered": [
+        0.577932477394631,
+        0.5497853535429225
+      ]
+    }
+  },
+  "route": {
+    "approval": "",
+    "primary_benefit": "weak",
+    "reason": "weak sites: plausible benefit of 6.7 and 5.9 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.7 and 0.3 points, below the minimum of 5",
+    "route": "candidate formation",
+    "status": "supported"
+  },
+  "scored": {
+    "attention-s0": {
+      "arm": "attention",
+      "checks": {
+        "1px": {
+          "duplicates": 39710,
+          "fn": 3180699,
+          "fp": 13480997,
+          "ignored": 700915,
+          "selected": 15756295,
+          "sites": 4755082,
+          "tp": 1574383
+        },
+        "2px": {
+          "duplicates": 131570,
+          "fn": 1933918,
+          "fp": 12249801,
+          "ignored": 685330,
+          "selected": 15756295,
+          "sites": 4755082,
+          "tp": 2821164
+        }
+      },
+      "maxima_per_frame": 1892.648048048048,
+      "proposals": 15756295,
+      "refinement_status": {
+        "0": 1457496,
+        "1": 14298799
+      },
+      "seed": 0,
+      "suppressed": 0
+    },
+    "attention-s1": {
+      "arm": "attention",
+      "checks": {
+        "1px": {
+          "duplicates": 47734,
+          "fn": 3206569,
+          "fp": 14210501,
+          "ignored": 711314,
+          "selected": 16470328,
+          "sites": 4755082,
+          "tp": 1548513
+        },
+        "2px": {
+          "duplicates": 159990,
+          "fn": 1920497,
+          "fp": 12940124,
+          "ignored": 695619,
+          "selected": 16470328,
+          "sites": 4755082,
+          "tp": 2834585
+        }
+      },
+      "maxima_per_frame": 1978.4177777777777,
+      "proposals": 16470328,
+      "refinement_status": {
+        "0": 1426384,
+        "1": 15043944
+      },
+      "seed": 1,
+      "suppressed": 0
+    },
+    "conv-s0": {
+      "arm": "conv",
+      "checks": {
+        "1px": {
+          "duplicates": 36741,
+          "fn": 3107138,
+          "fp": 13193559,
+          "ignored": 704462,
+          "selected": 15545965,
+          "sites": 4755082,
+          "tp": 1647944
+        },
+        "2px": {
+          "duplicates": 124073,
+          "fn": 1878129,
+          "fp": 11980143,
+          "ignored": 688869,
+          "selected": 15545965,
+          "sites": 4755082,
+          "tp": 2876953
+        }
+      },
+      "maxima_per_frame": 1867.3831831831833,
+      "proposals": 15545965,
+      "refinement_status": {
+        "0": 1569967,
+        "1": 13975998
+      },
+      "seed": 0,
+      "suppressed": 0
+    },
+    "conv-s1": {
+      "arm": "conv",
+      "checks": {
+        "1px": {
+          "duplicates": 52197,
+          "fn": 3125205,
+          "fp": 14701253,
+          "ignored": 737988,
+          "selected": 17069118,
+          "sites": 4755082,
+          "tp": 1629877
+        },
+        "2px": {
+          "duplicates": 175397,
+          "fn": 1832230,
+          "fp": 13424353,
+          "ignored": 721913,
+          "selected": 17069118,
+          "sites": 4755082,
+          "tp": 2922852
+        }
+      },
+      "maxima_per_frame": 2050.3445045045046,
+      "proposals": 17069118,
+      "refinement_status": {
+        "0": 1571382,
+        "1": 15497736
+      },
+      "seed": 1,
+      "suppressed": 0
+    }
+  },
+  "seeds": [
+    0,
+    1
+  ],
+  "stage": "context",
+  "statement": "Developmental result on validation families that earlier rounds have seen. The first comparison is the declared one; the others explain it and carry no adoption alone. Set detectors against the reference are descriptive. Denoising against ordinary refinement (D3 - D1, D2 - D0) includes other starts, training inputs, times and boundary handling."
+}

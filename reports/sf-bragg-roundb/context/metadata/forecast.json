@@ -1,0 +1,82 @@
+{
+  "balance_seconds": 14115.97001361847,
+  "expected": 2542.1318780753786,
+  "job_seconds": 2835.9700136184692,
+  "needed": 2726.5582536904544,
+  "prices": "measured in this round for context; else measured in job 64075300, with assumed factors per stage",
+  "stages": [
+    "context"
+  ],
+  "units": [
+    {
+      "arm": "conv",
+      "receipt": "fit-conv-s0",
+      "seconds": 544.4090954750776,
+      "seed": 0,
+      "stage": "context",
+      "unit": "fit-conv-s0",
+      "updates": 4008
+    },
+    {
+      "arm": "conv",
+      "receipt": "proposals-conv-s0",
+      "seconds": 23.623874043767046,
+      "seed": 0,
+      "stage": "context",
+      "unit": "proposals-conv-s0"
+    },
+    {
+      "arm": "attention",
+      "receipt": "fit-attention-s0",
+      "seconds": 544.4090954750776,
+      "seed": 0,
+      "stage": "context",
+      "unit": "fit-attention-s0",
+      "updates": 4008
+    },
+    {
+      "arm": "attention",
+      "receipt": "proposals-attention-s0",
+      "seconds": 23.623874043767046,
+      "seed": 0,
+      "stage": "context",
+      "unit": "proposals-attention-s0"
+    },
+    {
+      "arm": "conv",
+      "receipt": "fit-conv-s1",
+      "seconds": 544.4090954750776,
+      "seed": 1,
+      "stage": "context",
+      "unit": "fit-conv-s1",
+      "updates": 4008
+    },
+    {
+      "arm": "conv",
+      "receipt": "proposals-conv-s1",
+      "seconds": 23.623874043767046,
+      "seed": 1,
+      "stage": "context",
+      "unit": "proposals-conv-s1"
+    },
+    {
+      "arm": "attention",
+      "receipt": "fit-attention-s1",
+      "seconds": 544.4090954750776,
+      "seed": 1,
+      "stage": "context",
+      "unit": "fit-attention-s1",
+      "updates": 4008
+    },
+    {
+      "arm": "attention",
+      "receipt": "proposals-attention-s1",
+      "seconds": 23.623874043767046,
+      "seed": 1,
+      "stage": "context",
+      "unit": "proposals-attention-s1"
+    }
+  ],
+  "with_margin": 3230.5582536904544,
+  "work": 2272.1318780753786
+}

@@ -1,0 +1,140 @@
+{
+  "configuration": {
+    "experiment_id": "sf-bragg-roundb-mixed",
+    "file": "roundb_mixed.yaml",
+    "science_sha256": "48874c0239a4097701f4e5935d58dff6e213a1f69a45375e30bff1a3309f0c9a"
+  },
+  "identity": {
+    "checkpoints": {
+      "Mixed-s0": {
+        "pass-2.pt": "a27fd2a34a686dc918108ad38372967e9c0a4764c3e1fab82d1d8a9a01e0cdd4",
+        "pass-4.pt": "aa4517557d3be3f94412881e7f9c9b88455fcd5ca3ef672730c602bc70bf2d5a",
+        "passes": 4,
+        "updates_per_pass": 1002
+      },
+      "Mixed-s1": {
+        "pass-2.pt": "27a8e0da3caf0900e1b45ccb9b2708b5c35950d618c2406fee376ac744fb5a91",
+        "pass-4.pt": "8d4dfe164fb6295f63c84bb9b66181944f1c927736d0aa18c6435986b6ea16b6",
+        "passes": 4,
+        "updates_per_pass": 1002
+      }
+    },
+    "queries": {
+      "least": 0.99,
+      "options": [
+        {
+          "queries": 300,
+          "worst_ceiling": 0.33582968905837934,
+          "worst_overflow": 0.9669158878504673
+        },
+        {
+          "queries": 500,
+          "worst_ceiling": 0.5617738094455765,
+          "worst_overflow": 0.7014953271028037
+        },
+        {
+          "queries": 900,
+          "worst_ceiling": 0.8415183976277628,
+          "worst_overflow": 0.37906542056074766
+        },
+        {
+          "queries": 1300,
+          "worst_ceiling": 0.9622801622240017,
+          "worst_overflow": 0.1091588785046729
+        },
+        {
+          "queries": 1500,
+          "worst_ceiling": 0.9771556665010362,
+          "worst_overflow": 0.0502803738317757
+        },
+        {
+          "queries": 2000,
+          "worst_ceiling": 0.9956258943900815,
+          "worst_overflow": 0.012523364485981308
+        },
+        {
+          "queries": 2400,
+          "worst_ceiling": 0.9999310654911597,
+          "worst_overflow": 0.0014953271028037382
+        }
+      ],
+      "source": "capacity rule",
+      "spare": 50,
+      "value": 2000
+    },
+    "reference_arm": "Mixed",
+    "round7_protocol": "2811b0504155c1b0528584e50c089253fda0709d58c470067887ef6b3893ac76"
+  },
+  "identity_sha256": "96a7576df87e04965a4e1edcf2761054b7b900fd915c70c583520e1a21153817",
+  "next_comparison": "candidate formation",
+  "queries": {
+    "least": 0.99,
+    "options": [
+      {
+        "queries": 300,
+        "worst_ceiling": 0.33582968905837934,
+        "worst_overflow": 0.9669158878504673
+      },
+      {
+        "queries": 500,
+        "worst_ceiling": 0.5617738094455765,
+        "worst_overflow": 0.7014953271028037
+      },
+      {
+        "queries": 900,
+        "worst_ceiling": 0.8415183976277628,
+        "worst_overflow": 0.37906542056074766
+      },
+      {
+        "queries": 1300,
+        "worst_ceiling": 0.9622801622240017,
+        "worst_overflow": 0.1091588785046729
+      },
+      {
+        "queries": 1500,
+        "worst_ceiling": 0.9771556665010362,
+        "worst_overflow": 0.0502803738317757
+      },
+      {
+        "queries": 2000,
+        "worst_ceiling": 0.9956258943900815,
+        "worst_overflow": 0.012523364485981308
+      },
+      {
+        "queries": 2400,
+        "worst_ceiling": 0.9999310654911597,
+        "worst_overflow": 0.0014953271028037382
+      }
+    ],
+    "source": "capacity rule",
+    "spare": 50,
+    "value": 2000
+  },
+  "reference": {
+    "arm": "Mixed",
+    "chosen_by": "PI, 2026-12-29",
+    "rationale": "Mixed trains on the native orientations (two U, one Z and one F view per slot) on which Round B is judged. Original stays the outcome of the declared Round A rule (weak-site gain of Mixed on Z and F +1.4 points, required +3). Chosen after inspecting the validation results, so Round B is exploratory.",
+    "round_a": {
+      "arm": "Original",
+      "primary_action": "keep the reference",
+      "provisional": false,
+      "reason": "a gain of the useful size is excluded"
+    }
+  },
+  "requested": {
+    "context": {
+      "approval": "",
+      "primary_benefit": "weak",
+      "reason": "weak sites: plausible benefit of 6.7 and 5.9 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.7 and 0.3 points, below the minimum of 5",
+      "route": "candidate formation",
+      "status": "supported"
+    }
+  },
+  "routes": {
+    "bright errors": "supported",
+    "candidate formation": "supported",
+    "candidate ranking": "supported",
+    "set detector": "unresolved",
+    "subpixel refinement": "supported"
+  }
+}

@@ -1,0 +1,10 @@
+attention-s0, 36 frames: size relative to the features that enter the block: mixing 0.33, feed-forward 0.29
+attention-s0: attention weight outside the 5 x 5 tokens that the convolution sees, per head: 0.99, 0.97, 0.99, 0.99, 0.99, 0.98, 0.99, 0.98 (even attention: 0.98)
+attention-s0: change of the finest heatmap logits, relative to their size, without mixing 0.35, without the block 0.35
+attention-s1, 36 frames: size relative to the features that enter the block: mixing 0.34, feed-forward 0.27
+attention-s1: attention weight outside the 5 x 5 tokens that the convolution sees, per head: 0.98, 0.97, 0.98, 0.98, 0.98, 0.99, 0.99, 0.99 (even attention: 0.98)
+attention-s1: change of the finest heatmap logits, relative to their size, without mixing 0.34, without the block 0.33
+conv-s0, 36 frames: size relative to the features that enter the block: mixing 0.57, feed-forward 0.16
+conv-s0: change of the finest heatmap logits, relative to their size, without mixing 0.20, without the block 0.24
+conv-s1, 36 frames: size relative to the features that enter the block: mixing 0.47, feed-forward 0.17
+conv-s1: change of the finest heatmap logits, relative to their size, without mixing 0.21, without the block 0.22
