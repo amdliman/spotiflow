@@ -449,12 +449,14 @@ def test_one_gpu_job_serves_all_stages_and_the_head_part_only_where_needed(b: Ro
     gpu, post = slurm.sent()
     assert "-A test_g -C gpu&hbm40g -q shared --gpus=1 -c 32" in gpu and "--stages context" in gpu
     assert "--dependency=afterok:1001 --kill-on-invalid-dep=yes" in post and "roundb_cpu.sbatch post" in post
+    assert "-C cpu -q debug -c 128 -t 00:30:00" in post                      # short CPU jobs avoid the shared nodes
     assert all("--no-requeue" in x and "array" not in x and "sfb7" not in x for x in (gpu, post))
     other = tiny_roundb(b.root.parent / "second")
     round_a(other)
     run(other, ["refine", "context", "ranking"], hours=4)
     prepare, gpu, post = slurm.sent()[2:]
     assert "roundb_cpu.sbatch prepare" in prepare and "--dependency=afterok:1003" in gpu
+    assert "-C cpu -q shared -c 64 -t 00:45:00" in prepare
     assert "--stages refine,context,ranking" in gpu and "--dependency=afterok:1004" in post
 
 

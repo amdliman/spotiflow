@@ -62,7 +62,9 @@ def command(b: RoundB, job: str, stages: Sequence[str], seconds: int, token: str
         return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared"), "--gpus=1", "-c",
                 str(r["gpu_cpus"]), *common, f"--export=ALL,{config},{B.TOKEN}={token}",
                 str(scripts / "roundb_gpu.sbatch"), "--stages", ",".join(stages), "--gpu-hours", f"{cap / 3600:.6f}"]
-    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", "shared"), "-c",
+    # Short CPU jobs go to debug (at most 30 min): the shared CPU nodes had waits of hours for minutes of work.
+    qos = "debug" if str(r[f"{job}_walltime"]) <= "00:30:00" else "shared"
+    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", qos), "-c",
             str(r[f"{job}_cpus"]), *common, f"--export=ALL,{config}", str(scripts / "roundb_cpu.sbatch"), job,
             "--stages", ",".join(stages)]
 

@@ -98,5 +98,5 @@ resources:                               # not part of the identity
   min_free_disk_gb: 60
   prepare_cpus: 64
   prepare_walltime: "00:45:00"
-  post_cpus: 64
-  post_walltime: "00:45:00"
+  post_cpus: 128
+  post_walltime: "00:30:00"              # at most 30 min runs in the debug QOS; a repeated launch resumes
