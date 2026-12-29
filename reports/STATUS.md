@@ -1,7 +1,7 @@
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 
-Stage: **implemented and checked on the CPU (2026-12-28). Nothing was submitted, no GPU time was used and no real fit
-exists. No job may be sent before the PI has reviewed the verified Round 7 (Round A) results.**
+Stage: **ready to launch on the technical side (2026-12-29). Nothing was submitted, no GPU time was used and no real fit
+exists. Round 7 (Round A) is verified; the PI still has to confirm the reference arm.**
 
 Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: README, *Round B*.
 
@@ -46,6 +46,12 @@ Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: READ
 
 ## Concerns and recommendations
 
+- **Reference arm: open decision (2026-12-29).** The verified Round 7 record keeps Original, so the plan takes Original and
+  all arms would train on U views only, while the decision is made on Z and F. There, 79 to 80% of the false positives of
+  Original on F views line up with the image axes (true sites 11%, Mixed 22 to 24%): it repeats the orientation of
+  the U views. Mixed also finds 20 points more visible sites on Z and F, but loses 8.7 points of weak sites on U. Recommendation:
+  start Round B from Mixed. This deviates from the declared rule after the result, so only the PI can decide it, and
+  the code has no switch for it yet. The declared routes recommend `context` with either arm. Numbers: Round 7 record.
 - **Ranking: expect no gain from attention.** Round 5 excluded a useful gain of R3 over R1 (-0.001 [-0.011, +0.008]) with 67
   families, and R3 overfitted them. Now there are 26. Recommendation: run `ranking` only if Round A shows a large coverage
   gap, read it as a repetition on new views, and do not add capacity.
@@ -128,6 +134,10 @@ measures its own prices at full size before the first fit.
     count. Weights and optimizer states of all 16 fits and all 30 candidate tables equal those of the first run, so the
     changes altered no number. The four comparisons with the reference now carry no recommendation. In the first attempt
     the memory limit of the login node (30 GB per user) stopped two stages; they were repeated to completion.
+  - 2026-12-29, against the verified Round 7: the plan resolves (reference Original, 2,000 queries). `preflight` passes:
+    Slurm accepts both requests of `context` (0.67 GPU-hours expected, 0.85 with margin). Both context arms, D0 and D1 took
+    two CPU updates from the real frames and, for D0 and D1, the real checkpoint: finite losses, equal first loss
+    within each pair. Nothing was written to the runs folder. Evidence: `<runs>/sf-bragg-round7-checks/roundb_real_data.{py,txt}`.
   - Not run: anything on a GPU (speed, memory, repeatability on CUDA), and the head part on the real archive.
 - **Defects that the checks found, all fixed.** The refinement stage judged the 90th percentile instead of the median; the
   bright stage lacked the safeguards at common recall and the condition against shuffled weights; the price of the
@@ -137,8 +147,8 @@ measures its own prices at full size before the first fit.
   nothing.
 - **PI approval.** On 2026-12-28 the PI approved the implementation, the start of the set detectors and the local commit,
   and rejected R2. A launch, a push, a merge and any stage that Round 7 does not support are not approved.
-- **Next authorized action.** None on a GPU. After Round 7 is verified, the PI reviews its results, reads its routes with
-  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh status` and chooses the stages.
+- **Next authorized action.** None on a GPU. The PI chooses the reference arm and confirms the first stage. With Original:
+  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh all --stages context`.
 
 # Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)
 
