@@ -1,7 +1,7 @@
 # Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)
 
-Stage: **implemented and checked on the CPU (2026-12-28). Nothing was submitted and no fit exists. Waiting for the PI's
-launch.**
+Stage: **complete and verified (2026-12-29). By the declared rule Mixed is not adopted and Original stays the reference:
+a useful gain on weak sites is excluded. Waiting for the PI's decision on the reference of Round B (see *Result*).**
 
 Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md` (commit `a710992` on origin/main). Usage: README, *Round 7*.
 
@@ -23,6 +23,50 @@ Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md` (commit `a710992` on origin/m
   No array of the test (161 families), withheld (42) or reserved scorer families (67) is opened. Validation families were
   seen in earlier rounds, so the result is developmental.
 - **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`: Python 3.12.12, torch 2.14.1+cu130, spotiflow 0.6.5.
+
+## Result (2026-12-29, validation, primary panel, 8,325 frames, 37 families, seeds 0 and 1)
+
+Recall at 50 counted FP per frame and 2 px. Changes are percentage points, Mixed minus Original, with 95% family intervals.
+
+| | Original | Mixed | Change |
+|---|---|---|---|
+| **Weak sites, mean of Z and F (primary)** | 3.6% | 5.0% | **+1.4 [+0.8, +1.9]**, needed +3 |
+| Weak sites, Z | 5.6% | 6.1% | +0.5 [-0.6, +1.4] |
+| Weak sites, F | 1.5% | 3.8% | +2.3 [+1.9, +2.6] |
+| Weak sites, U | 27.8% | 19.0% | -8.7 [-13.9, -4.0] |
+| Visible sites, mean of Z and F | 64.3% | 84.3% | +20.0 [+16.4, +23.7] |
+| Bright true sites, mean of Z and F | 38.1% | 53.3% | +15.3 [+13.3, +17.6] |
+| Bright FP per frame at equal recall, Z and F | 4.08 | 3.09 | 31% fewer [19%, 45%] |
+
+- **Decision by the declared rule.** The upper bound of +1.9 is below the useful minimum of +3, so Original stays the
+  reference. The loss on U would also have held an adoption for review.
+- **The primary endpoint says little about what can be seen.** Of the weak Z and F sites with a measured contrast, 5,619 of
+  687,942 (0.8%) lie above the visibility cutoff. Finding all of them would raise the recall of Original by only 0.2 to
+  0.3 points. A gain of 3 points therefore has to come from sites whose contrast is below the cutoff or not measurable.
+- **Original puts an axis-aligned grid on tilted views** (check after the decision, not declared beforehand). Share of false
+  positives whose nearest other false positive within 20 px lies within 5 degrees of the image rows or columns, at 50 FP
+  per frame; 11% is chance:
+
+  | View | A8 sites | Original, seeds 0 / 1 | Mixed, seeds 0 / 1 |
+  |---|---|---|---|
+  | U | 73% | 76% / 73% | 66% / 68% |
+  | Z | 40% | 78% / 78% | 56% / 58% |
+  | F | 11% | 79% / 80% | 22% / 24% |
+
+  Original saw only U views, where most patterns are aligned with the image. It repeats that orientation where the crystal
+  does not have it. `examples/ordinary_F_1_mrad.png` shows one case. Evidence:
+  `<runs>/sf-bragg-round7-checks/false_positive_axes.{py,txt}`.
+- **Next comparison by the declared routes.** Candidate formation (`context` in Round B). The same rules applied to the
+  diagnostics of Mixed give the same recommendation. Candidate ranking and bright errors are supported, the set detector is
+  unresolved until candidate formation was tested, and subpixel refinement is unsupported (supported with Mixed).
+- **Open decision.** Which arm Round B starts from. Original follows the declared rule. Mixed would be a deviation decided
+  after the result; the reasons for it are visible sites, bright errors and the grid above, the reason against it is the
+  loss of weak sites on U.
+- **Limits.** Simulated patterns of cubic, orthorhombic and tetragonal crystals (one hexagonal), two seeds, validation
+  families that earlier rounds have seen.
+- **Cost.** 0.66 of 6 GPU-hours. Jobs 64075299 (11 min), 64075300 (40 min) and 64075301 (39 min), all with exit code 0.
+
+Report: `reports/sf-bragg-round7/summary.md` and `record.md`.
 
 ## Known before the launch
 
@@ -54,7 +98,7 @@ stacks themselves are checked by the first job:
 
 ## Budget
 
-Hard cap 6.0 GPU-hours for the whole round, failures and later checks included; none is used. Forecast from the unit
+Hard cap 6.0 GPU-hours for the whole round, failures and later checks included; 0.66 are used. Forecast from the unit
 times that Round 6 measured on the same GPU type; the GPU job measures its own prices before the first fit.
 
 | | Expected GPU-hours | With 20% margin |
@@ -109,7 +153,8 @@ times that Round 6 measured on the same GPU type; the GPU job measures its own p
   - Production size (8,262 and 22,032 frames, made by repeating the rehearsal): scoring, family draws, diagnostics,
     recount and the slow serial steps of the preparation were timed. This is the basis of the CPU times above.
   - 678 tests of the earlier rounds pass. Their slow and CUDA tests were not run.
-  - Not run: anything on a GPU, and the CPU jobs on the real archive at full size.
+  - Production, launched by the PI on 2026-12-28 from `745bd04`: all three jobs completed with exit code 0 and no error in
+    their logs. The launcher reports 50 valid receipts and no problem, and all 101 checksums of the report match.
 - **Defects that these checks found.** All are fixed, the first five with a test of their own. The first four could have
   stopped a production job.
   - Matching bright errors failed when every bright true site already had a partner.
@@ -120,11 +165,13 @@ times that Round 6 measured on the same GPU type; the GPU job measures its own p
   - A launcher test wrote its stand-in archive to `reports/sf-bragg-round7.zip`. After the real run it would have
     replaced the finished package. The Round 7 tests now write to temporary folders only: after all quick tests the
     project and runs folders held no new or changed file, Python caches aside.
-- **Scientific validation.** Pending. No fit exists and the hypothesis is untested.
-- **PI approval.** On 2026-12-27 the PI asked for the implementation, the CPU checks and a preflight without submission.
-  The launch, a commit and any later stage are not approved.
-- **Next authorized action.** The PI starts the round with
-  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow/slurm/launch_round7.sh all --gpu-hours 6`.
+- **Scientific validation.** Complete within the limits above: a useful gain on weak sites is excluded. The independent
+  recount matched 120,872,588 detections again and agrees with every published number it compares
+  (`metadata/verification.json`, no problems). Unrun: Mixed-wide and Eight-pass (their triggers did not hold),
+  experimental data, more than two seeds.
+- **PI approval.** The PI approved the implementation and launched the three jobs. On 2026-12-29 the PI asked to commit and
+  push the results for a review by another agent. The reference of Round B is not decided.
+- **Next authorized action.** The PI reviews the result and chooses the reference of Round B. No job of this round is open.
 
 # Project record — Round 6: more heatmap grids for close pairs (`sf-bragg-round6`)
 

@@ -1,0 +1,434 @@
+{
+ "round7": {
+  "experiment_id": "sf-bragg-round7",
+  "dataset_version": "ml-ai-4dstem-native-v1",
+  "round6": {
+   "config": "configs/round6.yaml"
+  },
+  "data": {
+   "base": "<archive>",
+   "lattice_audit": "<lattice audit>",
+   "roots": {
+    "unrotated_main": "unrotated_data/ml-ai-4dstem-main-unrotated",
+    "rotated_main": "rotated_data/ml-ai-4dstem-main-rotated"
+   },
+   "rotation_catalog": "1625776961_master_rotation_dataframe.pkl",
+   "simulation_catalog": "master_simulation.pkl",
+   "unrotated_catalog": "unrotated_rotation_dataframe.pkl",
+   "registry": "dinov3_explora_physical_views_v2/registry/entities_v2-cohort-v1.csv",
+   "sidecar": "simulation_dataframe.pkl",
+   "alpha_beam_max": {
+    "1": 2,
+    "2": 4,
+    "4": 8
+   }
+  },
+  "census": {
+   "metric_tolerance": 1e-06,
+   "open_roles": [
+    "detector",
+    "validation"
+   ],
+   "fingerprints": {
+    "rotation_catalog": "66c0204b84857cc673c36348740d448be6f5ee8f2636b66a14ea28af5da9f228",
+    "simulation_catalog": "6bc0238abb0cc67f60ffc159cec67a37243754b61e1462edba76c35daed9d691",
+    "registry": "6743e3667a8b5f1d1b2a623c535193deafb3c47b9ea837dd8f7103cd56996ad4",
+    "rotated_inventory": "f0f2d82c7381b268cf8e8609f2d286164e48862286c99f78d98137e190615fdc",
+    "split": "3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437",
+    "manifest": "3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9",
+    "inner_split": "51edf7840f614024607d0f01911754699173d2964bd26e4eff603260e837d40b"
+   },
+   "expected": {
+    "parents": 1000,
+    "families": 950,
+    "families_detector": 598,
+    "families_head": 67,
+    "families_validation": 82,
+    "families_test": 161,
+    "families_withheld": 42,
+    "present_Z": 5000,
+    "present_F": 4998,
+    "complete_Z": 4989,
+    "complete_F": 4989,
+    "extra_unrotated": 103,
+    "partial_rotated": 20,
+    "flagged_parents": 654,
+    "flagged_views": 6522,
+    "clean_parents": 346,
+    "clean_views": 3456,
+    "frames_U": 25950,
+    "frames_ZF": 259200
+   },
+   "accepted_differences": {}
+  },
+  "integrity": {
+   "pilot_failures": 0.1,
+   "pilot": {
+    "text": "r7-pilot-v1",
+    "views_per_system_and_kind": 2,
+    "parallel_parents": 2,
+    "depth_indices": [
+     0,
+     12,
+     24
+    ]
+   },
+   "probe_centroid_px": 0.02,
+   "registration": {
+    "margin_px": 3,
+    "strong_peaks": 40,
+    "min_peaks": 8,
+    "min_depths": 5,
+    "floor_px": 0.5,
+    "ceiling_px": 1.0,
+    "coherent_px": 0.1
+   },
+   "near_duplicate": {
+    "depth_indices": [
+     11,
+     23
+    ],
+    "side": 64,
+    "correlation": 0.999
+   },
+   "parity": {
+    "position_px": 1e-06,
+    "relative": 1e-06
+   }
+  },
+  "panels": {
+   "text": "r7-view-v1",
+   "parent_text": "r7-parent-v1",
+   "drop_text": "r7-drop-v1",
+   "depth_text": "r7-depth-v1",
+   "progress": {
+    "text": "r7-progress-v1",
+    "frames": 64
+   },
+   "diagnostic": {
+    "text": "r7-diagnostic-v1",
+    "frames": 32
+   },
+   "training": {
+    "text": "r7-training-v1",
+    "frames": 32
+   },
+   "snapshots": {
+    "text": "r7-snapshot-v1",
+    "frames": 1
+   }
+  },
+  "training": {
+   "arms": [
+    "Original",
+    "Mixed"
+   ],
+   "seeds": [
+    0,
+    1
+   ],
+   "pattern": {
+    "Original": [
+     "U",
+     "U",
+     "U",
+     "U"
+    ],
+    "Mixed": [
+     "U",
+     "Z",
+     "U",
+     "F"
+    ]
+   },
+   "triplet_multiple": 16,
+   "checkpoint_every_updates": 500,
+   "keep_passes": [
+    2
+   ]
+  },
+  "inference": {
+   "coordinates": "x = column, y = row, in detector pixels; q = 0.02 1/A per pixel, origin (128, 128)"
+  },
+  "evaluation": {
+   "budget": 50,
+   "fp_marks": [
+    10,
+    25,
+    50
+   ],
+   "transfer_marks": [
+    50
+   ],
+   "crowding_edges": [
+    0,
+    200,
+    400,
+    600,
+    800
+   ],
+   "localization_px": [
+    0.25,
+    0.5,
+    1.0
+   ],
+   "family_support_sites": 20,
+   "family_support_families": 5,
+   "bootstrap": {
+    "draws": 2000,
+    "seed": 0
+   }
+  },
+  "rules": {
+   "weak_gain": 0.03,
+   "bright_reduction": 0.15,
+   "pair_gain": 0.05,
+   "localization_reduction": 0.1,
+   "safeguard": 0.01,
+   "u_drop": 0.03,
+   "min_families": 2
+  },
+  "diagnostics": {
+   "null_draws": 20,
+   "phases_per_side": 5,
+   "synthetic_separations_px": [
+    2.5,
+    2.75,
+    3.0,
+    3.25,
+    3.5,
+    3.75,
+    4.0
+   ],
+   "synthetic_directions_deg": [
+    0.0,
+    22.5,
+    45.0
+   ],
+   "contrast_bands": 10,
+   "control_percentiles": [
+    0.95,
+    0.99,
+    0.995
+   ],
+   "background": {
+    "inner_px": 4.0,
+    "outer_px": 8.0,
+    "clear_px": 3.0,
+    "radial_bin_px": 8.0,
+    "neighbor_px": 10.0,
+    "neighbor_edges": [
+     0,
+     1,
+     2,
+     4
+    ]
+   },
+   "lattice": {
+    "near_px": 1.5,
+    "sensitivity_px": [
+     1.0,
+     2.0
+    ],
+    "neighborhood_px": 5.0,
+    "control_px": 4.0
+   },
+   "fine_pair_bin_px": 0.25,
+   "queries": [
+    300,
+    500,
+    900,
+    1300,
+    1500,
+    2000,
+    2400
+   ],
+   "matcher_sizes": [
+    [
+     300,
+     100
+    ],
+    [
+     900,
+     400
+    ],
+    [
+     1500,
+     700
+    ],
+    [
+     2400,
+     1500
+    ]
+   ]
+  },
+  "extensions": {
+   "Mixed-wide": {
+    "passes": 4,
+    "seeds": [
+     0,
+     1
+    ],
+    "reference": "Mixed"
+   },
+   "Eight-pass": {
+    "passes": 8,
+    "seeds": [
+     0,
+     1
+    ],
+    "arms": [
+     "Original-8",
+     "Mixed-8"
+    ]
+   }
+  },
+  "examples": {
+   "text": "r7-example-v1",
+   "ordinary_per_view": 2,
+   "crop_px": 24
+  },
+  "resources": {
+   "gpu_hours_ceiling": 6.0,
+   "gpu_cpus": 32,
+   "decode_workers": 8,
+   "timed_updates": 200,
+   "warmup_updates": 10,
+   "margin": 1.2,
+   "exit_reserve_seconds": 180,
+   "unrequested_seconds": 300,
+   "pace_check_updates": 100,
+   "max_memory_fraction": 0.9,
+   "min_free_disk_gb": 60,
+   "prepare_cpus": 128,
+   "prepare_walltime": "01:00:00",
+   "post_cpus": 128,
+   "post_walltime": "01:00:00"
+  }
+ },
+ "round5_evaluation": {
+  "match_radius_px": 2.0,
+  "ignore_radius_px": 2.0,
+  "sensitivity_match_px": 1.0,
+  "budget": 50,
+  "fp_marks": [
+   10,
+   25,
+   50
+  ],
+  "transfer_marks": [
+   50
+  ],
+  "fp_band": [
+   45.0,
+   55.0
+  ],
+  "pair_max_px": 5.0,
+  "pair_edges_px": [
+   0.0,
+   2.0,
+   2.5,
+   3.0,
+   4.0,
+   5.0
+  ],
+  "pair_primary_px": [
+   2.5,
+   4.0
+  ],
+  "pair_mechanism": {
+   "angle": 1,
+   "range_px": [
+    3.0,
+    4.0
+   ],
+   "gain": 0.05
+  },
+  "fine_pair_bin_px": 0.25,
+  "near_duplicate_px": 1.0,
+  "bootstrap": {
+   "draws": 2000,
+   "seed": 0
+  },
+  "min_valid_fraction": 0.99,
+  "z_edges": [
+   5,
+   7,
+   10,
+   20,
+   50
+  ],
+  "separation_edges_px": [
+   0.0,
+   2.0,
+   2.5,
+   3.0,
+   4.0,
+   5.0,
+   8.0
+  ],
+  "thickness_bands_A": [
+   [
+    20,
+    100
+   ],
+   [
+    120,
+    300
+   ],
+   [
+    320,
+    500
+   ]
+  ],
+  "density_edges": [
+   0,
+   425,
+   710
+  ],
+  "neighbor_edges_px": [
+   0.0,
+   2.0,
+   3.0,
+   5.0,
+   10.0
+  ],
+  "overlap_edges": [
+   0.0,
+   0.25,
+   0.5,
+   0.75,
+   1.0
+  ],
+  "localization_px": [
+   0.25,
+   0.5,
+   1.0
+  ],
+  "crowding_edges": [
+   0,
+   200,
+   400,
+   600,
+   800
+  ],
+  "family_support_sites": 20,
+  "family_support_families": 5
+ },
+ "a8_rule": {
+  "version": "a8-v1",
+  "min_spacing_px": 1,
+  "peak_z": 5.0,
+  "unresolved_z": 3.0,
+  "prominence_within_px": 5.0,
+  "min_dip": 2.0,
+  "ignore_radius_px": 2.0
+ },
+ "command": [
+  "round7/__main__.py",
+  "run",
+  "post",
+  "--stages",
+  "main"
+ ]
+}

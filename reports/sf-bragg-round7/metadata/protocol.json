@@ -1,0 +1,1334 @@
+{
+ "calibration": {
+  "1": {
+   "C": {
+    "p75": 4.983030640942775e-06,
+    "p90": 2.5679206124109686e-05,
+    "p99": 0.0006508364859412843
+   },
+   "I": {
+    "p75": 5.8643751407076576e-05,
+    "p90": 0.00013445117204344755,
+    "p99": 0.002127866393459443
+   },
+   "area_px": 21,
+   "area_range_px": [
+    21,
+    21
+   ],
+   "control_C": {
+    "p95": 3.178099667622914e-05,
+    "p99": 9.439058759593578e-05,
+    "p99.5": 0.00014378565841434375
+   },
+   "controls": 1954848,
+   "controls_per_frame": {
+    "max": 492.0,
+    "median": 383.0,
+    "min": 108.0
+   },
+   "distinct_probes": 1,
+   "files": 214,
+   "frames_without_controls": 0,
+   "geometric_radius_px": 2.5396840690977487,
+   "other_probe_stacks": 0,
+   "radius_px": 2.5854414729132054,
+   "rim_px": 36,
+   "samples": 2739200,
+   "stacks": 2758,
+   "visible_threshold_C": 9.439058759593578e-05
+  },
+  "2": {
+   "C": {
+    "p75": 2.1337229000543547e-05,
+    "p90": 0.00010680702546160024,
+    "p99": 0.002613033068427498
+   },
+   "I": {
+    "p75": 0.0002665200648431484,
+    "p90": 0.000718516735506356,
+    "p99": 0.012148354846334142
+   },
+   "area_px": 69,
+   "area_range_px": [
+    69,
+    69
+   ],
+   "control_C": {
+    "p95": 0.000183114314625293,
+    "p99": 0.0013359535491769827,
+    "p99.5": 0.003455018177148087
+   },
+   "controls": 1950386,
+   "controls_per_frame": {
+    "max": 495.0,
+    "median": 382.0,
+    "min": 109.0
+   },
+   "distinct_probes": 1,
+   "files": 214,
+   "frames_without_controls": 0,
+   "geometric_radius_px": 5.079368138195497,
+   "other_probe_stacks": 0,
+   "radius_px": 4.686510657907603,
+   "rim_px": 60,
+   "samples": 2739200,
+   "stacks": 2758,
+   "visible_threshold_C": 0.0013359535491769827
+  },
+  "4": {
+   "C": {
+    "p75": 8.331510622834918e-05,
+    "p90": 0.0003653036145573399,
+    "p99": 0.006775513790448667
+   },
+   "I": {
+    "p75": 0.0012855430101525156,
+    "p90": 0.003671507492018838,
+    "p99": 0.039543087828114665
+   },
+   "area_px": 305,
+   "area_range_px": [
+    305,
+    305
+   ],
+   "control_C": {
+    "p95": 0.0006969855817558781,
+    "p99": 0.0051250881418064284,
+    "p99.5": 0.011643912770335892
+   },
+   "controls": 1938694,
+   "controls_per_frame": {
+    "max": 500.0,
+    "median": 381.0,
+    "min": 102.0
+   },
+   "distinct_probes": 1,
+   "files": 214,
+   "frames_without_controls": 0,
+   "geometric_radius_px": 10.158736276390995,
+   "other_probe_stacks": 0,
+   "radius_px": 9.853147481188747,
+   "rim_px": 124,
+   "samples": 2739200,
+   "stacks": 2758,
+   "visible_threshold_C": 0.0051250881418064284
+  }
+ },
+ "code_digests": {
+  "census": "3bfad180d0ef2ebbecfb75e7bc3e2dee1385b67b104f18af3d6dd21578c76466",
+  "comparison": "cc3104eb58862f8a316791d950b5b88bd4f9bf6b9a535c1d6c0a090b4f7366d5",
+  "diagnostics": "5a1c44abaeb2b37f19399c41e552ea91be3849a7ccc38e082013bed6bb85bf1c",
+  "evaluation": "cab731138e2208c54501d5792ecd03f10a42e5d2ced243d69be327eacbee2fe8",
+  "export": "50f2acfaafe3baecf64946e92a369a827276ca8201a4bbedf36268998c41284b",
+  "extensions": "318633d8fe8f63b69de22ed584454648fe20083495f8d3aa87b601db85ca8eb6",
+  "inference": "e15eac1f77778e759c49cda5c978c9a7554359b1816aa3b67fc03583b1ec63d7",
+  "prepare": "0a56fbb7dd9f62f07247ba596c5c4ba01f6e458da63507165cbfd1c679dfeb22",
+  "training": "2df6249f307a53b709b474446cac1a05133856998c4ac0043b0848d1e3df0c2c"
+ },
+ "cohort": {
+  "counts": {
+   "clean_parents": 346,
+   "clean_views": 3456,
+   "complete_F": 4989,
+   "complete_Z": 4989,
+   "extra_unrotated": 103,
+   "families": 950,
+   "families_detector": 598,
+   "families_head": 67,
+   "families_test": 161,
+   "families_validation": 82,
+   "families_withheld": 42,
+   "flagged_parents": 654,
+   "flagged_views": 6522,
+   "frames_U": 25950,
+   "frames_ZF": 259200,
+   "parents": 1000,
+   "partial_rotated": 20,
+   "present_F": 4998,
+   "present_Z": 5000
+  },
+  "exclusion": {
+   "criterion": "max|M M' - M' M| / max|M M'| > tolerance; M: rows are the lattice vectors of the source cell, the archive holds the cell M'",
+   "families": 616,
+   "flag_disagreements": 0,
+   "flagged_with_other_system": 482,
+   "largest_kept_metric_change": 8.585816400992119e-07,
+   "note": "Descendants are excluded as a precaution. Exclusion does not show that a view is wrong, nor does inclusion show that it is right: the rotated structures themselves are not available.",
+   "parents": 654,
+   "sha256": "bc8c9359c724fd6d3b2ff810bb79f63c0d978b1d687b0425b1d75a7d5a8decea",
+   "simulation_catalog_differences": 0,
+   "smallest_flagged_metric_change": 2.1355172206904516e-06,
+   "tolerance": 1e-06,
+   "unrotated_catalog_differences": 0,
+   "views_checked_with_registry": 10425,
+   "views_with_two_candidates": 210
+  },
+  "label_arrays": {
+   "additional": {
+    "angle_index": "4225b94cf758b8bbc071729b83815bfa58902f34f9ff2424b8f4eedbb12b5790",
+    "geometry_bits": "4f15aaf618fe97e3dff2a9c5be3d6c37dc2514c0b2d82c79410634388c77b0d0",
+    "has_labels": "fa66c51c420b96255b42dfccbaee2c8b4a86e50f7de9e805b692979d8ac2490f",
+    "ignore_bits": "e0e80b7fa555777d4b0974a9c1e500daa1ead80aa7cc41fd5f5b95437349d82c",
+    "peak_offsets": "326461884e860eeb330e3d0151950751257439838a1f6c723bc54844de2caa79",
+    "peak_rc": "a05b5e64dc97765875ea9b97541bcba04793df2fe83757271d2f461bc2d5da11",
+    "peak_strength": "e741214124ed57646eff0e51139b70040a464294a26d29a5f8cb4739db3a78f1",
+    "peak_z": "d98f20d9004bf6b4cc63fedda09f5c4efbb66defbbfc1e881b5c6a2c656fcb27",
+    "unresolved_offsets": "b32d853ed9bedd12b5b74fe5f1543c634271ed8440b4919d943f7a878815a2a3",
+    "unresolved_rc": "c9d9fb500ec1dbe3065fff83a950577cb99153a60d7d4fcc26d255ddc2b32348",
+    "unresolved_reason": "e995191a18c859b1f0a76adbacbe4f733426a557a548722a9b4ce35f5d720f14"
+   },
+   "primary": {
+    "angle_index": "fe3964da1c16194511e70d5dce59c9e7e583f0e15d5c698003c91add41ac3046",
+    "geometry_bits": "4f15aaf618fe97e3dff2a9c5be3d6c37dc2514c0b2d82c79410634388c77b0d0",
+    "has_labels": "8f07d47697228f40dade53b730258f7b56163a3082d111df2bb62eef975bc63d",
+    "ignore_bits": "dc992f0fbd98d28a2974a59585b89b7fa0447b42890b29b69bfc5a0b0b15620f",
+    "peak_offsets": "46cc8b4dc84fe692246478853337f3895ab4f37f496786dca1cbb3a11e46f00c",
+    "peak_rc": "6474300a86ce1528cb7a5680a443805119c6aed00813553b06cd407580711aa4",
+    "peak_strength": "caf440b04e9a9b61daf91a779cf863d8b69f736d5ed3dcfa1e9cabe5e044e59d",
+    "peak_z": "f651f58ad76cb15d79dce9c11ee5831de4049dd7477267a4b43614868a54b03d",
+    "unresolved_offsets": "656ee032946113bc2508ccb30baa57885d65dde4bed27d14544767dfc2c568aa",
+    "unresolved_rc": "a04f2bbad20e9dec46e3bb0e6b8cc9bddea5cb18d491ad74191b688845be4282",
+    "unresolved_reason": "15cfd954f0023dbc9007392b6df1b2dddf91b3604a689d1eb8d7231851ebf56c"
+   },
+   "train": {
+    "angle_index": "c89bb14cd0e122d6dc6a1062f5e29f2598a98f28120036297da7e9fd214906ef",
+    "geometry_bits": "4f15aaf618fe97e3dff2a9c5be3d6c37dc2514c0b2d82c79410634388c77b0d0",
+    "has_labels": "ca81d2d13323f75811bd707e8c5f9e48170fea2350086fc90d9ba27dbd402603",
+    "ignore_bits": "7368945ea064cc8485fbb66dee40db79e0d2b263d2c7796cd46aca1e59c86914",
+    "peak_offsets": "944146f09b774f93983ab5e2fc6aece70d7d7c5140442824c9ae89f18497772f",
+    "peak_rc": "dd76f7c1aecf4df703c75691fb61226e768095455d808cb9715fe9b570deffd4",
+    "peak_strength": "803c664d2390f323a36729b1e727fe0f08225be1a6a1750f21f3554e75632ffa",
+    "peak_z": "f30be7fdacc6435dbae2589134d323564f84a452d58391033ae1812bd166b35d",
+    "unresolved_offsets": "844e93f79cbbf6ff13c0ac90397eb2fb6583e371e7240c126bd944c19da132e7",
+    "unresolved_rc": "4f00653c4f3706d2b2f974202de315bf48f18cf8fe20778b376ab0026325e283",
+    "unresolved_reason": "a9d12b518b888aa859d9972814a4f3ac07b74a6a6987d7c78bf3f70967e6d61e"
+   }
+  },
+  "parts": {
+   "additional": {
+    "families": 37,
+    "frame_order_sha256": "bf70aebc23a16d40702742afd73827031c2b914d2b9dce41faad2a69163fe1cc",
+    "frames": 22125,
+    "parents": 37,
+    "peaks": 12465665,
+    "views": 295
+   },
+   "primary": {
+    "families": 37,
+    "frame_order_sha256": "98d6b01ba468075b19510a6233eff16e6783cd5fe44823a02d8cc0fedb50ce09",
+    "frames": 8325,
+    "parents": 37,
+    "peaks": 4755082,
+    "views": 111
+   },
+   "train": {
+    "families": 210,
+    "frame_order_sha256": "bc18b1851317fd6218f6688ce1d5e9c0afc7c729351d305099dfb42b1f4b0150",
+    "frames": 48150,
+    "parents": 214,
+    "peaks": 25223944,
+    "views": 642
+   }
+  }
+ },
+ "created_utc": "2026-12-28T21:24:00Z",
+ "cutoffs": {
+  "coherent": [
+   {
+    "kind": "F",
+    "pair": "1-2",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.8494244934538215e-05,
+    "shift_row": -3.703163555727431e-05
+   },
+   {
+    "kind": "F",
+    "pair": "1-4",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.7321740653713217e-05,
+    "shift_row": -3.412193418706105e-05
+   },
+   {
+    "kind": "F",
+    "pair": "2-4",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.8961878978602206e-05,
+    "shift_row": -3.536385330856081e-05
+   },
+   {
+    "kind": "U",
+    "pair": "1-2",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.615582693917379e-05,
+    "shift_row": -3.1893156694593364e-05
+   },
+   {
+    "kind": "U",
+    "pair": "1-4",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.517882287554062e-05,
+    "shift_row": -2.8915109885116865e-05
+   },
+   {
+    "kind": "U",
+    "pair": "2-4",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.3946227829826995e-05,
+    "shift_row": -3.3690838000760415e-05
+   },
+   {
+    "kind": "Z",
+    "pair": "1-2",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.296146928258185e-05,
+    "shift_row": -3.4113580159807473e-05
+   },
+   {
+    "kind": "Z",
+    "pair": "1-4",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.375817053072502e-05,
+    "shift_row": -3.351520258906126e-05
+   },
+   {
+    "kind": "Z",
+    "pair": "2-4",
+    "peak_shift_col": 0.0,
+    "peak_shift_row": 0.0,
+    "shift_col": -3.326965233673511e-05,
+    "shift_row": -3.5508859269338875e-05
+   }
+  ],
+  "displacement_px": 0.5,
+  "largest_coherent_px": 3.8961878978602206e-05,
+  "largest_u": {
+   "displacement_px": 0.021818875979944852,
+   "shift_px": 0.002055066220356134
+  },
+  "min_depths": 5,
+  "shift_px": 0.5,
+  "views": 214,
+  "views_sha256": "1d1cd7054a5f6d2ee3c86cd92ce1b355ab97e55a4788a0ae5278e2c49fff81bc"
+ },
+ "dataset_version": "ml-ai-4dstem-native-v1",
+ "environment": {
+  "cuda_available": false,
+  "cudnn": 92400,
+  "gpus": [],
+  "platform": "Linux-6.4.0-150600.23.146_15.0.61-cray_shasta_c-x86_64-with-glibc2.38",
+  "problems": [],
+  "python": "3.12.12",
+  "spotiflow_file": "<environment>/lib/python3.12/site-packages/spotiflow/__init__.py",
+  "spotiflow_version": "0.6.5",
+  "sys_executable": "<environment>/bin/python",
+  "torch_cuda_runtime": "13.0",
+  "versions": {
+   "csbdeep": "0.8.2",
+   "h5py": "3.16.0",
+   "lightning": "2.6.6",
+   "matplotlib": "3.11.2",
+   "numpy": "2.5.4",
+   "pandas": "3.1.1",
+   "py4DSTEM": "0.14.16",
+   "pyarrow": "26.0.1",
+   "pyyaml": "6.0.3",
+   "scikit-image": "0.26.0",
+   "scikit-learn": "1.4.2",
+   "scipy": "1.18.1",
+   "spotiflow": "0.6.5",
+   "torch": "2.14.1+cu130",
+   "torchvision": "0.29.1+cu130"
+  }
+ },
+ "experiment_id": "sf-bragg-round7",
+ "identity": {
+  "code": {
+   "census": "3bfad180d0ef2ebbecfb75e7bc3e2dee1385b67b104f18af3d6dd21578c76466",
+   "inference": "e15eac1f77778e759c49cda5c978c9a7554359b1816aa3b67fc03583b1ec63d7",
+   "prepare": "0a56fbb7dd9f62f07247ba596c5c4ba01f6e458da63507165cbfd1c679dfeb22",
+   "training": "2df6249f307a53b709b474446cac1a05133856998c4ac0043b0848d1e3df0c2c"
+  },
+  "data": {
+   "calibration": "dd7d14b7f0bceff16aa3f89c6527641420466ce6915f771fd8eff058dc02e08f",
+   "census": "f0d612e0aefc56361ff1cb2ae4ac3579c65e2003cfb0e6f08aae74d045cb9fca",
+   "inputs": "db07749be65fb08c62e6d730e143ed3158607bc1c5ac415e9306b96b8d998cc9",
+   "integrity": "31d9b09416b370c9be957837d25f101dd6468471b7f1ebca8066580737676735",
+   "labels": "d4bc573c932ed3ecb02a02beac7ae5caed90042e3b728f420fa9bf0fe86cba8a",
+   "references": "176e0ff4042a9aad6a32021bb334921e2f69cccc00a70ca229e3cf7f4f4e8871",
+   "schedule": "408170fdd3ac920fdf2c24360f6d2e1cd866de027f3cfd7e4cb33cfac1b8d721"
+  },
+  "layout_sha256": "507b60fab22c08e8819da3f7c84d8a85b3fdce4caca14c18d101b502109b0649",
+  "schedule_sha256": "0a960b950b2d15fcdc27527ca7ad8d00e276549608b3213db8a577fd60f58076",
+  "science_sha256": "729b10c87b3d1249323cf8dd10a82d667152ac06ad9eb5ebc6cb92b27a47bf5e"
+ },
+ "identity_sha256": "2811b0504155c1b0528584e50c089253fda0709d58c470067887ef6b3893ac76",
+ "installed_spotiflow": {
+  "deviations": [
+   "learning rate 1e-4 with a cosine decay to 1e-6 (package: 3e-4, reduced on plateau), as in Rounds 3 to 6",
+   "effective batch 16 without random crops or augmentation (package: batch 4, crops of 512)",
+   "maxima are decoded without a probability threshold and suppressed below 2 px (package: tuned threshold, 1 px)",
+   "the input is the fixed logarithmic window (package: percentile normalization per image)",
+   "FiLM layers on the semiangle are added to two encoder levels and the finest decoder level"
+  ],
+  "model_defaults": {
+   "backbone": "unet",
+   "background_remover": false,
+   "batch_norm": true,
+   "compute_flow": true,
+   "downsample_factor": 2,
+   "downsample_factors": [
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ],
+   "dropout": 0.0,
+   "fmap_inc_factor": 2,
+   "grid": [
+    1,
+    1
+   ],
+   "in_channels": 1,
+   "initial_fmaps": 32,
+   "is_3d": false,
+   "kernel_sizes": [
+    [
+     3,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "levels": 4,
+   "mode": "slim",
+   "n_convs_per_level": 3,
+   "out_channels": 1,
+   "padding": 1,
+   "sigma": 1.0
+  },
+  "training_defaults": {
+   "batch_size": 4,
+   "crop_size": 512,
+   "crop_size_depth": 32,
+   "early_stopping_patience": 0,
+   "finetuned_from": null,
+   "flow_loss_f": "l1",
+   "heatmap_loss_f": "bce",
+   "loss_levels": null,
+   "lr": 0.0003,
+   "lr_reduce_patience": 10,
+   "num_epochs": 200,
+   "num_train_samples": null,
+   "optimize_threshold": false,
+   "optimizer": "adamw",
+   "pos_weight": 10.0,
+   "smart_crop": true
+  }
+ },
+ "model": {
+  "angle": [
+   2
+  ],
+  "deployed_outputs": [
+   "finest logits",
+   "flow"
+  ],
+  "film": {
+   "decoder": [
+    64,
+    64
+   ],
+   "encoder0": [
+    64,
+    64
+   ],
+   "encoder1": [
+    128,
+    64
+   ]
+  },
+  "finest_features": [
+   2,
+   32,
+   256,
+   256
+  ],
+  "flow": [
+   2,
+   3,
+   256,
+   256
+  ],
+  "heatmaps": [
+   [
+    2,
+    1,
+    256,
+    256
+   ],
+   [
+    2,
+    1,
+    128,
+    128
+   ],
+   [
+    2,
+    1,
+    64,
+    64
+   ],
+   [
+    2,
+    1,
+    32,
+    32
+   ]
+  ],
+  "image": [
+   2,
+   1,
+   256,
+   256
+  ],
+  "initial_state_sha256": {
+   "0": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b",
+   "1": "dd61ab334871e99608e402157ef1be75b44476a046b7606dfd1b506d10113bf0"
+  },
+  "initialization": "random, generated from the seed",
+  "inputs_of_the_model": [
+   "image",
+   "semiangle"
+  ],
+  "layout": {
+   "file": "<runs>/cache/spotiflow/models/general/config.yaml",
+   "note": "layer counts and widths of the official model; its weights are never loaded"
+  },
+  "parameters": 11843331,
+  "supervised_levels": 4
+ },
+ "paths": {
+  "archived_labels": "<archived labels>",
+  "archives": {
+   "rotated_main": "<rotated_main>",
+   "unrotated_main": "<unrotated_main>"
+  },
+  "lattice_audit": "<lattice audit>",
+  "root": "<run>"
+ },
+ "revision": {
+  "commit": "745bd042407c3b1d0496e86e0bdaa682d379acee",
+  "diff_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+  "status": ""
+ },
+ "schedule": {
+  "arms": {
+   "Mixed": {
+    "exposures": 64128,
+    "times_shown": {
+     "1": 32064,
+     "2": 16032
+    },
+    "unique_frames": 48096,
+    "views_per_slot": {
+     "F": 1,
+     "U": 2,
+     "Z": 1
+    }
+   },
+   "Original": {
+    "exposures": 64128,
+    "times_shown": {
+     "4": 16032
+    },
+    "unique_frames": 16032,
+    "views_per_slot": {
+     "F": 0,
+     "U": 4,
+     "Z": 0
+    }
+   }
+  },
+  "diagnostic_panel": {
+   "families": 37,
+   "frames": 288,
+   "sha256": "8ade4eae223fbe59678cbaca60186c3d287ea9603c3e1f481c666335743d5b71"
+  },
+  "dropped": [
+   {
+    "depth_index": 18,
+    "parent_uuid": "e1e464f6-b698-4d7b-88cd-03c219544135"
+   },
+   {
+    "depth_index": 21,
+    "parent_uuid": "7a0e489b-551f-44d4-a520-e8103718506f"
+   },
+   {
+    "depth_index": 20,
+    "parent_uuid": "039ec774-a031-4ad8-a133-5e08b70eab05"
+   },
+   {
+    "depth_index": 4,
+    "parent_uuid": "b82c0a16-b9a6-4b15-b40b-616c08c3701b"
+   },
+   {
+    "depth_index": 14,
+    "parent_uuid": "3bc6e506-50a2-4321-8256-8ac5a63d71fc"
+   },
+   {
+    "depth_index": 22,
+    "parent_uuid": "6948f29d-c16e-422f-b680-580e66523675"
+   }
+  ],
+  "passes": 4,
+  "phases": [
+   1336,
+   1336,
+   1336,
+   1336
+  ],
+  "progress_panel": {
+   "families": 37,
+   "frames": 576,
+   "sha256": "df1d5c78e82ef715ab312b11f16ed17e996306bb6fef56f23a465ed917f409b8"
+  },
+  "schedule_sha256": "0a960b950b2d15fcdc27527ca7ad8d00e276549608b3213db8a577fd60f58076",
+  "slots": 16032,
+  "snapshots_panel": {
+   "families": 3,
+   "frames": 9,
+   "sha256": "ede4aec4466a453f7539884d0252219ec7858b197f0eaa93bb3c7421442712fe"
+  },
+  "streams": {
+   "Mixed-s0-p0": "eb8cb4a1ce77ab542caa0f01d1f0a3d06364debe2800906900d057ef4dcc995e",
+   "Mixed-s0-p1": "c0cfb105a6cec153d4ecf7b8d8ddabdce5221ff3536999ebba58385e4dc1d8e7",
+   "Mixed-s0-p2": "b1644203aab7a930e697e6b5eb2398dd15b482a8298083a8df644759efc06540",
+   "Mixed-s0-p3": "3945995c09bf01af9321892ac7a120e224abc644690032818c7431c11e93eb86",
+   "Mixed-s1-p0": "2f4322152dfd5761957b25101abcd2d7472bf098ed9d39fe197bbf5dda742d83",
+   "Mixed-s1-p1": "fe4458fde378e7e9cf7abb9315a9ea3d0afba435896025bdf91b0375b906fe79",
+   "Mixed-s1-p2": "e3b85ea7a0876592d5a015f439891d0df65684aa885ce1b54ad771712d4a6173",
+   "Mixed-s1-p3": "be735a6e402021fb5c1afb6069b579084076fbac9d7545c6b88e5379daae289f",
+   "Original-s0-p0": "8fdda60b886e1f1901224284773de6f9d5fda4c6294a5ccf510242d4284ff44f",
+   "Original-s0-p1": "1afc9313bca4164511eaad3a89727ffcc25c8d384d5ac0ec346901ce889d6975",
+   "Original-s0-p2": "c6aa64955ce1d33debd53a82b69694786cd8fb59265576594f834b52aa622956",
+   "Original-s0-p3": "d85a3b15a9ad28e7be9e33d240ee3f1eba135eb9ad0ec70c3edc945e1c39ab28",
+   "Original-s1-p0": "9cc5f5b9a2b5cddaa906870b3b7fcec21cdf1eaec0b09ab63996c1dd2eb8a39e",
+   "Original-s1-p1": "7bb93c3d02df382e8897a615c3d8b879287578089ad9de65cb64338750d28de0",
+   "Original-s1-p2": "1676dad20eb81a81260b9020033b7548a1991e72d9a99af68bed08d35481cdf2",
+   "Original-s1-p3": "e4ed4ea5b146b7c6e0263536e2bd315ab8b5448e6aef09f7d2631f4acb666571"
+  },
+  "training_panel": {
+   "families": 80,
+   "frames": 288,
+   "sha256": "9f6211ad66d874db6248995e9fa13faecf0e636e967cdcd0d5854d1c29d6b451"
+  },
+  "triplets": 5344,
+  "updates_per_fit": 4008,
+  "updates_per_pass": 1002
+ },
+ "science": {
+  "a8_rule": {
+   "ignore_radius_px": 2.0,
+   "min_dip": 2.0,
+   "min_spacing_px": 1,
+   "peak_z": 5.0,
+   "prominence_within_px": 5.0,
+   "unresolved_z": 3.0,
+   "version": "a8-v1"
+  },
+  "evaluation": {
+   "bootstrap": {
+    "draws": 2000,
+    "seed": 0
+   },
+   "budget": 50,
+   "crowding_edges": [
+    0,
+    200,
+    400,
+    600,
+    800
+   ],
+   "density_edges": [
+    0,
+    425,
+    710
+   ],
+   "family_support_families": 5,
+   "family_support_sites": 20,
+   "fine_pair_bin_px": 0.25,
+   "fp_band": [
+    45.0,
+    55.0
+   ],
+   "fp_marks": [
+    10,
+    25,
+    50
+   ],
+   "ignore_radius_px": 2.0,
+   "localization_px": [
+    0.25,
+    0.5,
+    1.0
+   ],
+   "match_radius_px": 2.0,
+   "min_valid_fraction": 0.99,
+   "near_duplicate_px": 1.0,
+   "neighbor_edges_px": [
+    0.0,
+    2.0,
+    3.0,
+    5.0,
+    10.0
+   ],
+   "overlap_edges": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+   ],
+   "pair_edges_px": [
+    0.0,
+    2.0,
+    2.5,
+    3.0,
+    4.0,
+    5.0
+   ],
+   "pair_max_px": 5.0,
+   "pair_mechanism": {
+    "angle": 1,
+    "gain": 0.05,
+    "range_px": [
+     3.0,
+     4.0
+    ]
+   },
+   "pair_primary_px": [
+    2.5,
+    4.0
+   ],
+   "sensitivity_match_px": 1.0,
+   "separation_edges_px": [
+    0.0,
+    2.0,
+    2.5,
+    3.0,
+    4.0,
+    5.0,
+    8.0
+   ],
+   "thickness_bands_A": [
+    [
+     20,
+     100
+    ],
+    [
+     120,
+     300
+    ],
+    [
+     320,
+     500
+    ]
+   ],
+   "transfer_marks": [
+    50
+   ],
+   "z_edges": [
+    5,
+    7,
+    10,
+    20,
+    50
+   ]
+  },
+  "inputs": {
+   "dtype": "float32",
+   "historical_train_max": 2.0196,
+   "log_ceiling": 2.02,
+   "log_offset": 7.55e-05
+  },
+  "loss": {
+   "dice_eps": 1e-06,
+   "pos_weight": 10.0,
+   "positive_threshold": 0.01,
+   "sigma_px": 1.0
+  },
+  "max_offset_px": 1.4142135623730951,
+  "measurement": {
+   "bright": 0.9,
+   "brightest": 0.99,
+   "control_distance_px": 3.0,
+   "footprint_fraction": 0.5,
+   "grid": 20000,
+   "rim_px": 2.0,
+   "samples_per_frame": 512,
+   "support_fraction": 0.8,
+   "visible_control": 0.99
+  },
+  "optimizer": {
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "deterministic": true,
+   "effective_batch": 16,
+   "lr": 0.0001,
+   "microbatch": 16,
+   "min_lr": 1e-06,
+   "precision": "fp32",
+   "weight_decay": 0.01
+  },
+  "round7": {
+   "census": {
+    "accepted_differences": {},
+    "expected": {
+     "clean_parents": 346,
+     "clean_views": 3456,
+     "complete_F": 4989,
+     "complete_Z": 4989,
+     "extra_unrotated": 103,
+     "families": 950,
+     "families_detector": 598,
+     "families_head": 67,
+     "families_test": 161,
+     "families_validation": 82,
+     "families_withheld": 42,
+     "flagged_parents": 654,
+     "flagged_views": 6522,
+     "frames_U": 25950,
+     "frames_ZF": 259200,
+     "parents": 1000,
+     "partial_rotated": 20,
+     "present_F": 4998,
+     "present_Z": 5000
+    },
+    "fingerprints": {
+     "inner_split": "51edf7840f614024607d0f01911754699173d2964bd26e4eff603260e837d40b",
+     "manifest": "3987edcb76f95f3dcb3720fddda9d51c9f18986cc7b3aacaff49994e10512ad9",
+     "registry": "6743e3667a8b5f1d1b2a623c535193deafb3c47b9ea837dd8f7103cd56996ad4",
+     "rotated_inventory": "f0f2d82c7381b268cf8e8609f2d286164e48862286c99f78d98137e190615fdc",
+     "rotation_catalog": "66c0204b84857cc673c36348740d448be6f5ee8f2636b66a14ea28af5da9f228",
+     "simulation_catalog": "6bc0238abb0cc67f60ffc159cec67a37243754b61e1462edba76c35daed9d691",
+     "split": "3ed56ffbf8a9c39068d40dc0566911490405bbe613da09c66751dc03ec2b1437"
+    },
+    "metric_tolerance": 1e-06,
+    "open_roles": [
+     "detector",
+     "validation"
+    ]
+   },
+   "data": {
+    "alpha_beam_max": {
+     "1": 2,
+     "2": 4,
+     "4": 8
+    },
+    "base": "<archive>",
+    "lattice_audit": "<lattice audit>",
+    "registry": "dinov3_explora_physical_views_v2/registry/entities_v2-cohort-v1.csv",
+    "roots": {
+     "rotated_main": "rotated_data/ml-ai-4dstem-main-rotated",
+     "unrotated_main": "unrotated_data/ml-ai-4dstem-main-unrotated"
+    },
+    "rotation_catalog": "1625776961_master_rotation_dataframe.pkl",
+    "sidecar": "simulation_dataframe.pkl",
+    "simulation_catalog": "master_simulation.pkl",
+    "unrotated_catalog": "unrotated_rotation_dataframe.pkl"
+   },
+   "dataset_version": "ml-ai-4dstem-native-v1",
+   "diagnostics": {
+    "background": {
+     "clear_px": 3.0,
+     "inner_px": 4.0,
+     "neighbor_edges": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "neighbor_px": 10.0,
+     "outer_px": 8.0,
+     "radial_bin_px": 8.0
+    },
+    "contrast_bands": 10,
+    "control_percentiles": [
+     0.95,
+     0.99,
+     0.995
+    ],
+    "fine_pair_bin_px": 0.25,
+    "lattice": {
+     "control_px": 4.0,
+     "near_px": 1.5,
+     "neighborhood_px": 5.0,
+     "sensitivity_px": [
+      1.0,
+      2.0
+     ]
+    },
+    "matcher_sizes": [
+     [
+      300,
+      100
+     ],
+     [
+      900,
+      400
+     ],
+     [
+      1500,
+      700
+     ],
+     [
+      2400,
+      1500
+     ]
+    ],
+    "null_draws": 20,
+    "phases_per_side": 5,
+    "queries": [
+     300,
+     500,
+     900,
+     1300,
+     1500,
+     2000,
+     2400
+    ],
+    "synthetic_directions_deg": [
+     0.0,
+     22.5,
+     45.0
+    ],
+    "synthetic_separations_px": [
+     2.5,
+     2.75,
+     3.0,
+     3.25,
+     3.5,
+     3.75,
+     4.0
+    ]
+   },
+   "evaluation": {
+    "bootstrap": {
+     "draws": 2000,
+     "seed": 0
+    },
+    "budget": 50,
+    "crowding_edges": [
+     0,
+     200,
+     400,
+     600,
+     800
+    ],
+    "family_support_families": 5,
+    "family_support_sites": 20,
+    "fp_marks": [
+     10,
+     25,
+     50
+    ],
+    "localization_px": [
+     0.25,
+     0.5,
+     1.0
+    ],
+    "transfer_marks": [
+     50
+    ]
+   },
+   "examples": {
+    "crop_px": 24,
+    "ordinary_per_view": 2,
+    "text": "r7-example-v1"
+   },
+   "experiment_id": "sf-bragg-round7",
+   "extensions": {
+    "Eight-pass": {
+     "arms": [
+      "Original-8",
+      "Mixed-8"
+     ],
+     "passes": 8,
+     "seeds": [
+      0,
+      1
+     ]
+    },
+    "Mixed-wide": {
+     "passes": 4,
+     "reference": "Mixed",
+     "seeds": [
+      0,
+      1
+     ]
+    }
+   },
+   "inference": {
+    "coordinates": "x = column, y = row, in detector pixels; q = 0.02 1/A per pixel, origin (128, 128)"
+   },
+   "integrity": {
+    "near_duplicate": {
+     "correlation": 0.999,
+     "depth_indices": [
+      11,
+      23
+     ],
+     "side": 64
+    },
+    "parity": {
+     "position_px": 1e-06,
+     "relative": 1e-06
+    },
+    "pilot": {
+     "depth_indices": [
+      0,
+      12,
+      24
+     ],
+     "parallel_parents": 2,
+     "text": "r7-pilot-v1",
+     "views_per_system_and_kind": 2
+    },
+    "pilot_failures": 0.1,
+    "probe_centroid_px": 0.02,
+    "registration": {
+     "ceiling_px": 1.0,
+     "coherent_px": 0.1,
+     "floor_px": 0.5,
+     "margin_px": 3,
+     "min_depths": 5,
+     "min_peaks": 8,
+     "strong_peaks": 40
+    }
+   },
+   "panels": {
+    "depth_text": "r7-depth-v1",
+    "diagnostic": {
+     "frames": 32,
+     "text": "r7-diagnostic-v1"
+    },
+    "drop_text": "r7-drop-v1",
+    "parent_text": "r7-parent-v1",
+    "progress": {
+     "frames": 64,
+     "text": "r7-progress-v1"
+    },
+    "snapshots": {
+     "frames": 1,
+     "text": "r7-snapshot-v1"
+    },
+    "text": "r7-view-v1",
+    "training": {
+     "frames": 32,
+     "text": "r7-training-v1"
+    }
+   },
+   "round6": {
+    "config": "configs/round6.yaml"
+   },
+   "rules": {
+    "bright_reduction": 0.15,
+    "localization_reduction": 0.1,
+    "min_families": 2,
+    "pair_gain": 0.05,
+    "safeguard": 0.01,
+    "u_drop": 0.03,
+    "weak_gain": 0.03
+   },
+   "training": {
+    "arms": [
+     "Original",
+     "Mixed"
+    ],
+    "checkpoint_every_updates": 500,
+    "keep_passes": [
+     2
+    ],
+    "pattern": {
+     "Mixed": [
+      "U",
+      "Z",
+      "U",
+      "F"
+     ],
+     "Original": [
+      "U",
+      "U",
+      "U",
+      "U"
+     ]
+    },
+    "seeds": [
+     0,
+     1
+    ],
+    "triplet_multiple": 16
+   }
+  },
+  "rules": {
+   "bright_reduction": 0.15,
+   "localization_reduction": 0.1,
+   "min_families": 2,
+   "pair_gain": 0.05,
+   "safeguard": 0.01,
+   "u_drop": 0.03,
+   "weak_gain": 0.03
+  },
+  "suppression_px": 2.0
+ },
+ "sources": {
+  "configs/a8.yaml": "8056051edcf3f21b1655ae6409b42717cae37b46223eca485ef297cf84320d79",
+  "configs/experiment.yaml": "de9fbeed8cc7bc9960158e21bf328827f3970f25a31c86d6badfc1d82f08790b",
+  "configs/round2.yaml": "6c7dbcf7aae0cfbbe10aed7eb8608e8d2ceb49161e189254d876f914dcd60565",
+  "configs/round3.yaml": "19bed87901ee18ebf7d373fb99d599e46771eb629213519db701b870ee0c521f",
+  "configs/round4.yaml": "e42362679e1b8fc575fb10dc76e1fa4f70a9497cefe88bd82026d242fa4c4a4c",
+  "configs/round5.yaml": "890784384f5e80f9a6a57fabc002dac816581492987f5e6ba9207b1350ad710b",
+  "configs/round6.yaml": "7a4d60b373f0a2a4c8ee6cfefbef83512c3b2491ffdf7caf8e1fbe0915d67a94",
+  "configs/round7.yaml": "0c3129f34e0a48dfb65c9f1f047af3576fee8fe688338e4e1dfbcdc533618af9",
+  "pyproject.toml": "a1e622825d252cf75bef4049c9ee1e2a6095b7c136c1dfd7ff38a94940ecb44f",
+  "slurm/launch_round7.sh": "6d2784a0a970df831190569605a7126e617df3506bdf08f5f45e2e1d97a89a59",
+  "slurm/round7_cpu.sbatch": "afb9f7431776a0577b47bacb52c80b72f5ba015b3ee1306cb0f9951cf8ce5295",
+  "slurm/round7_gpu.sbatch": "b89f5667e176ce4e476c08b7d4f3daf436b33a63e61c9d8ec6ff31554ea5e3cf",
+  "src/bragg_spotiflow/__init__.py": "30848b13fb3914a09d9e3fef312cc9815a31ede4e6bdda058c777772002169a3",
+  "src/bragg_spotiflow/__main__.py": "e37183b43d69e24dbe48556700142c54b7e89f633d6518afcdb22f35b98c1bfb",
+  "src/bragg_spotiflow/a7.py": "0dbdd9256896984e403ed6ddeec714cada6af66c36fd18bf3d33f8f1a16df9f8",
+  "src/bragg_spotiflow/a8/__init__.py": "083a848ee11f8d7c2d26139b2e99dbfd2a9bf48d17e00d0ff6f07f15d4f003d4",
+  "src/bragg_spotiflow/a8/__main__.py": "f63a6310c04f504621f4d6d03870893ba74f5bf858417df6ba9de71eebee8096",
+  "src/bragg_spotiflow/a8/archived.py": "c9bac2f0d56a61e2e0e9a9a17c532e7cc4be39aa13f222e7c566c5f6276fcee7",
+  "src/bragg_spotiflow/a8/cases.py": "65803051ea1f42fd47b2110c92360784c236e748aa60725a65bfe940dac2ec83",
+  "src/bragg_spotiflow/a8/checks.py": "c5930c8b3821cbc2570b7d80bcb7b9a937d533c4e700240bf1971f504d7c299d",
+  "src/bragg_spotiflow/a8/cohort.py": "08c07fd0c9f96258a3e70c7587ddec08665df8e56e05094cd2163541de873239",
+  "src/bragg_spotiflow/a8/examples.py": "2e99d131019359e86949771033ad6ebce8c0591042f3aa893f7831b0838455c2",
+  "src/bragg_spotiflow/a8/export.py": "fa7829304c613af9b63ba6d3f71255e8f1069896a69f483edbb96f5f8d90e54c",
+  "src/bragg_spotiflow/a8/package_text.py": "2c9a6a2415ee7b6828774b0e5ecf1887ef97a18b17a7fd72ce2c0ba309433f34",
+  "src/bragg_spotiflow/a8/reference.py": "8ba2ddb92485fd197e1d73314e66d57f7d388811679a512b221a3fd482849a7f",
+  "src/bragg_spotiflow/a8/rule.py": "fdb56cf087f85f0e8b4f49656ad5ced2ed9c014595463dedd4bf16321f82bcee",
+  "src/bragg_spotiflow/a8/scoring.py": "9645e9ca0701b6b0dd963bf20eab6d15e5d76bc19ba57692f4fadf8fba09f15b",
+  "src/bragg_spotiflow/a8/settings.py": "b27441a805d212eb488813f0ada196721d5e4bb0c23d99a55b917b3c4280a432",
+  "src/bragg_spotiflow/a8/training_cache.py": "6db0dedce02d8acf5108a5b2c5de1622cd001ad966d5a0315f2de414f33c8a24",
+  "src/bragg_spotiflow/a8/verify.py": "73df8a88af34c77e785db27c030440da8f67c9d1c08731a826e8f3f68c685de2",
+  "src/bragg_spotiflow/benchmark.py": "6e0e3c355f58192a2c3e46fb200d19254d157a50862ead228b294635a748cf18",
+  "src/bragg_spotiflow/config.py": "825b7cde72cd6d1838fae6222325708ec38479a8b72a6e64226ecdab9d0dc067",
+  "src/bragg_spotiflow/data.py": "d74c95bba520ebb833f5d3e99fabbf16e6d15d4791fc941858479a1cbdb489a9",
+  "src/bragg_spotiflow/decode.py": "326fbd348f46875405e1988560dd23a6cf6c85ac4cdbd7bb6506e05623d07158",
+  "src/bragg_spotiflow/evaluate.py": "605e966accb276808e58f44a09693b3412d6fa7f9c8bc37f28b5ce0a8560cd86",
+  "src/bragg_spotiflow/inputs.py": "6ca8c6395958b8f49c65f2bacc7b4cd92b41d5dd0ed35d3fcd066d72306dfc60",
+  "src/bragg_spotiflow/labels.py": "4792bfcef7b511411f0271e5cbd80fa862c29b56fdf619a359d0d937613cb606",
+  "src/bragg_spotiflow/loss.py": "6d24f2179aa65a1bc66692414cad94b3dbb532ded86a019b98581f0d1569909d",
+  "src/bragg_spotiflow/matching.py": "1423b534357825b2692118b572accc01db64517139130faddab74c74debae4de",
+  "src/bragg_spotiflow/metrics.py": "eee659801219c0be165a3768278c8070288b1db88a0e0d7420ac4f30aab9a810",
+  "src/bragg_spotiflow/model.py": "fdc276d28119b7f97aa083ed2a4707b397c996a5fde5b588ff92c17a18128e5d",
+  "src/bragg_spotiflow/prepare.py": "8c4737e1f32266650f8f5da67c60a69ad3784ef067dd4d9525245d4cd96f0a2b",
+  "src/bragg_spotiflow/report.py": "257081a357367645c57a9674c259a5079d30cecbc78a0407fefb146634a3a852",
+  "src/bragg_spotiflow/round2/__init__.py": "577b77b7ce4e3307d70bbae36e8ce6386df8e6328f3bca1df3e8d998b7a73532",
+  "src/bragg_spotiflow/round2/__main__.py": "0a586f4b8ccc59680ba3580d73c2412a9d478e20eb49e8462407c7e0bc6fda50",
+  "src/bragg_spotiflow/round2/agreement.py": "f5dcf501af19f97f9fd7fa06de099f17c954680f9c38105c80be7d7dd7a3e9bd",
+  "src/bragg_spotiflow/round2/batches.py": "8d127c313c95011cd9f3208cf7828a4c528c563cbd5344aaf11403131c7f8685",
+  "src/bragg_spotiflow/round2/evaluate.py": "ed704c885b53ba63bc6366c57d276956f6f42b69eabcb2516878ced1a4b6d4ae",
+  "src/bragg_spotiflow/round2/evidence.py": "d6419f3f702865c2c7faffcaaf5c62d39d228e820e91c4817086106fdb982025",
+  "src/bragg_spotiflow/round2/figures.py": "7e19a79e001ccb615b28538d77078fd4a493a4440010e1130f16fec8378b4361",
+  "src/bragg_spotiflow/round2/lattice.py": "e4bac5a4a58596ea74fa1971cf4de7e0a3b1d68d9840ecfc585435f23bae2d7f",
+  "src/bragg_spotiflow/round2/ledger.py": "30f361c977aaf37901388da2c046a720a3cad71342c22d421383776de755dbb6",
+  "src/bragg_spotiflow/round2/lineage.py": "b4c6f5e9194b6783c9a2ad969bc57169a26c98cba4414dbc1ea666963f4f9fc4",
+  "src/bragg_spotiflow/round2/munshi.py": "436be5882cb74919ade6963d848a8e73f54d458a6646fcae9af0f2bd08f8b159",
+  "src/bragg_spotiflow/round2/network.py": "93b259bc6554be27e67636dd5f6a693504381c1e467c1df4dbfdf6f8be0c55b0",
+  "src/bragg_spotiflow/round2/objective.py": "37bcbbaedf06625e4fb5bce950edf314834a795485772220a0aee6cd5e32b607",
+  "src/bragg_spotiflow/round2/plan.py": "6421d9d0761f2deddd30bc71fbbba03883b1f38e1adbb24749e360d63c9df542",
+  "src/bragg_spotiflow/round2/report.py": "7b8e504b4fae9bc2bba665e314107a7fa4d8148f410dd14215b7cfa0c6e053e9",
+  "src/bragg_spotiflow/round2/review.py": "178e8071c3f6e42e11a78d11dffb6089013e8a91a5b37bcd845f5558c2f907cb",
+  "src/bragg_spotiflow/round2/scoring.py": "e11740b0afc481080768058e684e986d3966f34d6e97b7b42931e58be3772341",
+  "src/bragg_spotiflow/round2/settings.py": "73a805ecfe22bf3eaaf7a29a3fd482023ced09b425a4cc950b854c82b6e567f7",
+  "src/bragg_spotiflow/round2/smoke.py": "10918535a966dbe3e4e69c3696e19fd9c33b44288697fb82794df6cad0f520b9",
+  "src/bragg_spotiflow/round2/sources.py": "a76ff09ca6a8c6763d5db4ff54ef7fd78e1dc95fd197ecc5aa9b7ae625ae5326",
+  "src/bragg_spotiflow/round2/strata.py": "02015ffd180ec4ef0f1378533056a3b0b7fee985a9296ce3dc6a24271c0f12ca",
+  "src/bragg_spotiflow/round2/training.py": "a47aa9a900b9d3d6a7b22cfc4bd3e0cbbaf5cc606ac2e24c27d996dca84e09fe",
+  "src/bragg_spotiflow/round2/verifier.py": "c10ff7dcaf368aee7d410b0d1833c14e43dbc0623c9f4e3edbf7000ecbfae7cb",
+  "src/bragg_spotiflow/round3/__init__.py": "78a246a7e7de81822cca7a56cee4181ab64d84320bb1251262735bcd2aedc3c3",
+  "src/bragg_spotiflow/round3/__main__.py": "8c3aedf203200db8eed24e564eb949d49281633bb6fc91ab46b6735d8f2201a9",
+  "src/bragg_spotiflow/round3/batches.py": "0a5bf4c27aefa3a354ca1cc5039a8dc2284e25b4bc8deb86bcc9cf7e974bd3c7",
+  "src/bragg_spotiflow/round3/diagnosis.py": "4864e130776f66f2649099737c054dceeb0f813af1d2958ab2f686b319e1fbda",
+  "src/bragg_spotiflow/round3/evaluation.py": "bd48287f21b4dcce0a6c203c3cc555fe4f2152be180f54a93e5f8e756c330006",
+  "src/bragg_spotiflow/round3/examples.py": "d702ce44a8e52bb0b983eac4cb09675b36c59b3f6e90c6bf2923e690caf66962",
+  "src/bragg_spotiflow/round3/export.py": "30042fb51192d34be43e57427c874250b05633ca47fd827c690d6d562222d01a",
+  "src/bragg_spotiflow/round3/fcunet.py": "67f4af0cbbbf9aeaedcd4ff2fbda874bf8721a1b87c7609b234490e838d78729",
+  "src/bragg_spotiflow/round3/fcunet_checks.py": "10544eed5c1706060965ba2cba67266c676ec645766c6b30bb8950c1d1d074e3",
+  "src/bragg_spotiflow/round3/fcunet_port.py": "b4feee46a713f6e1824a37a3daa574f77aa209a5cb1f8c227bfb18c4ced8e4ef",
+  "src/bragg_spotiflow/round3/fcunet_tf.py": "9c39835a7868c80b530604c96f981a32d0932f2f55c58754eaaa43c693b7826f",
+  "src/bragg_spotiflow/round3/fields.py": "29697052c7c6deaa065e56554a7b0a4d79b9d9f65f017b5761caedb23e7f4ba8",
+  "src/bragg_spotiflow/round3/figures.py": "7ae5cd699f549356b6b89cf10214cd49ffbf92e20e8de68952a28f4c3fa8911f",
+  "src/bragg_spotiflow/round3/frames.py": "7b8fbb7d3dabb081de764966d986815e9a13a8bed5f6bd64dad1c3c1d58092a6",
+  "src/bragg_spotiflow/round3/maxima.py": "d22b5c14016655457d89d0379fab07fa93492fc628c38ac7c5d7bde6b75b97a1",
+  "src/bragg_spotiflow/round3/objective.py": "4a7809bcf7178256129f093f92762ec035e89a39471b4a00154eab6fa9903ce9",
+  "src/bragg_spotiflow/round3/plan.py": "673c3b70e6d49b28ff76cd0cf25fdb4aa99d8a5ad51052ce70b7dc68a380893f",
+  "src/bragg_spotiflow/round3/predict.py": "4165e4c6adfae680f1bf3a5defc4738f9ed8f870632fd4e7809fc128dfb45d45",
+  "src/bragg_spotiflow/round3/scoring.py": "594bdac40907f0ff75e9e5eb92c35ad73b270fc76d833b3a8fdb78c982392c44",
+  "src/bragg_spotiflow/round3/settings.py": "fdcf97adbbce657ee5f1fb4a65a28f46a1b564d21dc4a6736ca7d125495f649f",
+  "src/bragg_spotiflow/round3/smoke.py": "eae55cf3d18ce377f5723148e267f4b2c174a90c1eff8127ba537a69d8025907",
+  "src/bragg_spotiflow/round3/stages.py": "c22df317cd4e4a53f1ebf22248303fc873df7497dc3fe940fc7938b81f3d564b",
+  "src/bragg_spotiflow/round3/test_labels.py": "dd1cf9289bcc1e2a232294d48c1babeaca17567019f5ff561690c4e521de304e",
+  "src/bragg_spotiflow/round3/training.py": "a9b5352a5a0636782198bdbd40d1709012672070bfe2f8beb2f04050eb4e1341",
+  "src/bragg_spotiflow/round4/__init__.py": "40acb60267fe3f24fb529111b2e9c647c34788dced04f82a716fba7efee867fc",
+  "src/bragg_spotiflow/round4/__main__.py": "63dc0bcae14deff21c448fd82d285f8169ffd3a1b5bb9b96cbe6a0deaeb55cbf",
+  "src/bragg_spotiflow/round4/accounting.py": "94093819a66de7f3ec5f60cd711936b32ebb58199e5d5abc587740b23cf9a867",
+  "src/bragg_spotiflow/round4/assets.py": "3f2809d617cfa5e2f43bf0a69a0103a60f0ed5b6b7c2dd1e59f475756748ea7b",
+  "src/bragg_spotiflow/round4/consistency.py": "8970196910c418fa601cd032a0fe9e2685733fb53977d9d01cf21ffe685b9be7",
+  "src/bragg_spotiflow/round4/controls.py": "0f08fc4fedac79afd62f7433af9ed95f8a259acb4ef5144b437dfa0b2206737b",
+  "src/bragg_spotiflow/round4/coverage.py": "6e75bea367d80091464d8bb23cd2945656dd4d5a90e25a340e4bb741ab2f1f87",
+  "src/bragg_spotiflow/round4/data.py": "46873c150d4e9312e7eec074f8f3d216daf0b7f640d181b0acb2e192b99dfb4f",
+  "src/bragg_spotiflow/round4/evaluate.py": "78d9b54be96a47715c8c2da3667b101886f6c3a9beb67ec390d0b7d92cba14b4",
+  "src/bragg_spotiflow/round4/examples.py": "38705dcd381a7ec048161c5f696f8a91a10124cfb3bb6a6636103b6e731950c4",
+  "src/bragg_spotiflow/round4/export.py": "2f35ce102df2fde74d329b8cd25cb0a072e54299f6c94d72a1e1ea6facdb8c99",
+  "src/bragg_spotiflow/round4/froc.py": "a05ac657d6a6dff943860801523425f3287f1898a7472992cd2a95a81127088e",
+  "src/bragg_spotiflow/round4/gpu.py": "fc1bc8cb576bbd43c4033aae9bb3f269e51508a0712ab7be9a17a015d5d17f50",
+  "src/bragg_spotiflow/round4/latency.py": "3741a8b1bc8f7ca621b69e22db759c4d4923f588264538c43738ad1e9c1ebdc3",
+  "src/bragg_spotiflow/round4/lock.py": "5696a1e60ca39f82225fc703d42f0a8b75d09bcfa274019c28eac2ff1a719b7e",
+  "src/bragg_spotiflow/round4/m0.py": "4560772ceddbc35649ba30047132a9f0c4aa56c2d93dd3476d3e87759330f6ef",
+  "src/bragg_spotiflow/round4/models.py": "446698373d7bd9d2b5acc9ad9ea7299b3fdcab824ef7caca1d2e97f4f8099492",
+  "src/bragg_spotiflow/round4/predict.py": "326747266b26b9005ddf23f61ef99b8cf7a758b65f6a173d450eb7a72956b734",
+  "src/bragg_spotiflow/round4/recount.py": "b2c4fda524105fe7fbb16e3be00fd7c09ae422137e80211cfd16188050b04d7b",
+  "src/bragg_spotiflow/round4/runs.py": "90cc9e6b1659df7faa95bd332d95ad3f18b189da80da4e13317339698a98a2d6",
+  "src/bragg_spotiflow/round4/scoring.py": "ede52ad2dd3621736374daf5fc2038b56ce3afea6cf1910c2c78cea31a0a835b",
+  "src/bragg_spotiflow/round4/selection.py": "8ef54b596030f9b95238113403028db4a5602f8f706b6372b0050bd0b1737e0d",
+  "src/bragg_spotiflow/round4/settings.py": "f3bfcb0a95e4fff238b1288637f04d9466747c08605a2c43862b4bbe26591c40",
+  "src/bragg_spotiflow/round4/smoke.py": "97906fdbc43db029e069716b30ab493cd71f26ca6cb665a0ca4db964aa9f09ac",
+  "src/bragg_spotiflow/round4/steps.py": "970233d4025268e417a0280bc7c30b687feba959c07a398efc4d72f023dc738d",
+  "src/bragg_spotiflow/round4/training.py": "ad46bd8f3c4de196e12658c5ed28e12938d2ff364a3c0258d37e67bf3021d111",
+  "src/bragg_spotiflow/round5/__init__.py": "ce3c8ddcb206a8c0167375079e4b3000ee4001b71271fff1d4021097b315e842",
+  "src/bragg_spotiflow/round5/__main__.py": "16cea154e90829b00e77fa3ba1951106d3bafdec0674c520a243bf6d744dcab4",
+  "src/bragg_spotiflow/round5/accounting.py": "7e0e8a5983794f7fe7afd28718ea3adb5442aedd922d01022d050241686c0b27",
+  "src/bragg_spotiflow/round5/audit.py": "bbc30cfe2eb993f7e9dbadad3cee6220f5e889b5302c306c0b03538c7e3ccaab",
+  "src/bragg_spotiflow/round5/curves.py": "8ae84a214110a18d43191750720b4d330a6c6bd2e56531cb32e166ac687fd586",
+  "src/bragg_spotiflow/round5/data.py": "a78a2929d344c56155678ef59a36db2d844737b003447106db7dc30407347628",
+  "src/bragg_spotiflow/round5/decisions.py": "57968b1c8902b5d955d1707538d7dff71ae6955580c7dba3cd7d9e1254760ac2",
+  "src/bragg_spotiflow/round5/evaluate.py": "83285311d8d8e07c2b76cc98aaa90f22e0b1b014d58afde9e315f765fbecfaa9",
+  "src/bragg_spotiflow/round5/examples.py": "274967c9d9878f6681a8889287dc9cf566313f5d3750b374a2b4606d93748ee1",
+  "src/bragg_spotiflow/round5/export.py": "0abe47c75fb2d78f33323f2cfbe03304b90edb72e677b72ae2a4e1efcf0c43d1",
+  "src/bragg_spotiflow/round5/fields.py": "5ee497385e74f2ac4fe8241a239700c76cd82a6298a4949cc19542d9b13e8011",
+  "src/bragg_spotiflow/round5/gpu.py": "4daeac017e26fa1dea12555ad90c87e27b3c6eca68e8ebfbfe2d0c8f9b0dd544",
+  "src/bragg_spotiflow/round5/heads.py": "09b6dac97d9a982aae502df7df87ef95d3e6ddd4d95dd883750f589489d0ebeb",
+  "src/bragg_spotiflow/round5/lattice.py": "c1372c6ad186f92e28f9f330ab3d7fc73b45bfa94bd89c14fd60809d8fe5a725",
+  "src/bragg_spotiflow/round5/lock.py": "bb8104e26b3dfc4b3a3ff50b91f9337a27aba662c253224089ef99e25b1ecd1c",
+  "src/bragg_spotiflow/round5/loss.py": "e399b2a8b8cbd298a68e11f00cdd8f6494a674190a151f830c64443be3646199",
+  "src/bragg_spotiflow/round5/measure.py": "e6fc5cdb5c44cdb8ae12bf9058d184e44dbe24a69e94b2e84ca2b82ba8064e52",
+  "src/bragg_spotiflow/round5/mining.py": "b6a586bf153b7df1fe3c2ddf3e300139c7af9bcf1de33b350818f1247e25b434",
+  "src/bragg_spotiflow/round5/predict.py": "9874d4e1adf87e5da3629c455b91de69553c648f3e7366f7d3f9591192db2ab9",
+  "src/bragg_spotiflow/round5/recount.py": "e8096c23bbd2b81f1fd2da2060fa31ee75fadecdb6c84085abb33b7adbe2d38a",
+  "src/bragg_spotiflow/round5/scoring.py": "f7d33bb0c02367e9947524bc6d025a304b01bd574eab8443d583d4ec6e3dea2a",
+  "src/bragg_spotiflow/round5/settings.py": "16bc089fe5fb2cfbc0a1a4626a3c6accc16c57f68701c7dcdc643c1b6874a824",
+  "src/bragg_spotiflow/round5/smoke.py": "6928e7eb6af450e97286be276af624bb2bc56f47d506dde3de81d4534790adba",
+  "src/bragg_spotiflow/round5/stability.py": "15b014f04821d91d964138751417a424e536cc32f4a65a3bdd7427fe3adff5cd",
+  "src/bragg_spotiflow/round5/steps.py": "593b960f4a4bbc140d213f27436ec476d0bffc05edd00931dcf9a8a2dbedca79",
+  "src/bragg_spotiflow/round5/targets.py": "50865ed1296ae94049f0a6991f1d7bb8a7a7f0a261a98ac47b9a2bd30952f7a2",
+  "src/bragg_spotiflow/round5/timing.py": "b661aa5b572d42598343ca4061d8fad8e985c1c9ee1f17a0a1fc15c86cb06699",
+  "src/bragg_spotiflow/round5/training.py": "daa1ffa512763acdb8b62f194d1f3c185eeb869499a87ce2994c597b77ceb9e0",
+  "src/bragg_spotiflow/round5/tta.py": "2b684b5a10ed95f3679a7f13dc460b862f74d11b6be841ad3ced273fec083b13",
+  "src/bragg_spotiflow/round6/__init__.py": "db7d1884fba76c195ddf8c4f1a8f42d4ecdb03350ec8013b1a2d35bcb2764722",
+  "src/bragg_spotiflow/round6/__main__.py": "84f8f03bed2e9b602cfd9ccafd64423430e6c25d6f2f0aa2d7f6e113509a3cc8",
+  "src/bragg_spotiflow/round6/budget.py": "731ca978d64164a527888552ea3be26972f554ddc81ad811216c9a2f2cf1b017",
+  "src/bragg_spotiflow/round6/diagnostics.py": "787b150dc008783cbe79e2463652dd2f319de4cad94ade943faf0c29740105fc",
+  "src/bragg_spotiflow/round6/evaluate.py": "e48a4934699e49d5a1fca6a2e292905184940b0bac119941887a124617ee54a6",
+  "src/bragg_spotiflow/round6/examples.py": "79c651b7c4f40b2f2387f9a7d3abec8e97143ade9a20dcafde5a734cb1203203",
+  "src/bragg_spotiflow/round6/export.py": "30b384f3a14d37fbc58903c0f32206140e7689a8c3929e0ac28982e262605ac4",
+  "src/bragg_spotiflow/round6/fields.py": "d2e10938d94ac59fa370491155dae323f1ee648e451f4ad5b5a4d438156d6b67",
+  "src/bragg_spotiflow/round6/figures.py": "5df15d2c87a898d95243047b88ecef8db5f749158ba3410cb3d0643d4310728e",
+  "src/bragg_spotiflow/round6/gpu.py": "48de6e4e665d13bc62facec456457a3fb93dd8b04b642d49ce02b942b8369e0d",
+  "src/bragg_spotiflow/round6/grids.py": "fc3166d194e0728d0e7c68ca920d1b5be9df39a305818f75a83e62238ef459b6",
+  "src/bragg_spotiflow/round6/heatmaps.py": "6ed25713d7c00de72b58d5e6a8cfbc02d981ad4b0bda58cc38e392b3fec6f953",
+  "src/bragg_spotiflow/round6/launch.py": "ae41270dbbb06d41f67e1c06a0477d5b9e948f8db75d5163f2b498e3807acb09",
+  "src/bragg_spotiflow/round6/lock.py": "4414ad91dab42f08b6df8c2dd7932879da5837d2ba6249a21b74bbbfb008a8a0",
+  "src/bragg_spotiflow/round6/loss.py": "ecead355f4adc96fff4f58adf7f8eeb6003b71df517b5a3670b10ea22afd0038",
+  "src/bragg_spotiflow/round6/network.py": "53933e61ad0c21339e8742f2cb4fcf16568bf6a674985ee069ebb127e519d009",
+  "src/bragg_spotiflow/round6/plan.py": "66ecbd365490db4f10fd712a0bb2e77e3901783b6d2c50b317d9d5fada25d689",
+  "src/bragg_spotiflow/round6/predict.py": "58d9f4a0288d5f2e39c2deec9c307588738850c3d86906e54ec1ca47cf7a155a",
+  "src/bragg_spotiflow/round6/prepare.py": "ab659af46a3dab2bcaaad6396c1984bd019ef5c98068e68643e2ab77728bb3d3",
+  "src/bragg_spotiflow/round6/recount.py": "67800a6025e2593f0f508aa3f52803f7d0c2d47f83e3d136c22aa944969fc9e8",
+  "src/bragg_spotiflow/round6/reuse.py": "4552e894c08971ffbb29aa156b39203bfcd3c4281fcd44a5e87c50d59b26784f",
+  "src/bragg_spotiflow/round6/scoring.py": "2905e123e560566ead2dd42508028ecf018d755f26a500715eaab4c394b4aa11",
+  "src/bragg_spotiflow/round6/settings.py": "7a04c222d7a6c29b1cc95c94908e01519310ae19931e3fc12afb62b663429290",
+  "src/bragg_spotiflow/round6/smoke.py": "c2284b5763ec6c60986dfdb04f3d28d8928918e6030e5e26acd63ad1ce6cf0be",
+  "src/bragg_spotiflow/round6/training.py": "35e2b141b24fee2da29848fd8976115f45cc765fd8060b392c38f327e8792ea1",
+  "src/bragg_spotiflow/round7/__init__.py": "f768706b8e33860b737d58027641fed7fe250aa97c8cec8a6cc2089f76b5d5a1",
+  "src/bragg_spotiflow/round7/__main__.py": "2251bcd644d5403287257046369aa654ded9581863ceb602058241e3c5cd0789",
+  "src/bragg_spotiflow/round7/answers.py": "3389ccb3edcdfd1e3a0e08ee16158bc2118c41bd2a3ee472fedecd45d01e91aa",
+  "src/bragg_spotiflow/round7/arrays.py": "7050eb584b0fc9463e52a2930e2a887bfb4f621f907fd54760799256f92e5dac",
+  "src/bragg_spotiflow/round7/budget.py": "2f13f3a894b1d87a5b5ee4c06d736da4fa9752ca5bf2228aa788afe8a68123d5",
+  "src/bragg_spotiflow/round7/calibration.py": "b734c9e0f71ccb7d099421fca38b555d072192531dc7b0e012ea9bd4615207d0",
+  "src/bragg_spotiflow/round7/census.py": "d5aa9ca7fec088c1c78cff8fb765e1dfe26a2221edf32484dba40f87f6baf9d5",
+  "src/bragg_spotiflow/round7/controls.py": "642b60a20a639dde0e3ea0311d1f81f0346760e562e3c3dcb2a84a17978f169d",
+  "src/bragg_spotiflow/round7/decisions.py": "c69d0df382567a6851f6b74b881cf52c9c6d60ffefcf5198da695ca5ba489cb4",
+  "src/bragg_spotiflow/round7/diagnostics.py": "523aa9b1c263d0bd50136f8888be486000880dc36e5fa2d74750d4eb1ab0624f",
+  "src/bragg_spotiflow/round7/evaluate.py": "19614ec0f7ffaa066dcba5045249b88fad6c80ab263eaeb2f84f9b51c89af58c",
+  "src/bragg_spotiflow/round7/examples.py": "eccf78729e58f500611be583413b3553badb8ab9e4269763b19ae27369904974",
+  "src/bragg_spotiflow/round7/export.py": "6eb82fe4c97d6851e508ad125c03995fa5b092463cd27f7550a7278d67075fa5",
+  "src/bragg_spotiflow/round7/extensions.py": "05b5ce7071c602f9087e22138a0f13ca6f2f6e831be9d2b0c444520ea3b20980",
+  "src/bragg_spotiflow/round7/fields.py": "24d13b1dd3b57060d6c0017ae56ee9c8093daf282e0fbeb68a8b1603d8ca7fe8",
+  "src/bragg_spotiflow/round7/figures.py": "ec0413f2a0f323f19e02e5249f3dc2d612fb957bad561528a097f922803e3405",
+  "src/bragg_spotiflow/round7/gpu.py": "4449b6a55428278dde1469a4bcd1a10a902f5b8486c97044b25becbf6cd62918",
+  "src/bragg_spotiflow/round7/guard.py": "b2ffe254d554492b6cb2ba42ac04964f0232dd10692daa7a4013dc58c41cf5bd",
+  "src/bragg_spotiflow/round7/integrity.py": "96aeffacab975c9645ed456258389a4576ec5cb8ef2c3d44cb792bb2258168c5",
+  "src/bragg_spotiflow/round7/launch.py": "75c1252dbeb98051f91e4bfdad07c3e562cce134702528b93daa34943a6aac36",
+  "src/bragg_spotiflow/round7/panels.py": "33e1e43bd73e0c118359c4f5d8f9d02bb0411f4d67812cfe26f0f0f52b28ecbf",
+  "src/bragg_spotiflow/round7/plan.py": "6f5a056e9916c57a678c0a679b46866663589b07bbf6418ee1a0682b6079ea69",
+  "src/bragg_spotiflow/round7/post.py": "c78b0a3a96d61f561e2bd9c03e1545848b336283e87c149cea7780c0f3dd5953",
+  "src/bragg_spotiflow/round7/predict.py": "d2d9fc36548c426bd9e05529d95a4d4d3301569d6defaf80d697893b461eac12",
+  "src/bragg_spotiflow/round7/prepare.py": "ed5797825f8eeb1751945b07e8eceff35892e4ee5b143511e459043a2dcf92f1",
+  "src/bragg_spotiflow/round7/recount.py": "a801fe9395fe49ebacf445b5ac15aabe91bff809337528a5ac2617160dd23298",
+  "src/bragg_spotiflow/round7/reference.py": "029b1a7acac5ae390a1d3a18957b7812de3924e973984637a3f6032a296f753e",
+  "src/bragg_spotiflow/round7/references.py": "8bb3aada3fdfcd97aa9c47d07f97a90897b3e04f0b55ff119949c916e29b0beb",
+  "src/bragg_spotiflow/round7/routing.py": "3e400bb269bbf40715cbe9e849933a62f9f8c2ee0f31858f6fdb99a9b5555c24",
+  "src/bragg_spotiflow/round7/sampler.py": "37ff7ec23b027661aa2ac41690674132fc1a5b9a66d800d8c1091ba3115fd76f",
+  "src/bragg_spotiflow/round7/scoring.py": "9166215b4827b7299ff8b73bba13fb746651c85b727ebc50456ec55ac915bb59",
+  "src/bragg_spotiflow/round7/settings.py": "2ebdb1266040e0ff5345879ea8c9a56b13af5c44842c573fb1d6db422de848db",
+  "src/bragg_spotiflow/round7/smoke.py": "e8dc5b8393dae1cef153ef4dc43400430d3d9d64f6669caac7cbb693ddd102c6",
+  "src/bragg_spotiflow/round7/tables.py": "2e32ea506dafd7c034f63aac7b310f850ee6f7f699d7a212aa22b5e32fd38c69",
+  "src/bragg_spotiflow/round7/training.py": "0bff8d5bcb35b003d002c4d83e1ef30270dc86d2d3ff91e65494142ee0fdd140",
+  "src/bragg_spotiflow/targets.py": "e4bec7612f92d50aa783ef4421049de63068b4840084e3bd2c7bfd081ce9199f",
+  "src/bragg_spotiflow/train.py": "0e7bb8bda8ffc4c5b0d240718e05ee3fdde94f2d3ec8a9ea0dc2948953771c37"
+ },
+ "statements": [
+  "Validation families were seen in earlier rounds; the result is developmental.",
+  "The archive category of a view (zone or free) is known, its written crystal axes are not.",
+  "The confidence is a ranking score, not a calibrated probability."
+ ],
+ "units": {
+  "angles": "mrad",
+  "intensity": "fraction of the incident beam",
+  "pixel_inv_A": 0.02,
+  "positions": "detector pixels, row then column, origin (128, 128)",
+  "thickness": "angstrom"
+ }
+}

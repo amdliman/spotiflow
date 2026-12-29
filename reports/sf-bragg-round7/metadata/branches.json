@@ -1,0 +1,349 @@
+{
+ "extensions": [
+  {
+   "decision": "skip",
+   "decision_reason": "Mixed is not adopted (primary result: keep the reference)",
+   "evidence": {
+    "additional_views": 1710,
+    "parents_with_a_choice": 214,
+    "parents_with_one_choice": 0,
+    "primary_action": "keep the reference"
+   },
+   "fits": [
+    "Mixed-wide-s0",
+    "Mixed-wide-s1"
+   ],
+   "incremental_gpu_hours": 0.3145934537368468,
+   "reason": "Mixed is not adopted (primary result: keep the reference)",
+   "stage": "Mixed-wide",
+   "status": "not eligible",
+   "with_margin_gpu_hours": 0.4275121444842161
+  },
+  {
+   "decision": "skip",
+   "decision_reason": "weak recall and held-out loss do not both improve from pass 3 to 4 in Original-s0, Mixed-s0, Original-s1",
+   "evidence": {
+    "Mixed-s0": {
+     "held_out_loss": [
+      2.924063205718994,
+      2.9080210791693792
+     ],
+     "improving": false,
+     "supported": true,
+     "weak_recall": [
+      0.05422576214699747,
+      0.052342286750179816
+     ]
+    },
+    "Mixed-s1": {
+     "held_out_loss": [
+      2.9338887532552085,
+      2.911102294921875
+     ],
+     "improving": true,
+     "supported": true,
+     "weak_recall": [
+      0.05181397657335715,
+      0.052301330807760275
+     ]
+    },
+    "Original-s0": {
+     "held_out_loss": [
+      3.085034794277615,
+      3.062954160902235
+     ],
+     "improving": false,
+     "supported": true,
+     "weak_recall": [
+      0.03793763526949752,
+      0.03737187110464529
+     ]
+    },
+    "Original-s1": {
+     "held_out_loss": [
+      3.0575078328450522,
+      3.0401613447401257
+     ],
+     "improving": false,
+     "supported": true,
+     "weak_recall": [
+      0.037714444260016855,
+      0.0366069934940457
+     ]
+    }
+   },
+   "fits": [
+    "Original-8-s0",
+    "Mixed-8-s0",
+    "Original-8-s1",
+    "Mixed-8-s1"
+   ],
+   "incremental_gpu_hours": 1.1063377065337787,
+   "reason": "weak recall and held-out loss do not both improve from pass 3 to 4 in Original-s0, Mixed-s0, Original-s1",
+   "stage": "Eight-pass",
+   "status": "not eligible",
+   "with_margin_gpu_hours": 1.3776052478405343
+  }
+ ],
+ "head_families": "reserved and unread in this round; their labels and proposals have to be prepared first",
+ "kept_fixed": "data policy, seed pairing, evaluation, thresholds and the chosen reference",
+ "limitation": "An association in these diagnostics does not establish that a model would benefit.",
+ "minimum_benefits": {
+  "bright_reduction": 0.15,
+  "localization_reduction": 0.1,
+  "min_families": 2,
+  "pair_gain": 0.05,
+  "safeguard": 0.01,
+  "u_drop": 0.03,
+  "weak_gain": 0.03
+ },
+ "next_comparison": {
+  "comparison": {
+   "arms": [
+    "one 32 x 32 global self-attention block",
+    "parameter-matched convolutional block at 32 x 32"
+   ],
+   "fixed": "skip features, decoder, targets, slot order, optimizer, seeds 0 and 1",
+   "require": "distinct candidate coverage and final recall improve at equal FP cost"
+  },
+  "reason": "weak sites: plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.3 and 0.1 points, below the minimum of 5",
+  "route": "candidate formation",
+  "stage": 4
+ },
+ "reference": {
+  "arm": "Original",
+  "primary_action": "keep the reference",
+  "provisional": false,
+  "reason": "a gain of the useful size is excluded"
+ },
+ "reusable_inputs": {
+  "calibration": "calibration",
+  "checkpoints": "fits",
+  "diagnostics": "diagnostics",
+  "labels": "cache",
+  "proposals": "proposals"
+ },
+ "routes": [
+  {
+   "comparison": {
+    "arms": [
+     "one 32 x 32 global self-attention block",
+     "parameter-matched convolutional block at 32 x 32"
+    ],
+    "fixed": "skip features, decoder, targets, slot order, optimizer, seeds 0 and 1",
+    "require": "distinct candidate coverage and final recall improve at equal FP cost"
+   },
+   "largest_loss": {
+    "close pairs merged by the ideal target": [
+     0.0,
+     0.0
+    ],
+    "close pairs without two peaks": [
+     0.9234771692455153,
+     0.9118280870938742
+    ],
+    "weak sites without a surviving candidate": [
+     0.630245384463522,
+     0.6170413594348367
+    ]
+   },
+   "plausible_benefit": [
+    0.05674038450002096,
+    0.051254483205219206
+   ],
+   "primary_benefit": "weak",
+   "reason": "weak sites: plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.3 and 0.1 points, below the minimum of 5",
+   "recoverable": [
+    0.630245384463522,
+    0.6170413594348367
+   ],
+   "risks": {
+    "bright_true_recall": [
+     0.38396404167894826,
+     0.37073461737082986
+    ],
+    "visible_share_of_the_loss": [
+     0.0014156831364057617,
+     0.001418142656057627
+    ],
+    "weak_sites_found_if_they_have_a_candidate": [
+     0.09326035067879551,
+     0.08637912860971128
+    ]
+   },
+   "route": "candidate formation",
+   "stage": 4,
+   "status": "supported"
+  },
+  {
+   "comparison": {
+    "arms": [
+     "original score",
+     "independent per-candidate MLP (R1)",
+     "sparse candidate attention (R3)"
+    ],
+    "code": "src/bragg_spotiflow/round5/heads.py",
+    "fixed": "frozen detector and proposals; no lattice input; rematching after reranking",
+    "training_data": "reserved head families only, unseen by the detector"
+   },
+   "largest_loss": {
+    "weak sites with a candidate below the cutoff": [
+     0.33312424988342576,
+     0.3477017151097367
+    ],
+    "weak sites with a distinct candidate that are not found": [
+     0.33225678148646587,
+     0.3468299137239944
+    ]
+   },
+   "plausible_benefit": [
+    0.07715599043844938,
+    0.0803164747398875
+   ],
+   "primary_benefit": "weak",
+   "reason": "plausible benefit of 7.7 and 8.0 points in the two seeds, minimum 3, with a perfect ranking",
+   "recoverable": [
+    0.07715599043844938,
+    0.0803164747398875
+   ],
+   "risks": {
+    "bright_true_recall": [
+     0.38396404167894826,
+     0.37073461737082986
+    ],
+    "coverage_expected_by_chance": [
+     0.7745945677707211,
+     0.7768898299657554
+    ],
+    "visible_share_of_the_loss": [
+     0.0037411218003147407,
+     0.004859987399134297
+    ]
+   },
+   "route": "candidate ranking",
+   "stage": 5,
+   "status": "supported"
+  },
+  {
+   "comparison": {
+    "arms": [
+     "unchanged training",
+     "extra negative weight on eligible bright peaks",
+     "the same weights shuffled within the frame"
+    ],
+    "code": "src/bragg_spotiflow/round5/{mining,loss}.py",
+    "fixed": "state of pass 2, remaining slots, protected accepted and unresolved sites"
+   },
+   "largest_loss": {
+    "bright errors per frame at the common recall": [
+     3.7727927927927927,
+     4.378018018018018
+    ]
+   },
+   "plausible_benefit": [
+    0.741720637619566,
+    0.7467871976944717
+   ],
+   "primary_benefit": "bright",
+   "reason": "plausible benefit of 74.2 and 74.7 % of these errors in the two seeds, minimum 15",
+   "recoverable": [
+    0.741720637619566,
+    0.7467871976944717
+   ],
+   "risks": {
+    "already_rejected_by_ranking": [
+     0.9395218445890998,
+     0.9333994532406256
+    ],
+    "bright_recall_lost_if_cut_by_score": [
+     0.014735474946145716,
+     0.015511944720114936
+    ],
+    "bright_true_recall": [
+     0.38396404167894826,
+     0.37073461737082986
+    ]
+   },
+   "route": "bright errors",
+   "stage": 5,
+   "status": "supported"
+  },
+  {
+   "comparison": {
+    "arms": [
+     "D0 ordinary refinement without query attention",
+     "D1 ordinary refinement with query attention"
+    ],
+    "fixed": "query number, image features, capacity, slots, three decoder evaluations",
+    "later": "D2 and D3 (denoising) only for a residual coverage or localization problem"
+   },
+   "largest_loss": {
+    "weak sites without a distinct candidate": [
+     0.6312232523347595,
+     0.6180454408715135
+    ]
+   },
+   "plausible_benefit": [
+    0.056842736385588864,
+    0.05135193744365284
+   ],
+   "primary_benefit": "weak",
+   "queries_for_99_percent": 1300,
+   "reason": "plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; candidate formation has to be tested first",
+   "recoverable": [
+    0.6312232523347595,
+    0.6180454408715135
+   ],
+   "risks": {
+    "bright_true_recall": [
+     0.38396404167894826,
+     0.37073461737082986
+    ],
+    "visible_share_of_the_loss": [
+     0.0014156831364057617,
+     0.001418142656057627
+    ]
+   },
+   "route": "set detector",
+   "stage": 6,
+   "status": "unresolved"
+  },
+  {
+   "comparison": {
+    "arms": [
+     "continuous center",
+     "two-coordinate residual, Smooth L1",
+     "stereographic flow, componentwise L1"
+    ],
+    "deferred": "geodesic loss: its scale is 2 / (1 + r^2) per pixel",
+    "fixed": "detector, proposals and confidences; patches centered on predictions"
+   },
+   "largest_loss": {
+    "median center error of fixed anchor-site pairs (px)": [
+     0.4724961233973661,
+     0.4584010933545631
+    ]
+   },
+   "plausible_benefit": [
+    0.025496477437708474,
+    0.023091086471738586
+   ],
+   "primary_benefit": "localization",
+   "reason": "recall within 1 px: plausible benefit of only 2.5 and 2.3 points, below the minimum of 3",
+   "recoverable": [
+    0.025496477437708474,
+    0.023091086471738586
+   ],
+   "risks": {
+    "bright_true_recall": [
+     0.38396404167894826,
+     0.37073461737082986
+    ]
+   },
+   "route": "subpixel refinement",
+   "stage": 7,
+   "status": "unsupported"
+  }
+ ],
+ "started": false
+}

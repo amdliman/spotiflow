@@ -1,0 +1,752 @@
+[
+ {
+  "id": "weak recall",
+  "question": "At equal false positives, how many more weak disks are found if two repeated views are replaced by two native simulations?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 3.6 %, mixed native views 5.0 %: +1.4 points",
+  "uncertainty": "95 % interval +0.8 points to +1.9 points; seeds +1.3 points, +1.5 points; no single family changes the result",
+  "based_on": "402,415 Z + 392,843 F sites, 5,550 frames, 37 families",
+  "safeguards": "visible and bright true sites: kept",
+  "status": "keep the reference",
+  "conclusion": "Keep the repeated original view. Reason: a gain of the useful size is excluded.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/operating_points.csv.gz",
+   "tables/family_changes.csv.gz",
+   "tables/omitted_families.csv.gz",
+   "tables/family_balanced.csv.gz"
+  ],
+  "limitations": [
+   "Validation families were seen in earlier rounds, so the result is developmental.",
+   "Two seeds cannot describe the variability of the training."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "fits",
+   "proposals",
+   "matches",
+   "scores"
+  ],
+  "next_comparison": "candidate formation: one 32 x 32 global self-attention block against parameter-matched convolutional block at 32 x 32",
+  "numbers": {
+   "new_seed0": 0.049960238160898764,
+   "new_seed1": 0.04963259236321249,
+   "reference_seed0": 0.03651996617877455,
+   "reference_seed1": 0.035124645404492075,
+   "effect_seed0": 0.013440271982124214,
+   "effect_seed1": 0.01450794695872042,
+   "delta": 0.013974109470422318,
+   "low": 0.008088696666161457,
+   "high": 0.019066130619004494,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 37.0,
+   "omitting_one_family_low": 0.012884185182503935,
+   "omitting_one_family_high": 0.015291450262030578,
+   "new_mean": 0.049796415262055624,
+   "reference_mean": 0.03582230579163331,
+   "minimum": 0.03
+  }
+ },
+ {
+  "id": "cohort",
+  "question": "Which crystals and views can be compared without distorted lattices or shared families?",
+  "methods": "no comparison of methods",
+  "effect": "214 of 629 training crystals and 37 of 87 validation crystals keep a valid original, zone and free view",
+  "uncertainty": "complete count, no sampling",
+  "based_on": "210 training families, 48,150 frames; 37 validation families, 8,325 frames",
+  "safeguards": "none",
+  "status": "complete count",
+  "conclusion": "The comparison covers cubic, orthorhombic, tetragonal crystals. It says nothing reliable about hexagonal, monoclinic, triclinic, trigonal crystals: training or validation lacks them.",
+  "evidence": [
+   "tables/eligibility.csv.gz",
+   "tables/crystal_systems.csv.gz",
+   "tables/coverage_by_role.csv.gz",
+   "tables/excluded_parents.csv.gz"
+  ],
+  "limitations": [
+   "A crystal leaves with all its views if the archive stores its cell with a changed metric.",
+   "The written crystal axes of a view are not known, only its archive category."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "manifest",
+   "cache"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "detector_used": 214,
+   "detector_before": 629,
+   "validation_used": 37,
+   "validation_before": 87
+  }
+ },
+ {
+  "id": "zone views",
+  "question": "Is the change present on zone views?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 5.6 %, mixed native views 6.1 %: +0.5 points",
+  "uncertainty": "95 % interval -0.6 points to +1.4 points; seeds +0.5 points, +0.5 points",
+  "based_on": "402,415 Z sites, 2,775 frames, 37 families",
+  "safeguards": "none",
+  "status": "no clear difference",
+  "conclusion": "The data show no clear difference for weak disks on zone views.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/operating_points.csv.gz",
+   "tables/support.csv.gz"
+  ],
+  "limitations": [],
+  "skipped_reason": null,
+  "reuse": [
+   "scores",
+   "matches"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "new_seed0": 0.06267659008734763,
+   "new_seed1": 0.06031832809413168,
+   "reference_seed0": 0.05754010163637041,
+   "reference_seed1": 0.05516692966216468,
+   "effect_seed0": 0.005136488450977222,
+   "effect_seed1": 0.005151398431966998,
+   "delta": 0.00514394344147211,
+   "low": -0.006350376707045053,
+   "high": 0.014188336382339675,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 37.0,
+   "omitting_one_family_low": 0.003490185145028555,
+   "omitting_one_family_high": 0.007946538516296463,
+   "new_mean": 0.061497459090739656,
+   "reference_mean": 0.05635351564926755
+  }
+ },
+ {
+  "id": "free views",
+  "question": "Is the change present on free views?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 1.5 %, mixed native views 3.8 %: +2.3 points",
+  "uncertainty": "95 % interval +1.9 points to +2.6 points; seeds +2.2 points, +2.4 points",
+  "based_on": "392,843 F sites, 2,775 frames, 37 families",
+  "safeguards": "none",
+  "status": "higher",
+  "conclusion": "Mixed views find more weak disks on free views.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/operating_points.csv.gz",
+   "tables/support.csv.gz"
+  ],
+  "limitations": [],
+  "skipped_reason": null,
+  "reuse": [
+   "scores",
+   "matches"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "new_seed0": 0.037243886234449894,
+   "new_seed1": 0.03894685663229331,
+   "reference_seed0": 0.015499830721178689,
+   "reference_seed1": 0.015082361146819467,
+   "effect_seed0": 0.021744055513271205,
+   "effect_seed1": 0.02386449548547384,
+   "delta": 0.02280427549937252,
+   "low": 0.019467549148596743,
+   "high": 0.025973672281384974,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 37.0,
+   "omitting_one_family_low": 0.022278185219979315,
+   "omitting_one_family_high": 0.02355651097510225,
+   "new_mean": 0.038095371433371605,
+   "reference_mean": 0.015291095933999077
+  }
+ },
+ {
+  "id": "original views",
+  "question": "What happens on the original views?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 27.8 %, mixed native views 19.0 %: -8.7 points",
+  "uncertainty": "95 % interval -13.9 points to -4.0 points; seeds -9.4 points, -8.1 points",
+  "based_on": "392,255 U sites, 2,775 frames, 37 families",
+  "safeguards": "none",
+  "status": "lower",
+  "conclusion": "Mixed views find fewer weak disks on original views.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/operating_points.csv.gz",
+   "tables/support.csv.gz"
+  ],
+  "limitations": [
+   "A loss of more than 3 points holds adoption for review."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "scores",
+   "matches"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "new_seed0": 0.19687448216083925,
+   "new_seed1": 0.18400530267300608,
+   "reference_seed0": 0.2908771080037221,
+   "reference_seed1": 0.26460083364138126,
+   "effect_seed0": -0.09400262584288283,
+   "effect_seed1": -0.08059553096837518,
+   "delta": -0.087299078405629,
+   "low": -0.13850599205940572,
+   "high": -0.04021942618687668,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 37.0,
+   "omitting_one_family_low": -0.09886335166211742,
+   "omitting_one_family_high": -0.0768691990943636,
+   "new_mean": 0.19043989241692266,
+   "reference_mean": 0.27773897082255167
+  }
+ },
+ {
+  "id": "visible sites",
+  "question": "Do clearly visible disks suffer?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 64.3 %, mixed native views 84.3 %: +20.0 points",
+  "uncertainty": "95 % interval +16.4 points to +23.7 points; seeds +17.9 points, +22.0 points",
+  "based_on": "89,803 Z + 62,571 F sites, 5,550 frames, 37 families",
+  "safeguards": "loss of at most 1 point: kept",
+  "status": "higher",
+  "conclusion": "Mixed views find more visible disks on zone and free views. A loss of more than 1 point is excluded.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/operating_points.csv.gz",
+   "tables/support.csv.gz"
+  ],
+  "limitations": [],
+  "skipped_reason": null,
+  "reuse": [
+   "scores",
+   "matches"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "new_seed0": 0.8439862567896197,
+   "new_seed1": 0.8424251776205185,
+   "reference_seed0": 0.6645619634589811,
+   "reference_seed1": 0.6222455787180208,
+   "effect_seed0": 0.17942429333063853,
+   "effect_seed1": 0.22017959890249772,
+   "delta": 0.19980194611656812,
+   "low": 0.1638458976257993,
+   "high": 0.23700922527384616,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 37.0,
+   "omitting_one_family_low": 0.18438083916564726,
+   "omitting_one_family_high": 0.2043584542626628,
+   "new_mean": 0.8432057172050691,
+   "reference_mean": 0.643403771088501
+  }
+ },
+ {
+  "id": "bright true sites",
+  "question": "Do bright true disks suffer?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 38.1 %, mixed native views 53.3 %: +15.3 points",
+  "uncertainty": "95 % interval +13.3 points to +17.6 points; seeds +14.2 points, +16.4 points",
+  "based_on": "193,869 Z + 130,556 F sites, 5,550 frames, 37 families",
+  "safeguards": "loss of at most 1 point: kept",
+  "status": "higher",
+  "conclusion": "Mixed views find more bright true disks on zone and free views. A loss of more than 1 point is excluded.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/operating_points.csv.gz",
+   "tables/support.csv.gz"
+  ],
+  "limitations": [],
+  "skipped_reason": null,
+  "reuse": [
+   "scores",
+   "matches"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "new_seed0": 0.5338585980463879,
+   "new_seed1": 0.5329990469701071,
+   "reference_seed0": 0.39185119614682484,
+   "reference_seed1": 0.36943715158988333,
+   "effect_seed0": 0.14200740189956304,
+   "effect_seed1": 0.1635618953802238,
+   "delta": 0.15278464863989344,
+   "low": 0.1326048666765342,
+   "high": 0.17565187126192283,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 37.0,
+   "omitting_one_family_low": 0.1463795260325586,
+   "omitting_one_family_high": 0.15726791548520108,
+   "new_mean": 0.5334288225082475,
+   "reference_mean": 0.3806441738683541
+  }
+ },
+ {
+  "id": "bright errors",
+  "question": "At equal recall of all sites, how many bright detections are false?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 4.08, mixed native views 3.09: 31 % fewer per frame (difference -0.99 per frame)",
+  "uncertainty": "95 % interval 19 % fewer to 45 % fewer; seeds 28 % fewer, 35 % fewer",
+  "based_on": "1,611,278 Z + 1,572,838 F sites, 5,550 frames, 37 families",
+  "safeguards": "none",
+  "status": "fewer",
+  "conclusion": "At equal recall, mixed views give fewer bright false detections.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/bright_counts.csv.gz",
+   "tables/penalty.csv.gz"
+  ],
+  "limitations": [
+   "Bright means measured intensity above the 90th percentile of the training views at that angle.",
+   "A false detection is one without an accepted A8 site. It may still be a real reflection."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "matches",
+   "diagnostics"
+  ],
+  "next_comparison": "bright errors: supported (plausible benefit of 74.2 and 74.7 % of these errors in the two seeds, minimum 15)",
+  "numbers": {
+   "new_seed0": 3.0077477477477474,
+   "new_seed1": 3.163243243243243,
+   "reference_seed0": 3.7727927927927927,
+   "reference_seed1": 4.378018018018018,
+   "effect_seed0": 0.2762766445753872,
+   "effect_seed1": 0.35258232899791064,
+   "delta": 0.31442948678664895,
+   "low": 0.18969671867890328,
+   "high": 0.4517801359756862,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 37.0,
+   "omitting_one_family_low": 0.2837456604365867,
+   "omitting_one_family_high": 0.34121030371008254,
+   "new_mean": 3.085495495495495,
+   "reference_mean": 4.075405405405405
+  }
+ },
+ {
+  "id": "close pairs",
+  "question": "Are both disks of a close pair found, 2.5 to 4 px apart?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "repeated original view 0.0 %, mixed native views 0.1 %: +0.1 points",
+  "uncertainty": "95 % interval +0.04 points to +0.1 points; seeds +0.1 points, +0.04 points",
+  "based_on": "177,792 Z + 103,218 F pairs, 5,550 frames, 36 families",
+  "safeguards": "none",
+  "status": "higher",
+  "conclusion": "Mixed views find more complete close pairs on zone and free views.",
+  "evidence": [
+   "tables/effects.csv.gz",
+   "tables/operating_points.csv.gz",
+   "tables/support.csv.gz"
+  ],
+  "limitations": [],
+  "skipped_reason": null,
+  "reuse": [
+   "scores",
+   "matches"
+  ],
+  "next_comparison": "candidate formation: supported (weak sites: plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.3 and 0.1 points, below the minimum of 5)",
+  "numbers": {
+   "new_seed0": 0.0011484994086306962,
+   "new_seed1": 0.0005442498427074622,
+   "reference_seed0": 0.0002712433778418694,
+   "reference_seed1": 0.00010984023984004666,
+   "effect_seed0": 0.0008772560307888268,
+   "effect_seed1": 0.00043440960286741557,
+   "delta": 0.0006558328168281212,
+   "low": 0.0003744443098890794,
+   "high": 0.001190704333216824,
+   "valid": 2000.0,
+   "draws": 2000.0,
+   "families": 36.0,
+   "omitting_one_family_low": 0.000594110493180067,
+   "omitting_one_family_high": 0.000746196901629874,
+   "new_mean": 0.0008463746256690793,
+   "reference_mean": 0.00019054180884095804
+  }
+ },
+ {
+  "id": "lost weak sites",
+  "question": "At which step are weak disks lost?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "no candidate within 2 px: repeated original view 61.8 % and 60.5 %; mixed native views 57.5 % and 54.7 %. Found: repeated original view 3.7 % and 3.5 %; mixed native views 5.0 % and 5.0 %",
+  "uncertainty": "values of the two seeds; no family interval was computed for this diagnostic",
+  "based_on": "402,415 Z + 392,843 F sites, 5,550 frames, 37 families",
+  "safeguards": "none",
+  "status": "measured",
+  "conclusion": "Most weak disks are lost for this reason: no candidate within 2 px, with both methods.",
+  "evidence": [
+   "tables/outcomes.csv.gz",
+   "tables/site_transitions.csv.gz",
+   "tables/coverage.csv.gz"
+  ],
+  "limitations": [
+   "Counts are those of the longest real list with at most 50 false positives per frame."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "proposals",
+   "diagnostics"
+  ],
+  "next_comparison": "candidate formation: supported (weak sites: plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.3 and 0.1 points, below the minimum of 5)",
+  "numbers": {
+   "Original_found": [
+    0.03651996617877455,
+    0.035124645404492075
+   ],
+   "Mixed_found": [
+    0.049960238160898764,
+    0.04963259236321249
+   ],
+   "Original_matched_elsewhere": [
+    0.00011039947427772072,
+    0.00013228005093447672
+   ],
+   "Mixed_matched_elsewhere": [
+    0.00018167600413030962,
+    0.0001453408033042477
+   ],
+   "Original_below_cutoff": [
+    0.33312424988342576,
+    0.3477017151097367
+   ],
+   "Mixed_below_cutoff": [
+    0.37286917198743197,
+    0.4014035197747632
+   ],
+   "Original_suppressed_by_nms": [
+    0.0,
+    0.0
+   ],
+   "Mixed_suppressed_by_nms": [
+    0.0,
+    0.0
+   ],
+   "Original_moved_by_refinement": [
+    0.012647671171797424,
+    0.012034058602445514
+   ],
+   "Mixed_moved_by_refinement": [
+    0.0016402140609049144,
+    0.0017367353665407737
+   ],
+   "Original_no_raw_maximum": [
+    0.6175977132917245,
+    0.6050073008323913
+   ],
+   "Mixed_no_raw_maximum": [
+    0.575348699786634,
+    0.5470818116921794
+   ]
+  }
+ },
+ {
+  "id": "coverage and chance",
+  "question": "Do candidates near weak disks show more than chance?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "Weak disks with a candidate within 2 px: repeated original view 37.6 % and 38.9 %; mixed native views 41.3 % and 44.3 %. The same with random points: repeated original view 28.7 % and 29.7 %; mixed native views 31.4 % and 32.4 %",
+  "uncertainty": "values of the two seeds; no family interval was computed for this diagnostic",
+  "based_on": "fixed panel of 192 zone and free frames",
+  "safeguards": "none",
+  "status": "measured",
+  "conclusion": "More than half of this coverage could be chance, so it overstates what a better ranking could recover.",
+  "evidence": [
+   "tables/chance.csv.gz",
+   "tables/coverage.csv.gz",
+   "tables/ideal_coverage.csv.gz"
+  ],
+  "limitations": [
+   "Panel only. Random points keep the number of candidates in every frame."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "proposals",
+   "diagnostics"
+  ],
+  "next_comparison": "candidate ranking: supported (plausible benefit of 7.7 and 8.0 points in the two seeds, minimum 3, with a perfect ranking)",
+  "numbers": {
+   "Original_observed": [
+    0.3763448703551664,
+    0.38932353769129324
+   ],
+   "Mixed_observed": [
+    0.4125982598964744,
+    0.44292770220969735
+   ],
+   "Original_random": [
+    0.2865446087348609,
+    0.2967145731023464
+   ],
+   "Mixed_random": [
+    0.31436265202265895,
+    0.3239757606372171
+   ]
+  }
+ },
+ {
+  "id": "background",
+  "question": "Are weak disks detected more often than background of the same frame?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "A listed detection within 2 px of a weak disk: repeated original view 3.8 % and 3.7 %; mixed native views 5.2 % and 5.2 %; of a matched background place: repeated original view 0.7 % and 0.7 %; mixed native views 0.7 % and 0.8 %",
+  "uncertainty": "values of the two seeds; no family interval was computed for this diagnostic",
+  "based_on": "710,844 weak sites with a background place",
+  "safeguards": "none",
+  "status": "measured",
+  "conclusion": "Yes, with both methods and seeds. Recall of weak disks above the visibility limit: repeated original view 69.9 % and 64.0 %; mixed native views 84.0 % and 83.9 %; below it: repeated original view 3.6 % and 3.5 %; mixed native views 5.0 % and 4.9 %.",
+  "evidence": [
+   "tables/proximity.csv.gz",
+   "tables/background_balance.csv.gz",
+   "tables/visibility.csv.gz",
+   "tables/contrast.csv.gz"
+  ],
+  "limitations": [
+   "This is proximity, not recall: one detection can serve several places.",
+   "Low contrast in the measured disk does not prove that a site has no signal."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "references",
+   "diagnostics"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "Original_sites": [
+    0.03820212985515841,
+    0.03666484872406003
+   ],
+   "Mixed_sites": [
+    0.052469441569728104,
+    0.05201674475261654
+   ],
+   "Original_background": [
+    0.006809333523063623,
+    0.0070309581863045294
+   ],
+   "Mixed_background": [
+    0.0068358567264567805,
+    0.007910075128550048
+   ]
+  }
+ },
+ {
+  "id": "lattice",
+  "question": "Does the detector complete a lattice where A8 sees no site?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "Empty nodes with a detection: repeated original view 7.9 % and 7.4 %; mixed native views 7.2 % and 5.9 %; places in the gaps: repeated original view 0.7 % and 0.7 %; mixed native views 1.1 % and 0.8 %. Recall on minus off the lattice at equal brightness, crowding and angle: repeated original view +12.6 points and +12.5 points; mixed native views +11.9 points and +9.1 points",
+  "uncertainty": "values of the two seeds; no family interval was computed for this diagnostic",
+  "based_on": "52 of 192 panel frames have a fitted lattice",
+  "safeguards": "none",
+  "status": "measured",
+  "conclusion": "Detections occur more often at empty lattice nodes than in the gaps. The detector completes the pattern there, or A8 leaves real reflections out.",
+  "evidence": [
+   "tables/lattice_fits.csv.gz",
+   "tables/lattice_recall.csv.gz",
+   "tables/lattice_nodes.csv.gz"
+  ],
+  "limitations": [
+   "A diagnostic only: no lattice enters the model, the targets or the scoring.",
+   "A frame without a fitted lattice is not an example of a missing lattice."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "diagnostics"
+  ],
+  "next_comparison": null,
+  "numbers": {
+   "Original_nodes": [
+    0.07867217425010477,
+    0.07388776165237074
+   ],
+   "Mixed_nodes": [
+    0.07233112701851485,
+    0.0591727960152341
+   ],
+   "Original_gaps": [
+    0.006613646291866601,
+    0.006541864721135434
+   ],
+   "Mixed_gaps": [
+    0.01095284224256565,
+    0.007750871462450377
+   ]
+  }
+ },
+ {
+  "id": "flow",
+  "question": "Does the predicted offset improve the centers?",
+  "methods": "mixed native views against repeated original view",
+  "effect": "Median center error of the same detections, integer peak: repeated original view 0.60 px and 0.59 px; mixed native views 0.50 px and 0.49 px; corrected: repeated original view 0.47 px and 0.46 px; mixed native views 0.40 px and 0.41 px. Change of the recall within 1 px: repeated original view +0.4 points and +0.4 points; mixed native views -0.01 points and +0.02 points",
+  "uncertainty": "values of the two seeds; no family interval was computed for this diagnostic",
+  "based_on": "up to 506,693 matched detections per fit",
+  "safeguards": "none",
+  "status": "measured",
+  "conclusion": "The offset reduces the center error in every fit.",
+  "evidence": [
+   "tables/flow_errors.csv.gz",
+   "tables/flow_changes.csv.gz",
+   "tables/center_errors.csv.gz",
+   "tables/synthetic_single.csv.gz"
+  ],
+  "limitations": [
+   "Accuracy is measured against A8 centers, not against an independent standard."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "proposals",
+   "diagnostics"
+  ],
+  "next_comparison": "subpixel refinement: unsupported (recall within 1 px: plausible benefit of only 2.5 and 2.3 points, below the minimum of 3)",
+  "numbers": {
+   "Original_anchor": [
+    0.6026116193764498,
+    0.5902215024829861
+   ],
+   "Mixed_anchor": [
+    0.5012299296569958,
+    0.49368843006535
+   ],
+   "Original_refined": [
+    0.4724961233973661,
+    0.4584010933545631
+   ],
+   "Mixed_refined": [
+    0.4029398100026693,
+    0.4102938465690552
+   ]
+  }
+ },
+ {
+  "id": "queries",
+  "question": "Can a fixed number of queries hold all disks of a frame?",
+  "methods": "numbers of queries, before any set decoder is trained",
+  "effect": "300 queries: at most 54.0 % of the sites, 76.1 % of the frames overflow; 2400 queries: 100.0 % and 0.0 %",
+  "uncertainty": "exact counts of the frames in use",
+  "based_on": "48,150 detector-training frames",
+  "safeguards": "none",
+  "status": "measured",
+  "conclusion": "1,300 queries per frame are the smallest tabulated number that can cover 99 % of the sites.",
+  "evidence": [
+   "tables/capacity.csv.gz",
+   "tables/capacity_counts.csv.gz",
+   "tables/matching_cost.csv.gz",
+   "tables/memory.csv.gz",
+   "tables/training_counts.csv.gz"
+  ],
+  "limitations": [
+   "A ceiling says what is possible, not what a set decoder would reach."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "cache"
+  ],
+  "next_comparison": "set detector: unresolved (plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; candidate formation has to be tested first)",
+  "numbers": {
+   "queries": [
+    300,
+    500,
+    900,
+    1300,
+    1500,
+    2000,
+    2400
+   ],
+   "ceiling": [
+    0.5404173510692856,
+    0.7701014559816657,
+    0.9796480280799862,
+    0.9998891529413481,
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ },
+ {
+  "id": "next comparison",
+  "question": "Which single comparison should come next?",
+  "methods": "later comparisons, none was run",
+  "effect": "candidate formation supported; candidate ranking supported; bright errors supported; set detector unresolved; subpixel refinement unsupported",
+  "uncertainty": "a route needs its minimum benefit in both seeds",
+  "based_on": "diagnostics of the fits with the repeated original view",
+  "safeguards": "none",
+  "status": "proposed, not run",
+  "conclusion": "Test candidate formation next. Reason: weak sites: plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.3 and 0.1 points, below the minimum of 5.",
+  "evidence": [
+   "tables/outcomes.csv.gz",
+   "tables/chance.csv.gz",
+   "tables/pair_summary.csv.gz",
+   "tables/penalty.csv.gz",
+   "tables/flow_changes.csv.gz",
+   "tables/capacity.csv.gz"
+  ],
+  "limitations": [
+   "An association in these diagnostics does not establish that a model would benefit."
+  ],
+  "skipped_reason": null,
+  "reuse": [
+   "calibration",
+   "fits",
+   "diagnostics",
+   "cache",
+   "proposals"
+  ],
+  "next_comparison": "candidate formation: one 32 x 32 global self-attention block against parameter-matched convolutional block at 32 x 32",
+  "numbers": {}
+ },
+ {
+  "id": "Mixed-wide",
+  "question": "Do more native views per crystal help further?",
+  "methods": "all eligible zone and free views in turn against mixed native views",
+  "effect": "not run",
+  "uncertainty": "cost if it were run: 0.31 GPU-hours expected, 0.43 with margin",
+  "based_on": "no data",
+  "safeguards": "none",
+  "status": "not eligible",
+  "conclusion": "Not run: Mixed is not adopted (primary result: keep the reference).",
+  "evidence": [
+   "tables/learning_curves.csv.gz"
+  ],
+  "limitations": [],
+  "skipped_reason": "Mixed is not adopted (primary result: keep the reference)",
+  "reuse": [
+   "fits"
+  ],
+  "next_comparison": "Mixed-wide: not eligible; 0.31 GPU-hours expected, 0.43 with margin",
+  "numbers": {
+   "incremental_gpu_hours": 0.3145934537368468,
+   "with_margin_gpu_hours": 0.4275121444842161
+  }
+ },
+ {
+  "id": "Eight-pass",
+  "question": "Does the result change with twice the training?",
+  "methods": "mixed native views, eight passes against repeated original view, eight passes",
+  "effect": "not run",
+  "uncertainty": "cost if it were run: 1.11 GPU-hours expected, 1.38 with margin",
+  "based_on": "no data",
+  "safeguards": "none",
+  "status": "not eligible",
+  "conclusion": "Not run: weak recall and held-out loss do not both improve from pass 3 to 4 in Original-s0, Mixed-s0, Original-s1.",
+  "evidence": [
+   "tables/learning_curves.csv.gz"
+  ],
+  "limitations": [],
+  "skipped_reason": "weak recall and held-out loss do not both improve from pass 3 to 4 in Original-s0, Mixed-s0, Original-s1",
+  "reuse": [
+   "fits"
+  ],
+  "next_comparison": "Eight-pass: not eligible; 1.11 GPU-hours expected, 1.38 with margin",
+  "numbers": {
+   "incremental_gpu_hours": 1.1063377065337787,
+   "with_margin_gpu_hours": 1.3776052478405343
+  }
+ }
+]

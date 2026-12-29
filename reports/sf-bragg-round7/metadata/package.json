@@ -1,0 +1,13 @@
+{
+ "schema": "spotiflow-round7-v1",
+ "experiment_id": "sf-bragg-round7",
+ "created_utc": "2026-12-29T11:28:56Z",
+ "protocol_sha256": "2811b0504155c1b0528584e50c089253fda0709d58c470067887ef6b3893ac76",
+ "fits": [
+  "Original-s0",
+  "Mixed-s0",
+  "Original-s1",
+  "Mixed-s1"
+ ],
+ "synthetic": false
+}

@@ -1,0 +1,92 @@
+{
+ "gpu_hours": {
+  "ceiling": 6.0,
+  "charged": 0.6636111111111112,
+  "reserved": 0.0,
+  "left": 5.336388888888889,
+  "reason": null
+ },
+ "timing": {
+  "arms": {
+   "Mixed": {
+    "data_wait_seconds": 0.00016402970417402684,
+    "peak_allocated_bytes": 7050179072,
+    "peak_reserved_bytes": 8195670016,
+    "repeated_first_step_identical": true,
+    "update_seconds": 0.1127605806698557
+   },
+   "Original": {
+    "data_wait_seconds": 0.00017413867870345713,
+    "peak_allocated_bytes": 7053455872,
+    "peak_reserved_bytes": 8143241216,
+    "repeated_first_step_identical": true,
+    "update_seconds": 0.11300323824980296
+   }
+  },
+  "device": "NVIDIA A100-SXM4-40GB",
+  "finish_seconds": 90.0,
+  "frame_seconds": 0.0028377025878398854,
+  "pass_seconds": 3.5637370229233056,
+  "setup_seconds": 121.88966274261475,
+  "source": "measured in job 64075300",
+  "timed_updates": 200,
+  "update_seconds": 0.11300323824980296,
+  "utc": "2026-12-28T21:26:43Z",
+  "warmup_updates": 10
+ },
+ "forecast_seconds": 2429.4785793103183,
+ "gpu_unit_seconds": 4613.299999999999,
+ "cpu_seconds": {
+  "post": 15009.9,
+  "prepare": 16885.9
+ },
+ "throughput": {
+  "training_frames_per_second": 141.58886283091005,
+  "inference_frames_per_second": 352.397747489535
+ },
+ "latency_ms": [
+  {
+   "alpha_mrad": 1.0,
+   "frames": 48,
+   "network_ms_median": 4.664806474465877,
+   "network_ms_p90": 4.688117792829871,
+   "decoder_ms_median": 5.632997548673302,
+   "decoder_ms_p90": 7.485077576711774,
+   "end_to_end_ms_median": 11.192036035936326,
+   "end_to_end_ms_p90": 13.218126958236098,
+   "maxima_median": 1640.5
+  },
+  {
+   "alpha_mrad": 2.0,
+   "frames": 48,
+   "network_ms_median": 4.668007954023778,
+   "network_ms_p90": 4.6944993431679904,
+   "decoder_ms_median": 6.304732465650886,
+   "decoder_ms_p90": 8.669379632920027,
+   "end_to_end_ms_median": 12.150211550761014,
+   "end_to_end_ms_p90": 14.57573811057955,
+   "maxima_median": 1865.0
+  },
+  {
+   "alpha_mrad": 4.0,
+   "frames": 48,
+   "network_ms_median": 4.668889509048313,
+   "network_ms_p90": 4.714339680504054,
+   "decoder_ms_median": 7.132635451853275,
+   "decoder_ms_p90": 9.98261395143345,
+   "end_to_end_ms_median": 13.003629981540143,
+   "end_to_end_ms_p90": 15.752169222105294,
+   "maxima_median": 2176.0
+  }
+ ],
+ "memory_bytes": {
+  "gpu_allocated_peak": 7053455872,
+  "gpu_reserved_peak": 8195670016,
+  "gpu_job_host_peak_with_file_cache": 30807429120,
+  "cpu_job_largest_process": 17489592320
+ },
+ "scratch": {
+  "bytes": 42673654519,
+  "files": 2738
+ }
+}
