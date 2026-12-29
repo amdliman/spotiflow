@@ -494,6 +494,56 @@ OMP_NUM_THREADS=12 python -m pytest tests/test_round7_miniature.py  # the whole 
 
 Results count only if `summary.md` begins with `Status: verified`.
 
+## Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
+
+Six stages that each change one thing about the Round 7 reference detector. Which of them run, their reference arm and
+the number of queries come from the finished Round 7 (Round A). Data, exclusions, family roles, labels, order of the
+training frames, optimizer, matching, budgets and decision rules are those of Round 7.
+
+| Stage | Arms (seeds 0, 1) | Question | New fits |
+|---|---|---|---|
+| `ranking` | R1 (each candidate alone), R3 (sparse attention between candidates) | do neighbors help to rank frozen candidates? | small heads on 26 reserved families |
+| `refine` | direct offset; stereographic flow with L1, chord or geodesic loss | are the centers of the same pairs closer? | small heads on 26 reserved families |
+| `bright` | `targeted`, `shuffled` extra weight on bright errors | fewer bright errors at equal recall? | 4, from pass 2 of the reference |
+| `context` | `attention`, `conv`: one extra encoder block at 32 x 32 of equal size | does global context form better candidates? | 4 |
+| `set` | D0, D1: ordinary iterative set detector, without and with attention between queries | does communication between movable centers help? | 4 |
+| `diffusion` | D2, D3: the same with denoising of centers | does denoising add to D0 and D1? | 4, only after `set` |
+
+The brief is Sections 5 to 9 of `prompts/Spotiflow_Round_7_Agent_Prompt.md`; settings: `configs/roundb.yaml`; code:
+`src/bragg_spotiflow/roundb/`. Round 7 files are only read.
+
+```bash
+bash slurm/launch_roundb.sh status                                          # changes nothing
+bash slurm/launch_roundb.sh all --stages ranking,refine,context --dry-run   # plan, forecast and the sbatch commands
+bash slurm/launch_roundb.sh all --stages ranking,refine,context             # submits at most three jobs
+```
+
+- **Before Round 7 is verified** every mode except `status` stops with the missing receipt.
+- **A stage that Round 7 does not support** needs `--approve "<reason of the PI>"`; the text is stored in the plan. This
+  always applies to `set`, because Round 7 cannot support that route by itself. `diffusion` also waits for a competitive
+  D1 with a residual coverage or localization problem.
+- **One GPU job for all requested stages.** It times every trained stage at full size first and starts no fit if the
+  forecast with its 20% margin exceeds the balance. Repeating the command resumes; finished units are never repeated.
+- **Budget.** `--gpu-hours` limits the whole round and can never exceed 4. The record is `<runs>/sf-bragg-roundb-budget/`,
+  separate from that of Round 7.
+- **Start of the set detectors.** D0 to D3 of a seed start from the same trained U-Net of the reference detector and
+  fine-tune it; all new parts start from random values. Comparisons among D0 to D3 are decided. Those against the
+  reference are descriptive, because the set detectors train longer; they carry no recommendation.
+- **No lattice in the method.** No model input, target, loss or inference step uses a fitted lattice or an assumed
+  symmetry. The lattice feature R2 is refused by the configuration check. A lattice is fitted only after scoring, for the
+  diagnostic table `decisions/ranking_lattice.parquet`, which no decision reads.
+- **Number of queries.** `set.queries: auto` takes the smallest tabulated number that holds 99% of the accepted and
+  unresolved sites with 50 slots to spare, in every view and angle of the training frames. A number overrides it.
+- **This checkout must be used.** The job scripts put its `src` first on the Python path.
+
+```bash
+python -m pytest tests/test_roundb_*.py            # CPU, about 6 min
+eval "$(python -m bragg_spotiflow.roundb make-smoke <empty folder>)"        # synthetic archive for the whole chain
+```
+
+Results: `<runs>/sf-bragg-roundb/report.md` and `decisions/<stage>.json`. The first comparison of a stage is the declared
+one; the others explain it.
+
 ## Tests
 
 ```bash

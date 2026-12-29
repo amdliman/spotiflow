@@ -1,0 +1,202 @@
+"""Launcher of Round B: one command, at most three jobs, all requested stages in one GPU allocation.
+
+``all`` settles the plan from the finished Round A, computes the walltime of the unfinished work and submits what is
+missing: a CPU job only if a stage needs the head part, one shared A100, one CPU job for the decision. Every request is
+validated first. ``preflight`` and ``--dry-run`` create no job. No mode reads or changes a job of Round 7.
+
+.. code-block:: python
+
+    launch(load_roundb(), "all", ["ranking", "refine"], hours=2, dry=True)
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+import shlex
+from collections.abc import Mapping, Sequence
+from contextlib import nullcontext
+from typing import Any
+
+from bragg_spotiflow.config import read_json
+from bragg_spotiflow.round7.census import Blocked
+from bragg_spotiflow.round7.launch import Refused, accounts, free_space, sbatch
+from bragg_spotiflow.roundb import budget as B
+from bragg_spotiflow.roundb import work as W
+from bragg_spotiflow.roundb.parents import NotReady, load_plan, resolve, suggested
+from bragg_spotiflow.roundb.settings import RoundB, receipt
+
+ORDER = ("prepare", "gpu", "post")
+TITLE = {"prepare": "head families (CPU)", "gpu": "training and inference (one shared A100)",
+         "post": "scores and decision (CPU)"}
+
+
+def finished(b: RoundB, stages: Sequence[str]) -> dict[str, bool]:
+    """Which jobs have nothing left to do for some stages.
+
+    .. code-block:: python
+
+        finished(b, ["context"])        # {'prepare': True, 'gpu': False, 'post': False}
+    """
+    ready = not set(stages) & set(W.FROZEN) or receipt(b, "head-part") is not None
+    gpu = ready and all(receipt(b, u["receipt"]) is not None for u in W.units(b, stages))
+    return {"prepare": ready, "gpu": gpu, "post": gpu and all(receipt(b, f"evaluated-{s}") is not None
+                                                              for s in stages)}
+
+
+def command(b: RoundB, job: str, stages: Sequence[str], seconds: int, token: str, cap: int,
+            account: tuple[str, str | None], environment: Mapping[str, str], after: str | None) -> list[str]:
+    """Arguments of ``sbatch`` for one job; ``after`` is the job that must succeed first.
+
+    .. code-block:: python
+
+        command(b, "gpu", ["context"], 3600, "ab12cd34", 14400, ("m0000_g", None), {}, None)
+    """
+    r, scripts = b.cfg["resources"], b.s.layout.project / "slurm"
+    name = f"{B.PREFIX}gpu-{token}" if job == "gpu" else B.PREFIX + job
+    common = ["-t", B.hms(seconds) if job == "gpu" else str(r[f"{job}_walltime"]), "-J", name,
+              "-o", f"{b.s.layout.logs}/slurm/%x-%j.out", "--no-requeue",
+              *([f"--dependency=afterok:{after}", "--kill-on-invalid-dep=yes"] if after else [])]
+    if job == "gpu":
+        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared"), "--gpus=1", "-c",
+                str(r["gpu_cpus"]), *common, f"--export=ALL,{B.TOKEN}={token}", str(scripts / "roundb_gpu.sbatch"),
+                "--stages", ",".join(stages), "--gpu-hours", f"{cap / 3600:.6f}"]
+    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", "shared"), "-c",
+            str(r[f"{job}_cpus"]), *common, "--export=ALL", str(scripts / "roundb_cpu.sbatch"), job, "--stages",
+            ",".join(stages)]
+
+
+def active_jobs(scheduler: B.Scheduler) -> dict[str, str]:
+    """Queued or running job of every step of this round.
+
+    .. code-block:: python
+
+        active_jobs(Scheduler())        # {'gpu': '124', 'post': '125'}
+    """
+    out: dict[str, str] = {}
+    for number, q in scheduler.queue().items():
+        step = q["name"].removeprefix("sfb7-").split("-")[0]
+        if q["name"].startswith("sfb7-") and step in ORDER:
+            if step in out:
+                raise Refused(f"two active jobs for {TITLE[step]}: {out[step]} and {number}; cancel one first")
+            out[step] = number
+    return out
+
+
+def launch(b: RoundB, mode: str, stages: Sequence[str], hours: float | str | None = None, dry: bool = False,
+           approval: str = "", environment: Mapping[str, str] | None = None, scheduler: B.Scheduler | None = None
+           ) -> list[str]:
+    """Submit (``all``), validate (``preflight``) or print (``dry``) the missing jobs; returns the new job ids.
+
+    Raises
+    ------
+    Refused, NotReady, Blocked, BudgetError
+        If Round A is unfinished or does not support a stage, the forecast exceeds the balance, or anything is unclear.
+
+    .. code-block:: python
+
+        launch(b, "all", ["auto"], hours=3)
+    """
+    environment, scheduler = os.environ if environment is None else environment, scheduler or B.Scheduler()
+    r, folder, kind = b.cfg["resources"], b.s.layout.budget, "print" if dry else mode
+    cap = B.cap_seconds(hours, float(r["gpu_hours_ceiling"]))
+    stages = suggested(b) if list(stages) == ["auto"] else list(stages)
+    if not stages:
+        raise Refused("Round A recommends no further comparison; name the stages and an approval to run one anyway")
+    with B.launch_lock(folder) if kind == "all" else nullcontext():
+        active = active_jobs(scheduler)
+        if active:
+            # Neither the plan nor the stages of a job may change after it was sent.
+            raise Refused(f"jobs of this round are active: {active}; wait for them, then run the same command again")
+        plan = resolve(b, stages, approval, save=kind == "all")
+        closed = W.closed_stages(b, plan, stages)
+        if closed:
+            raise Refused("; ".join(closed))
+        return _chain(b, kind, stages, cap, environment, scheduler)
+
+
+def _chain(b: RoundB, kind: str, stages: Sequence[str], cap: int, environment: Mapping[str, str],
+           scheduler: B.Scheduler) -> list[str]:
+    r, folder = b.cfg["resources"], b.s.layout.budget
+    done, balance = finished(b, stages), B.balance(folder, cap, scheduler)
+    missing = [j for j in ORDER if not done[j]]
+    if not missing:
+        print(f"complete: {b.root / 'report.md'}")
+        return []
+    seconds = 0
+    print(f"Round B ({b.cfg['experiment_id']}), stages: {', '.join(stages)}\n  {B.summary(balance)}")
+    if "gpu" in missing:
+        if balance["open"]:
+            raise Refused(f"an earlier GPU attempt has no final accounting yet: {balance['open']}")
+        need, most = W.forecast(b, stages), B.request_seconds(balance, float(r["unrequested_seconds"]))
+        print(f"  GPU time: {need['expected'] / 3600:.2f} h expected, {need['with_margin'] / 3600:.2f} h with margin "
+              f"(prices: {need['prices']})")
+        if need["with_margin"] > most:
+            raise Refused(f"only {most / 3600:.2f} h can be requested; nothing was submitted. Request fewer stages")
+        seconds = B.request_seconds(balance, float(r["unrequested_seconds"]), need["with_margin"])
+    free = free_space(b.root)[0]
+    if free < float(r["min_free_disk_gb"]) * 1e9:
+        raise Refused(f"only {free / 1e9:.0f} GB are free below {b.root}")
+    token, account, before = secrets.token_hex(4), accounts(environment, scheduler), None
+
+    def request(job: str, after: str | None) -> list[str]:
+        return command(b, job, stages, seconds, token, cap, account, environment, after)
+
+    if kind == "print":
+        for i, job in enumerate(missing):
+            print(shlex.join(["sbatch", *request(job, f"<{missing[i - 1]}>" if i else None)]))
+        print("dry run: nothing was submitted, recorded or written")
+        return []
+    for job in missing:
+        sbatch(request(job, None), test=True)
+    print(f"Slurm accepts all {len(missing)} requests (--test-only)")
+    if kind == "preflight":
+        return []
+    (b.s.layout.logs / "slurm").mkdir(parents=True, exist_ok=True)
+    new: list[str] = []
+    for job in missing:
+        if job == "gpu":
+            B.reserve(folder, token, seconds, cap)
+        before = sbatch(request(job, before), test=False)
+        if job == "gpu":
+            B.submitted(folder, token, before)
+        else:
+            B.record_job(folder, job, before)
+        new.append(before)
+        print(f"submitted {before}  {TITLE[job]}")
+    return new
+
+
+def status(b: RoundB, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
+    """Plan, finished units, open jobs, GPU balance and decisions. Changes nothing.
+
+    .. code-block:: python
+
+        status(load_roundb())["round_a"]
+    """
+    out: dict[str, Any] = {"experiment": b.cfg["experiment_id"], "root": str(b.root)}
+    try:
+        out["round_a"] = {"finished": True, "suggested_stages": suggested(b)}
+    except (NotReady, Blocked) as err:
+        return out | {"round_a": {"finished": False, "reason": str(err)}}
+    try:
+        plan = load_plan(b)
+        out["plan"] = {"reference": plan["reference"]["arm"], "queries": plan["queries"]["value"],
+                       "stages": {k: v["status"] for k, v in plan["requested"].items()}}
+        out["jobs_finished"] = {k: finished(b, [k]) for k in plan["requested"]}
+    except NotReady as err:
+        out["plan"] = str(err)
+    out["decisions"] = {p.stem: read_json(p)["comparisons"][0]["recommendation"]
+                        for p in sorted((b.root / "decisions").glob("*.json")) if p.stem != "diffusion_gate"}
+    try:
+        scheduler = scheduler or B.Scheduler()
+        balance = B.balance(b.s.layout.budget, B.cap_seconds(None, float(b.cfg["resources"]["gpu_hours_ceiling"])),
+                            scheduler)
+        out["gpu_hours"] = {k: round(balance[k] / 3600, 3) for k in ("cap", "charged", "reserved", "left")}
+        out["queue"] = active_jobs(scheduler)
+    except (B.BudgetError, Refused) as err:
+        out["gpu_hours"] = f"unknown: {err}"
+    return out
+
+
+__all__ = ["ORDER", "active_jobs", "command", "finished", "launch", "status"]

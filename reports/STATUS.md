@@ -1,3 +1,145 @@
+# Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
+
+Stage: **implemented and checked on the CPU (2026-12-28). Nothing was submitted, no GPU time was used and no real fit
+exists. No job may be sent before the PI has reviewed the verified Round 7 (Round A) results.**
+
+Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: README, *Round B*.
+
+## PI decisions (2026-12-28)
+
+1. **Start of the set detectors: approved.** D0 to D3 of a seed start from the same trained reference detector (Original or
+   Mixed, whichever Round A confirms) and fine-tune it. This covers its whole U-Net, both the downward and the upward path,
+   and the angle conditioning. New parts start from random values. Budget, frames, optimizer settings and three decoder
+   evaluations are equal. Conclusions come from comparisons among D0 to D3. Those against the reference are descriptive
+   and carry no recommendation. There is no run from random weights; the configuration check refuses one.
+2. **Lattice feature R2: rejected.** The configuration check refuses it, and the scorers refuse a table with lattice
+   distances. A lattice fit may only describe finished results. It never enters inputs, targets, losses or inference.
+3. **Code: committed** to the local branch `round-b`. No push, no merge, no job.
+
+## Stage definition
+
+- **Hypotheses.** One per stage: neighbors help to rank candidates (R3 against R1); a correction from local features brings
+  the centers of the same pairs closer (four refiners against the unrefined centers); more weight on bright errors removes
+  them (targeted against the reference and against shuffled weights); global context forms better candidates (attention
+  against a convolution block of equal size); communication between movable centers forms better candidates (D1 against D0);
+  denoising adds to that (D3 against D1, interaction from all four arms).
+- **Physical assumptions and units.** Those of Round 7. Distances are detector pixels, corrections at most 2 px.
+- **Baseline.** The Round 7 fit of the same seed: Mixed if Round A adopts it, otherwise Original.
+- **Acceptance (validation, primary panel, seeds 0 and 1, paired whole-family bootstrap, 2,000 draws, seed 0).** The Round 7
+  rule with these minima: weak recall +0.030, pairs +0.050, bright errors at common recall -15%, median center error -10%.
+  Safeguards of -0.010 on visible and bright true sites. In addition: better distinct coverage with equally long
+  candidate lists for `context`, `set` and `diffusion`; no higher 90th percentile of the center error for `refine`; for
+  `bright` the safeguards also at common recall, and the same direction against the shuffled weights.
+- **Data.** Detector training, order of the frames and the validation panel are those of Round 7. The scorers and refiners
+  use the reserved head families, which no detector has seen. Test and withheld families stay closed.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`: Python 3.12.12, torch 2.14.1+cu130, spotiflow 0.6.5.
+
+## Known before the launch
+
+- **Only 26 head families remain** (26 specimens, 286 views; 67 families before the exclusion of distorted cells). Counted
+  from the catalogs with the Round 7 rule. Expected head part: at most 5,850 frames.
+- **Sites per frame** (A8, 47,175 original training frames of Round 5): accepted median about 560, 99% about 1,330, largest
+  about 1,714; with unresolved sites 99% about 2,040. The query rule therefore points to 1,500 to 2,400 queries. The final
+  number comes from Round A's own training frames.
+- **Decoder memory** at 2,000 queries, measured as saved tensors on the CPU: 0.42 GB per frame and evaluation with attention,
+  0.29 GB without; 20 and 14 GB per batch of 16 frames with three evaluations, on top of the U-Net.
+
+## Concerns and recommendations
+
+- **Ranking: expect no gain from attention.** Round 5 excluded a useful gain of R3 over R1 (-0.001 [-0.011, +0.008]) with 67
+  families, and R3 overfitted them. Now there are 26. Recommendation: run `ranking` only if Round A shows a large coverage
+  gap, read it as a repetition on new views, and do not add capacity.
+- **The data cannot show generality yet.** The usable crystals are cubic, orthorhombic or tetragonal: 103, 74 and 37 of
+  the 214 training specimens, 16, 6 and 4 of the 26 head specimens. Round 7 excludes every monoclinic, triclinic and
+  trigonal specimen and 97 of 98 hexagonal ones, because their simulated cell was written distorted. This repairs the
+  data and involves no lattice fit to a pattern. Still, a network can learn right-angled patterns from such frames
+  although nothing in the method asks for them. Recommendation: before any claim about low-symmetry, disordered or
+  amorphous material, simulate such structures correctly and test on them. That is a stage of its own.
+- **Bright errors: the target is ambitious.** Round 5 measured 7.2% [5.6, 9.1] fewer bright errors with the same penalty;
+  15% is needed now. Protection of zone and free views rests on accepted and unresolved sites only, because the Round 5
+  stability test exists for original views. Recommendation: run it only if Round A finds a much larger eligible pool.
+- **One attention block is a weak test of H2-DETR.** The paper uses 6 to 8 blocks at stride 16, 2 at stride 32 and a
+  distilled backbone. Here one block at stride 8 starts from zero in a U-Net trained from random weights. A null result
+  excludes this block, not global context. The median spacing of 6.7 px is below one 8 px token, and 70%
+  of the lost close pairs in Round 6 never had two maxima, which context cannot repair at that resolution. The two blocks
+  match in parameters (0.04%), not in operations.
+- **The set detector starts from the reference encoder.** From random weights 4 passes would undertrain it. D0 to D3 are
+  matched with each other, but their encoder has seen twice the passes of the reference, so `D against reference` is
+  descriptive (PI decision 1). One use of it remains: the brief opens D2 and D3 only if D1 is competitive with the
+  reference and leaves a coverage or localization problem. This gate decides GPU time, not a result.
+- **Query attention scales poorly to these frames.** 2,000 queries are seven times the 300 of the papers, matching
+  takes 50 to 135 ms per batch beside the GPU, and the initial centers lie on an even grid. D0 and D2 cannot exchange
+  information, so they form duplicates; all arms share the 2 px suppression to keep the interaction readable.
+- **DiffuDETR's noise schedule does not fit a crowded pattern.** Its last of three steps still has about 37 px of noise, five
+  times the disk spacing. The noisy point then lies next to its own site in 2% of the cases, so the assignment, not the
+  noise, defines the target. Default here: 64 to 1 px, geometric in time. `schedule: cosine` restores the published one.
+  Clean-center prediction follows the brief; DiffuDETR predicts the noise.
+- **Chord and geodesic loss differ little where refinement works.** Chord = 2 sin(angle/2). Against a zero correction the
+  angle is 4% larger than the chord at 0.5 px, 11% at 1 px and 24% at 2 px. Both weigh large pixel errors less, by the local
+  scale 2/(1+r²): at 2 px one fifth of the weight at zero. That is the wrong direction for the 90th percentile.
+  Recommendation: judge `offset` and `flow_l1` first. All four are fitted in one pass, so the other two cost little, but
+  they are secondary, as the brief defers the geodesic loss.
+- **Room for refinement is not known yet.** The labels are not the limit at 1 mrad: Round 7 found the disks within 0.015 px
+  (median) of the A8 centers. Round A's tables before and after the present flow decide whether 10% can be gained.
+- **Six more comparisons on one validation panel** of 37 families, with two seeds each. A stage that
+  succeeds is a lead for one locked test, not a final result.
+
+## Budget
+
+Ceiling 4.0 GPU-hours for the whole round, failures included; none is used. Prices: Round 6 and Round 5 measurements;
+the factors for the penalty (1.5), the extra block (1.1) and the set detectors (2.5) are assumptions. The GPU job
+measures its own prices at full size before the first fit.
+
+| Stages in one GPU job | Expected GPU-hours | With 20% margin |
+|---|---|---|
+| `ranking` | 0.22 | 0.31 |
+| `refine` | 0.25 | 0.35 |
+| `context` | 0.69 | 0.87 |
+| `bright` | 0.50 | 0.65 |
+| `set` (D0, D1) | 1.42 | 1.76 |
+| `diffusion` (D2, D3) | 1.42 | 1.76 |
+| `ranking,refine,context` | 1.01 | 1.26 |
+
+## Handoff
+
+- **Implementation.** Branch `round-b` (worktree `/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb`), the commit that
+  adds this record on top of `745bd04`: `configs/roundb.yaml`, `src/bragg_spotiflow/roundb/`, `slurm/launch_roundb.sh`,
+  `slurm/roundb_{cpu,gpu}.sbatch`, `tests/test_roundb_*.py`, `tests/roundb_helpers.py`, the README section and this record.
+  No Round 7 file changed. Outcome: all arms of the six stages, their controls, the launcher and the evaluation are
+  complete.
+- **Static validation.** 2026-12-28: `ruff check`, `compileall` and `bash -n` pass on all Round B files. The launcher stops
+  with "Round A has not written its routes yet", as it should today. Its requests were checked against stand-ins for
+  Slurm only; `sbatch --test-only` has to wait for a verified Round 7.
+- **Runtime testing.** 2026-12-28, on a login node without a GPU.
+  - 86 Round B tests pass. They show, among others: both context arms start with exactly the outputs of the reference;
+    a penalty fit without extra weight reproduces the Round 7 fit bit by bit; interrupted D1 and D3 fits continue bit by
+    bit; scorers and refiners change nothing but the score or the center; more candidates alone cannot raise the coverage.
+    Six tests cover the PI decisions: D0 to D3 start from the reference weights, differ only in mixing and denoising, and
+    a training step changes the encoder; another start and R2 are refused; only the evaluation imports a lattice module;
+    scorers have no lattice input; comparisons with the reference are descriptive.
+  - 184 tests of Round 7 pass in this checkout: all of its test files but the slow miniature, which was not repeated.
+  - The whole chain ran on a synthetic archive: Round 7, then all six stages with both seeds, one Slurm-style interruption,
+    and the decisions. The interrupted job ended with code 75 and resumed to completion. A second run of all stages in one
+    job reused all 16 fits unchanged and reproduced their 18 candidate tables exactly. The 494 Round 7 files stayed
+    byte-identical.
+  - Scorers and refiners were refitted in the second run, with 6 instead of 3 CPU threads. Their 12 tables then differ by
+    rounding: for seed 0 at most 1.5e-7 in score and 1.5e-5 px. With equal thread counts they repeat exactly (seed 0).
+  - After the PI decisions were built in, all six stages were trained again on the synthetic archive with the first thread
+    count. Weights and optimizer states of all 16 fits and all 30 candidate tables equal those of the first run, so the
+    changes altered no number. The four comparisons with the reference now carry no recommendation. In the first attempt
+    the memory limit of the login node (30 GB per user) stopped two stages; they were repeated to completion.
+  - Not run: anything on a GPU (speed, memory, repeatability on CUDA), and the head part on the real archive.
+- **Defects that the checks found, all fixed.** The refinement stage judged the 90th percentile instead of the median; the
+  bright stage lacked the safeguards at common recall and the condition against shuffled weights; the price of the
+  scorers was 2.5 times too low; the lattice distance of sites used the fitted anchors; a new wording of the report would
+  have forced a repetition of the GPU inference; the job timed stages whose fits all existed.
+- **Scientific validation.** Pending. No fit exists and all hypotheses are untested. The numbers of the synthetic run mean
+  nothing.
+- **PI approval.** On 2026-12-28 the PI approved the implementation, the start of the set detectors and the local commit,
+  and rejected R2. A launch, a push, a merge and any stage that Round 7 does not support are not approved.
+- **Next authorized action.** None on a GPU. After Round 7 is verified, the PI reviews its results, reads its routes with
+  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh status` and chooses the stages.
+
 # Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)
 
 Stage: **implemented and checked on the CPU (2026-12-28). Nothing was submitted and no fit exists. Waiting for the PI's

@@ -1,0 +1,322 @@
+"""The plan that Round B derives from Round A, and its launcher with stand-ins for the Slurm commands."""
+
+from __future__ import annotations
+
+import ast
+import os
+import re
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+import yaml
+from roundb_helpers import tiny_roundb
+from test_round6_launcher import Slurm
+
+from bragg_spotiflow.config import PROJECT_ROOT, sha256_file, write_json
+from bragg_spotiflow.round7 import settings as S7
+from bragg_spotiflow.round7.launch import Refused
+from bragg_spotiflow.roundb import budget as B
+from bragg_spotiflow.roundb import launch as L
+from bragg_spotiflow.roundb import parents as PA
+from bragg_spotiflow.roundb import work as W
+from bragg_spotiflow.roundb.evaluate import diffusion_gate
+from bragg_spotiflow.roundb.settings import (
+    DEFAULT,
+    RoundB,
+    check_decisions,
+    load_roundb,
+    plan_sha256,
+    receipt,
+    write_receipt,
+)
+
+ENVIRONMENT = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
+ROUTES = {"candidate formation": ("supported", "weak"), "candidate ranking": ("supported", "weak"),
+          "bright errors": ("unsupported", "bright"), "set detector": ("unresolved", "weak"),
+          "subpixel refinement": ("supported", "localization")}
+COUNTS = {"updates_per_pass": 1002, "train": 48150, "primary": 8325, "additional": 22125, "training": 288}
+
+
+def round_a(b: RoundB, next_route: str | None = "candidate formation") -> None:
+    """A finished Round A as far as the plan reads it: two fits, the verified package and the routes."""
+    a = b.a
+    for seed in b.seeds:
+        folder = a.layout.fit_dir("Mixed", seed)
+        folder.mkdir(parents=True, exist_ok=True)
+        for j in (2, 4):
+            (folder / f"pass-{j}.pt").write_text(f"weights {seed} {j}")
+        write_json(folder / "done.json", {"passes": 4, "updates_per_pass": 1002})
+        S7.write_receipt(a, f"fit-Mixed-s{seed}", "training", [folder / "pass-4.pt"])
+    path = a.layout.root / "branches.json"
+    write_json(path, {"reference": {"arm": "Mixed"}, "next_comparison": {"route": next_route}, "routes": [
+        {"route": k, "status": s, "reason": "test", "primary_benefit": p} for k, (s, p) in ROUTES.items()]})
+    S7.write_receipt(a, "branches", "census", [path])
+    S7.write_receipt(a, "verified", "census")
+
+
+@pytest.fixture
+def b(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RoundB:
+    """Round B settings on a finished stand-in for Round A whose frames hold 100 to 1,250 sites."""
+    b = tiny_roundb(tmp_path)
+    monkeypatch.setattr(PA, "verify_protocol", lambda a: {"identity_sha256": "protocol"})
+    monkeypatch.setattr(PA, "training_counts", lambda b: {"U 1": np.array([100, 400]), "Z 4": np.array([900, 1250])})
+    monkeypatch.setattr(W.P7, "counts", lambda a: COUNTS)
+    monkeypatch.setattr(W, "head_frames", lambda b: 7000)
+    round_a(b)
+    return b
+
+
+@pytest.fixture
+def slurm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Slurm:
+    fake = Slurm(tmp_path / "slurm")
+    monkeypatch.setenv("PATH", f"{fake.bin}:{os.environ['PATH']}")
+    return fake
+
+
+def run(b: RoundB, stages: list[str], mode: str = "all", **more: Any) -> list[str]:
+    return L.launch(b, mode, stages, environment=ENVIRONMENT, **more)
+
+
+# ---------------------------------------------------------------------------------------------------- number of queries
+
+
+def test_the_query_count_covers_every_group_and_keeps_spare_slots() -> None:
+    counts = {"easy": np.array([10, 10]), "dense": np.array([100, 300])}
+    # 250 slots, 50 of them spare: 100 + 200 of 400 sites fit in the dense group, although all easy ones do.
+    out = PA.choose_queries(counts, [350, 250], 0.99, 50)
+    assert out["value"] == 350 and [r["queries"] for r in out["options"]] == [250, 350]
+    assert out["options"][0]["worst_ceiling"] == pytest.approx(300 / 400)
+    assert out["options"][0]["worst_overflow"] == pytest.approx(0.5)
+    assert PA.choose_queries(counts, [250], 0.99, 50)["value"] is None
+
+
+def test_a_configured_query_count_is_used_but_judged(b: RoundB) -> None:
+    assert PA.query_count(b)["value"] == 1300 and PA.query_count(b)["source"] == "capacity rule"
+    b.cfg["set"]["queries"] = 900
+    fixed = PA.query_count(b)
+    assert (fixed["value"], fixed["meets_rule"], fixed["rule_would_choose"]) == (900, False, 1300)
+
+
+# ----------------------------------------------------------------------------------------------------------------- plan
+
+
+def test_the_plan_follows_round_a_and_needs_an_approval_against_it(b: RoundB) -> None:
+    assert PA.suggested(b) == ["context"]
+    plan = PA.resolve(b, ["context", "ranking"])
+    assert plan["reference"]["arm"] == "Mixed" and plan["queries"]["value"] == 1300
+    assert plan["identity"]["checkpoints"]["Mixed-s1"]["pass-2.pt"] == sha256_file(
+        b.a.layout.fit_dir("Mixed", 1) / "pass-2.pt")
+    for stage in ("bright", "set", "diffusion"):
+        with pytest.raises(PA.NotReady, match="does not support"):
+            PA.resolve(b, [stage])
+    more = PA.resolve(b, ["set"], "PI, 2026-12-30: test")
+    assert more["requested"]["set"]["approval"].startswith("PI") and set(more["requested"]) == {
+        "context", "ranking", "set"}
+    assert PA.load_plan(b) == more and more["identity_sha256"] == plan["identity_sha256"]
+
+
+@pytest.mark.parametrize(("block", "key", "value", "message"), [
+    ("set", "encoder_start", "random", "trained reference encoder"),
+    ("ranking", "arms", ["R1", "R2", "R3"], "R2 is rejected"), ("ranking", "arms", ["R2"], "R2 is rejected")])
+def test_a_configuration_against_the_decisions_is_refused(tmp_path: Path, block: str, key: str, value: Any,
+                                                          message: str) -> None:
+    cfg = yaml.safe_load(DEFAULT.read_text())
+    check_decisions(cfg)
+    cfg[block][key] = value
+    path = tmp_path / "other.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    with pytest.raises(ValueError, match=message):
+        load_roundb(path)
+
+
+def test_only_the_evaluation_may_fit_a_lattice() -> None:
+    """Models, inputs, targets, losses, training, inference and the choice of stages never import a lattice module."""
+    users = set()
+    for path in sorted((PROJECT_ROOT / "src" / "bragg_spotiflow" / "roundb").glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            names = [node.module or "", *(f"{node.module}.{a.name}" for a in node.names)] \
+                if isinstance(node, ast.ImportFrom) else [a.name for a in node.names] \
+                if isinstance(node, ast.Import) else []
+            if any(n.endswith(".lattice") for n in names):
+                users.add(path.name)
+    assert users == {"evaluate.py"}
+
+
+def test_a_dry_plan_writes_nothing(b: RoundB) -> None:
+    PA.resolve(b, ["context"], save=False)
+    assert not (b.root / "plan.json").exists()
+
+
+def test_the_plan_refuses_an_unfinished_or_changed_round_a(b: RoundB) -> None:
+    PA.resolve(b, ["context"])
+    write_receipt(b, "done-something", "context")
+    fit = b.s.layout.fit_dir("conv", 0)
+    fit.mkdir(parents=True)
+    (fit / "fit.json").write_text("{}")
+    checkpoint = b.a.layout.fit_dir("Mixed", 0) / "pass-2.pt"
+    checkpoint.write_text("other weights")
+    with pytest.raises(PA.NotReady, match="another plan"):                 # fits exist that used the old weights
+        PA.resolve(b, ["context"])
+    (b.a.layout.fit_dir("Mixed", 0) / "pass-4.pt").write_text("weights 9 9")
+    with pytest.raises(PA.NotReady, match="Mixed-s0 is missing"):
+        PA.resolve(b, ["context"])
+    (b.a.layout.stages / "verified.json").unlink()
+    with pytest.raises(PA.NotReady, match="not finished"):
+        PA.resolve(b, ["context"])
+
+
+def test_receipts_belong_to_one_plan(b: RoundB) -> None:
+    PA.resolve(b, ["context"])
+    write_receipt(b, "fit-conv-s0", "context")
+    assert receipt(b, "fit-conv-s0") is not None
+    write_json(b.root / "plan.json", {"identity_sha256": "another"})
+    assert plan_sha256(b) == "another" and receipt(b, "fit-conv-s0") is None
+
+
+@pytest.mark.parametrize(("low", "uncovered", "loose", "opened"), [
+    (-0.02, [0.05, 0.04], [0.0, 0.0], True), (-0.02, [0.0, 0.05], [0.04, 0.03], True),
+    (-0.02, [0.05, 0.02], [0.05, 0.02], False), (-0.031, [0.05, 0.04], [0.05, 0.05], False)])
+def test_denoising_needs_a_competitive_set_detector_with_a_residual_problem(
+        b: RoundB, low: float, uncovered: list[float], loose: list[float], opened: bool) -> None:
+    plan = PA.resolve(b, ["set", "diffusion"], "test") | {"requested": {"diffusion": {"approval": ""}}}
+    assert "have not been evaluated" in W.closed_stages(b, plan, ["diffusion"])[0]
+    path = b.root / "decisions" / "set.json"
+    write_json(path, {"comparisons": [{"new": "D1", "compared_with": "reference", "effect": {"low": low}}],
+                      "residual": {"D1": {"uncovered": uncovered, "lost_within_1px": loose}}})
+    write_receipt(b, "evaluated-set", "evaluation", [path])
+    assert diffusion_gate(b, plan)["open"] is opened
+    assert (W.closed_stages(b, plan, ["diffusion"]) == []) is opened
+    assert W.closed_stages(b, {"requested": {"diffusion": {"approval": "PI: yes"}}}, ["diffusion"]) == []
+
+
+# ------------------------------------------------------------------------------------------------ forecast and launcher
+
+
+def test_one_gpu_job_serves_all_stages_and_the_head_part_only_where_needed(b: RoundB, slurm: Slurm) -> None:
+    run(b, ["context"], hours=2)
+    gpu, post = slurm.sent()
+    assert "-A test_g -C gpu&hbm40g -q shared --gpus=1 -c 32" in gpu and "--stages context" in gpu
+    assert "--dependency=afterok:1001 --kill-on-invalid-dep=yes" in post and "roundb_cpu.sbatch post" in post
+    assert all("--no-requeue" in x and "array" not in x and "sfb7" not in x for x in (gpu, post))
+    other = tiny_roundb(b.root.parent / "second")
+    round_a(other)
+    run(other, ["refine", "context", "ranking"], hours=4)
+    prepare, gpu, post = slurm.sent()[2:]
+    assert "roundb_cpu.sbatch prepare" in prepare and "--dependency=afterok:1003" in gpu
+    assert "--stages refine,context,ranking" in gpu and "--dependency=afterok:1004" in post
+
+
+def test_the_request_is_the_forecast_and_not_the_ceiling(b: RoundB, slurm: Slurm) -> None:
+    PA.resolve(b, ["context"])
+    cost, need = W.prices(b), W.forecast(b, ["context"])
+    # Four fits of 4,008 updates and four pass ends each, and four passes over the primary panel.
+    work = 4 * (4008 * cost["update"]["context"] + 4 * cost["pass"]) + 4 * 8325 * cost["frame"]
+    assert need["work"] == pytest.approx(work)
+    assert need["with_margin"] == pytest.approx(1.2 * (work + cost["setup"] + cost["finish"]) + 180)
+    run(b, ["context"], hours=4)
+    h, m, s = map(int, re.search(r"-t (\d+):(\d+):(\d+)", slurm.sent()[0]).groups())
+    assert 0 <= 3600 * h + 60 * m + s - need["with_margin"] < 60
+    assert B.balance(b.s.layout.budget, 14400, B.Scheduler())["reserved"] == 3600 * h + 60 * m + s
+
+
+def test_finished_units_and_saved_updates_are_not_paid_twice(b: RoundB) -> None:
+    PA.resolve(b, ["context"])
+    before = W.forecast(b, ["context"])["work"]
+    fits = [u for u in W.units(b, ["context"]) if "updates" in u]
+    write_receipt(b, fits[0]["receipt"], "context")
+    write_json(b.s.layout.fit_dir(fits[1]["arm"], fits[1]["seed"]) / "resume.json", {"update": 1002})
+    assert W.forecast(b, ["context"])["work"] == pytest.approx(before - 1.25 * fits[0]["seconds"])
+
+
+def test_nothing_is_sent_without_support_balance_or_with_active_jobs(
+        b: RoundB, slurm: Slurm, monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(PA.NotReady, match="does not support"):
+        run(b, ["bright"])
+    with monkeypatch.context() as patch:
+        patch.setitem(ROUTES, "set detector", ("supported", "weak"))
+        round_a(b)
+        with pytest.raises(Refused, match="diffusion is closed"):         # supported, but D0 and D1 come first
+            run(b, ["diffusion"])
+    round_a(b)
+    with pytest.raises(Refused, match="can be requested"):
+        run(b, ["context"], hours=0.5)
+    with pytest.raises(B.BudgetError, match="at most at 4"):
+        run(b, ["context"], hours=6)
+    slurm.set("queue", "77|sfbb-gpu-abcd|RUNNING")
+    with pytest.raises(Refused, match="active"):
+        run(b, ["context"])
+    slurm.set("queue", "64075300|sfb7-gpu-9024db4d|RUNNING")              # Round 7 runs: neither seen nor charged
+    slurm.set("down", "")
+    assert len(run(b, ["context"])) == 2
+    assert not any("64075300" in x for x in slurm.sent())
+
+
+def test_preflight_and_dry_run_change_nothing(b: RoundB, slurm: Slurm, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(b, ["auto"], "preflight") == [] and run(b, ["auto"], dry=True) == []
+    text = capsys.readouterr().out
+    assert "Slurm accepts all 2 requests" in text and "stages: context" in text and "dry run: nothing" in text
+    assert slurm.sent() == [] and not b.root.exists() and not b.s.layout.budget.exists()
+
+
+def test_a_failed_attempt_is_charged_and_the_rest_resumes(b: RoundB, slurm: Slurm) -> None:
+    run(b, ["context"])
+    name = re.search(r"-J (sfbb-gpu-[0-9a-f]{8})", slurm.sent()[0])[1]
+    slurm.set("accounts", slurm.finish("1001", name, "FAILED", 3000) + "|0",
+              slurm.finish("64075300", "sfb7-gpu-9024db4d", "COMPLETED", 9000) + "|0")
+    balance = B.balance(b.s.layout.budget, 14400, B.Scheduler())
+    assert (balance["charged"], balance["reserved"]) == (3000, 0)
+    assert len(run(b, ["context"])) == 2
+
+
+def test_names_are_translated_and_round_7_is_hidden() -> None:
+    text = "1|sfb7-gpu-a|RUNNING\n2|sfbb-gpu-b|PENDING\n3|other|PENDING"
+    assert B.renamed(text) == "2|sfb7-gpu-b|PENDING\n3|other|PENDING"
+    for wish in ("nan", "-1", "0", "x"):
+        with pytest.raises(B.BudgetError):
+            B.cap_seconds(wish, 4.0)
+
+
+def test_the_runner_needs_the_reservation_of_the_launcher(b: RoundB, slurm: Slurm) -> None:
+    run(b, ["context"])
+    token = re.search(r"-J sfbb-gpu-([0-9a-f]{8})", slurm.sent()[0])[1]
+    slurm.set("queue", f"sfbb-gpu-{token}|2026-12-28T01:00:00|2099-12-28T03:00:00")
+    inside = {"SLURM_JOB_ID": "1001", B.TOKEN: token}
+    with pytest.raises(B.BudgetError, match=r"launch_roundb\.sh"):
+        B.authorize_runner(b.s.layout.budget, 14400, B.Scheduler(), {"SLURM_JOB_ID": "1001"}, 180)
+    with pytest.raises(B.BudgetError, match="no budget reservation"):
+        B.authorize_runner(b.s.layout.budget, 14400, B.Scheduler(), inside | {B.TOKEN: "ffffffff"}, 180)
+
+
+def test_job_scripts_use_this_checkout() -> None:
+    for name in ("launch_roundb.sh", "roundb_gpu.sbatch", "roundb_cpu.sbatch"):
+        text = (PROJECT_ROOT / "slurm" / name).read_text()
+        assert 'PYTHONPATH="$PROJECT_DIR/src"' in text and "unset PYTHONPATH" not in text and "scancel" not in text
+
+
+def test_only_stages_with_missing_fits_are_timed(b: RoundB, monkeypatch: pytest.MonkeyPatch) -> None:
+    PA.resolve(b, ["context", "ranking"])
+    grant = {"start": 0.0, "deadline": 1e12, "cap": 14400, "charged_before": 0.0, "job": "test", "token": None}
+    timed: list[str] = []
+    monkeypatch.setattr(W.Job, "measure_stage", lambda self, stage: timed.append(stage) or {"update_seconds": 0.2})
+    W.Job(b, "cpu", grant, ["context", "ranking"]).time_stages()
+    assert timed == ["context"] and W.prices(b)["update"]["context"] == 0.2
+    (b.root / "timing.json").unlink()
+    for u in W.units(b, ["context"]):
+        if "updates" in u:                                                 # all fits exist, the proposals do not
+            write_receipt(b, u["receipt"], "context")
+    W.Job(b, "cpu", grant, ["context"]).time_stages()
+    assert timed == ["context"]
+
+
+def test_a_forecast_beyond_the_balance_stops_the_job_before_any_fit(b: RoundB) -> None:
+    PA.resolve(b, ["context"])
+    start = time.time()
+    grant = {"start": start, "deadline": start + 7200, "cap": 7200, "charged_before": 0.0, "job": "test", "token": None}
+    W.Job(b, "cpu", grant, ["context"]).feasible()
+    write_json(b.root / "timing.json", {"context": {"update_seconds": 0.5}})           # measured slower than assumed
+    with pytest.raises(W.Infeasible, match="no fit was started"):
+        W.Job(b, "cpu", grant, ["context"]).feasible()
+    assert W.run_gpu(b, "cpu", grant, ["ranking"]) == 76                               # not in the plan

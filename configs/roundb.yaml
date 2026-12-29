@@ -1,0 +1,97 @@
+# Spotiflow Round B: controlled follow-ups to Round 7 (Round A). Brief: prompts/Spotiflow_Round_7_Agent_Prompt.md, sections 5-9.
+#
+# Data, exclusions, family roles, targets, slot schedule, optimizer, decoder, matching, budgets and decision minima come
+# unchanged from Round 7 through its own configuration; this file holds only what Round B adds. Everything except
+# `resources` is part of the identity of every result.
+experiment_id: sf-bragg-roundb
+round7: configs/round7.yaml              # BRAGG_ROUND7_CONFIG overrides it (synthetic runs only)
+
+reference:
+  seeds: [0, 1]                          # paired with the Round A fits of the reference arm
+
+stages:                                  # name used on the command line -> route of Round A's branches.json
+  context: candidate formation
+  ranking: candidate ranking
+  bright: bright errors
+  set: set detector                      # D0 and D1
+  diffusion: set detector                # D3, then D2; needs a finished `set` stage
+  refine: subpixel refinement
+
+context:                                 # stage 4; H2-DETR keeps convolutions at fine and attention at coarse resolution
+  arms: [conv, attention]
+  level: 3                               # U-Net level with 32 x 32 features
+  side: 32
+  channels: 256
+  heads: 8
+  mlp_ratio: 2
+  longest_period_px: 512                 # of the fixed sine position code; the shortest is two tokens (16 px)
+
+ranking:                                 # stage 5; widths, epochs and loss are the `heads` block of configs/round5.yaml
+  arms: [R1, R3]                         # independent MLP, sparse candidate attention. R2 (distance to a fitted
+                                         # lattice) is rejected by the PI (2026-12-28) and refused by the code
+
+bright:                                  # stage 5; weights and margins are the `penalty` block of configs/round5.yaml
+  arms: [targeted, shuffled]
+  parent_pass: 2
+  audit:                                 # parent state on Round A's fixed panel of detector-training frames, before any fit
+    min_errors_per_frame: 1.0            # eligible bright ones; their share was judged by Round A's route
+    min_families: 30
+    min_mixed_frames: 100                # frames in which a shuffle changes the weights
+
+set:                                     # stage 6
+  arms: {D0: {denoise: false, attention: false}, D1: {denoise: false, attention: true},
+         D3: {denoise: true, attention: true}, D2: {denoise: true, attention: false}}
+  queries: auto                          # auto: smallest of round7 diagnostics.queries that meets `capacity`; or a number
+  capacity:                              # judged on the retained detector-training frames of Round A
+    target: accepted and unresolved
+    ceiling: 0.99                        # share of these sites that fit, in every view and angle
+    spare: 50                            # slots kept free per frame for the false positives of the operating point
+  encoder_start: reference               # final weights of the reference arm, same seed, for D0 to D3; fine-tuned.
+                                         # PI decision of 2026-12-28; the code refuses any other start
+  width: 128
+  heads: 4
+  layers: 2                              # per decoder evaluation; the same weights serve all three evaluations
+  points: 4                              # sampled per head and feature level
+  feed_forward: 256
+  evaluations: 3
+  unit_px: 2.0                           # one unit of center distance in the assignment and in the loss
+  smooth_l1_beta: 0.5                    # in units
+  cost: {class: 1.0, center: 1.0}
+  loss: {class: 1.0, center: 1.0}
+  diffusion:
+    schedule: pixel                      # pixel: noise of sigma(t) pixels; cosine: variance-preserving, as in DiffuDETR
+    sigma_px: [1.0, 64.0]                # pixel: sigma(0) and sigma(1), geometric in t
+    signal_scale: 2.0                    # cosine only
+    times: [1.0, 0.6666666667, 0.3333333333]       # of the three reverse steps
+    start_draws: 3                       # start noises scored on the progress panel, to show the spread
+
+refine:                                  # stage 7
+  arms: [offset, flow_l1, flow_chord, flow_geodesic]
+  patch_px: 9
+  width: 48
+  epochs: 8
+  frames_per_batch: 8
+  lr: 1.0e-3
+  min_lr: 1.0e-5
+  weight_decay: 0.01
+  smooth_l1_beta: 0.25                   # px
+  sigma_px: 1.0                          # radius of the stereographic unit circle
+  max_offset_px: 2.0                     # a longer correction falls back to the unrefined center
+
+resources:                               # not part of the identity
+  gpu_hours_ceiling: 4.0                 # of the whole round, failures included
+  gpu_cpus: 32
+  decode_workers: 8
+  matcher_threads: 16                    # assignments of all three evaluations run beside the GPU
+  timed_updates: 60
+  warmup_updates: 5
+  margin: 1.20
+  exit_reserve_seconds: 180
+  unrequested_seconds: 300
+  checkpoint_every_updates: 500
+  pace_check_updates: 100
+  min_free_disk_gb: 60
+  prepare_cpus: 64
+  prepare_walltime: "00:45:00"
+  post_cpus: 64
+  post_walltime: "00:45:00"
