@@ -1,8 +1,12 @@
-"""The results of Round B in Markdown. It decides nothing, so no receipt depends on this file.
+"""The saved results of Round B for the status command and in Markdown. It decides nothing: no receipt depends on it.
+
+A result counts only while the plan is valid and the receipt of its evaluation is current. Status and report both take
+their results from :func:`stage_results`, so neither can show a decision that the other calls stale.
 
 .. code-block:: python
 
-    report_text(b, load_plan(b), {"context": read_json(path)})
+    plan = load_plan(b)
+    report_text(b, plan, stage_results(b, plan, ORDER))
 """
 
 from __future__ import annotations
@@ -12,7 +16,52 @@ from typing import Any
 
 import pandas as pd
 
-from bragg_spotiflow.roundb.settings import RoundB
+from bragg_spotiflow.config import read_json
+from bragg_spotiflow.roundb.settings import RoundB, receipt
+
+MISSING = {"pending": "no finished evaluation is recorded",
+           "stale": "the plan or something behind the evaluation changed"}
+
+
+def stage_results(b: RoundB, plan: Mapping[str, Any] | None, order: Sequence[str]) -> dict[str, dict[str, Any]]:
+    """State of every requested or evaluated stage; only a ``current`` one carries its saved ``content``.
+
+    ``plan`` is ``None`` without a valid plan; then nothing is current. ``pending``: no evaluation is recorded.
+    ``stale``: one is, but the plan, the code, an input or an output changed since. Nothing is written.
+
+    .. code-block:: python
+
+        stage_results(b, load_plan(b), ["context"])["context"]["state"]        # 'pending', 'stale' or 'current'
+    """
+    out: dict[str, dict[str, Any]] = {}
+    for stage in order:
+        path, unit = b.root / "decisions" / f"{stage}.json", f"evaluated-{stage}"
+        recorded = (b.s.layout.stages / f"{unit}.json").is_file()
+        if plan is not None and receipt(b, unit, hashes=True) is not None:
+            out[stage] = {"state": "current", "content": read_json(path)}
+        elif recorded or path.is_file() or (plan is not None and stage in plan["requested"]):
+            out[stage] = {"state": "stale" if recorded else "pending"}
+    return out
+
+
+def verdict(content: Mapping[str, Any]) -> dict[str, Any]:
+    """The declared comparison and, apart from it, the saved conclusion of a stage; nothing is decided again.
+
+    .. code-block:: python
+
+        verdict(content)["stage_conclusion"]["replace_reference"]
+    """
+    first = next(c for c in content["comparisons"] if c["role"] == "primary")
+    end = content["conclusion"]
+    return {"primary_comparison": {"comparison": f"{first['new']} against {first['compared_with']}",
+                                   "recommendation": _action(first), "reason": first["recommendation"]["reason"]},
+            "stage_conclusion": {"candidate": end["candidate"], "effective_baseline": content["reference"]["arm"],
+                                 "replace_reference": end["replace_reference"], "reason": end["reason"]}}
+
+
+def _action(c: Mapping[str, Any]) -> str:
+    # Round 7 calls the other side of any comparison the reference; here that word names one detector.
+    return c["recommendation"]["action"].replace("the reference", c["compared_with"])
 
 
 def _cell(values: Any, scale: float, digits: int) -> str:
@@ -55,22 +104,27 @@ def views_table(views: pd.DataFrame) -> list[str]:
     return out
 
 
-def report_text(b: RoundB, plan: Mapping[str, Any], known: Mapping[str, Any], order: Sequence[str]) -> str:
-    """The results of all evaluated stages in Markdown.
+def report_text(b: RoundB, plan: Mapping[str, Any], results: Mapping[str, Mapping[str, Any]],
+                gate: Mapping[str, Any] | None = None) -> str:
+    """All stages of :func:`stage_results` in Markdown; ``gate`` is the eligibility of the denoising arms, if known.
 
     .. code-block:: python
 
-        report_text(b, plan, {"context": content}, ["context"])
+        report_text(b, plan, stage_results(b, plan, ORDER))
     """
     head = plan["reference"]
     lines = [f"# {b.cfg['experiment_id']}", "",
              (f"Reference: {head['arm']} of Round 7, chosen by {head['chosen_by']}, seeds {b.seeds}. Decision of "
-              f"Round A: {head['round_a']['arm']}. Queries of the set detectors: {plan['queries']['value']}."), ""]
+              f"Round A: {head['round_a']['arm']}. Queries of the set detectors: {plan['queries']['value']}."), "",
+             "State at the time of writing; `launch_roundb.sh status` shows whether a result is still current.", ""]
     if "rationale" in head:
         lines += [f"Rationale: {head['rationale']}", ""]
-    for stage in (s for s in order if s in known):
-        content = known[stage]
-        route = content["route"]
+    for stage, result in results.items():
+        if result["state"] != "current":
+            lines += [f"## {stage}", "", f"{result['state'].capitalize()}: {MISSING[result['state']]}.", ""]
+            continue
+        content = result["content"]
+        route, said = content["route"], verdict(content)
         lines += [f"## {stage}", "", f"Route: {route['status']}" + (f"; run anyway: {route['approval']}"
                                                                     if route["status"] != "supported" else ""), "",
                   "| new | against | role | effect | 95 % interval | coverage | action | reason |",
@@ -78,14 +132,14 @@ def report_text(b: RoundB, plan: Mapping[str, Any], known: Mapping[str, Any], or
         for c in content["comparisons"]:
             e, d = c["effect"], c["distinct_coverage"]
             low, high = (f"{100 * e[k]:+.1f}" if e[k] is not None else "undefined" for k in ("low", "high"))
-            # Round 7 calls the other side of any comparison the reference; here that word names one detector.
-            action = c["recommendation"]["action"].replace("the reference", c["compared_with"])
             lines.append(f"| {c['new']} | {c['compared_with']} | {c['role']} | {100 * e['delta']:+.1f} | {low} to "
-                         f"{high} | {100 * d['delta']:+.1f} | {action} | "
+                         f"{high} | {100 * d['delta']:+.1f} | {_action(c)} | "
                          f"{c['recommendation']['reason']} |")
-        end, target = content["conclusion"], content["recall_targets"]
+        first, end, target = said["primary_comparison"], said["stage_conclusion"], content["recall_targets"]
         lines += ["", f"Endpoint: {content['comparisons'][0]['endpoint']} (percent or points).", "",
-                  f"Replace the reference: {'yes' if end['replace_reference'] else 'no'} ({end['reason']}).", "",
+                  f"Primary comparison, {first['comparison']}: {first['recommendation']} ({first['reason']}).", "",
+                  (f"Stage conclusion, {end['candidate']} against the effective baseline {end['effective_baseline']}: "
+                   f"replace the reference: {'yes' if end['replace_reference'] else 'no'} ({end['reason']})."), "",
                   "Operating points, means over the seeds. `@50`: at 50 false positives per frame. `@recall`: at the "
                   "common recall, " + ", ".join(f"{k} {100 * v:.1f}%" for k, v in target["values"].items())
                   + f" ({target['source']}). Not reached: {', '.join(target['not_reached']) or 'none'}.", "",
@@ -106,10 +160,9 @@ def report_text(b: RoundB, plan: Mapping[str, Any], known: Mapping[str, Any], or
             i = content["interaction"]
             lines += [(f"Interaction (D3 - D2) - (D1 - D0): {100 * i['delta']:+.1f} points of weak recall "
                        f"({100 * i['low']:+.1f} to {100 * i['high']:+.1f})."), ""]
-    if "diffusion_gate" in known:
-        gate = known["diffusion_gate"]
+    if gate is not None:
         lines += [f"Denoising arms: {'open' if gate['open'] else 'closed'} ({gate['reason']}).", ""]
     return "\n".join(lines) + "\n"
 
 
-__all__ = ["points_table", "report_text", "views_table"]
+__all__ = ["points_table", "report_text", "stage_results", "verdict", "views_table"]

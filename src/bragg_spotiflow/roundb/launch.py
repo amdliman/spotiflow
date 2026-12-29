@@ -18,12 +18,12 @@ from collections.abc import Mapping, Sequence
 from contextlib import nullcontext
 from typing import Any
 
-from bragg_spotiflow.config import read_json
 from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.round7.launch import Refused, accounts, free_space, sbatch
 from bragg_spotiflow.roundb import budget as B
 from bragg_spotiflow.roundb import work as W
 from bragg_spotiflow.roundb.parents import NotReady, load_plan, resolve, routing, suggested
+from bragg_spotiflow.roundb.report import stage_results, verdict
 from bragg_spotiflow.roundb.settings import RoundB, receipt
 
 ORDER = ("prepare", "gpu", "post")
@@ -184,7 +184,7 @@ def _chain(b: RoundB, kind: str, stages: Sequence[str], cap: int, environment: M
 
 
 def status(b: RoundB, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
-    """Plan, finished units, open jobs, GPU balance and decisions. Changes nothing.
+    """Plan, finished units, open jobs, GPU balance and the current decisions. Changes nothing.
 
     .. code-block:: python
 
@@ -199,6 +199,7 @@ def status(b: RoundB, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
         out["suggested_stages"] = suggested(b)
     except (NotReady, Blocked) as err:
         return out | {"round_a": {"finished": False, "reason": str(err)}}
+    plan = None
     try:
         plan = load_plan(b)
         out["plan"] = {"reference": plan["reference"]["arm"], "queries": plan["queries"]["value"],
@@ -206,8 +207,8 @@ def status(b: RoundB, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
         out["jobs_finished"] = {k: finished(b, [k]) for k in plan["requested"]}
     except NotReady as err:
         out["plan"] = str(err)
-    out["decisions"] = {p.stem: read_json(p)["comparisons"][0]["recommendation"]
-                        for p in sorted((b.root / "decisions").glob("*.json")) if p.stem != "diffusion_gate"}
+    out["decisions"] = {k: {"state": r["state"]} | (verdict(r["content"]) if r["state"] == "current" else {})
+                        for k, r in stage_results(b, plan, W.ORDER).items()}
     try:
         scheduler = scheduler or B.Scheduler()
         balance = B.balance(b.s.layout.budget, B.cap_seconds(None, float(b.cfg["resources"]["gpu_hours_ceiling"])),

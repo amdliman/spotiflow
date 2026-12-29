@@ -43,7 +43,7 @@ from bragg_spotiflow.roundb.arms import SetArm, site_examples
 from bragg_spotiflow.roundb.headpart import alphas_of, head_views, load_head_part, prepare_head
 from bragg_spotiflow.roundb.infer import write_centers
 from bragg_spotiflow.roundb.parents import load_plan
-from bragg_spotiflow.roundb.report import report_text
+from bragg_spotiflow.roundb.report import report_text, stage_results
 from bragg_spotiflow.roundb.settings import RoundB, receipt, write_receipt
 from bragg_spotiflow.train import configure_determinism, decode_pool
 
@@ -502,10 +502,12 @@ def run_post(b: RoundB, stages: Sequence[str], workers: int) -> dict[str, Any]:
     """
     plan = load_plan(b)
     out = {stage: E.evaluate_stage(b, plan, stage, workers) for stage in ORDER if stage in stages}
+    results = stage_results(b, plan, ORDER)
+    # Asked again instead of read from its file, so that an old eligibility cannot outlive the D1 result behind it.
+    gate = E.diffusion_gate(b, plan) if results.get("set", {}).get("state") == "current" else None
     if "set" in out:
-        write_json(b.root / "decisions" / "diffusion_gate.json", E.diffusion_gate(b, plan))
-    known = {p.stem: read_json(p) for p in (b.root / "decisions").glob("*.json")}
-    (b.root / "report.md").write_text(report_text(b, plan, known, ORDER))
+        write_json(b.root / "decisions" / "diffusion_gate.json", gate)
+    (b.root / "report.md").write_text(report_text(b, plan, results, gate))
     return out
 
 

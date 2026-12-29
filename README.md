@@ -536,16 +536,19 @@ bash slurm/launch_roundb.sh all --stages context $C               # submits two 
   permission and never replaces evidence: `diffusion` opens only after a verified D1 result that is competitive and leaves
   a coverage or localization problem, and both stay closed if the tables show no missing distinct candidates.
 - **Stale results.** Every finished unit depends on the outputs of the units before it, from the fit to the decision. If
-  one of them is repeated with another result, everything after it is done again.
+  one of them is repeated with another result, everything after it is done again. `status` and `report.md` show a decision
+  only while its evaluation is current; otherwise the stage is `pending` or `stale`.
 - **One GPU job for all requested stages.** It times every trained stage at full size first and starts no fit if the
   forecast with its 20% margin exceeds the balance. Repeating the command resumes; finished units are never repeated.
 - **Budget.** `--gpu-hours` limits the whole round and can never exceed 4. The record is `<runs>/sf-bragg-roundb-budget/`
   for all configurations together, separate from that of Round 7.
-- **Convergence angle.** Every arm keeps the angle conditioning (FiLM) of the Round 7 network at both encoder places and in
-  the decoder. D0 to D3 take it over from the reference checkpoint and train it further.
+- **Convergence angle.** Every detector keeps the angle conditioning (FiLM) of the Round 7 network at both encoder places and
+  in the decoder. D0 to D3 take it over from the reference checkpoint and train it further. R1 and R3 rank the candidates
+  of the frozen detector with its FiLM and get the angle again, both in the same way, through a learned embedding.
 - **What decides.** The first comparison of a stage is the declared one. A stage replaces the reference only if its
-  candidate also beats the unchanged reference. A weak-site gain with more bright errors at 50 false positives per frame
-  is held for review. The common recall targets are those that Round 7 froze from its Original fits, for every arm.
+  candidate also beats the unchanged reference; `status` and the report state both separately. A weak-site gain with more
+  bright errors at 50 false positives per frame is held for review. The common recall targets are those that Round 7 froze
+  from its Original fits, for every arm.
 - **What the denoising stage can show.** D1 against D0 and D3 against D2 test communication between queries within a design.
   D3 against D1 also changes the starting centers, the training inputs, the time schedule and the boundary rule, so it
   measures all of that together. The method is inspired by DiffuDETR and does not reproduce it.

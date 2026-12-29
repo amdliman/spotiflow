@@ -109,7 +109,11 @@ ARMS = {"attention": "context", "conv": "context", "targeted": "bright", "D0": "
 
 @pytest.mark.parametrize("name", ARMS)
 def test_every_arm_keeps_and_trains_the_angle_conditioning(world: TinyWorld, name: str) -> None:
-    """FiLM acts on both encoder places and the decoder of every arm: trained, in use, and the only way of the angle."""
+    """FiLM acts on both encoder places and the decoder of every trained detector, the only way of the angle there.
+
+    Checked on the finest heatmap logit of the grid detectors and the final query confidences of D0 to D3. The ranking
+    heads are not covered: they get the angle a second time, see ``test_scorers_change_the_score_and_nothing_else``.
+    """
     arm = T.build_arm(world.b, world.plan, ARMS[name], name, 0, 8, "cpu")
     image = getattr(arm.model, "image", arm.model)
     own = {f"{part}.{k}": p for part in ("condition", "films") for k, p in getattr(image, part).named_parameters()}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import re
 import time
@@ -22,7 +23,7 @@ from bragg_spotiflow.roundb import budget as B
 from bragg_spotiflow.roundb import launch as L
 from bragg_spotiflow.roundb import parents as PA
 from bragg_spotiflow.roundb import work as W
-from bragg_spotiflow.roundb.evaluate import diffusion_gate
+from bragg_spotiflow.roundb.evaluate import COMPARISONS, REFERENCE, conclusion, diffusion_gate, role_of
 from bragg_spotiflow.roundb.settings import (
     DEFAULT,
     RoundB,
@@ -332,6 +333,112 @@ def test_set_detectors_need_missing_candidates_also_with_an_approval(b: RoundB, 
     monkeypatch.setitem(ROUTES, "set detector", ("unsupported", "weak"))
     round_a(b)
     assert "set is closed" in W.closed_stages(b, PA.resolve(b, ["set"], "PI: yes"), ["set"])[0]
+
+
+# ----------------------------------------------------------------------------------- saved results in status and report
+
+
+def save_stage(b: RoundB, stage: str, against_reference: str) -> None:
+    """A finished evaluation: the candidate beats every control, and ``against_reference`` is the last word on Mixed."""
+    rows = [{"new": n, "compared_with": c, "role": role_of(stage, n, c), "endpoint": "weak@50",
+             "effect": {"delta": 0.05, "low": 0.04, "high": 0.06}, "distinct_coverage": {"delta": 0.02},
+             "recommendation": {"action": against_reference if c == REFERENCE else "adopt", "reason": f"why {n} {c}"}}
+            for n, c in COMPARISONS[stage]]
+    path, draws = b.root / "decisions" / f"{stage}.json", b.root / f"draws-{stage}.txt"
+    write_json(path, {
+        "reference": {"arm": "Mixed"}, "route": {"status": "supported"}, "comparisons": rows,
+        "conclusion": conclusion(stage, rows),
+        "operating_points": [{"arm": "new", "scope": "ZF", "weak@50": [0.1, 0.1]}],
+        "recall_targets": {"values": {"U": 0.5}, "source": "test", "not_reached": []},
+        "axes_on_F": [{"arm": "new", "seed": 0, "false_positives": 0.1, "a8_sites": 0.1}],
+        "residual": {"D1": {"uncovered": [0.05, 0.05], "lost_within_1px": [0.0, 0.0]}}})
+    draws.write_text("first draws")
+    write_receipt(b, f"draws-{stage}", "evaluation", [draws])
+    write_receipt(b, f"evaluated-{stage}", "evaluation", [path], after=[f"draws-{stage}"])
+
+
+def repeat_upstream(b: RoundB, stage: str) -> None:
+    """The unit before the evaluation is done again, with another result."""
+    (b.root / f"draws-{stage}.txt").write_text("other draws")
+    write_receipt(b, f"draws-{stage}", "evaluation", [b.root / f"draws-{stage}.txt"])
+
+
+def shown(b: RoundB) -> tuple[dict[str, Any], str]:
+    """Decisions of the status command, which must change no file, and the combined report."""
+    before = {p: p.read_bytes() for p in b.root.parent.rglob("*") if p.is_file() and "slurm" not in p.parts}
+    decisions = L.status(b)["decisions"]
+    assert before == {p: p.read_bytes() for p in b.root.parent.rglob("*") if p.is_file() and "slurm" not in p.parts}
+    W.run_post(b, [], 1)                                                   # evaluates nothing, assembles the report
+    return decisions, (b.root / "report.md").read_text()
+
+
+@pytest.mark.parametrize(("against_reference", "replaced", "answer", "reason"), [
+    ("keep the reference", False, "no", "attention against reference: keep reference"),
+    ("adopt", True, "yes", "attention is better than conv and than reference")])
+def test_status_and_report_separate_the_primary_comparison_from_the_conclusion(
+        mixed: RoundB, slurm: Slurm, against_reference: str, replaced: bool, answer: str, reason: str) -> None:
+    PA.resolve(mixed, ["context"])
+    save_stage(mixed, "context", against_reference)
+    decisions, text = shown(mixed)
+    assert decisions == {"context": {
+        "state": "current",
+        "primary_comparison": {"comparison": "attention against conv", "recommendation": "adopt",
+                               "reason": "why attention conv"},
+        "stage_conclusion": {"candidate": "attention", "effective_baseline": "Mixed", "replace_reference": replaced,
+                             "reason": reason}}}
+    assert "Primary comparison, attention against conv: adopt (why attention conv)." in text
+    assert (f"Stage conclusion, attention against the effective baseline Mixed: replace the reference: {answer} "
+            f"({reason}).") in text
+
+
+def test_a_result_without_a_receipt_is_pending(mixed: RoundB, slurm: Slurm) -> None:
+    PA.resolve(mixed, ["context"])
+    decisions, text = shown(mixed)
+    assert decisions == {"context": {"state": "pending"}} and "Pending: no finished evaluation" in text
+    save_stage(mixed, "context", "adopt")
+    (mixed.s.layout.stages / "evaluated-context.json").unlink()             # the job stopped before its receipt
+    decisions, text = shown(mixed)
+    assert decisions == {"context": {"state": "pending"}} and "adopt" not in text
+
+
+def test_a_result_behind_which_something_changed_is_stale_in_status_and_report(mixed: RoundB, slurm: Slurm) -> None:
+    PA.resolve(mixed, ["context", "ranking"])
+    save_stage(mixed, "context", "adopt")
+    save_stage(mixed, "ranking", "adopt")
+    repeat_upstream(mixed, "context")
+    decisions, text = shown(mixed)
+    assert decisions["context"] == {"state": "stale"} and decisions["ranking"]["state"] == "current"
+    assert "## context\n\nStale: " in text and "attention" not in text       # nothing of the old result is left
+    assert "Primary comparison, R3 against R1: adopt" in text
+    assert "attention" in (mixed.root / "decisions" / "context.json").read_text()                # the file still exists
+
+
+def test_no_result_is_current_without_a_valid_plan(mixed: RoundB, slurm: Slurm) -> None:
+    PA.resolve(mixed, ["context"])
+    save_stage(mixed, "context", "adopt")
+    path = mixed.root / "plan.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"queries": {"value": 1}}))        # the same identity
+    assert receipt(mixed, "evaluated-context", hashes=True) is not None
+    state = L.status(mixed)
+    assert "missing or stale" in state["plan"] and state["decisions"] == {"context": {"state": "stale"}}
+    with pytest.raises(PA.NotReady):
+        W.run_post(mixed, [], 1)
+
+
+def test_the_report_shows_an_eligibility_only_with_a_current_set_evaluation(mixed: RoundB, slurm: Slurm) -> None:
+    plan = PA.resolve(mixed, ["set"], "PI: yes")
+    old = mixed.root / "decisions" / "diffusion_gate.json"
+    write_json(old, {"open": True, "reason": "an old result"})
+    decisions, text = shown(mixed)
+    assert decisions == {"set": {"state": "pending"}} and "Denoising arms" not in text
+    save_stage(mixed, "set", "none")
+    gate = diffusion_gate(mixed, plan)
+    decisions, text = shown(mixed)
+    assert decisions["set"]["stage_conclusion"]["replace_reference"] is False
+    assert gate["open"] and f"Denoising arms: open ({gate['reason']})." in text and "an old result" not in text
+    repeat_upstream(mixed, "set")
+    decisions, text = shown(mixed)
+    assert decisions == {"set": {"state": "stale"}} and "Denoising arms" not in text and old.is_file()
 
 
 # ------------------------------------------------------------------------------------------------ forecast and launcher

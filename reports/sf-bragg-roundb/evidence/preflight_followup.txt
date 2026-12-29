@@ -1,0 +1,65 @@
+Checks after the second review, 2026-12-29. No job was submitted and nothing was written to the runs folder.
+
+$ launch_roundb.sh preflight --stages context --config configs/roundb_mixed.yaml --gpu-hours 4
+sf-bragg-roundb-mixed (roundb_mixed.yaml, fingerprint 48874c0239a4): reference Mixed, chosen by PI, 2026-12-29; Round A decision: Original
+  next comparison: candidate formation; routes: candidate formation supported, candidate ranking supported, bright errors supported, set detector unresolved, subpixel refinement supported
+Round B (sf-bragg-roundb-mixed), stages: context
+  GPU budget: 4.00 h; used 0.00 h, reserved 0.00 h, left 4.00 h
+  GPU time: 0.67 h expected, 0.85 h with margin (prices: measured in job 64075300, with assumed factors per stage)
+Slurm accepts all 2 requests (--test-only)
+exit 0
+
+Units of the forecast (all GPU work of the job):
+reference Mixed seeds [0, 1] checkpoints ['Mixed-s0', 'Mixed-s1']
+fit-conv-s0                 4008 updates   8.54 min
+proposals-conv-s0                updates   0.39 min
+fit-attention-s0            4008 updates   8.54 min
+proposals-attention-s0           updates   0.39 min
+fit-conv-s1                 4008 updates   8.54 min
+proposals-conv-s1                updates   0.39 min
+fit-attention-s1            4008 updates   8.54 min
+proposals-attention-s1           updates   0.39 min
+expected 0.671 h, with margin 0.855 h
+
+$ launch_roundb.sh all --stages context --config configs/roundb_mixed.yaml --gpu-hours 4 --dry-run
+sf-bragg-roundb-mixed (roundb_mixed.yaml, fingerprint 48874c0239a4): reference Mixed, chosen by PI, 2026-12-29; Round A decision: Original
+  next comparison: candidate formation; routes: candidate formation supported, candidate ranking supported, bright errors supported, set detector unresolved, subpixel refinement supported
+Round B (sf-bragg-roundb-mixed), stages: context
+  GPU budget: 4.00 h; used 0.00 h, reserved 0.00 h, left 4.00 h
+  GPU time: 0.67 h expected, 0.85 h with margin (prices: measured in job 64075300, with assumed factors per stage)
+sbatch -A <gpu account> -C 'gpu&hbm40g' -q shared --gpus=1 -c 32 -t 00:52:00 -J sfbb-gpu-97353347 -o /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-roundb-mixed/logs/slurm/%x-%j.out --no-requeue --export=ALL,BRAGG_ROUNDB_CONFIG=/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/configs/roundb_mixed.yaml,BRAGG_ROUNDB_TOKEN=97353347 /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/roundb_gpu.sbatch --stages context --gpu-hours 4.000000
+sbatch -C cpu -q shared -c 64 -t 00:45:00 -J sfbb-post -o /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-roundb-mixed/logs/slurm/%x-%j.out --no-requeue '--dependency=afterok:<gpu>' --kill-on-invalid-dep=yes --export=ALL,BRAGG_ROUNDB_CONFIG=/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/configs/roundb_mixed.yaml /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/roundb_cpu.sbatch post --stages context
+dry run: nothing was submitted, recorded or written
+exit 0
+
+$ launch_roundb.sh status --config configs/roundb_mixed.yaml
+{
+  "experiment": "sf-bragg-roundb-mixed",
+  "configuration": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/configs/roundb_mixed.yaml",
+  "root": "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-roundb-mixed",
+  "round_a": {
+    "finished": true,
+    "decision": "Original"
+  },
+  "reference": "Mixed",
+  "routes": {
+    "candidate formation": "supported",
+    "candidate ranking": "supported",
+    "bright errors": "supported",
+    "set detector": "unresolved",
+    "subpixel refinement": "supported"
+  },
+  "suggested_stages": [
+    "context"
+  ],
+  "plan": "the plan is missing or stale; resolve Round A first",
+  "decisions": {},
+  "gpu_hours": {
+    "cap": 4.0,
+    "charged": 0.0,
+    "reserved": 0.0,
+    "left": 4.0
+  },
+  "queue": {}
+}
+exit 0

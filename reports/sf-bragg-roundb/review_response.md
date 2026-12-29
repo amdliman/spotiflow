@@ -6,7 +6,8 @@ is trained**, so nothing here says whether a method helps.
 
 **Result.** All numbers of the review reproduce and all its code findings are confirmed; they are fixed. Two points need a
 qualification (start distribution, recall targets). Four further defects were found and fixed, one of which would have
-reset the GPU budget. Angle conditioning (FiLM) is present, trained and in use in every arm, D0 to D3 included.
+reset the GPU budget. Every detector that Round B trains, D0 to D3 included, has the angle conditioning (FiLM) and trains it.
+The ranking heads R1 and R3 use the frozen detector with its FiLM and an angle embedding of their own.
 
 ## Decision of the PI, as implemented
 
@@ -54,27 +55,66 @@ uniform start stays; it reads no label. Output: `evidence/start_distribution.txt
    the file explicitly.
 4. **`set` with an approval ignored an unsupported route.** It now stays closed if the tables show no missing candidates.
 
-## Convergence-angle conditioning (FiLM)
+## Convergence-angle conditioning
 
-log2(angle / 2 mrad) passes a small network and scales and shifts the features at two encoder places and in the decoder. It is
-the only way the angle enters any network: with FiLM set to zero, outputs at different angles are identical.
+*Corrected after the second review: the first version said that FiLM is the only way the angle enters any network. That
+holds for the detectors, not for the ranking heads.*
 
-| Network | FiLM weights | Trained further | Effect of a wrong angle on the logits, seeds 0 / 1 |
-|---|---|---|---|
-| `attention`, `conv` | fresh, identity at the start, like the reference | yes | 0.42 / 0.35 |
-| D0, D1, D2, D3 | from the Mixed checkpoint of the seed | yes | 1.51 to 1.53 / 0.59 to 0.60 |
-| `targeted`, `shuffled` | from pass 2 of the reference | yes | not measured on real frames |
-| R1, R3 and the refiners | frozen detector, which contains it | no | same detector |
+**Detectors.** log2(angle / 2 mrad) passes a small network and scales and shifts the features at two encoder places and in
+the decoder (FiLM). No detector has another angle input.
+
+**Ranking heads R1 and R3.** They get the angle by three routes, all of them the same for both heads: the logit and features of
+the frozen detector, which contains FiLM; the measured contrast, whose disk has the size that belongs to the angle; and a
+separate learned angle embedding, which the head concatenates with these inputs. So FiLM set to zero would not remove the
+angle from them.
+
+| Network | FiLM weights | FiLM trained further | Other angle input | Effect of a wrong angle, seeds 0 / 1 |
+|---|---|---|---|---|
+| `attention`, `conv` | fresh, identity at the start, like the reference | yes | none | 0.42 / 0.35 |
+| D0, D1, D2, D3 | from the Mixed checkpoint of the seed | yes | none | 1.51 to 1.53 / 0.59 to 0.60 |
+| `targeted`, `shuffled` | from pass 2 of the reference | yes | none | not measured on real frames |
+| R1, R3 | in the frozen detector | no | contrast and learned embedding | not measured |
+| Refiners | in the frozen detector | no | none; they read its features, its logit and the image | not measured |
 
 The last column is the root mean square change relative to the logits, on one real training frame per angle. For the context
 arms the trained Mixed weights were inserted, since they have none yet; for D0 to D3 the new confidence layer is random. So
-it shows that the path is in use, not how much accuracy it brings. For the context arms, `targeted` and D0 to D3 a test shows
-that every FiLM part is in the optimizer, gets a gradient, changes, and affects the inference. Nothing was removed.
-Output: `evidence/film_check.txt`.
+it shows that the path is in use, not how much accuracy it brings.
+
+**What the checks with FiLM set to zero covered.** In each case the output became identical for different angles:
+
+| Check | Networks | Output |
+|---|---|---|
+| Real frames, Mixed weights, both seeds (`evidence/film_check.txt`) | `attention`, `conv` | logit of the finest heatmap |
+| The same | D0 to D3 | query confidences of one decoder evaluation from the even grid |
+| Unit test on synthetic frames after two updates | `attention`, `conv`, `targeted` | logit of the finest heatmap |
+| The same | D0 to D3 | query confidences after all three evaluations |
+
+Not covered: flow, coarser heatmaps, predicted centers, `shuffled`, R1, R3 and the refiners. The same unit test shows for
+`attention`, `conv`, `targeted` and D0 to D3 that every FiLM part is in the optimizer, gets a gradient and changes. Apart from
+the networks, the decoding of every arm leaves out the direct beam, whose size follows from the angle. No model was changed.
+
+## Second review: status and report (2026-12-29)
+
+`prompts/Spotiflow_Round_B_Reporting_Followup.md` found that `status` printed the first comparison of a stage as its decision, also
+with an unfinished or outdated evaluation. Confirmed and fixed; no threshold, rule, model or setting changed, and the
+fingerprint of the configuration is the same (`48874c0239a4`).
+
+- **Two statements instead of one.** `status` and `report.md` show the declared comparison with its recommendation, and
+  apart from it the saved conclusion: candidate, effective baseline (Mixed), `replace_reference` and the reason.
+- **Only current results.** A decision appears only with a valid plan and a current `evaluated-<stage>` receipt. Otherwise
+  the stage is `pending` (no evaluation recorded) or `stale` (something behind it changed), without any old
+  recommendation. Both outputs take their results from one function, so they cannot disagree.
+- **Denoising.** The report asks for the eligibility again instead of reading its old file, and only with a current `set`
+  evaluation. The eligibility rules are the same.
+- **Tests.** Six new ones: a win over the matched CNN only, a win over both, a missing receipt, a changed upstream output, an
+  invalid plan, and the eligibility. Each compares status and report; status must leave every file unchanged. All 124
+  Round B tests pass on the CPU.
+- **Preflight repeated** without a submission (`evidence/preflight_followup.txt`): Mixed, seeds 0 and 1, the fits `attention`
+  and `conv` only, one shared GPU job and one dependent CPU job, no active job, 4.00 of 4 GPU-hours left.
 
 ## Tests and preflight
 
-On a login node without a GPU. The Round B tests ran on the final code. The others ran before the last edits, which
+State of commit `62850c8`, on a login node without a GPU. The Round B tests ran on the final code. The others ran before the last edits, which
 touched Round B files only:
 
 | Tests | Passed | Not run |
@@ -117,7 +157,7 @@ training arrays, and Round A result files for their checksums (`evidence/real_da
 | Basis | Round 7 job 64075300: 0.113 s per update, 4,008 updates per fit. **Assumed:** 10% more for the extra block |
 
 The job first measures speed and memory at full size and starts no fit if the forecast does not fit the balance. Command,
-**not approved yet**:
+**not approved yet** at that commit; the PI starts every job in person:
 
 ```bash
 bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh all --stages context --config configs/roundb_mixed.yaml --gpu-hours 4

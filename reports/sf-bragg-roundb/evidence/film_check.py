@@ -1,4 +1,8 @@
-"""Is the angle conditioning (FiLM) of the trained Mixed detectors active, and does every Round B network keep it?
+"""Is the angle conditioning (FiLM) of the trained Mixed detectors active, and do the context arms and D0 to D3 keep it?
+
+Outputs checked: the finest heatmap logit of the context arms, and the query confidences of D0 to D3 after one decoder
+evaluation. Not covered: flow, coarser heatmaps, centers, the penalty arms, the refiners, and the ranking heads R1 and
+R3, which get the angle a second time through an embedding of their own.
 
 One real detector-training frame per angle; nothing is written. For the context arms, which start from random
 weights, FiLM is the identity at the start by design, so the trained reference weights are put into them here. One
@@ -29,7 +33,7 @@ def change(a: torch.Tensor, b: torch.Tensor) -> float:
 
 @torch.no_grad()
 def main(arm: str, seed: int) -> None:
-    """Print the modulation per angle, and what a wrong angle or no FiLM changes in every network.
+    """Print the modulation per angle, and what a wrong angle or no FiLM changes in the outputs named above.
 
     .. code-block:: python
 
@@ -64,7 +68,7 @@ def main(arm: str, seed: int) -> None:
         right, other = f(own), f(wrong)
         for p in models[name].films.parameters():
             p.zero_()
-        blind = torch.equal(f(own), f(wrong))                   # the angle has no other way into the network
+        blind = torch.equal(f(own), f(wrong))                   # the angle has no other way to this output
         print(f"{arm}-s{seed} {name}: a wrong angle changes the logits by {change(right, other):.3f} of their "
               f"size; without FiLM the angle has no effect: {blind}")
 

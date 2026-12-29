@@ -1,7 +1,7 @@
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 
-Stage: **`context` with Mixed as reference is prepared and waits for the approval of its launch (2026-12-29). Nothing was
-submitted, no GPU time was used and no real fit exists. Round 7 (Round A) is verified and unchanged.**
+Stage: **`context` with Mixed as reference is ready; the PI starts it in person (2026-12-29). Nothing was submitted, no GPU time
+was used and no real fit exists. Round 7 (Round A) is verified and unchanged.**
 
 Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: README, *Round B*.
 
@@ -29,6 +29,13 @@ On 2026-12-29 the PI asked to push `round-b` to GitHub for an independent review
 4. **Commit and push to `round-b`; no merge and no job.** The launch needs its own approval.
 
 What the review found, what was confirmed and what changed: `reports/sf-bragg-roundb/review_response.md`.
+
+## PI decisions (2026-12-29, after the second review)
+
+1. **Implement the two reporting corrections** of `prompts/Spotiflow_Round_B_Reporting_Followup.md`, push to `round-b`, no merge.
+2. **`context` is the next run:** Mixed as reference, FiLM kept, both seeds, 4 GPU-hours for the whole round, few jobs.
+3. **Only the PI submits jobs.** The agent prepares the command, and verifies and publishes light results afterwards:
+   reports, tables and figures, no data sets, checkpoints or caches. No later stage may run.
 
 ## Stage definition
 
@@ -141,11 +148,13 @@ measured prices `context` needs 0.67 GPU-hours, 0.85 with margin.
   complete. 2026-12-29, after the review, the commit that adds `reports/sf-bragg-roundb/review_response.md`: Mixed as a
   separate experiment with routes of its own, the D1 gate also with an approval, results that depend on their inputs, one
   budget for all configurations, equal feed-forward starts, corrected noise descriptions, and the additional tables and
-  conditions of the evaluation.
+  conditions of the evaluation. After the second review, the commit that adds `evidence/preflight_followup.txt`: status and
+  report show the declared comparison and the conclusion separately and only while current; corrected statements on the angle.
 - **Static validation.** 2026-12-28: `ruff check`, `compileall` and `bash -n` pass on all Round B files. The launcher stops
   with "Round A has not written its routes yet", as it should today. Its requests were checked against stand-ins for
   Slurm only; `sbatch --test-only` has to wait for a verified Round 7. 2026-12-29: `ruff check` and `bash -n` pass again, and
-  `sbatch --test-only` accepts the requests of `context`. The same after the review, with Mixed as reference.
+  `sbatch --test-only` accepts the requests of `context`. The same after the review, with Mixed as reference, and after the
+  second review.
 - **Runtime testing.** 2026-12-28, on a login node without a GPU.
   - 86 Round B tests pass. They show, among others: both context arms start with exactly the outputs of the reference;
     a penalty fit without extra weight reproduces the Round 7 fit bit by bit; interrupted D1 and D3 fits continue bit by
@@ -175,8 +184,11 @@ measured prices `context` needs 0.67 GPU-hours, 0.85 with margin.
     Round 7 with its slow chain; the two others need a GPU and separate smoke data. All six stages ran again on a synthetic
     archive with Mixed as reference; `set` and `diffusion` were refused despite an approval and then run with that check
     switched off outside the repository. On real frames both context arms and D0 and D1 took two CPU updates with finite,
-    pairwise equal first losses, and every slot shows 2 U, 1 Z and 1 F over four passes. FiLM is active in all arms. The
-    preflight with Mixed passes. All 2,743 Round A files are unchanged. Evidence: `reports/sf-bragg-roundb/`.
+    pairwise equal first losses, and every slot shows 2 U, 1 Z and 1 F over four passes. FiLM is in use in
+    the context arms and D0 to D3 (R1, R3 and the refiners were not measured). The preflight with Mixed passes. All 2,743 Round A files are unchanged. Evidence: `reports/sf-bragg-roundb/`.
+  - 2026-12-29, after the second review: all 124 Round B tests pass, six of them new for status and report. No other test was
+    repeated, because only `roundb/{report,launch,work}.py`, tests and documents changed. The preflight passes again without
+    a submission. Evidence: `reports/sf-bragg-roundb/evidence/preflight_followup.txt`.
   - Not run: anything on a GPU (speed, memory, repeatability on CUDA), and the head part on the real archive.
 - **Defects that the checks found, all fixed.** The refinement stage judged the 90th percentile instead of the median; the
   bright stage lacked the safeguards at common recall and the condition against shuffled weights; the price of the
@@ -186,10 +198,10 @@ measured prices `context` needs 0.67 GPU-hours, 0.85 with margin.
   nothing.
 - **PI approval.** On 2026-12-28 the PI approved the implementation, the start of the set detectors and the local commit,
   and rejected R2. On 2026-12-29 the PI approved the push of `round-b` for a review, then Mixed as the exploratory
-  reference, the changes that the review recommends, and their push. A launch, a merge, `set` and `diffusion` are not
-  approved.
-- **Next authorized action.** None that starts a job. The PI decides on the launch of `context` (0.67 GPU-hours expected, 0.85
-  with margin, two jobs):
+  reference, the changes that the review recommends, and their push, and then the reporting corrections and the preparation of
+  `context`. A merge and every later stage are not approved.
+- **Next authorized action.** The PI starts `context` (0.67 GPU-hours expected, 0.85 with margin, two jobs). The agent submits
+  nothing. After the PI reports the end of the jobs, the agent verifies the results and pushes the light reports:
   `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh all --stages context --config configs/roundb_mixed.yaml --gpu-hours 4`.
 
 # Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)
