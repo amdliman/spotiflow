@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ from bragg_spotiflow.round7 import decisions as D
 from bragg_spotiflow.round7 import evaluate as E7
 from bragg_spotiflow.roundb import evaluate as E
 from bragg_spotiflow.roundb import frozen as F
+from bragg_spotiflow.roundb.report import points_table
 from bragg_spotiflow.roundb.settings import RoundB
 
 ROWS = np.vstack([np.ones((1, 4), int), [[2, 0, 1, 1], [0, 2, 1, 1]], 1 - np.eye(4, dtype=int)])
@@ -109,6 +111,52 @@ def test_set_detectors_against_the_reference_are_descriptive() -> None:
     assert roles["set"]["D1", "D0"] == roles["diffusion"]["D3", "D1"] == "primary"
 
 
+def test_the_refiners_are_compared_with_each_other_and_with_a_plain_offset() -> None:
+    assert {("flow_geodesic", "flow_chord"), ("flow_geodesic", "offset"), ("flow_geodesic", "flow_l1"),
+            ("flow_l1", "offset")} <= set(E.COMPARISONS["refine"])
+
+
+@pytest.mark.parametrize(("control", "reference", "replaced"), [
+    ("adopt", "adopt", True), ("adopt", "keep the reference", False), ("keep the reference", "adopt", False)])
+def test_a_gain_over_the_control_alone_does_not_replace_the_reference(control: str, reference: str, replaced: bool
+                                                                      ) -> None:
+    rows = [{"new": n, "compared_with": c, "recommendation": {"action": a}} for n, c, a in (
+        ("attention", "conv", control), ("attention", E.REFERENCE, reference), ("conv", E.REFERENCE, "adopt"))]
+    out = E.conclusion("context", rows)
+    assert (out["candidate"], out["replace_reference"]) == ("attention", replaced)
+    assert ("attention against conv: keep conv" in out["reason"]) is (control != "adopt")
+    for stage, pairs in E.COMPARISONS.items():
+        assert (pairs[0][0], E.REFERENCE) in pairs, stage                  # the candidate always meets the reference
+        actions = [{"new": n, "compared_with": c, "recommendation": {
+            "action": "none" if E.role_of(stage, n, c) == "descriptive" else "adopt"}} for n, c in pairs]
+        last, described = E.conclusion(stage, actions), stage in ("set", "diffusion")
+        assert last["replace_reference"] is not described and ("descriptive only" in last["reason"]) is described
+
+
+def test_axis_shares_of_a_grid_and_of_random_directions() -> None:
+    grid = np.array([(20.0 * i, 12.0 * j) for i in range(5) for j in range(5)])
+    turned = grid @ np.array([[np.cos(0.5), -np.sin(0.5)], [np.sin(0.5), np.cos(0.5)]])
+    frame = np.repeat([1, 0], 25)
+    assert E.axis_share(np.vstack([grid, grid]), frame, 3) == 1.0
+    assert E.axis_share(np.vstack([turned, grid]), frame, 3) == pytest.approx(0.5)
+    loose = np.random.default_rng(0).uniform(0, 250, (4000, 2))
+    assert E.axis_share(loose, np.repeat(np.arange(40), 100), 40) == pytest.approx(10 / 90, abs=0.02)
+    assert np.isnan(E.axis_share(loose[:4], np.zeros(4, int), 1))                             # too few for a statement
+
+
+def test_unreachable_targets_are_named_and_undefined_values_are_empty() -> None:
+    draws = {a: [{f"{q}|{x}": np.array([v]) for q in ("fp@recall", "bright_fp@recall", "weak@50") for x in "UZF"}
+                 for v in (1.0, 2.0)] for a in (E.REFERENCE, "conv")}
+    draws["conv"][1]["fp@recall|F"] = draws["conv"][1]["bright_fp@recall|F"] = np.array([np.nan])
+    out = E.recall_record({"U": 0.5, "Z": 0.1, "F": 0.05}, draws, [0, 1])
+    assert out["not_reached"] == ["conv-s1 on F"] and "two Original fits" in out["source"]
+    points = E.operating_points(draws)
+    rows = {(r["arm"], r["scope"]): r for r in points}
+    assert rows["conv", "ZF"]["bright_fp@recall"] == [1.0, None] and rows["conv", "U"]["weak@50"] == [1.0, 2.0]
+    json.dumps(points, allow_nan=False)
+    assert "not reached" in " ".join(points_table(points))
+
+
 def test_the_interaction_is_the_difference_of_differences() -> None:
     draws = {"D0": [constant(0.30)], "D1": [constant(0.35)], "D2": [constant(0.31)], "D3": [constant(0.40)]}
     assert E.interaction(draws, ROWS)["delta"] == pytest.approx((0.40 - 0.31) - (0.35 - 0.30))
@@ -124,7 +172,8 @@ def test_a_gain_without_new_coverage_is_not_adopted_for_candidate_formers(
 
     def side(weak: float, cover: float, k: int) -> dict[str, np.ndarray]:
         own = (m @ noise[k]) / m.sum(axis=1)
-        gain = {"weak@50": 0.4 + weak, "visible@50": 0.7, "bright_ref@50": 0.9, E.COVERED: 0.8 + cover}
+        gain = {"weak@50": 0.4 + weak, "visible@50": 0.7, "bright_ref@50": 0.9, E.COVERED: 0.8 + cover,
+                "bright_fp@50": 5.0}
         return {f"{q}|{x}": v + own * (weak > 0) for q, v in gain.items() for x in scopes}
 
     effects = E.paired(([side(0.06, coverage, k) for k in (0, 1)], [side(0, 0, k) for k in (0, 1)]), m)
@@ -136,11 +185,17 @@ def test_a_gain_without_new_coverage_is_not_adopted_for_candidate_formers(
 def effects_of(values: dict[str, float], m: np.ndarray) -> dict[tuple[str, str, str], Any]:
     """Effects of one arm against another, in two seeds without noise: ``new`` = base + value."""
     base = {"weak@50": 0.4, "visible@50": 0.7, "bright_ref@50": 0.9, "visible@recall": 0.7, "bright_ref@recall": 0.9,
-            "bright_fp@recall": 4.0, "median": 0.3, "p90": 1.0}
+            "bright_fp@recall": 4.0, "bright_fp@50": 5.0, "median": 0.3, "p90": 1.0}
     old = {f"{q}|{x}": np.full(len(m), v) for q, v in base.items() for x in ("U", "Z", "F", "U_4", "Z_4", "F_4")}
     new = {k: v + values.get(k.split("|")[0], 0.0) for k, v in old.items()}
     known = {f"families:{q}|{x}": np.ones(m.shape[1], bool) for q in ("median", "p90") for x in "UZF"}
     return E.paired(([new | known] * 2, [old | known] * 2), m)
+
+
+@pytest.mark.parametrize(("bright", "action"), [(-0.5, "adopt"), (0.0, "adopt"), (0.5, "hold for review")])
+def test_a_weak_gain_with_more_bright_errors_is_held_for_review(b: RoundB, bright: float, action: str) -> None:
+    out = E.judge(b, "weak", effects_of({"weak@50": 0.05, "bright_fp@50": bright}, E7.family_rows(b.a, 12)), 12, False)
+    assert out["recommendation"]["action"] == action, out["recommendation"]
 
 
 @pytest.mark.parametrize(("median", "p90", "action"), [

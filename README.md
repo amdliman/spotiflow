@@ -496,9 +496,19 @@ Results count only if `summary.md` begins with `Status: verified`.
 
 ## Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 
-Six stages that each change one thing about the Round 7 reference detector. Which of them run, their reference arm and
-the number of queries come from the finished Round 7 (Round A). Data, exclusions, family roles, labels, order of the
-training frames, optimizer, matching, budgets and decision rules are those of Round 7.
+Six stages that each change one thing about the Round 7 reference detector. Which of them run and the number of queries
+come from the finished Round 7 (Round A). Data, exclusions, family roles, labels, order of the training frames, optimizer,
+matching, budgets and decision rules are those of Round 7.
+
+| Configuration | Reference arm | Outputs |
+|---|---|---|
+| `configs/roundb_mixed.yaml`, **in use** | Mixed, chosen by the PI on 2026-12-29 for an exploratory round, after the results were known | `<runs>/sf-bragg-roundb-mixed` |
+| `configs/roundb.yaml`, default | the arm that Round 7 keeps by its declared rule: Original | `<runs>/sf-bragg-roundb` |
+
+The decision of Round 7 does not change. For another arm than its own, Round B applies the rules of Round 7 again to the
+saved tables of that arm, because the losses, and with them the supported stages, belong to an arm. Every mode of the
+launcher names the reference in use and the decision of Round 7. The second file holds only what differs from the first.
+A changed protocol needs a file of its own with a new `experiment_id`.
 
 | Stage | Arms (seeds 0, 1) | Question | New fits |
 |---|---|---|---|
@@ -513,19 +523,32 @@ The brief is Sections 5 to 9 of `prompts/Spotiflow_Round_7_Agent_Prompt.md`; set
 `src/bragg_spotiflow/roundb/`. Round 7 files are only read.
 
 ```bash
-bash slurm/launch_roundb.sh status                                          # changes nothing
-bash slurm/launch_roundb.sh all --stages ranking,refine,context --dry-run   # plan, forecast and the sbatch commands
-bash slurm/launch_roundb.sh all --stages ranking,refine,context             # submits at most three jobs
+C="--config configs/roundb_mixed.yaml"
+bash slurm/launch_roundb.sh status $C                             # changes nothing
+bash slurm/launch_roundb.sh preflight --stages context $C         # asks Slurm with --test-only; creates no job
+bash slurm/launch_roundb.sh all --stages context $C --dry-run     # plan, forecast and the sbatch commands
+bash slurm/launch_roundb.sh all --stages context $C               # submits two jobs: one GPU, one CPU
 ```
 
 - **Before Round 7 is verified** every mode except `status` stops with the missing receipt.
-- **A stage that Round 7 does not support** needs `--approve "<reason of the PI>"`; the text is stored in the plan. This
-  always applies to `set`, because Round 7 cannot support that route by itself. `diffusion` also waits for a competitive
-  D1 with a residual coverage or localization problem.
+- **A stage that the routes do not support** needs `--approve "<reason of the PI>"`; the text is stored in the plan. This
+  always applies to `set` and `diffusion`, because Round 7 cannot support that route by itself. An approval is a
+  permission and never replaces evidence: `diffusion` opens only after a verified D1 result that is competitive and leaves
+  a coverage or localization problem, and both stay closed if the tables show no missing distinct candidates.
+- **Stale results.** Every finished unit depends on the outputs of the units before it, from the fit to the decision. If
+  one of them is repeated with another result, everything after it is done again.
 - **One GPU job for all requested stages.** It times every trained stage at full size first and starts no fit if the
   forecast with its 20% margin exceeds the balance. Repeating the command resumes; finished units are never repeated.
-- **Budget.** `--gpu-hours` limits the whole round and can never exceed 4. The record is `<runs>/sf-bragg-roundb-budget/`,
-  separate from that of Round 7.
+- **Budget.** `--gpu-hours` limits the whole round and can never exceed 4. The record is `<runs>/sf-bragg-roundb-budget/`
+  for all configurations together, separate from that of Round 7.
+- **Convergence angle.** Every arm keeps the angle conditioning (FiLM) of the Round 7 network at both encoder places and in
+  the decoder. D0 to D3 take it over from the reference checkpoint and train it further.
+- **What decides.** The first comparison of a stage is the declared one. A stage replaces the reference only if its
+  candidate also beats the unchanged reference. A weak-site gain with more bright errors at 50 false positives per frame
+  is held for review. The common recall targets are those that Round 7 froze from its Original fits, for every arm.
+- **What the denoising stage can show.** D1 against D0 and D3 against D2 test communication between queries within a design.
+  D3 against D1 also changes the starting centers, the training inputs, the time schedule and the boundary rule, so it
+  measures all of that together. The method is inspired by DiffuDETR and does not reproduce it.
 - **Start of the set detectors.** D0 to D3 of a seed start from the same trained U-Net of the reference detector and
   fine-tune it; all new parts start from random values. Comparisons among D0 to D3 are decided. Those against the
   reference are descriptive, because the set detectors train longer; they carry no recommendation.
@@ -537,12 +560,12 @@ bash slurm/launch_roundb.sh all --stages ranking,refine,context             # su
 - **This checkout must be used.** The job scripts put its `src` first on the Python path.
 
 ```bash
-python -m pytest tests/test_roundb_*.py            # CPU, about 6 min
-eval "$(python -m bragg_spotiflow.roundb make-smoke <empty folder>)"        # synthetic archive for the whole chain
+python -m pytest tests/test_roundb_*.py            # CPU, about 6 min; 3 min with one process per file
+eval "$(python -m bragg_spotiflow.roundb make-smoke <empty folder> --config configs/roundb_mixed.yaml)"  # synthetic
 ```
 
-Results: `<runs>/sf-bragg-roundb/report.md` and `decisions/<stage>.json`. The first comparison of a stage is the declared
-one; the others explain it.
+Results: `<runs>/<experiment_id>/report.md` and `decisions/<stage>.json`. Beside the decisions the report lists all groups of
+sites per view and angle with their numbers, at the threshold of the angle and at the one of the whole view.
 
 ## Tests
 

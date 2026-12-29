@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -16,6 +17,7 @@ from bragg_spotiflow.round5.data import collate
 from bragg_spotiflow.round5.measure import Kernels
 from bragg_spotiflow.round6.training import GridArm
 from bragg_spotiflow.roundb import arms as A
+from bragg_spotiflow.roundb import frozen as F
 from bragg_spotiflow.roundb import training as T
 from bragg_spotiflow.roundb.settings import RoundB
 
@@ -90,7 +92,74 @@ def test_a_penalty_fit_continues_the_reference_after_two_passes(world: TinyWorld
     with pytest.raises(RuntimeError, match="differs from the resolved plan"):
         other = plan | {"identity": {"checkpoints": {"Original-s0": plan["identity"]["checkpoints"]["Original-s0"]
                                                      | {"pass-2.pt": "0"}}}}
-        T.parent_state(b, other, 0)
+        T.load_reference(b, other, 0, 2)
+
+
+@pytest.mark.parametrize("stage", ["set", "ranking"])
+def test_only_the_checkpoints_of_the_plan_are_loaded(world: TinyWorld, stage: str) -> None:
+    b, known = world.b, world.plan["identity"]["checkpoints"]["Original-s0"]
+    other = world.plan | {"identity": {"checkpoints": {"Original-s0": known | {"pass-4.pt": "0"}}}}
+    with pytest.raises(RuntimeError, match="differs from the resolved plan"):
+        T.build_arm(b, other, "set", "D0", 0, 8, "cpu") if stage == "set" else F.frozen_detector(b, other, 0, "cpu")
+
+
+ARMS = {"attention": "context", "conv": "context", "targeted": "bright", "D0": "set", "D1": "set", "D2": "diffusion",
+        "D3": "diffusion"}
+
+
+@pytest.mark.parametrize("name", ARMS)
+def test_every_arm_keeps_and_trains_the_angle_conditioning(world: TinyWorld, name: str) -> None:
+    """FiLM acts on both encoder places and the decoder of every arm: trained, in use, and the only way of the angle."""
+    arm = T.build_arm(world.b, world.plan, ARMS[name], name, 0, 8, "cpu")
+    image = getattr(arm.model, "image", arm.model)
+    own = {f"{part}.{k}": p for part in ("condition", "films") for k, p in getattr(image, part).named_parameters()}
+    assert set(image.films) == {"encoder0", "encoder1", "decoder"}
+    trained = {id(p) for g in arm.optimizer.param_groups for p in g["params"]}
+    assert own and all(p.requires_grad and id(p) in trained for p in own.values())
+    before, batch = {k: p.detach().clone() for k, p in own.items()}, batch_of(world, [0, 3])
+    for update in range(2):                                   # the first update leaves the identity of a fresh FiLM
+        arm.step([batch], update)
+    for part in ("condition", "films.encoder0", "films.encoder1", "films.decoder"):
+        mine = {k: p for k, p in own.items() if k.startswith(part)}
+        assert any(p.grad is not None and p.grad.abs().max() > 0 for p in mine.values()), part
+        assert any(not torch.equal(p, before[k]) for k, p in mine.items()), part
+    arm.model.eval()
+
+    @torch.no_grad()
+    def output(alpha: float) -> torch.Tensor:
+        angle = torch.full((2,), alpha)
+        if name.startswith("D"):
+            return arm.predict(batch["img"], angle, [0, 3])[0]
+        return arm.model(batch["img"], angle, None, supervised=1)[0]["heatmaps"][0]
+
+    assert not torch.equal(output(1.0), output(4.0))
+    with torch.no_grad():
+        for p in image.films.parameters():
+            p.zero_()
+    assert torch.equal(output(1.0), output(4.0))
+
+
+def test_the_context_arms_follow_the_views_and_streams_of_a_mixed_reference(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    w = tiny_world(tmp_path, arm="Mixed")
+    seen: dict[str, list[list[float]]] = {"attention": [], "conv": []}
+    step = GridArm.step
+
+    def recorded(self: GridArm, batches: list, update: int) -> dict[str, float]:
+        seen[kind].append(torch.cat([x["img"].flatten(1).sum(1) for x in batches]).tolist())
+        return step(self, batches, update)
+
+    monkeypatch.setattr(GridArm, "step", recorded)
+    before = json.loads((w.b.a.layout.fit_dir("Mixed", 0) / "done.json").read_text())
+    for kind in seen:
+        done = T.run_arm(w.b, w.plan, "context", kind, 0, w.data, "cpu")
+        assert done["status"] == "complete" and done["streams"] == before["streams"]
+        assert json.loads((w.b.s.layout.fit_dir(kind, 0) / "fit.json").read_text())["slots_of"] == "Mixed"
+    assert seen["attention"] == seen["conv"] and len(seen["conv"]) == 8            # the same frames in the same order
+    # Over four passes every slot shows its unrotated view twice and its zone and free views once each.
+    views, schedule = w.part.frames["kind"].to_numpy(), w.data.schedule
+    counts = np.unique(np.concatenate([views[schedule.positions("Mixed", 0, j)] for j in range(4)]), return_counts=True)
+    assert dict(zip(*counts, strict=True)) == {"U": 2 * schedule.slots, "Z": schedule.slots, "F": schedule.slots}
 
 
 def test_an_unweighted_continuation_reproduces_the_rest_of_the_reference(
@@ -126,6 +195,13 @@ def test_an_interrupted_set_fit_continues_bit_by_bit(world: TinyWorld, arm: str)
     assert same_state(expected, weights(folder / "pass-4.pt"))
     pd.testing.assert_frame_equal(trace, pd.read_parquet(folder / "trace.parquet"))
     assert {"confidence_0", "center_2", "matched", "overflow"} <= set(trace.columns)
+    fit = json.loads((folder / "fit.json").read_text())
+    assert fit["times"] == pytest.approx([1, 2 / 3, 1 / 3])
+    if arm == "D3":                                                # the noise of the inputs, not the error that is left
+        assert fit["input_noise_px"] == pytest.approx([64, 16, 4], rel=1e-5)
+        assert trace["noise_px_0"].between(1, 4).all() and trace["noise_px_2"].between(16, 64).all()
+    else:
+        assert fit["input_noise_px"] is None and "noise_px_0" not in trace
     with pytest.raises(RuntimeError, match="another configuration"):
         T.run_arm(b, plan | {"identity_sha256": "other"}, stage, arm, 0, world.data, "cpu")
 

@@ -168,7 +168,11 @@ class SetArm:
 
     All arms evaluate the decoder ``evaluations`` times per image and update, for the same number of loss terms.
     Ordinary refinement passes its own output on, without a gradient through the center. Denoising draws one time from
-    each third of [0, 1] per image, so that every update covers all three steps of the later inference.
+    each third of [0, 1] per image, so that every update covers the whole range of noise. The evaluations of a training
+    step go from little to much noise, those of the inference the other way; ``noise_px_<k>`` logs the level.
+
+    The two families differ in more than the noise: starting centers, inputs in training, time schedule and boundary
+    rule (clamped or reflected). D3 against D1 and D2 against D0 measure all of that together.
 
     .. code-block:: python
 
@@ -186,6 +190,9 @@ class SetArm:
         self.process = D.Process.build(self.cfg["diffusion"])
         self.model = SetDetector(b, arm, seed, encoder_state)
         self.denoise = bool(self.model.spec["denoise"])
+        # Nominal noise of the three inputs in inference; D0 and D1 get their own previous centers instead.
+        self.input_noise_px = [float(self.process.level(torch.tensor(t))[1]) for t in self.times] if self.denoise \
+            else None
         self.init = {"detector": state_sha256(self.model)}
         self.model.to(device).train()
         t = b.a.v2["train"]
@@ -249,6 +256,8 @@ class SetArm:
             results.append((logit, center, start_assignment(logit, center, here, self.cfg, self.threads)))
         parts = [set_loss(z, c, here, valid, finish_assignment(w, self.device), self.cfg) for z, c, w in results]
         out = {k: torch.stack([p[k] for p in parts]).mean() for k in parts[0]}
+        if self.denoise:
+            out |= {f"noise_px_{k}": self.process.level(t)[1].mean() for k, t in enumerate(times)}
         return out | {f"{k}_{i}": p[k].detach() for i, p in enumerate(parts) for k in ("confidence", "center")}
 
     @torch.no_grad()

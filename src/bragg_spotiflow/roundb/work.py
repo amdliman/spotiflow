@@ -108,16 +108,20 @@ def units(b: RoundB, stages: Sequence[str]) -> list[dict[str, Any]]:
 
 
 def closed_stages(b: RoundB, plan: Mapping[str, Any], stages: Sequence[str]) -> list[str]:
-    """Why some stages may not run: not in the plan, or denoising before D0 and D1 justify it.
+    """Why some stages may not run: not in the plan, or without the evidence that they need.
 
-    An approval text that the PI gave for ``diffusion`` replaces the gate; it is recorded in the plan.
+    The approval in the plan is the permission to run a stage. It never replaces evidence: a set detector needs missing
+    distinct candidates in the Round A tables, and denoising needs a verified, eligible D1 result.
 
     .. code-block:: python
 
         closed_stages(b, plan, ["diffusion"])
     """
-    out = [f"{s} is not in the plan" for s in stages if s not in plan["requested"]]
-    if "diffusion" in stages and "diffusion" in plan["requested"] and not plan["requested"]["diffusion"]["approval"]:
+    asked = plan["requested"]
+    out = [f"{s} is not in the plan" for s in stages if s not in asked]
+    out += [f"{s} is closed: {asked[s]['reason']}" for s in stages
+            if s in ("set", "diffusion") and s in asked and asked[s]["status"] == "unsupported"]
+    if "diffusion" in stages and "diffusion" in asked:
         gate = E.diffusion_gate(b, plan)
         out += [] if gate["open"] else [f"diffusion is closed: {gate['reason']}"]
     return out
@@ -186,7 +190,8 @@ class Job(GpuJob):
     def run(self) -> None:
         """Run every unfinished unit; raises ``Paused`` or ``Infeasible`` when it must stop early."""
         Stop.install()
-        self.log("job", "start", stages=self.stages, limits=self.grant.get("limits"), deadline=self.deadline)
+        self.log("job", "start", stages=self.stages, reference=self.plan["reference"]["arm"],
+                 limits=self.grant.get("limits"), deadline=self.deadline)
         try:
             with self.monitor, decode_pool(int(self.r["decode_workers"])) as pool:
                 self.pool = pool
@@ -341,7 +346,7 @@ class Job(GpuJob):
         files = [folder / x for x in (f"pass-{T.PASSES}.pt", "done.json", "history.csv", "trace.parquet")]
         write_receipt(b, f"fit-{name}", T.code_step(stage), files, {
             "stage": stage, "arm": arm, "seed": seed, "updates": r["update"], "train_seconds": r["train_seconds"],
-            "checkpoint_sha256": r["checkpoint"]["sha256"]})
+            "checkpoint_sha256": r["checkpoint"]["sha256"], "streams": r["streams"]})
         self.log(f"fit-{name}", "complete", train_seconds=round(r["train_seconds"]),
                  seconds=round(time.time() - started))
 
@@ -365,7 +370,7 @@ class Job(GpuJob):
             record["statistics"] = write_proposals(b.a, model.model, part.windows, alphas_of(part), self.device,
                                                    self.pool, path)
         self.intact()
-        write_receipt(b, f"proposals-{name}", "inference", outputs, record)
+        write_receipt(b, f"proposals-{name}", "inference", outputs, record, after=[f"fit-{name}"])
         self.log(f"proposals-{name}", "complete", seconds=round(time.time() - started, 1),
                  maxima=record["statistics"]["total"])
 
@@ -402,8 +407,10 @@ class Job(GpuJob):
             self.intact()
             for arm in T.stage_arms(b, stage):
                 write_receipt(b, f"proposals-{fit_name(arm, seed)}", stage,
-                              [proposals_path(b.s, arm, seed, "primary")], {"stage": stage, "arm": arm, "seed": seed})
-            write_receipt(b, u["receipt"], stage, outputs, {"stage": stage, "seed": seed})
+                              [proposals_path(b.s, arm, seed, "primary")], {"stage": stage, "arm": arm, "seed": seed},
+                              after=[f"head-proposals-s{seed}"])
+            write_receipt(b, u["receipt"], stage, outputs, {"stage": stage, "seed": seed},
+                          after=[f"head-proposals-s{seed}"])
             self.log(u["unit"], "complete", seconds=round(time.time() - started, 1))
 
     def head_table(self, seed: int) -> tuple[pd.DataFrame, Future]:
@@ -414,7 +421,7 @@ class Job(GpuJob):
             part = self.part("head")
             write_proposals(b.a, F.frozen_detector(b, self.plan, seed, self.device), part.windows, alphas_of(part),
                             self.device, self.pool, path)
-            write_receipt(b, unit, "inference", [path])
+            write_receipt(b, unit, "inference", [path], after=["head-part"])
         table = pd.read_parquet(path)
         return table, self.side.submit(self.targets, table)
 
@@ -435,7 +442,7 @@ def penalty_audit(b: RoundB, plan: Mapping[str, Any], seed: int, part: Part, dev
     """
     positions = pd.read_parquet(b.a.layout.manifest / "training.parquet")["frame"].to_numpy(np.int64)
     arm = T.build_arm(b, plan, "bright", "targeted", seed, T.PASSES, device)
-    arm.model.load_state_dict(T.parent_state(b, plan, seed)["model"])
+    arm.model.load_state_dict(T.load_reference(b, plan, seed, int(b.cfg["bright"]["parent_pass"]))["model"])
     arm.model.eval()
     examples, bright, mixed, families = site_examples(b, part, positions), 0, 0, set()
     for a in range(0, len(positions), 16):

@@ -31,11 +31,11 @@ from bragg_spotiflow.round5 import heads as H
 from bragg_spotiflow.round5.measure import Kernels
 from bragg_spotiflow.round7.arrays import Part
 from bragg_spotiflow.round7.predict import BATCH, load_model, proposals_path
-from bragg_spotiflow.round7.training import load_state
 from bragg_spotiflow.roundb import refine as R
 from bragg_spotiflow.roundb.evaluate import reference_table
 from bragg_spotiflow.roundb.headpart import alphas_of
 from bragg_spotiflow.roundb.settings import RoundB
+from bragg_spotiflow.roundb.training import PASSES, load_reference
 
 
 def frozen_detector(b: RoundB, plan: Mapping[str, Any], seed: int, device: str) -> torch.nn.Module:
@@ -45,7 +45,7 @@ def frozen_detector(b: RoundB, plan: Mapping[str, Any], seed: int, device: str) 
 
         frozen_detector(b, plan, 1, "cuda").training        # False
     """
-    return load_model(b.a, load_state(b.a, plan["reference"]["arm"], seed), seed, device)
+    return load_model(b.a, load_reference(b, plan, seed, PASSES), seed, device)
 
 
 def frame_bounds(table: pd.DataFrame, frames: int) -> np.ndarray:

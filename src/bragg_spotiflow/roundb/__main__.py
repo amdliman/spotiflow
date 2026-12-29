@@ -17,7 +17,7 @@ from pathlib import Path
 
 from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.roundb.parents import NotReady
-from bragg_spotiflow.roundb.settings import RoundB, load_roundb
+from bragg_spotiflow.roundb.settings import DEFAULT, RoundB, load_roundb
 
 
 def run_gpu(b: RoundB, device: str, hours: str | None, stages: list[str]) -> int:
@@ -61,18 +61,21 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--stages", type=lambda x: x.split(","), default=["auto"])
         p.add_argument("--gpu-hours", default=None)
         p.add_argument("--approve", default="", help="the PI's reason to run a stage that Round A does not support")
-    sub.add_parser("make-smoke").add_argument("folder", type=Path)
+        p.add_argument("--config", type=Path, default=None, help="default: BRAGG_ROUNDB_CONFIG or configs/roundb.yaml")
+    small = sub.add_parser("make-smoke")
+    small.add_argument("folder", type=Path)
+    small.add_argument("--config", type=Path, default=DEFAULT)
     args = parser.parse_args(argv)
     if args.command == "make-smoke":
         from bragg_spotiflow.roundb.smoke import make_smoke
 
-        for key, value in make_smoke(args.folder).items():
+        for key, value in make_smoke(args.folder, args.config).items():
             print(f"export {key}={value}")
         return 0
     from bragg_spotiflow.round7.budget import BudgetError
     from bragg_spotiflow.round7.launch import Refused
 
-    b = load_roundb()
+    b = load_roundb(args.config)
     try:
         if args.command == "launch":
             from bragg_spotiflow.roundb import launch

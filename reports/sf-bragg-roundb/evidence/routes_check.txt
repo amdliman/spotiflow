@@ -1,0 +1,13 @@
+Round A keeps Original; its routes, computed again, equal branches.json: True
+roundb.yaml: reference Original, chosen by Round A; next comparison: candidate formation; budget folder sf-bragg-roundb-budget
+  candidate formation: supported. weak sites: plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.3 and 0.1 points, below the minimum of 5
+  candidate ranking: supported. plausible benefit of 7.7 and 8.0 points in the two seeds, minimum 3, with a perfect ranking
+  bright errors: supported. plausible benefit of 74.2 and 74.7 % of these errors in the two seeds, minimum 15
+  set detector: unresolved. plausible benefit of 5.7 and 5.1 points in the two seeds, minimum 3; candidate formation has to be tested first
+  subpixel refinement: unsupported. recall within 1 px: plausible benefit of only 2.5 and 2.3 points, below the minimum of 3
+roundb_mixed.yaml: reference Mixed, chosen by PI, 2026-12-29; next comparison: candidate formation; budget folder sf-bragg-roundb-budget
+  candidate formation: supported. weak sites: plausible benefit of 6.7 and 5.9 points in the two seeds, minimum 3; close pairs: plausible benefit of only 0.7 and 0.3 points, below the minimum of 5
+  candidate ranking: supported. plausible benefit of 8.7 and 10.6 points in the two seeds, minimum 3, with a perfect ranking
+  bright errors: supported. plausible benefit of 84.2 and 83.6 % of these errors in the two seeds, minimum 15
+  set detector: unresolved. plausible benefit of 6.7 and 6.0 points in the two seeds, minimum 3; candidate formation has to be tested first
+  subpixel refinement: supported. recall within 1 px: plausible benefit of 3.4 and 3.3 points in the two seeds, minimum 3

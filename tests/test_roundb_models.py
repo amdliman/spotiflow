@@ -38,7 +38,7 @@ def test_both_context_arms_start_as_the_reference_and_match_in_size(b: RoundB) -
     x, angle = torch.rand(1, 1, 256, 256), torch.tensor([2.0])
     reference = detector_model(b.a, 0).eval()
     shared, expected = reference.state_dict(), reference(x, angle, None, supervised=4)[0]
-    sizes = {}
+    sizes, new = {}, {}
     for kind in ("conv", "attention"):
         model = C.context_model(b, 0, kind).eval()
         out = model(x, angle, None, supervised=4)[0]
@@ -47,7 +47,13 @@ def test_both_context_arms_start_as_the_reference_and_match_in_size(b: RoundB) -
         state = model.state_dict()
         assert all(torch.equal(state[k], v) for k, v in shared.items())
         sizes[kind] = count(model) - count(reference)
+        new[kind] = {k.rpartition(".enter.")[2]: v for k, v in state.items() if ".enter." in k and k not in shared}
     assert abs(sizes["conv"] / sizes["attention"] - 1) < 0.002
+    # The feed-forward part is the same in both blocks, so it must not start from two different draws.
+    assert new["conv"].keys() == new["attention"].keys() and "weight" in new["conv"]
+    assert all(torch.equal(v, new["attention"][k]) for k, v in new["conv"].items())
+    again = C.context_model(b, 1, "conv").state_dict()
+    assert not any(torch.equal(v, new["conv"]["weight"]) for k, v in again.items() if k.endswith(".enter.weight"))
 
 
 def test_attention_reaches_every_token_and_the_control_does_not() -> None:
@@ -106,6 +112,18 @@ def test_padding_keeps_all_sites_and_times_cover_the_three_steps() -> None:
     times = D.training_times(100, 3, g)
     for k in range(3):
         assert ((times[k] >= k / 3) & (times[k] <= (k + 1) / 3)).all()
+
+
+@pytest.mark.parametrize(("times", "levels"), [([1, 2 / 3, 1 / 3], [64, 16, 4]), ([1, 0.5, 0], [64, 8, 1])])
+def test_the_noise_of_the_inference_inputs_follows_from_the_times(b: RoundB, times: list[float], levels: list[float]
+                                                                  ) -> None:
+    p = D.Process.build(b.cfg["set"]["diffusion"])
+    keep, sigma = p.level(torch.tensor(times, dtype=torch.float64))
+    assert torch.allclose(sigma, torch.tensor(levels, dtype=torch.float64)) and torch.all(keep == 1)
+    # The clean center keeps its full weight at the highest noise, so the start is an assumption, not the exact end.
+    noise = torch.randn(20000, 1, 2, generator=torch.Generator().manual_seed(0))
+    near = p.noisy(torch.full((20000, 1, 2), 32.0), torch.ones(20000), noise)[..., 0]
+    assert float((near < 64).float().mean()) == pytest.approx(0.625, abs=0.015)          # uniform centers: 0.25
 
 
 def test_start_noise_belongs_to_the_frame_and_not_to_the_batch() -> None:
@@ -269,6 +287,21 @@ def test_refiners_start_neutral_learn_a_shift_and_keep_finite_gradients(b: Round
         optimizer.step()
     moved, _ = R.corrected(kind, refiner(patches), center, cfg)
     assert torch.allclose(moved - center, target, atol=0.05)
+
+
+@pytest.mark.parametrize("kind", ["flow_l1", "flow_chord", "flow_geodesic"])
+def test_flow_refiners_survive_the_far_pole_and_vectors_without_a_direction(b: RoundB, kind: str) -> None:
+    cfg = b.cfg["refine"]
+    # Zero, tiny, on the far pole, next to it, exact, and a correction beyond the limit, normalized as in the network.
+    raw = torch.tensor([[0.0, 0, 0], [1e-20, 0, 0], [-1, 0, 0], [-1, 1e-6, 0], [1, 0, 0], [-0.6, -0.8, 0]],
+                       requires_grad=True)
+    target = torch.tensor([[0.3, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.5, 0.0]])
+    loss = R.refine_loss(kind, R.unit(raw), target, cfg)
+    loss.backward()
+    assert torch.isfinite(loss) and torch.isfinite(raw.grad).all()
+    moved, status = R.corrected(kind, R.unit(raw).detach(), torch.full((6, 2), 100.0), cfg)
+    assert torch.isfinite(moved).all() and (moved - 100).norm(dim=1).max() <= 2.0 + 1e-4
+    assert (status[2:4] != R.REFINED).all() and torch.equal(moved[2:4], torch.full((2, 2), 100.0))
 
 
 def test_unusable_corrections_fall_back(b: RoundB) -> None:

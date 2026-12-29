@@ -23,7 +23,7 @@ from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.round7.launch import Refused, accounts, free_space, sbatch
 from bragg_spotiflow.roundb import budget as B
 from bragg_spotiflow.roundb import work as W
-from bragg_spotiflow.roundb.parents import NotReady, load_plan, resolve, suggested
+from bragg_spotiflow.roundb.parents import NotReady, load_plan, resolve, routing, suggested
 from bragg_spotiflow.roundb.settings import RoundB, receipt
 
 ORDER = ("prepare", "gpu", "post")
@@ -54,16 +54,17 @@ def command(b: RoundB, job: str, stages: Sequence[str], seconds: int, token: str
     """
     r, scripts = b.cfg["resources"], b.s.layout.project / "slurm"
     name = f"{B.PREFIX}gpu-{token}" if job == "gpu" else B.PREFIX + job
+    config = f"BRAGG_ROUNDB_CONFIG={b.path}"                  # the jobs must read the configuration of this plan
     common = ["-t", B.hms(seconds) if job == "gpu" else str(r[f"{job}_walltime"]), "-J", name,
               "-o", f"{b.s.layout.logs}/slurm/%x-%j.out", "--no-requeue",
               *([f"--dependency=afterok:{after}", "--kill-on-invalid-dep=yes"] if after else [])]
     if job == "gpu":
         return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared"), "--gpus=1", "-c",
-                str(r["gpu_cpus"]), *common, f"--export=ALL,{B.TOKEN}={token}", str(scripts / "roundb_gpu.sbatch"),
-                "--stages", ",".join(stages), "--gpu-hours", f"{cap / 3600:.6f}"]
+                str(r["gpu_cpus"]), *common, f"--export=ALL,{config},{B.TOKEN}={token}",
+                str(scripts / "roundb_gpu.sbatch"), "--stages", ",".join(stages), "--gpu-hours", f"{cap / 3600:.6f}"]
     return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", "shared"), "-c",
-            str(r[f"{job}_cpus"]), *common, "--export=ALL", str(scripts / "roundb_cpu.sbatch"), job, "--stages",
-            ",".join(stages)]
+            str(r[f"{job}_cpus"]), *common, f"--export=ALL,{config}", str(scripts / "roundb_cpu.sbatch"), job,
+            "--stages", ",".join(stages)]
 
 
 def active_jobs(scheduler: B.Scheduler) -> dict[str, str]:
@@ -102,7 +103,7 @@ def launch(b: RoundB, mode: str, stages: Sequence[str], hours: float | str | Non
     cap = B.cap_seconds(hours, float(r["gpu_hours_ceiling"]))
     stages = suggested(b) if list(stages) == ["auto"] else list(stages)
     if not stages:
-        raise Refused("Round A recommends no further comparison; name the stages and an approval to run one anyway")
+        raise Refused("the routes recommend no further comparison; name the stages and an approval to run one anyway")
     with B.launch_lock(folder) if kind == "all" else nullcontext():
         active = active_jobs(scheduler)
         if active:
@@ -112,7 +113,22 @@ def launch(b: RoundB, mode: str, stages: Sequence[str], hours: float | str | Non
         closed = W.closed_stages(b, plan, stages)
         if closed:
             raise Refused("; ".join(closed))
+        print(describe(plan))
         return _chain(b, kind, stages, cap, environment, scheduler)
+
+
+def describe(plan: Mapping[str, Any]) -> str:
+    """The reference arm, who chose it and the routes that follow from it, in the words of every mode.
+
+    .. code-block:: python
+
+        describe(load_plan(b))
+    """
+    head, own = plan["reference"], plan["configuration"]
+    return (f"{own['experiment_id']} ({own['file']}, fingerprint {own['science_sha256'][:12]}): reference "
+            f"{head['arm']}, chosen by {head['chosen_by']}; Round A decision: {head['round_a']['arm']}\n"
+            f"  next comparison: {plan['next_comparison']}; routes: "
+            + ", ".join(f"{k} {v}" for k, v in plan["routes"].items()))
 
 
 def _chain(b: RoundB, kind: str, stages: Sequence[str], cap: int, environment: Mapping[str, str],
@@ -174,9 +190,13 @@ def status(b: RoundB, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
 
         status(load_roundb())["round_a"]
     """
-    out: dict[str, Any] = {"experiment": b.cfg["experiment_id"], "root": str(b.root)}
+    out: dict[str, Any] = {"experiment": b.cfg["experiment_id"], "configuration": str(b.path), "root": str(b.root)}
     try:
-        out["round_a"] = {"finished": True, "suggested_stages": suggested(b)}
+        known = routing(b)
+        out["round_a"] = {"finished": True, "decision": known["reference"]["round_a"]["arm"]}
+        out["reference"] = known["reference"]["arm"]
+        out["routes"] = {r["route"]: r["status"] for r in known["routes"]}
+        out["suggested_stages"] = suggested(b)
     except (NotReady, Blocked) as err:
         return out | {"round_a": {"finished": False, "reason": str(err)}}
     try:
@@ -199,4 +219,4 @@ def status(b: RoundB, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
     return out
 
 
-__all__ = ["ORDER", "active_jobs", "command", "finished", "launch", "status"]
+__all__ = ["ORDER", "active_jobs", "command", "describe", "finished", "launch", "status"]

@@ -1,7 +1,9 @@
 """What Round B takes from Round A: reference arm, verified checkpoints, supported routes and the number of queries.
 
-Nothing here is a free choice. A missing or stale Round A record raises, and a comparison whose route Round A does not
-support is refused unless the PI's reason for running it anyway is given; that reason becomes part of the plan.
+The reference arm is that of Round A unless a configuration of its own names another one with a rationale. The routes
+then follow from the saved Round A tables of that arm; the Round A decision is quoted and never changed. A missing or
+stale Round A record raises, and a comparison whose route the reference does not support is refused unless the PI's
+reason for running it anyway is given; that reason becomes part of the plan.
 
 .. code-block:: python
 
@@ -20,12 +22,13 @@ import pandas as pd
 
 from bragg_spotiflow.a8.training_cache import LabelCache
 from bragg_spotiflow.config import json_sha256, read_json, sha256_file, write_json
+from bragg_spotiflow.round7 import routing as R7
 from bragg_spotiflow.round7 import settings as S7
 from bragg_spotiflow.round7.census import ANGLES
 from bragg_spotiflow.round7.controls import ceiling
 from bragg_spotiflow.round7.prepare import verify_protocol
 from bragg_spotiflow.round7.settings import KINDS, fit_name
-from bragg_spotiflow.roundb.settings import RoundB, receipt, write_receipt
+from bragg_spotiflow.roundb.settings import RoundB, receipt, science_sha256, write_receipt
 
 
 class NotReady(RuntimeError):
@@ -107,28 +110,57 @@ def reference_state(b: RoundB, arm: str) -> dict[str, Any]:
     return out
 
 
-def route_status(b: RoundB, branches: Mapping[str, Any], stage: str) -> dict[str, Any]:
-    """Status and reason of the Round A route behind a stage.
+def routing(b: RoundB) -> dict[str, Any]:
+    """The reference arm of this experiment beside the Round A decision, with the routes and next comparison for it.
+
+    For another arm than that of Round A the declared rules are applied again to the saved Round A tables of that arm:
+    ``branches.json`` holds the losses of the arm that Round A kept, not of this one.
+
+    Raises
+    ------
+    NotReady
+        If the routes or one of the tables behind them are missing, stale or changed.
 
     .. code-block:: python
 
-        route_status(b, branches, "ranking")["status"]        # 'supported', 'unsupported' or 'unresolved'
+        routing(b)["reference"]["arm"], routing(b)["next_comparison"]["route"]
     """
-    row = next(r for r in branches["routes"] if r["route"] == b.cfg["stages"][stage])
+    a, chosen = b.a, b.cfg["reference"]
+    if S7.receipt(a, "branches", hashes=True) is None:
+        raise NotReady("Round A has not written its routes yet")
+    record = read_json(a.layout.root / "branches.json")
+    decided, arm = record["reference"], chosen["arm"] or record["reference"]["arm"]
+    out = {"reference": {"arm": arm, "round_a": decided, "chosen_by": "Round A"}, "routes": record["routes"],
+           "next_comparison": record["next_comparison"]}
+    if arm != decided["arm"]:
+        old = [n for n in ("diagnostics", "diagnostics-shared", "primary") if S7.receipt(a, n, hashes=True) is None]
+        if old:
+            raise NotReady(f"the Round A tables behind the routes of {arm} are missing or changed: {', '.join(old)}")
+        rows = R7.routes(a, R7.tables(a, arm))
+        out |= {"routes": rows, "next_comparison": R7.recommend(rows, a.r7["rules"])}
+        out["reference"] |= {"chosen_by": chosen.get("approved") or "configuration", "rationale": chosen["rationale"]}
+    return out
+
+
+def route_status(b: RoundB, known: Mapping[str, Any], stage: str) -> dict[str, Any]:
+    """Status and reason of the route behind a stage, from :func:`routing`.
+
+    .. code-block:: python
+
+        route_status(b, routing(b), "ranking")["status"]        # 'supported', 'unsupported' or 'unresolved'
+    """
+    row = next(r for r in known["routes"] if r["route"] == b.cfg["stages"][stage])
     return {k: row[k] for k in ("route", "status", "reason", "primary_benefit")}
 
 
 def suggested(b: RoundB) -> list[str]:
-    """The stage of the single next comparison that Round A recommends, or nothing.
+    """The stage of the single next comparison that the routes of the reference arm recommend, or nothing.
 
     .. code-block:: python
 
         suggested(b)        # ['context']
     """
-    path = b.a.layout.root / "branches.json"
-    if S7.receipt(b.a, "branches", hashes=True) is None:
-        raise NotReady("Round A has not written its routes yet")
-    route = read_json(path)["next_comparison"]["route"]
+    route = routing(b)["next_comparison"]["route"]
     return [k for k, v in b.cfg["stages"].items() if v == route and k != "diffusion"]
 
 
@@ -153,19 +185,21 @@ def resolve(b: RoundB, stages: Sequence[str], approval: str = "", save: bool = T
     for name in ("verified", "branches"):
         if S7.receipt(a, name) is None:
             raise NotReady(f"Round A is not finished: its receipt '{name}' is missing or stale")
-    branches = read_json(a.layout.root / "branches.json")
-    arm = branches["reference"]["arm"]
-    status = {k: route_status(b, branches, k) for k in stages}
+    known = routing(b)
+    arm = known["reference"]["arm"]
+    status = {k: route_status(b, known, k) for k in stages}
     refused = [f"{k} ({v['status']}: {v['reason']})" for k, v in status.items() if v["status"] != "supported"]
     if refused and not approval:
-        raise NotReady("Round A does not support " + "; ".join(refused))
+        raise NotReady(f"Round A does not support, with {arm} as the reference: " + "; ".join(refused))
     identity = {"round7_protocol": protocol["identity_sha256"], "reference_arm": arm,
                 "checkpoints": reference_state(b, arm), "queries": query_count(b)}
     if {"set", "diffusion"} & set(stages) and identity["queries"]["value"] is None:
         raise NotReady("no tabulated number of queries covers the dense frames; a set detector is infeasible")
-    plan = {"identity": identity, "identity_sha256": json_sha256(identity), "reference": branches["reference"],
-            "queries": identity["queries"], "routes": {r["route"]: r["status"] for r in branches["routes"]},
-            "requested": {}}
+    plan = {"identity": identity, "identity_sha256": json_sha256(identity), "reference": known["reference"],
+            "configuration": {"experiment_id": b.cfg["experiment_id"], "file": b.path.name,
+                              "science_sha256": science_sha256(b)},
+            "queries": identity["queries"], "routes": {r["route"]: r["status"] for r in known["routes"]},
+            "next_comparison": known["next_comparison"]["route"], "requested": {}}
     if path.is_file():
         old = read_json(path)
         if old["identity_sha256"] != plan["identity_sha256"] and any(b.s.layout.fits.glob("*/*/fit.json")):
@@ -191,4 +225,4 @@ def load_plan(b: RoundB) -> dict[str, Any]:
 
 
 __all__ = ["NotReady", "choose_queries", "load_plan", "query_count", "reference_state", "resolve", "route_status",
-           "suggested", "training_counts"]
+           "routing", "suggested", "training_counts"]

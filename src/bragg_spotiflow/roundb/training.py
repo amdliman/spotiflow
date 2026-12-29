@@ -33,7 +33,7 @@ from bragg_spotiflow.round5.training import loader
 from bragg_spotiflow.round7.arrays import Part, load_part
 from bragg_spotiflow.round7.sampler import stream_sha256
 from bragg_spotiflow.round7.settings import KINDS, fit_name, utc
-from bragg_spotiflow.round7.training import FitData, Progress, fit_data, keep_state, load_state
+from bragg_spotiflow.round7.training import FitData, Progress, fit_data, keep_state
 from bragg_spotiflow.roundb.arms import ContextArm, PenaltyArm, SetArm, center_tables, site_examples
 from bragg_spotiflow.roundb.setloss import finish_assignment, set_loss, start_assignment
 from bragg_spotiflow.roundb.settings import RoundB, code_digest, science_sha256
@@ -90,7 +90,7 @@ def build_arm(b: RoundB, plan: Mapping[str, Any], stage: str, arm: str, seed: in
         kernels = Kernels.load(b.a.layout.measure / "kernels.npz")
         return PenaltyArm(b, kernels, arm, seed, horizon, horizon // PASSES, device)
     # One trained encoder per seed for D0 to D3; it is fine-tuned with the new parts, which start from random values.
-    start = load_state(b.a, plan["reference"]["arm"], seed)["model"]
+    start = load_reference(b, plan, seed, PASSES)["model"]
     return SetArm(b, arm, seed, horizon, device, int(plan["queries"]["value"]), start)
 
 
@@ -161,8 +161,8 @@ def fit_signature(b: RoundB, plan: Mapping[str, Any], stage: str, arm: str, seed
                         "streams": [data.schedule.digest(reference, seed, j) for j in range(PASSES)]})
 
 
-def parent_state(b: RoundB, plan: Mapping[str, Any], seed: int) -> dict[str, Any]:
-    """The complete state of the reference fit after the parent pass, verified against the plan.
+def load_reference(b: RoundB, plan: Mapping[str, Any], seed: int, passes: int) -> dict[str, Any]:
+    """The complete state of the reference fit after some passes, verified against the plan.
 
     Raises
     ------
@@ -171,9 +171,9 @@ def parent_state(b: RoundB, plan: Mapping[str, Any], seed: int) -> dict[str, Any
 
     .. code-block:: python
 
-        parent_state(b, plan, 0)["state"]["update"]        # 2004
+        load_reference(b, plan, 0, 2)["state"]["update"]        # 2004
     """
-    arm, j = plan["reference"]["arm"], int(b.cfg["bright"]["parent_pass"])
+    arm, j = plan["reference"]["arm"], int(passes)
     path, known = b.a.layout.fit_dir(arm, seed) / f"pass-{j}.pt", plan["identity"]["checkpoints"][fit_name(arm, seed)]
     if sha256_file(path) != known[f"pass-{j}.pt"]:
         raise RuntimeError(f"{path} differs from the resolved plan")
@@ -227,12 +227,13 @@ def run_arm(b: RoundB, plan: Mapping[str, Any], stage: str, arm_name: str, seed:
         state = saved["state"]
     else:
         if stage == "bright":
-            restore(parent_state(b, plan, seed))
+            restore(load_reference(b, plan, seed, int(b.cfg["bright"]["parent_pass"])))
         write_json(fit_dir / "fit.json", {
             "stage": stage, "arm": arm_name, "seed": seed, "signature": signature, "init": arm.init,
             "numerics": numerics, "first_update": first, "horizon": horizon, "updates_per_pass": per_pass,
             "effective_batch": eff, "optimizer": {k: t[k] for k in ("lr", "min_lr", "weight_decay", "betas")},
             "data": data.signature, "slots_of": reference, "queries": getattr(arm, "queries", None),
+            "times": getattr(arm, "times", None), "input_noise_px": getattr(arm, "input_noise_px", None),
             "parameters": sum(p.numel() for p in arm.model.parameters())})
     with open(fit_dir / "starts.jsonl", "a") as fh:
         fh.write(json.dumps({"utc": utc(), "update": state["update"], "host": socket.gethostname(),
@@ -350,5 +351,5 @@ def load_arm(b: RoundB, plan: Mapping[str, Any], stage: str, arm: str, seed: int
     return out
 
 
-__all__ = ["PASSES", "TRAINED", "SetProgress", "build_arm", "code_step", "fit_signature", "load_arm", "parent_state",
+__all__ = ["PASSES", "TRAINED", "SetProgress", "build_arm", "code_step", "fit_signature", "load_arm", "load_reference",
            "run_arm", "stage_arms", "stage_data"]

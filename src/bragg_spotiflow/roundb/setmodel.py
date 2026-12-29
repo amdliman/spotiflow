@@ -196,7 +196,7 @@ class SetDetector(nn.Module):
 
     .. code-block:: python
 
-        SetDetector(b, "D3", 0, load_state(b.a, "Original", 0)["model"])
+        SetDetector(b, "D3", 0, load_reference(b, plan, 0, 4)["model"])
     """
 
     def __init__(self, b: RoundB, arm: str, seed: int, encoder_state: Mapping[str, torch.Tensor]) -> None:

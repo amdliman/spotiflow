@@ -1,5 +1,8 @@
 # Round B: what was checked before any training (2026-12-29)
 
+> This page describes commit `6530815`, the state before the independent review, and is kept as it was. The review, what was
+> confirmed and what changed: [review_response.md](review_response.md).
+
 For the independent review of branch `round-b`. No Round B model has been trained, no job was submitted and no GPU time was
 used. So this page shows that the code works on a CPU. It says nothing about whether any of the methods helps.
 

@@ -38,14 +38,14 @@ class TinyWorld:
     part: Any
 
 
-def tiny_roundb(root: Path) -> RoundB:
+def tiny_roundb(root: Path, config: Path | None = None) -> RoundB:
     """Round B settings on :func:`round7_helpers.tiny_round7`: small decoder, a checkpoint after every update.
 
     .. code-block:: python
 
         tiny_roundb(tmp_path).a.layout.root
     """
-    b = load_roundb()
+    b = load_roundb(config)
     a, cfg = with_kernels(tiny_round7(root)), copy.deepcopy(b.cfg)
     cfg["set"] |= {"width": 32, "layers": 1, "feed_forward": 32}
     cfg["refine"] |= {"width": 16, "epochs": 2, "frames_per_batch": 4}
@@ -55,7 +55,7 @@ def tiny_roundb(root: Path) -> RoundB:
     return RoundB(a, replace(a, layout=layout), cfg, b.path)
 
 
-def tiny_world(root: Path, fits: bool = True) -> TinyWorld:
+def tiny_world(root: Path, fits: bool = True, arm: str = "Original") -> TinyWorld:
     """Four parents at one depth, two updates of two frames per pass, and the finished reference fit of seed 0.
 
     .. code-block:: python
@@ -67,12 +67,12 @@ def tiny_world(root: Path, fits: bool = True) -> TinyWorld:
     kept = pd.DataFrame({"parent_uuid": [f"p{i}" for i in range(4)], "depth_index": 0, "phase": range(4)})
     schedule = S.Schedule(kept, part.frames, PATTERN, "sf-bragg-round7", angles=(1,))
     data = T7.make_fit_data(b.a, part, schedule, "synthetic")
-    plan = {"identity_sha256": "tiny", "reference": {"arm": "Original"}, "queries": {"value": 60},
+    plan = {"identity_sha256": "tiny", "reference": {"arm": arm}, "queries": {"value": 60},
             "identity": {"checkpoints": {}}}
     if fits:
-        done = T7.run_fit(b.a, "Original", 0, data, "cpu")
-        folder = b.a.layout.fit_dir("Original", 0)
-        plan["identity"]["checkpoints"]["Original-s0"] = {
+        done = T7.run_fit(b.a, arm, 0, data, "cpu")
+        folder = b.a.layout.fit_dir(arm, 0)
+        plan["identity"]["checkpoints"][f"{arm}-s0"] = {
             f"pass-{j}.pt": sha256_file(folder / f"pass-{j}.pt") for j in (2, 4)} | {
                 "passes": 4, "updates_per_pass": done["updates_per_pass"]}
     b.root.mkdir(parents=True, exist_ok=True)

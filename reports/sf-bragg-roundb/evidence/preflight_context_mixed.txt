@@ -1,0 +1,13 @@
+sf-bragg-roundb-mixed (roundb_mixed.yaml, fingerprint 48874c0239a4): reference Mixed, chosen by PI, 2026-12-29; Round A decision: Original
+  next comparison: candidate formation; routes: candidate formation supported, candidate ranking supported, bright errors supported, set detector unresolved, subpixel refinement supported
+Round B (sf-bragg-roundb-mixed), stages: context
+  GPU budget: 4.00 h; used 0.00 h, reserved 0.00 h, left 4.00 h
+  GPU time: 0.67 h expected, 0.85 h with margin (prices: measured in job 64075300, with assumed factors per stage)
+Slurm accepts all 2 requests (--test-only)
+exit 0
+
+The same with all --dry-run:
+sbatch -A <gpu account> -C 'gpu&hbm40g' -q shared --gpus=1 -c 32 -t 00:52:00 -J sfbb-gpu-aef9ad64 -o /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-roundb-mixed/logs/slurm/%x-%j.out --no-requeue --export=ALL,BRAGG_ROUNDB_CONFIG=/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/configs/roundb_mixed.yaml,BRAGG_ROUNDB_TOKEN=aef9ad64 /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/roundb_gpu.sbatch --stages context --gpu-hours 4.000000
+sbatch -C cpu -q shared -c 64 -t 00:45:00 -J sfbb-post -o /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs/sf-bragg-roundb-mixed/logs/slurm/%x-%j.out --no-requeue '--dependency=afterok:<gpu>' --kill-on-invalid-dep=yes --export=ALL,BRAGG_ROUNDB_CONFIG=/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/configs/roundb_mixed.yaml /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/roundb_cpu.sbatch post --stages context
+dry run: nothing was submitted, recorded or written
+exit 0

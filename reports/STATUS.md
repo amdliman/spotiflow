@@ -1,7 +1,7 @@
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 
-Stage: **in independent review (2026-12-29). Nothing was submitted, no GPU time was used and no real fit exists. Round 7
-(Round A) is verified; the PI still has to choose the reference arm.**
+Stage: **`context` with Mixed as reference is prepared and waits for the approval of its launch (2026-12-29). Nothing was
+submitted, no GPU time was used and no real fit exists. Round 7 (Round A) is verified and unchanged.**
 
 Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: README, *Round B*.
 
@@ -18,6 +18,18 @@ Brief: `prompts/Spotiflow_Round_7_Agent_Prompt.md`, Sections 5 to 9. Usage: READ
 
 On 2026-12-29 the PI asked to push `round-b` to GitHub for an independent review by another agent. No merge, no job.
 
+## PI decisions (2026-12-29, after the review)
+
+1. **Reference arm: Mixed, for an exploratory Round B.** The conclusions of Round A stay as they are: Original under the
+   declared rule. Experiment `sf-bragg-roundb-mixed`, `configs/roundb_mixed.yaml`. The choice came after the validation
+   results, so every result of the round is a lead and no confirmation.
+2. **The recommendations of the review are to be implemented** after a check of every point. The angle conditioning (FiLM)
+   stays in all architectures. R2, artificial rotations and lattice assumptions stay excluded.
+3. **First experiment: `context`,** attention against the matched convolution. 4 GPU-hours for the whole round, few jobs.
+4. **Commit and push to `round-b`; no merge and no job.** The launch needs its own approval.
+
+What the review found, what was confirmed and what changed: `reports/sf-bragg-roundb/review_response.md`.
+
 ## Stage definition
 
 - **Hypotheses.** One per stage: neighbors help to rank candidates (R3 against R1); a correction from local features brings
@@ -26,12 +38,15 @@ On 2026-12-29 the PI asked to push `round-b` to GitHub for an independent review
   against a convolution block of equal size); communication between movable centers forms better candidates (D1 against D0);
   denoising adds to that (D3 against D1, interaction from all four arms).
 - **Physical assumptions and units.** Those of Round 7. Distances are detector pixels, corrections at most 2 px.
-- **Baseline.** The Round 7 fit of the same seed: Mixed if Round A adopts it, otherwise Original.
+- **Baseline.** The Round 7 fit of the same seed: Mixed (PI decision of 2026-12-29). `configs/roundb.yaml` still follows
+  Round A and would take Original.
 - **Acceptance (validation, primary panel, seeds 0 and 1, paired whole-family bootstrap, 2,000 draws, seed 0).** The Round 7
   rule with these minima: weak recall +0.030, pairs +0.050, bright errors at common recall -15%, median center error -10%.
   Safeguards of -0.010 on visible and bright true sites. In addition: better distinct coverage with equally long
   candidate lists for `context`, `set` and `diffusion`; no higher 90th percentile of the center error for `refine`; for
-  `bright` the safeguards also at common recall, and the same direction against the shuffled weights.
+  `bright` the safeguards also at common recall, and the same direction against the shuffled weights. Since the review: a
+  weak-site gain with more bright errors at 50 false positives per frame is held for review, and a stage replaces the
+  reference only if its candidate also beats the unchanged reference.
 - **Data.** Detector training, order of the frames and the validation panel are those of Round 7. The scorers and refiners
   use the reserved head families, which no detector has seen. Test and withheld families stay closed.
 - **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`: Python 3.12.12, torch 2.14.1+cu130, spotiflow 0.6.5.
@@ -48,12 +63,15 @@ On 2026-12-29 the PI asked to push `round-b` to GitHub for an independent review
 
 ## Concerns and recommendations
 
-- **Reference arm: open decision (2026-12-29).** The verified Round 7 record keeps Original, so the plan takes Original and
-  all arms would train on U views only, while the decision is made on Z and F. There, 79 to 80% of the false positives of
-  Original on F views line up with the image axes (true sites 11%, Mixed 22 to 24%): it repeats the orientation of
-  the U views. Mixed also finds 20 points more visible sites on Z and F, but loses 8.7 points of weak sites on U. Recommendation:
-  start Round B from Mixed. This deviates from the declared rule after the result, so only the PI can decide it, and
-  the code has no switch for it yet. The declared routes recommend `context` with either arm. Numbers: Round 7 record.
+- **Reference arm: Mixed (decided 2026-12-29).** Original trains on U views only, while the decision is made on Z and F: 79 to
+  80% of its false positives on F views line up with the image axes (true sites 11%, Mixed 22 to 24%). Mixed finds 20 points
+  more visible sites on Z and F, but loses 8.7 points of weak sites on U and makes more bright errors at 50 false positives
+  per frame (7.50 against 4.26). The routes recommend `context` with either arm. Numbers: Round 7 record.
+- **The primary endpoint is hard to move.** Mixed finds 5.0% of the weak Z and F sites, so +3 points means 60% more, almost all
+  of it from sites below the visibility cutoff or without a measurable contrast.
+- **Times of the decoder evaluations: open until `set`.** The current [1, 2/3, 1/3] gives inputs with 64, 16 and 4 px of noise,
+  although training covers 1 to 64 px; [1, 0.5, 0] gives 64, 8 and 1 px. All four set detectors use the same clock, so the PI
+  has to fix it before D0 and D1. It does not concern `context`.
 - **Ranking: expect no gain from attention.** Round 5 excluded a useful gain of R3 over R1 (-0.001 [-0.011, +0.008]) with 67
   families, and R3 overfitted them. Now there are 26. Recommendation: run `ranking` only if Round A shows a large coverage
   gap, read it as a repetition on new views, and do not add capacity.
@@ -80,24 +98,29 @@ On 2026-12-29 the PI asked to push `round-b` to GitHub for an independent review
   information, so they form duplicates; all arms share the 2 px suppression to keep the interaction readable.
 - **DiffuDETR's noise schedule does not fit a crowded pattern.** Its last of three steps still has about 37 px of noise, five
   times the disk spacing. The noisy point then lies next to its own site in 2% of the cases, so the assignment, not the
-  noise, defines the target. Default here: 64 to 1 px, geometric in time. `schedule: cosine` restores the published one.
-  Clean-center prediction follows the brief; DiffuDETR predicts the noise.
+  noise, defines the target. Here training covers 1 to 64 px, geometric in time. `schedule: cosine` gives a
+  variance-preserving process, which alone does not reproduce the paper. Clean-center prediction follows the brief;
+  DiffuDETR predicts the noise.
+- **The denoising arms differ in more than denoising.** Starts, training inputs, time schedule and boundary rule change as
+  well, so D3 against D1 measures all of that together. Only D1 against D0 and D3 against D2 isolate one thing, the
+  communication between queries.
 - **Chord and geodesic loss differ little where refinement works.** Chord = 2 sin(angle/2). Against a zero correction the
   angle is 4% larger than the chord at 0.5 px, 11% at 1 px and 24% at 2 px. Both weigh large pixel errors less, by the local
   scale 2/(1+r²): at 2 px one fifth of the weight at zero. That is the wrong direction for the 90th percentile.
   Recommendation: judge `offset` and `flow_l1` first. All four are fitted in one pass, so the other two cost little, but
   they are secondary, as the brief defers the geodesic loss.
 - **Little room for refinement.** The labels are not the limit at 1 mrad: Round 7 found the disks within 0.015 px (median) of
-  the A8 centers. Round A does not support this route with Original: perfect centers would add only 2.5 and 2.3 points of
-  recall within 1 px, below the minimum of 3 (3.4 and 3.3 with Mixed).
+  the A8 centers. With Mixed the route is supported by a small margin: perfect centers would add 3.4 and 3.3 points of
+  recall within 1 px, minimum 3 (2.5 and 2.3 with Original).
 - **Six more comparisons on one validation panel** of 37 families, with two seeds each. A stage that
   succeeds is a lead for one locked test, not a final result.
 
 ## Budget
 
-Ceiling 4.0 GPU-hours for the whole round, failures included; none is used. Prices: Round 6 and Round 5 measurements;
+Ceiling 4.0 GPU-hours for the whole round and all its configurations, failures included; none is used. Prices: Round 6 and Round 5 measurements;
 the factors for the penalty (1.5), the extra block (1.1) and the set detectors (2.5) are assumptions. The GPU job
-measures its own prices at full size before the first fit.
+measures its own prices at full size before the first fit. The table dates from before Round 7 had finished; with its
+measured prices `context` needs 0.67 GPU-hours, 0.85 with margin.
 
 | Stages in one GPU job | Expected GPU-hours | With 20% margin |
 |---|---|---|
@@ -115,11 +138,14 @@ measures its own prices at full size before the first fit.
   adds this record on top of `745bd04`: `configs/roundb.yaml`, `src/bragg_spotiflow/roundb/`, `slurm/launch_roundb.sh`,
   `slurm/roundb_{cpu,gpu}.sbatch`, `tests/test_roundb_*.py`, `tests/roundb_helpers.py`, the README section and this record.
   No Round 7 file changed. Outcome: all arms of the six stages, their controls, the launcher and the evaluation are
-  complete.
+  complete. 2026-12-29, after the review, the commit that adds `reports/sf-bragg-roundb/review_response.md`: Mixed as a
+  separate experiment with routes of its own, the D1 gate also with an approval, results that depend on their inputs, one
+  budget for all configurations, equal feed-forward starts, corrected noise descriptions, and the additional tables and
+  conditions of the evaluation.
 - **Static validation.** 2026-12-28: `ruff check`, `compileall` and `bash -n` pass on all Round B files. The launcher stops
   with "Round A has not written its routes yet", as it should today. Its requests were checked against stand-ins for
   Slurm only; `sbatch --test-only` has to wait for a verified Round 7. 2026-12-29: `ruff check` and `bash -n` pass again, and
-  `sbatch --test-only` accepts the requests of `context`.
+  `sbatch --test-only` accepts the requests of `context`. The same after the review, with Mixed as reference.
 - **Runtime testing.** 2026-12-28, on a login node without a GPU.
   - 86 Round B tests pass. They show, among others: both context arms start with exactly the outputs of the reference;
     a penalty fit without extra weight reproduces the Round 7 fit bit by bit; interrupted D1 and D3 fits continue bit by
@@ -145,6 +171,12 @@ measures its own prices at full size before the first fit.
   - 2026-12-29, before the push: 961 of the 963 tests of the repository pass, among them all 86 of Round B and all 187 of
     Round 7 with its slow chain. One needs a GPU; one of the first detector version needs its own smoke data. Table:
     `reports/sf-bragg-roundb/verification.md`.
+  - 2026-12-29, after the review: 993 of the 995 tests of the repository pass, among them all 118 of Round B and all 187 of
+    Round 7 with its slow chain; the two others need a GPU and separate smoke data. All six stages ran again on a synthetic
+    archive with Mixed as reference; `set` and `diffusion` were refused despite an approval and then run with that check
+    switched off outside the repository. On real frames both context arms and D0 and D1 took two CPU updates with finite,
+    pairwise equal first losses, and every slot shows 2 U, 1 Z and 1 F over four passes. FiLM is active in all arms. The
+    preflight with Mixed passes. All 2,743 Round A files are unchanged. Evidence: `reports/sf-bragg-roundb/`.
   - Not run: anything on a GPU (speed, memory, repeatability on CUDA), and the head part on the real archive.
 - **Defects that the checks found, all fixed.** The refinement stage judged the 90th percentile instead of the median; the
   bright stage lacked the safeguards at common recall and the condition against shuffled weights; the price of the
@@ -153,11 +185,12 @@ measures its own prices at full size before the first fit.
 - **Scientific validation.** Pending. No fit exists and all hypotheses are untested. The numbers of the synthetic run mean
   nothing.
 - **PI approval.** On 2026-12-28 the PI approved the implementation, the start of the set detectors and the local commit,
-  and rejected R2. On 2026-12-29 the PI approved the push of `round-b` for a review. A launch, a merge, a change of the
-  reference arm and any stage that Round 7 does not support are not approved.
-- **Next authorized action.** The independent review of `round-b` (start: `reports/sf-bragg-roundb/verification.md`). After it
-  the PI chooses the reference arm and confirms the first stage. With Original:
-  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh all --stages context`.
+  and rejected R2. On 2026-12-29 the PI approved the push of `round-b` for a review, then Mixed as the exploratory
+  reference, the changes that the review recommends, and their push. A launch, a merge, `set` and `diffusion` are not
+  approved.
+- **Next authorized action.** None that starts a job. The PI decides on the launch of `context` (0.67 GPU-hours expected, 0.85
+  with margin, two jobs):
+  `bash /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/slurm/launch_roundb.sh all --stages context --config configs/roundb_mixed.yaml --gpu-hours 4`.
 
 # Project record — Round 7: native simulations at other orientations (`sf-bragg-round7`)
 

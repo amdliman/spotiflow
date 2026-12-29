@@ -4,12 +4,19 @@ Every arm ends as a proposal table on the primary panel: one per fit, from new i
 with another score or center. The tables are matched again, ranked for U, Z and F and compared with the Round A fit of
 the same seed, with the same family draws. Only the primary panel is used; the additional views stay with Round A.
 
+The common recall targets are those that Round 7 sealed from its Original fits. They serve every arm, also with another
+reference, and a target that an arm does not reach is reported instead of a value.
+
 Beyond Round 7 there are three quantities:
 
 - ``coverage@equal``: weak sites with a candidate of their own when both arms may keep only as many candidates per
   frame as the shorter list has. More candidates alone cannot raise it.
 - ``p90`` and ``median``: center errors of the same detection-site pairs before and after a refinement.
 - the interaction ``(D3 - D2) - (D1 - D0)``.
+
+and three descriptive tables without influence on a decision: all site groups per view and angle with their numbers of
+sites and families, at the threshold of the angle and at the one of the whole view; operating points of every arm; and
+how often false positives line up with the image axes.
 
 .. code-block:: python
 
@@ -24,6 +31,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.spatial import cKDTree
 
 from bragg_spotiflow.config import read_json, write_json
 from bragg_spotiflow.round4.froc import FP, TP
@@ -50,13 +58,20 @@ COMPARISONS = {
     "set": (("D1", "D0"), ("D1", REFERENCE), ("D0", REFERENCE)),
     "diffusion": (("D3", "D1"), ("D3", "D2"), ("D2", "D0"), ("D3", REFERENCE), ("D2", REFERENCE)),
     "refine": (("offset", REFERENCE), ("flow_l1", REFERENCE), ("flow_chord", REFERENCE), ("flow_geodesic", REFERENCE),
-               ("flow_l1", "offset"), ("flow_chord", "flow_l1"), ("flow_geodesic", "flow_l1")),
+               ("flow_l1", "offset"), ("flow_chord", "flow_l1"), ("flow_geodesic", "flow_l1"),
+               ("flow_geodesic", "flow_chord"), ("flow_geodesic", "offset")),
 }
 BENEFIT = {"weak": ("weak@50", "difference"), "pair": ("pair_primary@50", "difference"),
            "bright": ("bright_fp@recall", "reduction"), "localization": ("median", "reduction")}
 COVERED = "coverage@equal"
 NEEDS_COVERAGE = ("context", "set", "diffusion")
 ERROR_BIN, ERROR_TOP = 0.005, 4.0                      # px; two centers of a pair can part by at most 2 + 2 px
+SITES = ("weak", "visible", "visible_weak", "below_cutoff_weak", "undefined_weak", "bright_ref")
+OWN = ("below_cutoff_weak", "undefined_weak")          # weak sites of low and of not measurable contrast
+SHOWN = (*(f"{g}@50" for g in SITES), "all@50", "all@50_1px", "weak@50_1px", "bright_fp@50", "bright_fp@recall",
+         "median", "p90")
+TARGETS = "Round 7 seal: per view, the lower all-site recall of the two Original fits at 50 false positives per frame"
+AXIS_REACH_PX, AXIS_DEG = 20.0, 5.0
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -85,7 +100,7 @@ def score_arm(job: tuple[RoundB, str, int, int]) -> dict[str, Any]:
         score_arm((b, "attention", 0, 8))["maxima_per_frame"]
     """
     b, arm, seed, workers = job
-    unit, name = f"scored-{fit_name(arm, seed)}", fit_name(arm, seed)
+    unit, name, groups = f"scored-{fit_name(arm, seed)}", fit_name(arm, seed), None
     done = receipt(b, unit)
     if done is not None:
         return done["record"]
@@ -102,11 +117,13 @@ def score_arm(job: tuple[RoundB, str, int, int]) -> dict[str, Any]:
         for radius in (float(e["match_radius_px"]), float(e["sensitivity_match_px"])):
             main = radius == e["match_radius_px"]
             ev = S.match_fit(b.s, t, table, radius, pool)
+            groups = groups or S.strata(t)
             checks[f"{radius:g}px"] = S.check_events(t, ev)
             write_table(paths["events" if main else "events_1px"], ev)
             for scope, use in S.scopes(t).items():
                 kind, _, angle = scope.partition("_")
-                c = S.kind_curves(b.s, t, ev, use, radius, S.strata(t) if main and not angle else None)
+                own = groups if main and not angle else {k: groups[k] for k in OWN}
+                c = S.kind_curves(b.s, t, ev, use, radius, own)
                 points += S.point_rows(c, e["fp_marks"], arm=arm, seed=seed, kind=kind, angle=angle or "all",
                                        radius_px=radius)
                 if main and scope == "pooled":
@@ -117,7 +134,7 @@ def score_arm(job: tuple[RoundB, str, int, int]) -> dict[str, Any]:
     record = {"arm": arm, "seed": seed, "checks": checks, "proposals": len(table),
               "maxima_per_frame": len(table) / len(t.ctx.frames), "suppressed": int((table["suppressor_2"] >= 0).sum()),
               "refinement_status": {str(k): int(v) for k, v in table["status"].value_counts().items()}}
-    write_receipt(b, unit, "evaluation", outputs, record)
+    write_receipt(b, unit, "evaluation", outputs, record, after=[f"proposals-{name}"])
     return record
 
 
@@ -227,6 +244,134 @@ def error_draws(t: SplitTables, baseline: pd.DataFrame, tables: Mapping[str, pd.
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Descriptions: views and angles, operating points, axes
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def listed(b: RoundB, ev: pd.DataFrame, points: pd.DataFrame, kind: np.ndarray) -> np.ndarray:
+    """Which events lie above the one threshold of their view that keeps at most 50 false positives per frame.
+
+    .. code-block:: python
+
+        listed(b, events, points, t.ctx.frames["kind"].to_numpy()).sum()
+    """
+    e = b.a.r5["evaluation"]
+    cutoffs = prefix_cutoffs(points, float(e["budget"]), float(e["match_radius_px"]))
+    return ev["logit"].to_numpy(np.float64) >= np.array([cutoffs[k] for k in kind])[ev["frame"].to_numpy()]
+
+
+def view_rows(b: RoundB, t: SplitTables, ev: pd.DataFrame, points: pd.DataFrame, arm: str, seed: int) -> pd.DataFrame:
+    """Recall of every site group and false positives per frame, for each view and each view and angle.
+
+    ``value`` belongs to 50 false positives per frame among exactly these frames. ``shared`` uses the one threshold of
+    the whole view, so an angle gets the false positives that this threshold gives it. ``total`` counts sites, or frames
+    for the two rates.
+
+    .. code-block:: python
+
+        view_rows(b, t, events, points, "attention", 0).query("group == 'visible_weak' and angle == '4'")
+    """
+    e, refs, kind = b.a.r5["evaluation"], t.ctx.refs, t.ctx.frames["kind"].to_numpy()
+    on, frame, status = listed(b, ev, points, kind), ev["frame"].to_numpy(), ev["status"].to_numpy()
+    wrong, hit, site_frame = on & (status == FP), np.zeros(len(refs), bool), refs["frame"].to_numpy()
+    hit[ev["ref"].to_numpy()[on & (status == TP)]] = True
+    errors = {"fp": wrong, "bright_fp": wrong & ev["bright"].to_numpy(bool)}
+    p = points[(points["fp_per_frame"] == e["budget"]) & (points["radius_px"] == e["match_radius_px"])]
+    p, rows = p.set_index(["kind", "angle", "group"]), []
+    for scope, use in S.scopes(t).items():
+        if scope == "pooled":
+            continue
+        view, _, angle = scope.partition("_")
+        for g in (*SITES, *errors):
+            q = p.loc[(view, angle or "all", g)]
+            if g in errors:
+                found, whole = errors[g] & use[frame], int(use.sum())
+            else:
+                member = use[site_frame] & refs[g].to_numpy(bool)
+                found, whole = member & hit, int(member.sum())
+            rows.append({"arm": arm, "seed": seed, "kind": view, "angle": angle or "all", "group": g, "total": whole,
+                         "families": int(q["families"]), "value": float(q["value"]),
+                         "shared": found.sum() / whole if whole else np.nan})
+    return pd.DataFrame(rows)
+
+
+def axis_share(points: np.ndarray, frame: np.ndarray, frames: int) -> float:
+    """Share of points whose nearest neighbor within 20 px lies within 5 degrees of an image row or column.
+
+    Random directions give 10 / 90. It describes finished detections; no model, target or decision uses it.
+
+    .. code-block:: python
+
+        axis_share(np.array([[0, 0], [0, 7], [0, 14], [0, 21], [0, 28]]), np.zeros(5, int), 1)        # 1.0
+    """
+    order = np.argsort(frame, kind="stable")
+    good = total = 0
+    for (own,) in by_frame([points[order]], frame[order], frames):
+        if len(own) < 5:
+            continue
+        distance, nearest = cKDTree(own).query(own, 2)
+        step = (own[nearest[:, 1]] - own)[distance[:, 1] < AXIS_REACH_PX]
+        angle = np.degrees(np.arctan2(step[:, 0], step[:, 1])) % 90.0
+        good, total = good + int((np.minimum(angle, 90.0 - angle) <= AXIS_DEG).sum()), total + len(step)
+    return good / total if total else float("nan")
+
+
+def describe_arm(job: tuple[RoundB, str, int, bool]) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """:func:`view_rows` of one fit and the axis shares of its errors on F views (a pool task).
+
+    The last entry says whether the fit is the reference of Round A.
+
+    .. code-block:: python
+
+        describe_arm((b, "Mixed", 0, True))[1]["false_positives"]
+    """
+    b, arm, seed, old = job
+    s, t = b.a if old else b.s, S.load_context(b.s, "primary")
+    kind = t.ctx.frames["kind"].to_numpy()
+    ev = S.load_events(s, arm, seed, "primary", columns=["frame", "site", "logit", "status", "ref", "bright"])
+    points = pd.read_parquet(S.result_paths(s, arm, seed, "primary")["points"])
+    table = pd.read_parquet(proposals_path(s, arm, seed, "primary"), columns=["frame", "site", "row", "col"])
+    frame, refs = ev["frame"].to_numpy(), t.ctx.refs
+    wrong = listed(b, ev, points, kind) & (ev["status"].to_numpy() == FP) & (kind[frame] == "F")
+    at = np.searchsorted(table["frame"].to_numpy(), frame[wrong]) + ev["site"].to_numpy()[wrong]
+    here = kind[refs["frame"].to_numpy()] == "F"
+    axes = {"arm": REFERENCE if old else arm, "seed": seed, "false_positives": axis_share(
+        table[["row", "col"]].to_numpy(np.float64)[at], frame[wrong], len(kind)), "a8_sites": axis_share(
+        refs.loc[here, ["row", "col"]].to_numpy(np.float64), refs["frame"].to_numpy()[here], len(kind))}
+    return view_rows(b, t, ev, points, axes["arm"], seed), axes
+
+
+def operating_points(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]]) -> list[dict[str, Any]]:
+    """Values of every arm for U and for the mean of Z and F, one list entry per seed; ``None`` where undefined.
+
+    .. code-block:: python
+
+        operating_points(draws)[0]["bright_fp@recall"]
+    """
+    rows = []
+    for (arm, own), (scope, members) in itertools.product(draws.items(), {"U": ("U",), "ZF": ("Z", "F")}.items()):
+        rows.append({"arm": arm, "scope": scope})
+        for q in SHOWN:
+            if f"{q}|{members[0]}" in own[0]:
+                mean = [float(np.mean([d[f"{q}|{x}"][0] for x in members])) for d in own]
+                rows[-1][q] = [v if np.isfinite(v) else None for v in mean]
+    return rows
+
+
+def recall_record(targets: Mapping[str, float], draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]],
+                  seeds: Sequence[int]) -> dict[str, Any]:
+    """The common recall targets, where they come from, and which fits never reach them.
+
+    .. code-block:: python
+
+        recall_record(targets, draws, [0, 1])["not_reached"]        # []
+    """
+    missed = [f"{fit_name(a, k)} on {x}" for a, own in draws.items() for k, d in zip(seeds, own, strict=True)
+              for x in KINDS if not np.isfinite(d.get(f"fp@recall|{x}", np.array([np.nan]))[0])]
+    return {"values": dict(targets), "source": TARGETS, "not_reached": missed}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Lattice position of what the scorers move
 # ---------------------------------------------------------------------------------------------------------------------
 
@@ -263,12 +408,10 @@ def lattice_rows(b: RoundB, t: SplitTables, table: pd.DataFrame, arms: Mapping[s
     start, weak = np.searchsorted(table["frame"].to_numpy(), np.arange(n)), refs["weak"].to_numpy(bool)
     kind, rows = t.ctx.frames["kind"].to_numpy(), []
     site_kind = kind[refs["frame"].to_numpy()]
-    e = b.a.r5["evaluation"]
     for arm, (ev, points) in arms.items():
-        cutoffs = prefix_cutoffs(points, float(e["budget"]), float(e["match_radius_px"]))
         frame = ev["frame"].to_numpy()
         distance = candidate[start[frame] + ev["site"].to_numpy()]
-        on = ev["logit"].to_numpy(np.float64) >= np.array([cutoffs[k] for k in kind])[frame]
+        on = listed(b, ev, points, kind)
         hit = np.zeros(len(refs), bool)
         hit[ev["ref"].to_numpy()[on & (ev["status"].to_numpy() == TP)]] = True
         wrong = on & (ev["status"].to_numpy() == FP)
@@ -304,7 +447,8 @@ def judge(b: RoundB, kind: str, effects: Mapping[tuple[str, str, str], Mapping[s
           coverage: bool, control: Mapping[tuple[str, str, str], Mapping[str, Any]] | None = None) -> dict[str, Any]:
     """The Round 7 decision for one comparison: useful effect, safeguards, trade-offs, and each family left out.
 
-    The brief adds conditions. With ``coverage`` a gain also needs better distinct coverage (new candidates). A
+    The brief adds conditions. A gain in weak sites that comes with more bright errors at the same 50 false positives
+    per frame is held for review. With ``coverage`` a gain also needs better distinct coverage (new candidates). A
     localization gain, which is a lower median error, must not raise the 90th percentile. A bright-error gain keeps
     the recalls at the common recall too, and ``control``, the effects against the shuffled weights, must agree.
 
@@ -331,6 +475,9 @@ def judge(b: RoundB, kind: str, effects: Mapping[tuple[str, str, str], Mapping[s
             guards["targeted against shuffled weights"] = direction_guard(at(quantity, "ZF", family, control))
         flags = D.trade_offs({text: {x: at(f"{g}@50", x, family) for x in E7.JUDGED_SCOPES}
                               for text, g in E7.JUDGED.items()}, float(rules["u_drop"]))
+        bright = at("bright_fp@50", "ZF", family)["delta"] if kind == "weak" else 0.0
+        if bright > 0:
+            flags.append(f"{bright:.2f} more bright errors per frame at 50 false positives per frame")
         return D.decide(kind, at(quantity, "ZF", family), guards, flags, rules, **more)
 
     others = [once(f)["recommendation"]["action"] for f in range(families)]
@@ -353,8 +500,28 @@ def role_of(stage: str, first: str, second: str) -> str:
     return "descriptive" if stage in ("set", "diffusion") and second == REFERENCE else "secondary"
 
 
+def conclusion(stage: str, comparisons: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Whether a stage justifies replacing the reference: its declared comparison and the one with the reference agree.
+
+    A gain over a control alone may only mean that the control is worse than the unchanged detector.
+
+    .. code-block:: python
+
+        conclusion("context", content["comparisons"])["replace_reference"]
+    """
+    first, second = COMPARISONS[stage][0]
+    action = {(c["new"], c["compared_with"]): c["recommendation"]["action"] for c in comparisons}
+    needed = {second: action[first, second], REFERENCE: action[first, REFERENCE]}
+    words = {k: "descriptive only" if v == "none" else v.replace("the reference", k) for k, v in needed.items()}
+    failed = [f"{first} against {k}: {words[k]}" for k, v in needed.items() if v != "adopt"]
+    return {"candidate": first, "replace_reference": not failed, "reason": "; ".join(failed) or
+            f"{first} is better than " + " and than ".join(needed)}
+
+
 def interaction(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], m: np.ndarray) -> dict[str, Any]:
-    """``(D3 - D2) - (D1 - D0)`` in weak recall: does denoising change what query communication is worth?
+    """``(D3 - D2) - (D1 - D0)`` in weak recall: is query communication worth more in the denoising design?
+
+    The two designs also differ in starts, training inputs, time schedule and boundary rule, not in the noise alone.
 
     .. code-block:: python
 
@@ -399,6 +566,11 @@ def evaluate_stage(b: RoundB, plan: Mapping[str, Any], stage: str, workers: int)
     missing = [a for a in stage_arms(b, stage) if a not in names]
     if missing:
         raise RuntimeError(f"unfinished arms of stage {stage}: {', '.join(missing)}")
+    # The sealed targets and draws, and the matches of the reference, must be those that Round A verified.
+    changed = [n for n in (S.SEAL, *(f"scored-{fit_name(reference, k)}-primary" for k in seeds))
+               if S7.receipt(b.a, n, hashes=True) is None]
+    if changed:
+        raise RuntimeError(f"results of Round A are missing or changed: {', '.join(changed)}")
     fits = [(a, k) for a in names for k in seeds]
     with decode_pool(min(len(fits), max(1, workers // 4))) as pool:
         records = list(pool.map(score_arm, [(b, a, k, max(1, workers // len(fits))) for a, k in fits]))
@@ -406,7 +578,7 @@ def evaluate_stage(b: RoundB, plan: Mapping[str, Any], stage: str, workers: int)
     new = [f for f in fits if not E7.draws_path(b.s, *f).is_file() or receipt(b, f"draws-{fit_name(*f)}") is None]
     if new:
         for (a, k), file in zip(new, E7.draw_all(b.s, new, targets, workers), strict=True):
-            write_receipt(b, f"draws-{fit_name(a, k)}", "evaluation", [file])
+            write_receipt(b, f"draws-{fit_name(a, k)}", "evaluation", [file], after=[f"scored-{fit_name(a, k)}"])
     draws = {REFERENCE: E7.load_draws(b.a, reference, seeds), **{a: E7.load_draws(b.s, a, seeds) for a in names}}
     t = S.load_context(b.s, "primary")
     m = E7.family_rows(b.s, t.ctx.n_families)
@@ -440,6 +612,8 @@ def evaluate_stage(b: RoundB, plan: Mapping[str, Any], stage: str, workers: int)
             comparisons.append({"new": first, "compared_with": second, "role": role,
                                 **decision, "distinct_coverage": E7.summary(effects[COVERED, "ZF", "difference"])})
             all_effects.append(E7.effect_table(effects, first, second, seeds))
+        described = list(pool.map(describe_arm, [(b, reference, k, True) for k in seeds]
+                                  + [(b, a, k, False) for a, k in fits]))
         if stage == "ranking":
             rows = [lattice_rows(b, t, tables[REFERENCE, k], {
                 REFERENCE: (S.load_events(b.a, reference, k, "primary"), E7.read_points(b.a, [(reference, k)])),
@@ -447,19 +621,26 @@ def evaluate_stage(b: RoundB, plan: Mapping[str, Any], stage: str, workers: int)
                 for k in seeds]
             outputs.append(write_table(folder / "ranking_lattice.parquet", pd.concat(rows, ignore_index=True)))
     outputs.append(write_table(folder / f"{stage}_effects.parquet", pd.concat(all_effects, ignore_index=True)))
+    views = pd.concat([v for v, _ in described], ignore_index=True)
+    outputs.append(write_table(folder / f"{stage}_views.parquet", views))
     content = {"stage": stage, "reference": plan["reference"], "seeds": seeds, "benefit": kind,
                "route": plan["requested"][stage], "comparisons": comparisons,
                "scored": {fit_name(a, k): r for (a, k), r in zip(fits, records, strict=True)},
+               "conclusion": conclusion(stage, comparisons), "recall_targets": recall_record(targets, draws, seeds),
+               "operating_points": operating_points(draws), "axes_on_F": [a for _, a in described],
                "statement": "Developmental result on validation families that earlier rounds have seen. The first "
                             "comparison is the declared one; the others explain it and carry no adoption alone. "
-                            "Set detectors against the reference are descriptive."}
+                            "Set detectors against the reference are descriptive. Denoising against ordinary "
+                            "refinement (D3 - D1, D2 - D0) includes other starts, training inputs, times and "
+                            "boundary handling."}
     if {"D0", "D1", "D2", "D3"} <= set(names):
         content["interaction"] = interaction(draws, m)
-    if stage in ("set", "diffusion"):
-        content["residual"] = residual(b, t, {a: draws[a] for a in names}, tables, seeds)
+    if stage in NEEDS_COVERAGE:
+        content["residual"] = residual(b, t, draws, tables, seeds)
     write_json(path, content)
     write_receipt(b, unit, "evaluation", [*outputs, path], {"actions": {
-        f"{c['new']} vs {c['compared_with']}": c["recommendation"]["action"] for c in comparisons}})
+        f"{c['new']} vs {c['compared_with']}": c["recommendation"]["action"] for c in comparisons}},
+        after=[f"draws-{fit_name(a, k)}" for a, k in fits])
     return content
 
 
@@ -496,7 +677,7 @@ def paired(sides: tuple[Sequence[Mapping[str, np.ndarray]], Sequence[Mapping[str
 
 def residual(b: RoundB, t: SplitTables, draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]],
              tables: Mapping[tuple[str, int], pd.DataFrame], seeds: Sequence[int]) -> dict[str, Any]:
-    """What a set detector still loses on zone and free views: weak sites without an own query, and loose centers.
+    """What an arm still loses on zone and free views: weak sites without an own candidate, and loose centers.
 
     .. code-block:: python
 
@@ -515,6 +696,8 @@ def residual(b: RoundB, t: SplitTables, draws: Mapping[str, Sequence[Mapping[str
 def diffusion_gate(b: RoundB, plan: Mapping[str, Any]) -> dict[str, Any]:
     """Whether D0/D1 justify the denoising arms: competitive weak recall and a residual problem of useful size.
 
+    Only a verified, current result counts: the receipt depends on the draws, matches, proposals and fits behind it.
+
     Competitive: the interval of D1 against the reference excludes a loss of the useful size (3 points). Residual: in
     both seeds D1 leaves at least that share of weak sites without a query of their own, or finds it at 2 px only.
 
@@ -523,7 +706,8 @@ def diffusion_gate(b: RoundB, plan: Mapping[str, Any]) -> dict[str, Any]:
         diffusion_gate(b, plan)["open"]
     """
     if receipt(b, "evaluated-set", hashes=True) is None:
-        return {"open": False, "reason": "the ordinary set detectors have not been evaluated"}
+        return {"open": False, "reason": "no verified and current D1 result: D0 and D1 have not been evaluated, or "
+                                         "something behind the evaluation changed"}
     done, least = read_json(b.root / "decisions" / "set.json"), float(b.a.r7["rules"]["weak_gain"])
     row = next(c for c in done["comparisons"] if (c["new"], c["compared_with"]) == ("D1", REFERENCE))
     left = done["residual"]["D1"]
@@ -536,6 +720,7 @@ def diffusion_gate(b: RoundB, plan: Mapping[str, Any]) -> dict[str, Any]:
             "effect": row["effect"], "residual": left}
 
 
-__all__ = ["COMPARISONS", "COVERED", "REFERENCE", "benefit_kind", "coverage_pair", "diffusion_gate", "direction_guard",
-           "error_draws", "evaluate_stage", "finished_arms", "interaction", "judge", "lattice_rows", "paired",
-           "ranked_points", "reference_table", "residual", "role_of", "score_arm", "share"]
+__all__ = ["COMPARISONS", "COVERED", "REFERENCE", "axis_share", "benefit_kind", "conclusion", "coverage_pair",
+           "describe_arm", "diffusion_gate", "direction_guard", "error_draws", "evaluate_stage", "finished_arms",
+           "interaction", "judge", "lattice_rows", "operating_points", "paired", "ranked_points", "recall_record",
+           "reference_table", "residual", "role_of", "score_arm", "share", "view_rows"]

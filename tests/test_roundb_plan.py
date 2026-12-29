@@ -33,6 +33,7 @@ from bragg_spotiflow.roundb.settings import (
     write_receipt,
 )
 
+MIXED = PROJECT_ROOT / "configs" / "roundb_mixed.yaml"
 ENVIRONMENT = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
 ROUTES = {"candidate formation": ("supported", "weak"), "candidate ranking": ("supported", "weak"),
           "bright errors": ("unsupported", "bright"), "set detector": ("unresolved", "weak"),
@@ -40,8 +41,8 @@ ROUTES = {"candidate formation": ("supported", "weak"), "candidate ranking": ("s
 COUNTS = {"updates_per_pass": 1002, "train": 48150, "primary": 8325, "additional": 22125, "training": 288}
 
 
-def round_a(b: RoundB, next_route: str | None = "candidate formation") -> None:
-    """A finished Round A as far as the plan reads it: two fits, the verified package and the routes."""
+def round_a(b: RoundB, next_route: str | None = "candidate formation", kept: str = "Mixed") -> None:
+    """A finished Round A as far as the plan reads it: two fits of Mixed, the verified package and the routes."""
     a = b.a
     for seed in b.seeds:
         folder = a.layout.fit_dir("Mixed", seed)
@@ -51,21 +52,45 @@ def round_a(b: RoundB, next_route: str | None = "candidate formation") -> None:
         write_json(folder / "done.json", {"passes": 4, "updates_per_pass": 1002})
         S7.write_receipt(a, f"fit-Mixed-s{seed}", "training", [folder / "pass-4.pt"])
     path = a.layout.root / "branches.json"
-    write_json(path, {"reference": {"arm": "Mixed"}, "next_comparison": {"route": next_route}, "routes": [
+    write_json(path, {"reference": {"arm": kept}, "next_comparison": {"route": next_route}, "routes": [
         {"route": k, "status": s, "reason": "test", "primary_benefit": p} for k, (s, p) in ROUTES.items()]})
     S7.write_receipt(a, "branches", "census", [path])
     S7.write_receipt(a, "verified", "census")
+
+
+def stand_ins(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Numbers of the real Round A instead of its files."""
+    monkeypatch.setattr(PA, "verify_protocol", lambda a: {"identity_sha256": "protocol"})
+    monkeypatch.setattr(PA, "training_counts", lambda b: {"U 1": np.array([100, 400]), "Z 4": np.array([900, 1250])})
+    monkeypatch.setattr(W.P7, "counts", lambda a: COUNTS)
+    monkeypatch.setattr(W, "head_frames", lambda b: 7000)
 
 
 @pytest.fixture
 def b(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RoundB:
     """Round B settings on a finished stand-in for Round A whose frames hold 100 to 1,250 sites."""
     b = tiny_roundb(tmp_path)
-    monkeypatch.setattr(PA, "verify_protocol", lambda a: {"identity_sha256": "protocol"})
-    monkeypatch.setattr(PA, "training_counts", lambda b: {"U 1": np.array([100, 400]), "Z 4": np.array([900, 1250])})
-    monkeypatch.setattr(W.P7, "counts", lambda a: COUNTS)
-    monkeypatch.setattr(W, "head_frames", lambda b: 7000)
+    stand_ins(monkeypatch)
     round_a(b)
+    return b
+
+
+@pytest.fixture
+def mixed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RoundB:
+    """``configs/roundb_mixed.yaml`` on a Round A that kept Original and supports nothing but the bright route."""
+    b = tiny_roundb(tmp_path, MIXED)
+    stand_ins(monkeypatch)
+    with monkeypatch.context() as patch:
+        for k, (_, p) in list(ROUTES.items()):
+            patch.setitem(ROUTES, k, ("supported" if k == "bright errors" else "unsupported", p))
+        round_a(b, "bright errors", "Original")
+    for name in ("diagnostics", "diagnostics-shared", "primary"):
+        S7.write_receipt(b.a, name, "census")
+    loss = dict(zip(ROUTES, (0.3, 0.2, 0.0, 0.0, 0.01), strict=True))
+    monkeypatch.setattr(PA.R7, "tables", lambda a, arm: {"arm": arm})
+    monkeypatch.setattr(PA.R7, "routes", lambda a, t: [
+        {"route": k, "status": s, "reason": f"tables of {t['arm']}", "primary_benefit": p,
+         "stage": "", "comparison": "", "recoverable": [loss[k], loss[k]]} for k, (s, p) in ROUTES.items()])
     return b
 
 
@@ -116,6 +141,65 @@ def test_the_plan_follows_round_a_and_needs_an_approval_against_it(b: RoundB) ->
     assert more["requested"]["set"]["approval"].startswith("PI") and set(more["requested"]) == {
         "context", "ranking", "set"}
     assert PA.load_plan(b) == more and more["identity_sha256"] == plan["identity_sha256"]
+
+
+def test_the_exploratory_reference_uses_the_routes_of_its_own_losses(mixed: RoundB) -> None:
+    before = (mixed.a.layout.root / "branches.json").read_bytes()
+    assert PA.suggested(mixed) == ["context"]                                  # Round A itself recommends `bright`
+    plan = PA.resolve(mixed, ["context", "refine"])
+    head = plan["reference"]
+    assert (head["arm"], head["round_a"]["arm"]) == ("Mixed", "Original")
+    assert head["chosen_by"].startswith("PI, 2026-12-29") and "exploratory" in head["rationale"]
+    assert set(plan["identity"]["checkpoints"]) == {"Mixed-s0", "Mixed-s1"}
+    assert plan["requested"]["context"]["reason"] == "tables of Mixed"
+    assert plan["configuration"]["experiment_id"] == "sf-bragg-roundb-mixed"
+    with pytest.raises(PA.NotReady, match="with Mixed as the reference: bright"):
+        PA.resolve(mixed, ["bright"])
+    assert (mixed.a.layout.root / "branches.json").read_bytes() == before      # the Round A decision stays as it is
+
+
+def test_without_the_choice_the_reference_is_the_one_of_round_a(mixed: RoundB) -> None:
+    mixed.cfg["reference"]["arm"] = None
+    known = PA.routing(mixed)
+    assert known["reference"]["arm"] == "Original" and known["reference"]["chosen_by"] == "Round A"
+    assert PA.suggested(mixed) == ["bright"] and "rationale" not in known["reference"]
+
+
+def test_the_routes_of_another_arm_need_verified_tables(mixed: RoundB) -> None:
+    (mixed.a.layout.stages / "diagnostics-shared.json").unlink()
+    with pytest.raises(PA.NotReady, match="diagnostics-shared"):
+        PA.suggested(mixed)
+    mixed.cfg["reference"]["arm"] = None
+    assert PA.suggested(mixed) == ["bright"]
+
+
+def test_all_modes_name_the_same_reference(mixed: RoundB, slurm: Slurm, capsys: pytest.CaptureFixture[str]) -> None:
+    run(mixed, ["auto"], "preflight")
+    run(mixed, ["auto"], dry=True)
+    assert len(run(mixed, ["auto"])) == 2
+    text, state = capsys.readouterr().out, L.status(mixed)
+    assert text.count("reference Mixed, chosen by PI, 2026-12-29; Round A decision: Original") == 3
+    assert (state["reference"], state["round_a"]["decision"]) == ("Mixed", "Original")
+    assert state["suggested_stages"] == ["context"] and PA.load_plan(mixed)["reference"]["arm"] == "Mixed"
+    assert all(f"BRAGG_ROUNDB_CONFIG={MIXED}" in x for x in slurm.sent())       # the jobs read the same file
+
+
+def test_another_reference_needs_an_identity_and_a_reason_and_brings_no_new_budget(tmp_path: Path) -> None:
+    plain, chosen = load_roundb(), load_roundb(MIXED)
+    assert plain.cfg["reference"]["arm"] is None and chosen.cfg["reference"]["arm"] == "Mixed"
+    assert plain.root != chosen.root and plain.s.layout.budget == chosen.s.layout.budget
+    changed = {k for k in plain.cfg | chosen.cfg if plain.cfg.get(k) != chosen.cfg.get(k)}
+    assert changed == {"experiment_id", "reference"}
+    assert chosen.cfg["reference"]["seeds"] == plain.cfg["reference"]["seeds"]
+    path, own = tmp_path / "own.yaml", {"base": "configs/roundb.yaml", "reference": {"arm": "Mixed", "rationale": "x"}}
+    for change, message in (({}, "experiment_id of its own"), ({"experiment_id": "sf-bragg-roundb"}, "of its own"),
+                            ({"experiment_id": "other", "reference": {"arm": "Mixed"}}, "a rationale")):
+        path.write_text(yaml.safe_dump(own | change))
+        with pytest.raises(ValueError, match=message):
+            load_roundb(path)
+    cfg = plain.cfg | {"reference": plain.cfg["reference"] | {"arm": "Mixed", "rationale": "x"}}
+    with pytest.raises(ValueError, match="needs its own experiment_id"):
+        check_decisions(cfg)
 
 
 @pytest.mark.parametrize(("block", "key", "value", "message"), [
@@ -176,12 +260,31 @@ def test_receipts_belong_to_one_plan(b: RoundB) -> None:
     assert plan_sha256(b) == "another" and receipt(b, "fit-conv-s0") is None
 
 
+def test_a_repeated_unit_makes_everything_after_it_stale(b: RoundB) -> None:
+    PA.resolve(b, ["context"])
+    path = b.root / "weights.txt"
+    path.write_text("one")
+    write_receipt(b, "fit-conv-s0", "context", [path])
+    write_receipt(b, "proposals-conv-s0", "inference", after=["fit-conv-s0"])
+    write_receipt(b, "scored-conv-s0", "evaluation", after=["proposals-conv-s0"])
+    assert receipt(b, "scored-conv-s0") is not None
+    write_receipt(b, "fit-conv-s0", "context", [path])                    # repeated with the same result: still valid
+    assert receipt(b, "scored-conv-s0") is not None
+    path.write_text("two")
+    write_receipt(b, "fit-conv-s0", "context", [path])
+    assert receipt(b, "fit-conv-s0") is not None
+    assert receipt(b, "proposals-conv-s0") is None and receipt(b, "scored-conv-s0") is None
+    write_receipt(b, "alone", "evaluation", after=["never-written"])
+    assert receipt(b, "alone") is None
+
+
 @pytest.mark.parametrize(("low", "uncovered", "loose", "opened"), [
     (-0.02, [0.05, 0.04], [0.0, 0.0], True), (-0.02, [0.0, 0.05], [0.04, 0.03], True),
     (-0.02, [0.05, 0.02], [0.05, 0.02], False), (-0.031, [0.05, 0.04], [0.05, 0.05], False)])
 def test_denoising_needs_a_competitive_set_detector_with_a_residual_problem(
         b: RoundB, low: float, uncovered: list[float], loose: list[float], opened: bool) -> None:
-    plan = PA.resolve(b, ["set", "diffusion"], "test") | {"requested": {"diffusion": {"approval": ""}}}
+    plan = PA.resolve(b, ["set", "diffusion"], "PI: yes, run it")
+    assert plan["requested"]["diffusion"]["approval"]                      # permission alone opens nothing
     assert "have not been evaluated" in W.closed_stages(b, plan, ["diffusion"])[0]
     path = b.root / "decisions" / "set.json"
     write_json(path, {"comparisons": [{"new": "D1", "compared_with": "reference", "effect": {"low": low}}],
@@ -189,7 +292,46 @@ def test_denoising_needs_a_competitive_set_detector_with_a_residual_problem(
     write_receipt(b, "evaluated-set", "evaluation", [path])
     assert diffusion_gate(b, plan)["open"] is opened
     assert (W.closed_stages(b, plan, ["diffusion"]) == []) is opened
-    assert W.closed_stages(b, {"requested": {"diffusion": {"approval": "PI: yes"}}}, ["diffusion"]) == []
+    path.write_text("{}")                                                  # changed after it was verified
+    assert "something behind the evaluation changed" in W.closed_stages(b, plan, ["diffusion"])[0]
+
+
+def test_an_approval_opens_denoising_neither_in_the_launcher_nor_in_the_job(b: RoundB, slurm: Slurm) -> None:
+    approval, start = "PI, 2026-12-29: run D2 and D3", time.time()
+    grant = {"start": start, "deadline": start + 1e6, "cap": 14400, "charged_before": 0.0, "job": "test", "token": None}
+    path = b.root / "decisions" / "set.json"
+
+    def result(low: float) -> None:
+        write_json(path, {"comparisons": [{"new": "D1", "compared_with": "reference", "effect": {"low": low}}],
+                          "residual": {"D1": {"uncovered": [0.05, 0.05], "lost_within_1px": [0.0, 0.0]}}})
+        write_receipt(b, "evaluated-set", "evaluation", [path], after=["draws-D1-s0"])
+
+    def refused() -> None:
+        with pytest.raises(Refused, match="diffusion is closed"):
+            run(b, ["diffusion"], approval=approval)
+        assert slurm.sent() == [] and W.run_gpu(b, "cpu", grant, ["diffusion"]) == 76
+
+    PA.resolve(b, ["diffusion"], approval)
+    refused()                                                                                       # no D1 result
+    write_receipt(b, "draws-D1-s0", "evaluation")
+    result(-0.05)
+    refused()                                                                                       # not competitive
+    result(-0.01)
+    assert W.closed_stages(b, PA.load_plan(b), ["diffusion"]) == []
+    later = b.root / "draws.txt"
+    later.write_text("other draws")
+    write_receipt(b, "draws-D1-s0", "evaluation", [later])
+    refused()                                                                                       # stale
+    result(-0.01)
+    assert len(run(b, ["diffusion"], approval=approval)) == 2
+
+
+def test_set_detectors_need_missing_candidates_also_with_an_approval(b: RoundB, monkeypatch: pytest.MonkeyPatch
+                                                                     ) -> None:
+    assert W.closed_stages(b, PA.resolve(b, ["set"], "PI: yes"), ["set"]) == []                     # unresolved route
+    monkeypatch.setitem(ROUTES, "set detector", ("unsupported", "weak"))
+    round_a(b)
+    assert "set is closed" in W.closed_stages(b, PA.resolve(b, ["set"], "PI: yes"), ["set"])[0]
 
 
 # ------------------------------------------------------------------------------------------------ forecast and launcher

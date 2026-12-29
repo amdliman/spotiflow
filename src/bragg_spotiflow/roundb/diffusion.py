@@ -4,11 +4,15 @@ Centers are detector pixels ``(row, column)`` in ``[0, 255]``. A time ``t`` in `
 a noise ``sigma`` in pixels, ``x_t = m + a (x_0 - m) + sigma e`` with the detector middle ``m`` and standard normal
 ``e``. Two schedules:
 
-- ``cosine``: the variance-preserving process of DiffusionDet and DiffuDETR in coordinates scaled to
-  ``[-scale, scale]``: ``a = cos(pi t / 2)``, ``sigma = sin(pi t / 2) 127.5 / scale``. At ``t = 1/3``, the start of the
-  last of three even steps, ``sigma / a`` is 37 px for scale 2, five times the median spacing of Bragg disks.
-- ``pixel``: ``a = 1`` and ``sigma`` geometric between two pixel values, so that every reverse step cuts the noise by
-  the same factor and the last ones work at the distance between neighboring disks.
+- ``cosine``: a variance-preserving process in coordinates scaled to ``[-scale, scale]``: ``a = cos(pi t / 2)``,
+  ``sigma = sin(pi t / 2) 127.5 / scale``, with a normal start. At ``t = 1/3``, the input of the last of three even
+  steps, ``sigma / a`` is 37 px for scale 2, five times the median spacing of Bragg disks.
+- ``pixel``: ``a = 1`` and ``sigma`` geometric between two pixel values. Training draws from the whole range, 1 to 64 px
+  by default. The three inference inputs have the levels of the configured times, by default 64, 16 and 4 px, and the
+  last evaluation returns the predicted clean centers. A level is the nominal noise of an input, not the error left.
+
+Both are inspired by DiffuDETR and DiffusionDet. Neither reproduces them: network, loss, number of queries, prediction
+target and schedule differ.
 
 The network predicts clean centers. A reverse step keeps the direction of the noise (DDIM with eta = 0).
 
@@ -145,8 +149,11 @@ def even_centers(queries: int) -> torch.Tensor:
 def start_centers(p: Process, queries: int, frames: Sequence[int], text: str, seed: int, draw: int = 0) -> torch.Tensor:
     """Random starting centers of the reverse process; every frame, seed and draw has a stream of its own.
 
-    They follow the marginal at ``t = 1``: uniform for ``pixel``, whose folded noise forgets the center, and a normal
-    distribution around the middle for ``cosine``. Batch order and batch size have no influence.
+    Normal around the middle for ``cosine``, the exact marginal at ``t = 1``. Uniform for ``pixel``, which is an
+    assumption: folded noise of 64 px keeps a trace of the center (a center at 32 px falls below 64 px in 62% of the
+    draws, not in 25%). Over whole frames, uniform padding included, the training inputs at ``t = 1`` differ little from
+    uniform (``reports/sf-bragg-roundb/evidence/start_distribution.txt``). No label is read here. Batch order and batch
+    size have no influence.
 
     .. code-block:: python
 

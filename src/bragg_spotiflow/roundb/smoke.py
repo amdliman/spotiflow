@@ -24,7 +24,7 @@ import yaml
 from bragg_spotiflow.config import PROJECT_ROOT, frame_table_sha256, load_config
 from bragg_spotiflow.data import MANIFEST_HASH_COLUMNS, _plane_digest
 from bragg_spotiflow.round7 import smoke as S7
-from bragg_spotiflow.roundb.settings import DEFAULT
+from bragg_spotiflow.roundb.settings import DEFAULT, read_config
 
 
 def open_head_families(home: Path) -> None:
@@ -62,14 +62,14 @@ def open_head_families(home: Path) -> None:
     (folder / "split.json").write_text(json.dumps(split))
 
 
-def smoke_config() -> dict[str, Any]:
-    """The Round B configuration with small networks, few updates and an audit that always passes.
+def smoke_config(path: Path = DEFAULT) -> dict[str, Any]:
+    """A Round B configuration with small networks, few updates and an audit that always passes.
 
     .. code-block:: python
 
         smoke_config()["set"]["width"]        # 32
     """
-    cfg = yaml.safe_load(DEFAULT.read_text())
+    cfg = read_config(path)
     cfg["set"] |= {"width": 32, "layers": 1, "feed_forward": 32}
     cfg["refine"] |= {"width": 16, "epochs": 2, "frames_per_batch": 4}
     cfg["bright"]["audit"] = dict.fromkeys(cfg["bright"]["audit"], 0)
@@ -78,7 +78,7 @@ def smoke_config() -> dict[str, Any]:
     return cfg
 
 
-def make_smoke(home: Path) -> dict[str, str]:
+def make_smoke(home: Path, config: Path = DEFAULT) -> dict[str, str]:
     """Create the synthetic archive and both configurations in an empty folder; returns the environment for them.
 
     .. code-block:: python
@@ -95,7 +95,7 @@ def make_smoke(home: Path) -> dict[str, str]:
     # Round 7 refuses a package with paths outside its known folders, so the runs folder links to the layer layout.
     (home / "runs" / "cache").symlink_to(Path(load_config()["paths"]["checkpoint_cache"]).parent)
     a.write_text(yaml.safe_dump(S7.smoke_config(home), sort_keys=False))
-    own.write_text(yaml.safe_dump(smoke_config(), sort_keys=False))
+    own.write_text(yaml.safe_dump(smoke_config(config), sort_keys=False))
     return {"BRAGG_ROUND7_CONFIG": str(a), "BRAGG_ROUNDB_CONFIG": str(own), "BRAGG_ROUND7_DATA": str(home / "data"),
             "BRAGG_ROUND7_LATTICE": str(home / "lattice"), "BRAGG_SPOTIFLOW_RUNS": str(home / "runs"),
             "SPOTIFLOW_CACHE_DIR": str(home / "runs" / "cache" / "spotiflow")}

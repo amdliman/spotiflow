@@ -1,0 +1,16 @@
+# Exploratory Round B with Mixed as the reference arm. Everything not named here comes from `base`.
+#
+# Round 7 (Round A) keeps Original under its declared rule, and nothing in its record changes. The PI chose Mixed for
+# this exploratory round after the validation results were known, so its results are leads and not confirmations. Every
+# setting, those of the later stages in `base` included, is part of the fingerprint of the results: a changed protocol
+# needs a file like this one with an experiment_id of its own. All Round B experiments share one GPU budget.
+base: configs/roundb.yaml
+experiment_id: sf-bragg-roundb-mixed
+
+reference:
+  arm: Mixed
+  approved: PI, 2026-12-29               # prompts/Spotiflow_Round_B_Review.md, sections 1 and 2
+  rationale: >-
+    Mixed trains on the native orientations (two U, one Z and one F view per slot) on which Round B is judged.
+    Original stays the outcome of the declared Round A rule (weak-site gain of Mixed on Z and F +1.4 points, required
+    +3). Chosen after inspecting the validation results, so Round B is exploratory.

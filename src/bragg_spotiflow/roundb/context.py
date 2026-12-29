@@ -124,7 +124,8 @@ class ContextBlock(nn.Module):
 def context_model(b: RoundB, seed: int, kind: str) -> nn.Module:
     """The Round A detector of a seed with one more block after its 32 x 32 encoder level.
 
-    All weights shared with the reference arm have the same initial values; the block has a random stream of its own.
+    All weights shared with the reference arm have the same initial values. The feed-forward part exists in both kinds
+    of block and starts from the same values too; only the mixing part has a random stream per kind.
 
     .. code-block:: python
 
@@ -136,6 +137,8 @@ def context_model(b: RoundB, seed: int, kind: str) -> nn.Module:
         torch.manual_seed(stream_seed(b.cfg["experiment_id"], seed, "context", kind) % 2**63)
         block = ContextBlock(kind, int(c["channels"]), int(c["side"]), int(c["heads"]), int(c["mlp_ratio"]),
                              float(c["longest_period_px"]) * int(c["side"]) / 256)
+        torch.manual_seed(stream_seed(b.cfg["experiment_id"], seed, "context", "feed-forward") % 2**63)
+        block.enter.reset_parameters()                                # the other half, `leave`, starts at zero
     level = model.net._backbone.down_blocks[int(c["level"])]
     if not isinstance(level, nn.Sequential):
         raise TypeError("the encoder level is not a sequence of blocks any more")

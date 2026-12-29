@@ -7,6 +7,8 @@ experiment_id: sf-bragg-roundb
 round7: configs/round7.yaml              # BRAGG_ROUND7_CONFIG overrides it (synthetic runs only)
 
 reference:
+  arm: null                              # null: the arm that Round A keeps. Another arm needs a configuration of its
+                                         # own with an experiment_id and a rationale: configs/roundb_mixed.yaml
   seeds: [0, 1]                          # paired with the Round A fits of the reference arm
 
 stages:                                  # name used on the command line -> route of Round A's branches.json
@@ -58,11 +60,14 @@ set:                                     # stage 6
   smooth_l1_beta: 0.5                    # in units
   cost: {class: 1.0, center: 1.0}
   loss: {class: 1.0, center: 1.0}
-  diffusion:
-    schedule: pixel                      # pixel: noise of sigma(t) pixels; cosine: variance-preserving, as in DiffuDETR
-    sigma_px: [1.0, 64.0]                # pixel: sigma(0) and sigma(1), geometric in t
+  diffusion:                             # inspired by DiffuDETR, not a reproduction of it
+    schedule: pixel                      # pixel: noise of sigma(t) pixels; cosine: variance-preserving
+    sigma_px: [1.0, 64.0]                # pixel: sigma(0) and sigma(1), geometric in t; the range seen in training
     signal_scale: 2.0                    # cosine only
-    times: [1.0, 0.6666666667, 0.3333333333]       # of the three reverse steps
+    # Times of the three decoder evaluations in inference, also the clock of D0 and D1. With `pixel` the nominal noise
+    # of their inputs is 64, 16 and 4 px, not 1 px; [1, 0.5, 0] would give 64, 8 and 1. These scales say nothing about
+    # the remaining error of a center.
+    times: [1.0, 0.6666666667, 0.3333333333]
     start_draws: 3                       # start noises scored on the progress panel, to show the spread
 
 refine:                                  # stage 7

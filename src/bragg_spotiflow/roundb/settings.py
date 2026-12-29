@@ -26,6 +26,7 @@ from bragg_spotiflow.round7 import settings as S7
 from bragg_spotiflow.round7.settings import Round7Layout, Settings
 
 DEFAULT = PROJECT_ROOT / "configs" / "roundb.yaml"
+ROUND = "sf-bragg-roundb"                        # the default experiment; its name also marks the budget of the round
 _MODEL = ("roundb/training.py", "roundb/arms.py", *S7.CODE["training"])
 _SET = ("roundb/setmodel.py", "roundb/setloss.py", "roundb/diffusion.py", *_MODEL)
 _HEAD = ("roundb/headpart.py", *S7.CODE["prepare"])
@@ -57,7 +58,8 @@ class RoundBLayout(Round7Layout):
 
     @property
     def budget(self) -> Path:
-        return self.root.parent / f"{self.root.name}-budget"
+        """One record for all Round B experiments: another experiment_id does not bring new GPU-hours."""
+        return self.root.parent / f"{ROUND}-budget"
 
     @property
     def manifest(self) -> Path:
@@ -106,16 +108,38 @@ class RoundB:
         return replace(self.a, r7=r7, layout=replace(layout, root=self.root / "head-part"))
 
 
-def check_decisions(cfg: Mapping[str, Any]) -> None:
-    """Refuse a configuration that contradicts the PI's decisions of 2026-12-28.
-
-    All set detectors start from the trained reference encoder. Only R1 and R3 rank candidates: R2 reads the distance to
-    a fitted lattice, and a lattice fit may only describe finished results.
+def read_config(path: Path) -> dict[str, Any]:
+    """A Round B configuration; with ``base`` its blocks replace single settings of that configuration.
 
     Raises
     ------
     ValueError
-        If the configuration asks for another start or for another scorer.
+        If a configuration with a ``base`` has no ``experiment_id`` of its own.
+
+    .. code-block:: python
+
+        read_config(PROJECT_ROOT / "configs" / "roundb_mixed.yaml")["reference"]["arm"]        # 'Mixed'
+    """
+    own = yaml.safe_load(path.read_text())
+    if "base" not in own:
+        return own
+    base = read_config(PROJECT_ROOT / own.pop("base"))
+    if own.get("experiment_id") in (None, base["experiment_id"]):
+        raise ValueError(f"{path}: a changed protocol needs an experiment_id of its own")
+    return base | {k: base[k] | v if isinstance(v, dict) and k in base else v for k, v in own.items()}
+
+
+def check_decisions(cfg: Mapping[str, Any]) -> None:
+    """Refuse a configuration that contradicts the PI's decisions of 2026-12-28 and 2026-12-29.
+
+    All set detectors start from the trained reference encoder. Only R1 and R3 rank candidates: R2 reads the distance to
+    a fitted lattice, and a lattice fit may only describe finished results. A reference arm other than that of Round A
+    is an experiment of its own with a written rationale.
+
+    Raises
+    ------
+    ValueError
+        If the configuration asks for another start, another scorer or an unexplained reference arm.
 
     .. code-block:: python
 
@@ -125,6 +149,9 @@ def check_decisions(cfg: Mapping[str, Any]) -> None:
         raise ValueError("set.encoder_start: D0 to D3 start from the trained reference encoder (PI, 2026-12-28)")
     if list(cfg["ranking"]["arms"]) != ["R1", "R3"]:
         raise ValueError("ranking.arms: only R1 and R3; the lattice feature R2 is rejected (PI, 2026-12-28)")
+    chosen = cfg["reference"]
+    if chosen["arm"] is not None and (cfg["experiment_id"] == ROUND or not chosen.get("rationale")):
+        raise ValueError("reference.arm: another arm than that of Round A needs its own experiment_id and a rationale")
 
 
 def load_roundb(path: str | Path | None = None) -> RoundB:
@@ -135,7 +162,7 @@ def load_roundb(path: str | Path | None = None) -> RoundB:
         b = load_roundb()
     """
     path = Path(path or os.environ.get("BRAGG_ROUNDB_CONFIG") or DEFAULT).resolve()
-    cfg = yaml.safe_load(path.read_text())
+    cfg = read_config(path)
     check_decisions(cfg)
     a = S7.load_settings(os.environ.get("BRAGG_ROUND7_CONFIG") or PROJECT_ROOT / cfg["round7"])
     root = a.layout.root.parent / cfg["experiment_id"]
@@ -167,9 +194,11 @@ def code_digest(step: str) -> str:
     return package_digest(*sorted(set(CODE[step])))
 
 
-def write_receipt(b: RoundB, name: str, step: str, outputs: Sequence[Path] = (), record: Mapping[str, Any] | None = None
-                  ) -> dict[str, Any]:
+def write_receipt(b: RoundB, name: str, step: str, outputs: Sequence[Path] = (),
+                  record: Mapping[str, Any] | None = None, after: Sequence[str] = ()) -> dict[str, Any]:
     """Record that a unit of work finished, with the hashes of what it wrote and of the resolved plan behind it.
+
+    ``after`` names the finished units whose outputs it read. If one of them is repeated or becomes stale, so does this.
 
     .. code-block:: python
 
@@ -178,14 +207,20 @@ def write_receipt(b: RoundB, name: str, step: str, outputs: Sequence[Path] = (),
     rec = {"name": name, "utc": utc(), "science_sha256": science_sha256(b), "step": step,
            "code_sha256": code_digest(step), "plan_sha256": plan_sha256(b) if step != "parents" else None,
            "record": dict(record or {}), "job": os.environ.get("SLURM_JOB_ID"),
+           "after": {n: _outputs_sha256(b, n) for n in after},
            "outputs": {str(Path(p).relative_to(b.root)): {"sha256": sha256_file(p), "bytes": Path(p).stat().st_size}
                        for p in outputs}}
     write_json(b.s.layout.stages / f"{name}.json", rec)
     return rec
 
 
+def _outputs_sha256(b: RoundB, name: str) -> str | None:
+    done = receipt(b, name)
+    return None if done is None else json_sha256(done["outputs"])
+
+
 def receipt(b: RoundB, name: str, *, hashes: bool = False) -> dict[str, Any] | None:
-    """The receipt of a finished unit, or ``None`` if it is missing, stale or its outputs changed.
+    """The receipt of a finished unit, or ``None`` if it is missing, stale, or its outputs or inputs changed.
 
     .. code-block:: python
 
@@ -202,6 +237,9 @@ def receipt(b: RoundB, name: str, *, hashes: bool = False) -> dict[str, Any] | N
         out = b.root / rel
         if not out.is_file() or out.stat().st_size != meta["bytes"] or (hashes and sha256_file(out) != meta["sha256"]):
             return None
+    # A unit whose input was repeated or is gone describes something that no longer exists.
+    if any(sha is None or _outputs_sha256(b, n) != sha for n, sha in rec["after"].items()):
+        return None
     return rec
 
 
@@ -216,5 +254,5 @@ def plan_sha256(b: RoundB) -> str | None:
     return read_json(path)["identity_sha256"] if path.is_file() else None
 
 
-__all__ = ["CODE", "RoundB", "RoundBLayout", "check_decisions", "code_digest", "load_roundb", "plan_sha256", "receipt",
-           "science_sha256", "utc", "write_receipt"]
+__all__ = ["CODE", "ROUND", "RoundB", "RoundBLayout", "check_decisions", "code_digest", "load_roundb", "plan_sha256",
+           "read_config", "receipt", "science_sha256", "utc", "write_receipt"]

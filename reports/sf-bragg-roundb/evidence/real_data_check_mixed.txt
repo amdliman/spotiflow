@@ -1,0 +1,12 @@
+sf-bragg-roundb-mixed, context: reference Mixed, queries 2000
+  seed 0: 64128 frames in 4 passes; views of a parent, angle and depth (U, Z, F): {(2, 1, 1): 16032}
+  seed 1: 64128 frames in 4 passes; views of a parent, angle and depth (U, Z, F): {(2, 1, 1): 16032}
+  conv: 12370236 parameters, losses [14.9422, 13.2184], finite True, without a gradient ['net._post.heads.4.0.block.0.weight', 'net._post.heads.4.0.block.0.bias', 'net._post.heads.4.1.block.0.weight', 'net._post.heads.4.1.block.0.bias', 'net._post.heads.4.2.block.0.weight', 'net._post.heads.4.2.block.0.bias', 'net._post.last_convs.4.block.0.weight']
+  attention: 12370435 parameters, losses [14.9422, 13.2204], finite True, without a gradient ['net._post.heads.4.0.block.0.weight', 'net._post.heads.4.0.block.0.bias', 'net._post.heads.4.1.block.0.weight', 'net._post.heads.4.1.block.0.bias', 'net._post.heads.4.2.block.0.weight', 'net._post.heads.4.2.block.0.bias', 'net._post.last_convs.4.block.0.weight']
+  arrays opened: ['cache/train/angle_index.npy', 'cache/train/ignore_bits.npy', 'cache/train/inputs.npy', 'cache/train/peak_offsets.npy', 'cache/train/peak_rc.npy', 'cache/train/peak_strength.npy', 'cache/train/peak_z.npy', 'cache/train/unresolved_offsets.npy', 'cache/train/unresolved_rc.npy', 'cache/train/unresolved_reason.npy', 'sf-bragg-round7/diagnostics/lattice_fixed.npz', 'sf-bragg-round7/scores/Mixed-s0_draws.npz', 'sf-bragg-round7/scores/Mixed-s1_draws.npz', 'sf-bragg-round7/scores/Original-s0_draws.npz', 'sf-bragg-round7/scores/Original-s1_draws.npz']
+sf-bragg-roundb-mixed, set: reference Mixed, queries 2000
+  seed 0: 64128 frames in 4 passes; views of a parent, angle and depth (U, Z, F): {(2, 1, 1): 16032}
+  seed 1: 64128 frames in 4 passes; views of a parent, angle and depth (U, Z, F): {(2, 1, 1): 16032}
+  D0: 9975459 parameters, losses [1.6919, 1.6953], finite True, without a gradient []
+  D1: 9975715 parameters, losses [1.6919, 1.696], finite True, without a gradient []
+  arrays opened: ['cache/train/angle_index.npy', 'cache/train/ignore_bits.npy', 'cache/train/inputs.npy', 'cache/train/peak_offsets.npy', 'cache/train/peak_rc.npy', 'cache/train/peak_strength.npy', 'cache/train/peak_z.npy', 'cache/train/unresolved_offsets.npy', 'cache/train/unresolved_rc.npy', 'cache/train/unresolved_reason.npy', 'sf-bragg-round7/diagnostics/lattice_fixed.npz', 'sf-bragg-round7/scores/Mixed-s0_draws.npz', 'sf-bragg-round7/scores/Mixed-s1_draws.npz', 'sf-bragg-round7/scores/Original-s0_draws.npz', 'sf-bragg-round7/scores/Original-s1_draws.npz']
