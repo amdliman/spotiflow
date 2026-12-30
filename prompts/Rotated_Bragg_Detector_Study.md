@@ -49,10 +49,10 @@ Reject Mixed, Original, context weights, pretrained vision weights, old input ca
 
 | System and configuration key | Initial center detection | Final position used for adoption |
 |---|---|---|
-| **FCU-Net** | Released model, inference only. External benchmark for the complete detection pipeline. |
+| S · `spotiflow` | Continued Spotiflow heatmap | Spotiflow flow |
 | D1 · `ordinary` | Ordinary DETR with evenly spaced initial centers | Spotiflow flow |
 | D2 · `diffusion` | DiffuDETR-inspired denoising of random initial centers | Spotiflow flow |
-| **DiffuDETR-inspired** | Adapt D3. Train on noisy centers and progressively recover centers from random starting positions during inference. |
+| D3 · `advanced` | D2 plus the training-only contrastive task | Spotiflow flow |
 | F · `fcunet` | Released FCU-Net potential map | Native peak extraction and subpixel processing |
 
 These labels are local to this study. Use the configuration keys in code because legacy Round B arm numbers differ. The diffusion systems are center-based adaptations of [DiffuDETR and DiffuDINO](https://mbadran2000.github.io/DiffuDETR/) and [DINO detection training](https://arxiv.org/abs/2203.03605). Describe only the features implemented. Exclude H²-DETR, DQ-DETR, its dilated counting module and any extra encoder. The [earlier attention test](../reports/sf-bragg-roundb/context/summary.md) examined one 32 × 32 block and does not settle this detector comparison.

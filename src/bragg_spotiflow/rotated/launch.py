@@ -28,7 +28,8 @@ from typing import Any
 from bragg_spotiflow.config import read_json
 from bragg_spotiflow.rotated import plan as P
 from bragg_spotiflow.rotated.frozen import lock, unchanged
-from bragg_spotiflow.rotated.guard import AUTHORIZATION, ClosedData, authorize
+from bragg_spotiflow.rotated.gpu import WARNING
+from bragg_spotiflow.rotated.guard import AUTHORIZATION, ClosedData, authorize, authorized
 from bragg_spotiflow.rotated.prepare import verify_protocol
 from bragg_spotiflow.rotated.settings import Study, gpu_limit, minutes, receipt
 from bragg_spotiflow.round7.census import Blocked
@@ -96,6 +97,16 @@ def finished(s: Study) -> dict[str, bool]:
     return {"prepare": ready, "gpu": gpu, "post": gpu and receipt(s, "report") is not None}
 
 
+def requestable(s: Study, balance: Mapping[str, Any]) -> int:
+    """Longest walltime that the usable credit of a balance allows, in whole minutes.
+
+    .. code-block:: python
+
+        requestable(s, {"left": 26512.0})        # 26160
+    """
+    return B.request_seconds({"left": P.usable_credit(s, balance["left"])}, 0.0)
+
+
 def gpu_seconds(s: Study, most: int, locked: Mapping[str, Any] | None, wall: int) -> dict[str, Any]:
     """What the GPU work needs, and the walltime to request within ``most`` seconds of credit and ``wall`` per job.
 
@@ -108,16 +119,15 @@ def gpu_seconds(s: Study, most: int, locked: Mapping[str, Any] | None, wall: int
 
         gpu_seconds(s, 26212, None, 14400)["request"]        # 14400
     """
-    plan = P.chosen_plan(s)
+    plan, reserve = P.chosen_plan(s), float(s.cfg["resources"]["exit_reserve_seconds"])
     if s.mode == "confirm":
-        need = float(locked["needed_seconds"])
-        text = f"{locked['kind']} confirmation of {', '.join(locked['systems'])}"
+        need, text = float(locked["needed_seconds"]), f"{locked['kind']} confirmation of {', '.join(locked['systems'])}"
     elif plan is None:
         need, text = P.forecast(s, P.schedules(s)[-1])["with_margin"], "the leanest schedule"
     else:
         # The margin protects the choice of a schedule; it must not strand a study whose last updates still fit.
-        f = P.forecast(s, plan)
-        need, text = f["expected"] + float(s.cfg["resources"]["exit_reserve_seconds"]), "the unfinished work"
+        need, text = P.forecast(s, plan)["expected"] + reserve, "the unfinished work"
+    need, sessions = P.with_sessions(s, need - reserve, wall)
     if need > most:
         raise Refused(f"{text} needs {need / 3600:.2f} GPU-h, but only {most / 3600:.2f} h can be requested. Nothing "
                       "was submitted and no GPU time was used")
@@ -125,7 +135,7 @@ def gpu_seconds(s: Study, most: int, locked: Mapping[str, Any] | None, wall: int
     wish = float(most) if plan is None and s.mode == "compare" else \
         max(need, P.forecast(s, plan or (0, 0))["with_margin"])
     return {"need": need, "text": text, "request": B.request_seconds({"left": float(most)}, 0.0, min(wish, most, wall)),
-            "sessions": 1 + P.further_sessions(s, need, wall)}
+            "sessions": sessions}
 
 
 def another_session(s: Study, scheduler: B.Scheduler, cap: int) -> dict[str, Any]:
@@ -166,10 +176,14 @@ def command(s: Study, job: str, seconds: int, token: str, cap: int, account: tup
               f"{s.layout.logs}/slurm/%x-%j.out", "--no-requeue",
               *([f"--dependency=afterok:{after}", "--kill-on-invalid-dep=yes"] if after else [])]
     if job == "gpu":
-        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared_interactive"),
-                "--gpus=1", "-c", str(r["gpu_cpus"]), "-t", B.hms(seconds), *common,
+        qos = environment.get("GPU_QOS", "shared_interactive")
+        # `srun ... bash script` never reads the #SBATCH lines, so the signal before the limit is an option there.
+        warning = [f"--signal=USR1@{WARNING}"] if "interactive" in qos else []
+        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", qos,
+                "--gpus=1", "-c", str(r["gpu_cpus"]), "-t", B.hms(seconds), *warning, *common,
                 f"--export=ALL,{config},{B.TOKEN}={token}", str(scripts / "rotated_gpu.sbatch"),
-                "--mode", s.mode, "--gpu-hours", f"{cap / 3600:.6f}"]
+                # Half a second more, so that rounding cannot take a whole one from the limit that was agreed on.
+                "--mode", s.mode, "--gpu-hours", f"{min(cap / 3600 + 0.5 / 3600, r['gpu_hours_ceiling']):.6f}"]
     # One whole node. srun binds the step to the CPUs it names, and the number of workers follows from them.
     return ["-A", account[1] or account[0].removesuffix("_g"), "-C", "cpu", "-q",
             environment.get("CPU_QOS", "interactive"), "-N", "1", "-c", "256", "-t", str(r["cpu_walltime"]), *common,
@@ -208,12 +222,12 @@ def launch(s: Study, preflight: bool = False, dry: bool = False, phrase: str = "
             print(f"complete: {s.package / 'report.md'}")
             return []
         seconds, locked = 0, None
-        most = B.request_seconds(balance, float(r["unrequested_seconds"])) if "gpu" in missing else 0
+        most = requestable(s, balance) if "gpu" in missing else 0
         if s.mode == "confirm":
-            record = s.layout.root / AUTHORIZATION
-            # A confirmation keeps the size that was locked before its first test array was read.
-            locked = lock(s, most) if not record.is_file() else read_json(record)["locked"] | {
-                "needed_seconds": P.forecast(s, (0, 0))["with_margin"]}
+            # A confirmation keeps the size that was locked before its first test array was read, whatever the balance
+            # is now. What is left of it needs no margin again.
+            locked = lock(s, most) if not (s.layout.root / AUTHORIZATION).is_file() else authorized(s)["locked"] | {
+                "needed_seconds": P.forecast(s, (0, 0))["expected"] + float(r["exit_reserve_seconds"])}
             if real:
                 locked = authorize(s, phrase, locked)["locked"] | {"needed_seconds": locked["needed_seconds"]}
         if "gpu" in missing:
@@ -221,7 +235,7 @@ def launch(s: Study, preflight: bool = False, dry: bool = False, phrase: str = "
                 raise Refused(f"an earlier GPU attempt has no final accounting yet: {balance['open']}")
             g = gpu_seconds(s, most, locked, wall)
             seconds = g["request"]
-            print(f"  GPU: {g['text']} needs {g['need'] / 3600:.2f} h with margin (prices {P.prices(s)['source']}); "
+            print(f"  GPU: {g['text']} needs {g['need'] / 3600:.2f} h (prices {P.prices(s)['source']}); "
                   f"{most / 3600:.2f} h can be used; walltime {B.hms(seconds)}, unused time is not charged")
             if seconds < most and P.chosen_plan(s) is None and s.mode == "compare":
                 print(f"  one allocation lasts at most {wall / 3600:g} h; longer work goes on in further sessions")
@@ -255,7 +269,7 @@ def launch(s: Study, preflight: bool = False, dry: bool = False, phrase: str = "
                 except JobFailed as err:
                     if err.code != PAUSED:
                         raise
-                    most = B.request_seconds(another_session(s, scheduler, cap), float(r["unrequested_seconds"]))
+                    most = requestable(s, another_session(s, scheduler, cap))
                     # `request` reads these names, so the next session has its own reservation and walltime.
                     seconds, token = gpu_seconds(s, most, locked, wall)["request"], secrets.token_hex(4)
                     print(f"the allocation ended before the work; next session: walltime {B.hms(seconds)}", flush=True)
@@ -296,5 +310,5 @@ def status(s: Study, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
     return out
 
 
-__all__ = ["ORDER", "another_session", "command", "finished", "gpu_seconds", "launch", "prepared", "status",
-           "wall_limit"]
+__all__ = ["ORDER", "another_session", "command", "finished", "gpu_seconds", "launch", "prepared", "requestable",
+           "status", "wall_limit"]

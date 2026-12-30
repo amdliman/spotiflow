@@ -87,6 +87,22 @@ def paths(s: Study, system: str, seed: int) -> dict[str, Path]:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
+def on_validation(s: Study, what: str) -> None:
+    """Refuse to choose anything on the frames of the confirmation.
+
+    Raises
+    ------
+    RuntimeError
+        In Run 2, which takes every choice from the frozen Run 1.
+
+    .. code-block:: python
+
+        on_validation(s, "a cutoff")
+    """
+    if s.mode != "compare":
+        raise RuntimeError(f"{what} may only be chosen on the validation families of Run 1, never in the confirmation")
+
+
 def recipe_rows(s: Study, t: SplitTables, maxima: pd.DataFrame, pool: Executor | None) -> pd.DataFrame:
     """The matched-rate values of all six scores and suppression radii, from the same maxima.
 
@@ -94,6 +110,7 @@ def recipe_rows(s: Study, t: SplitTables, maxima: pd.DataFrame, pool: Executor |
 
         recipe_rows(s, t, maxima, pool).query("point == '50' and group == 'all'")
     """
+    on_validation(s, "the FCU-Net recipe")
     f, e, rows = s.cfg["fcunet"], s.cfg["evaluation"], []
     use = {k: v for k, v in T.scopes(t).items() if k in KINDS}
     for score in f["scores"]:
@@ -112,6 +129,7 @@ def choose_recipe(s: Study, rows: pd.DataFrame) -> dict[str, Any]:
 
         choose_recipe(s, rows)        # {'score': 'height', 'radius_px': 2, 'primary': 0.35, ...}
     """
+    on_validation(s, "the FCU-Net recipe")
     f, point = s.cfg["fcunet"], f"{s.cfg['evaluation']['budget']:g}"
     own = rows[(rows["point"] == point) & (rows["group"] == "all")]
     means = own.groupby(["score", "radius_px"])["value"].agg(lambda v: v.mean(skipna=False))
@@ -127,12 +145,23 @@ def choose_recipe(s: Study, rows: pd.DataFrame) -> dict[str, Any]:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
+def validation_cutoffs(s: Study, curves: Mapping[str, T.Ranked]) -> dict[str, float]:
+    """The cutoff of each view with the best recall within the budget, for the deployed list of Run 1.
+
+    .. code-block:: python
+
+        validation_cutoffs(s, {"Z": ranked_z, "F": ranked_f})["Z"]
+    """
+    on_validation(s, "a cutoff")
+    return {k: curves[k].real_cutoff(float(s.cfg["evaluation"]["budget"]))["cutoff"] for k in KINDS}
+
+
 def score_result(s: Study, system: str, seed: int, table: pd.DataFrame, pool: Executor | None,
                  cutoffs: Mapping[str, float] | None = None) -> dict[str, Any]:
     """Score the deployed list of a result and, for a learned system, the same candidates before the flow.
 
-    Run 1 derives the cutoffs from the deployed list; Run 2 passes the frozen ones. The raw list always uses those of
-    the deployed list, and the brightness that was measured once at the common anchors.
+    Run 1 derives the cutoffs from the deployed list; Run 2 must pass the frozen ones. The raw list and all matching
+    radii always use those of the deployed list, and the brightness that was measured once at the common anchors.
 
     .. code-block:: python
 
@@ -153,7 +182,7 @@ def score_result(s: Study, system: str, seed: int, table: pd.DataFrame, pool: Ex
 def score_list(s: Study, t: SplitTables, system: str, seed: int, table: pd.DataFrame, pool: Executor | None,
                cutoffs: Mapping[str, float] | None) -> tuple[dict[str, Any], dict[float, pd.DataFrame]]:
     """Match one list at every radius and write its events, its counts at the cutoff of each view and its site
-    outcomes; returns the record and the events by radius.
+    outcomes; returns the record and the events by radius. Only without ``cutoffs`` a cutoff is searched for.
 
     .. code-block:: python
 
@@ -167,8 +196,7 @@ def score_list(s: Study, t: SplitTables, system: str, seed: int, table: pd.DataF
         write_table(p[f"events{radius_name(s, radius)}"], events[radius])
     ev = events[e["match_px"]]
     curves = {k: T.Ranked.build(s, t, ev, mask) for k, mask in use.items()}
-    real = {k: curves[k].real_cutoff(budget) for k in KINDS}
-    chosen = {k: real[k]["cutoff"] for k in KINDS} if cutoffs is None else {k: float(cutoffs[k]) for k in KINDS}
+    chosen = validation_cutoffs(s, curves) if cutoffs is None else {k: float(cutoffs[k]) for k in KINDS}
     sites = T.site_table(t, ev, chosen, float(e["match_px"]))
     write_table(p["sites"], sites)
     where, distance = t.ctx.refs["frame"].to_numpy(), sites["distance"].to_numpy()
@@ -177,7 +205,7 @@ def score_list(s: Study, t: SplitTables, system: str, seed: int, table: pd.DataF
     errors = [T.error_rows(distance, mask[where], **labels, scope=k) for k, mask in use.items()]
     per_frame = np.bincount(table["frame"].to_numpy()[table["suppressor_2"].to_numpy() < 0],
                             minlength=len(t.ctx.frames))
-    return {**labels, "cutoffs": chosen, "best_on_this_run": real, "counts": counts, "errors": errors,
+    return {**labels, "cutoffs": chosen, "counts": counts, "errors": errors,
             "recall_at_budget": {k: float(curves[k].at_budget(one, budget)["all"][0]) for k in KINDS},
             "proposals": len(table), "kept_per_frame": float(per_frame.mean()),
             "frames_without_detections": int((per_frame == 0).sum())}, events
@@ -430,5 +458,6 @@ def flow_card(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]]) -> pd.Dat
 
 
 __all__ = ["AT_RECALL", "FLOW_CARD", "SCORECARD", "choose_recipe", "draw_all", "draw_task", "effect_table",
-           "family_rows", "flow_card", "lists_of", "load_draws", "pair_rescue_rows", "paths", "radius_name",
-           "recipe_rows", "rescue_rows", "score_list", "score_result", "scorecard", "seed_effects"]
+           "family_rows", "flow_card", "lists_of", "load_draws", "on_validation", "pair_rescue_rows", "paths",
+           "radius_name", "recipe_rows", "rescue_rows", "score_list", "score_result", "scorecard", "seed_effects",
+           "validation_cutoffs"]

@@ -14,7 +14,21 @@ job therefore times every system before its first fit and chooses the schedule f
 | **Available for both runs** | **26,212** | **7.28** |
 | Setup and timing of the first session, estimate | 422 | 0.12 |
 | Left when the job chooses its schedule | 25,790 | 7.16 |
-| Run 2 with margin and reserve, all five systems, 9,000 frames | 1,030 | 0.29 |
+| Run 2 with margin and reserve, all five systems, 9,000 frames, in whole minutes | 1,080 | 0.30 |
+
+**One calculation of the usable credit.** `usable_credit` in `rotated/plan.py` is the ledger balance minus the 300 s that are never requested and
+minus the time that the present job has already used. Launcher, schedule choice, pace checks, resumed jobs, Run 2 and `budget.py` all call it. The end
+of one allocation is a separate number and never adds credit. The job of commit `b064c4f` did not subtract the 300 s. The review found this; it was
+reproduced on the unchanged code through the real path from the launcher to the job, with a fixed clock:
+
+| D1 / D2 / D3, seconds per update | Job of `b064c4f`: credit, choice | Corrected job: credit, choice | Needed with Run 2 |
+|---|---|---|---|
+| 0.32 / 0.30 / 0.34 | 26,090 s, 4 + 8 | 25,790 s, 4 + 8 | 25,139 s |
+| 0.35 / 0.35 / 0.40 | 26,090 s, 4 + 7 | 25,790 s, 4 + 7 | 24,800 s |
+| 0.46 / 0.43 / 0.49 | 26,090 s, **4 + 6** | 25,790 s, **4 + 5** | 4 + 6: 25,808 s; 4 + 5: 22,102 s |
+
+Later requests are counted in whole minutes, as Slurm gets them, so a schedule is chosen only if its last session can really be requested. The 20%
+margin protects the choice of a schedule or of the size of Run 2. It is not charged again when locked work is finished.
 
 ## Price of an update
 
@@ -35,8 +49,8 @@ over 8 repeats, and the sequence is replayed. The method and its limits are desc
 
 ## Which schedule fits
 
-`budget.py` uses the forecast code of the job. GPU-hours after the timing phase, expected / with 20% margin, exit reserve and the setup
-of a second session. Complete output: `budget.txt`.
+**Estimates.** `budget.py` uses the forecast and the credit of the job. GPU-hours after the timing phase, expected / with 20% margin, exit reserve and
+the setup of a second session. Complete output: `budget.txt`.
 
 | Prices of the three center detectors | 4 + 8 | 4 + 7 | 4 + 5 | 4 + 4 | 2 + 3 | Chosen |
 |---|---|---|---|---|---|---|
@@ -67,6 +81,7 @@ In every row Run 2 is still covered. If the three detectors cost the same, the c
 
 An interactive allocation lasts at most four hours. If the schedule needs more, the launcher waits for the final charge of the ended
 session and starts the next one, which goes on from the saved state. A second session costs its setup and exit reserve, about 5 min.
+The unattended chain (`GPU_QOS=shared CPU_QOS=regular`) needs one GPU allocation of up to 7:16 h and no second session.
 
 ## What the job measures before it chooses
 
@@ -110,6 +125,10 @@ step that hits the limit goes on where it stopped. Neither was run at full size.
 - **Recount.** At 2,000 draws its first version would have spent some 74,000 CPU-seconds on repeated values. It now drops the end of each ranking
   that no draw can reach, which leaves about 6,000, plus some 13,000 for the matching. Old and new values are bit-identical in 18 rankings of the
   rehearsal. The final version also agrees with the report on all 17 rehearsal lists (242 s with 6 processes, other tests running beside it).
+- **Detailed tables, added on 2026-12-30.** The recount now compares every matched site, distance and flag and rebuilds the tables of counts, center
+  errors, flow, rescued sites and close pairs. Measured on synthetic frames of full density (600 sites, 1,300 detections): 10 ms more per frame and
+  list, where the matching itself takes 15 ms. Tables at the full 5,550 frames: 6 to 7 s and at most 1.8 GB for each of 49 tasks. Together about 1,300
+  CPU-seconds for Run 1 and 2,100 for Run 2, less than one minute on a node. The projection of 10 to 25 min for the evaluation stays.
 - **Memory.** One bootstrap process needed 1.6 GB at 450 frames and 2.0 GB at four times the frames with 2,000 draws. That gives about 3 GB at full
   size, or at most 370 GB for 128 processes; a CPU node has 512 GB.
 - **Scratch.** About 55 to 60 GB, of which 43.5 GB are prepared inputs. The preparation starts only with 60 GB free beyond the inputs.

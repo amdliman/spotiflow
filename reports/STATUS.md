@@ -1,9 +1,10 @@
 # Project record — Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-v2`, revision 3)
 
-Stage: **revision 3 is implemented, tested and published on `round-b` for an independent review (2026-12-29). Nothing was
-submitted, no production fit exists, and no validation, test or withheld array was opened. The launch of Run 1 waits for the PI.**
+Stage: **revision 3 is implemented, and the corrections of the independent review are in and tested (2026-12-30). Nothing was
+submitted, no production fit exists, and no validation, test or withheld array was opened. The PI launches Run 1 by hand.**
 
-Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3 (commit `e4ab519`). Usage: README, *Rotated study*. Checks and evidence:
+Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3 (commit `e4ab519`; two damaged table rows repaired on 2026-12-30). Corrections:
+`prompts/Rotated_Bragg_Revision_3_Prelaunch_Corrections.md`. Usage: README, *Rotated study*. Checks and evidence:
 `reports/sf-bragg-rotated-preflight.md`. Revision 2 (`sf-bragg-rotated-v1`) never ran; its record follows below.
 
 ## Stage definition
@@ -40,7 +41,9 @@ that fits together with Run 2.
 | **4 + 7** (likely) | 0.35 / 0.35 / 0.40 s | **5.4 h** | **6.6 h** |
 | 4 + 5 | 0.46 / 0.43 / 0.49 s | 4.8 h | 5.9 h |
 | 4 + 4 | 0.60 / 0.64 / 0.66 s | 5.1 h | 6.2 h |
-| Run 2, afterwards | | 0.20 h | 0.29 h |
+| Run 2, afterwards | | 0.20 h | 0.30 h |
+
+All prices and hours are estimates. The credit is the balance minus 300 s that are never requested, in the launcher and in the job alike.
 
 - **Basis.** Prices of the shared login GPU with the flow head, rebuilt from undisturbed operations and scaled by Spotiflow (0.113 s in job
   64075300). The center detectors were never timed on a free production GPU.
@@ -52,7 +55,7 @@ that fits together with Run 2.
 ## Concerns
 
 1. **GPU price.** An estimate until the job has timed itself. It decides the length of training, not the design.
-2. **Change of session.** The second GPU session was tested with a fake scheduler and interrupted synthetic runs, not with real Slurm jobs. The
+2. **Change of session.** The second GPU session was tested with the real job scripts and a simulated scheduler, not with real Slurm jobs. The
    terminal must stay open (`tmux`). If it closes, the same command goes on from the saved state.
 3. **Two seeds and one short schedule.** The result says what pays off after common training for a few passes. It cannot name the best possible
    architecture.
@@ -63,24 +66,26 @@ that fits together with Run 2.
 6. **FCU-Net.** If one of its input checks fails in the preparation, comparisons with it stay unresolved. All other results are untouched.
 7. **Run 2 evidence.** The historical test families were scored in earlier rounds with other models. They are new to these systems but not
    untouched.
-8. **Garbled table in the brief.** Two rows of Section 4 are damaged. The reading is stated in the preflight page and needs the reviewer's eye.
+8. **What the lock leaves out.** Launcher, ledger, report text and figures are not part of the manifest. They cannot change a number.
 
 ## Handoff
 
-- **Implementation.** Branch `round-b`, on top of `e4ab519`: "Keep every synthetic write of the tests in temporary folders", "Add the
-  maintenance script that rebuilt the A8 training cache", "Run the rotated and Round B launchers in the interactive QOS" (the change the PI asked for
-  after revision 2, until now uncommitted), and "Implement revision 3 of the rotated study", which contains this record. Outcome: Run 1 and Run 2 are
-  complete, from the census to the report. Models, losses and results of earlier rounds are unchanged.
-- **Static validation.** `ruff check` and `bash -n` pass. `compare --preflight` on 2026-12-29: Slurm accepts the three requests without creating a
-  job, in the interactive and in the unattended form. `confirm` is refused, because Run 1 has no frozen manifest.
-- **Runtime testing.** 1,201 tests passed on the final code and none failed; 16 were still running at this commit (listed in the
-  preflight page). Run 1 ran end to end on synthetic patterns. Run 1 ran through on six real training parents, up to the report. Evidence:
+- **Implementation.** Branch `round-b`, the commit "Correct budget, lock, cutoffs and recount of the rotated study before its launch", on top of `b064c4f`.
+  It contains this record. One calculation of the usable credit; the whole decision of Run 1 in the verified manifest; no search for cutoffs in
+  Run 2; a recount of every detailed table; the signal before the limit also in interactive jobs. Design, networks, losses, metrics and budget are
+  unchanged.
+- **Static validation.** `ruff check` and `bash -n` pass. `compare --preflight`: Slurm accepts the three requests in the interactive and in the batch
+  form, without creating a job. `confirm` is refused, because Run 1 has no frozen manifest.
+- **Runtime testing.** 303 tests passed on the corrected code, none failed, 5 were skipped because the login GPU was full; those 5 passed on 2026-12-29 before
+  the corrections. Both runs ran end to end on synthetic patterns, Run 1 also through the real job scripts with a simulated scheduler. Evidence:
   `reports/sf-bragg-rotated-preflight.md`. Not run: any update on a free production GPU, the full data size, a real Slurm limit or change of session.
 - **Scientific validation.** Pending. No hypothesis has been tested.
-- **PI approval.** Approved on 2026-12-29: revision 3 with all its corrections, the A8 cache repair, 8 GPU-hours and 60 minutes per CPU step, commit
-  and push to `round-b`. Not approved: any submission by the agent, access to test or withheld arrays, a merge into `main`.
-- **Next authorized action.** The independent review of `round-b`. After it the PI starts Run 1 in this checkout, inside `tmux`:
-  `bash slurm/launch_rotated.sh compare`. None for the agent until the PI has decided. Run 2 stays closed until the PI gives its phrase.
+- **PI approval.** Approved: revision 3 with its corrections, the A8 cache repair, 8 GPU-hours and 60 minutes per CPU step (2026-12-29); the
+  corrections before the launch, commit and push to `round-b`. Not approved: any submission by the agent, access to test or withheld arrays, Run 2, a merge into
+  `main`.
+- **Next authorized action.** The PI starts Run 1 by hand, inside `tmux`:
+  `cd /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb && bash slurm/launch_rotated.sh compare`. If it stops, the same command continues it. None for the
+  agent until the PI has decided. Run 2 stays closed until the PI gives its phrase.
 
 # Project record — Rotated study, revision 2 (`sf-bragg-rotated-v1`): superseded, never ran
 

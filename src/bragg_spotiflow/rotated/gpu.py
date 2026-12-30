@@ -13,9 +13,11 @@ leanest schedule fits the balance, no production fit is started (exit 76). Seeds
 
 from __future__ import annotations
 
+import multiprocessing
+import signal
 import time
 from collections.abc import Mapping
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from typing import Any
 
 import numpy as np
@@ -36,7 +38,20 @@ from bragg_spotiflow.round2.training import Stop
 from bragg_spotiflow.round7.arrays import Part
 from bragg_spotiflow.round7.gpu import INFEASIBLE, PAUSED, GpuJob, Infeasible, Paused
 from bragg_spotiflow.round7.settings import fit_name
-from bragg_spotiflow.train import decode_pool
+
+WARNING = 150                       # seconds before the limit at which Slurm sends USR1, as in slurm/rotated_gpu.sbatch
+EARLY = 60                          # Slurm may send it this much earlier
+
+
+def decode_pool(workers: int) -> ProcessPoolExecutor:
+    """Decoding workers that survive the signal before the limit, should it reach the whole job and not only its shell.
+
+    .. code-block:: python
+
+        with decode_pool(16) as pool: ...
+    """
+    return ProcessPoolExecutor(max(1, workers), mp_context=multiprocessing.get_context("spawn"),
+                               initializer=signal.signal, initargs=(signal.SIGUSR1, signal.SIG_IGN))
 
 
 class Job(GpuJob):
@@ -50,6 +65,8 @@ class Job(GpuJob):
     def __init__(self, s: Study, device: str, grant: Mapping[str, Any]) -> None:
         super().__init__(s, device, grant, [s.mode])
         self.r, self.plan = s.cfg["resources"], P.chosen_plan(s)
+        # The allocation never outlasts the credit, not even if other charges appeared after its request.
+        self.deadline = min(self.deadline, time.time() + self.credit() - float(self.r["exit_reserve_seconds"]))
         self._data: T.FitData | None = None
         self._progress: T.Progress | None = None
         self.side = ThreadPoolExecutor(1)                      # hashing beside the GPU
@@ -63,9 +80,9 @@ class Job(GpuJob):
         try:
             with self.monitor, decode_pool(int(self.r["decode_workers"])) as pool:
                 self.pool = pool
-                verify_protocol(self.s)
                 if self.s.mode == "confirm":
                     verify_frozen(self.s)
+                verify_protocol(self.s)
                 T.configure(self.s)
                 self.hashing = self.side.submit(altered, self.s)
                 if self.s.mode == "compare":
@@ -102,8 +119,9 @@ class Job(GpuJob):
     # ------------------------------------------------------------------------------------------------- time and money
 
     def credit(self) -> float:
-        """Seconds from now to the last second that the cumulative balance allows, exit reserve included."""
-        return self.balance_end() + float(self.r["exit_reserve_seconds"]) - time.time()
+        """Seconds of the cumulative balance that are usable from now on, exit reserve included."""
+        return P.usable_credit(self.s, self.grant["cap"] - self.grant["charged_before"],
+                               time.time() - float(self.grant["start"]))
 
     def wall(self) -> float:
         """Seconds from now to the end of this allocation, exit reserve included."""
@@ -125,7 +143,9 @@ class Job(GpuJob):
             write_receipt(s, "timing", "schedule", [s.layout.root / "timing.json"], {"job": self.grant["job"]})
             self.log("timing", "complete", **cost["update"], **{f"frame_{k}": v for k, v in cost["frame"].items()})
         if self.plan is None:
-            choice = P.choose_schedule(s, self.credit(), self.wall())
+            choice = P.choose_schedule(s, self.credit(), self.wall()) | {"ledger": {
+                "limit": self.grant["cap"], "others_charged_or_reserved": self.grant["charged_before"],
+                "never_requested": self.r["unrequested_seconds"], "elapsed": time.time() - float(self.grant["start"])}}
             write_json(s.layout.accounting / "schedule_choice.json", choice)
             if choice["plan"] is None:
                 raise Infeasible(f"the leanest schedule needs {choice['shortfall_seconds'] / 3600:.2f} GPU-h more than "
@@ -136,16 +156,22 @@ class Job(GpuJob):
         self.affordable()
 
     def affordable(self) -> None:
-        """Compare the unfinished work with the balance before anything of it starts."""
+        """Compare the unfinished work with the credit before anything of it starts.
+
+        The margin protected the choice of the schedule or of the confirmation. Both are locked by now, and it must not
+        strand work that still fits.
+        """
         f = P.forecast(self.s, self.plan or (0, 0))
-        need, sessions = P.with_sessions(self.s, f["work"], self.wall())
-        # A resumed job only finishes what an earlier one began, so the margin does not stop its last updates.
-        begun = receipt(self.s, "plan") is not None and any(self.s.layout.fits.glob("*/*/fit.json"))
-        if (f["work"] if begun else need) > self.credit():
-            raise Infeasible(f"the remaining work needs {need / 3600:.2f} GPU-h with its margin, but only "
+        need, sessions = self.needs(f["work"])
+        if need > self.credit():
+            raise Infeasible(f"the remaining work needs {need / 3600:.2f} GPU-h with its reserves, but only "
                              f"{self.credit() / 3600:.2f} h are left")
         self.log("forecast", "fits", plan=list(self.plan or ()), expected_seconds=round(f["work"]), sessions=sessions,
                  left_seconds=round(self.credit()), wall_seconds=round(self.wall()))
+
+    def needs(self, work: float) -> tuple[float, int]:
+        """Credit and allocations that ``work`` seconds of a locked plan and the end of the job still take."""
+        return P.with_sessions(self.s, work + P.prices(self.s)["finish"], self.wall())
 
     def guard(self, name: str, left: int, pace: float) -> str | None:
         """Reason to pause the running fit, asked every hundred updates."""
@@ -155,7 +181,7 @@ class Job(GpuJob):
             return self.monitor.alarm
         now, ask = time.time(), int(self.r["pace_check_updates"])
         later = sum(u["seconds"] for u in P.forecast(self.s, self.plan)["units"] if u["unit"] != f"fit-{name}")
-        if now + left * pace + later > self.balance_end():
+        if self.needs(left * pace + later)[0] > self.credit():
             return "the remaining work no longer fits the GPU balance"
         return "deadline" if now + min(left, ask) * pace + 20.0 > self.deadline else None
 
@@ -253,7 +279,10 @@ def run_gpu(s: Study, device: str, grant: Mapping[str, Any]) -> int:
         Job(s, device, grant).run()
     except Paused as pause:
         # Only the end of the allocation calls for another session at once; every other reason needs a look first.
-        session = not Stop.flag and any(x in str(pause) for x in ("deadline", "not enough job time"))
+        # The signal means that end if it came when Slurm sends it; the exit reserve lies between deadline and limit.
+        limit = float(grant["deadline"]) + float(s.cfg["resources"]["exit_reserve_seconds"])
+        session = time.time() >= limit - WARNING - EARLY if Stop.flag else \
+            any(x in str(pause) for x in ("deadline", "not enough job time"))
         write_json(s.layout.accounting / P.LAST_PAUSE, {"job": str(grant["job"]), "reason": str(pause),
                                                       "next_session": session})
         print(f"paused: {pause}. The launch command resumes from here within the remaining balance", flush=True)

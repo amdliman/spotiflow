@@ -171,14 +171,43 @@ def freeze_choices(s: Study, scored: Mapping[str, Mapping[str, Any]], fcunet: Ma
     return record
 
 
+def absent_choices(s: Study, choices: Mapping[str, Any]) -> list[str]:
+    """What Run 2 would have to choose by itself because Run 1 left it out; it must be empty.
+
+    An infinite cutoff is a choice: the empty list. A recall target may be recorded as undefined, if a Spotiflow list
+    of Run 1 never reached the budget; the values at equal recall are then unsupported in both runs.
+
+    .. code-block:: python
+
+        absent_choices(s, choices)        # []
+    """
+    names = [fit_name(k, seed) for k in FITTED for seed in s.seeds]
+    recipe, f = choices.get("recipe"), s.cfg["fcunet"]
+    names += [fit_name(D.FCUNET, 0)] if recipe else []
+    out = [f"the cutoff of {n} in view {k}" for n in names for k in KINDS
+           if math.isnan(float(choices.get("cutoffs", {}).get(n, {}).get(k, math.nan)))]
+    out += [f"the recall target of view {k}" for k in KINDS if k not in choices.get("targets", {})]
+    known = "recipe" in choices and (recipe is None or (recipe.get("score") in f["scores"]
+                                                        and recipe.get("radius_px") in f["radii_px"]))
+    return out + ([] if known else ["the FCU-Net recipe"])
+
+
 def choices_of(s: Study) -> dict[str, Any]:
     """The frozen choices of Run 1, for both runs.
+
+    Raises
+    ------
+    RuntimeError
+        If they changed, or if a cutoff, a recall target or the recipe is missing. Nothing is chosen in their place.
 
     .. code-block:: python
 
         choices_of(s)["cutoffs"]["ordinary-s0"]["Z"]
     """
-    return finished(s.first, "choices", hashes=True)["record"]
+    record = finished(s.first, "choices", hashes=True)["record"]
+    if missing := absent_choices(s, record):
+        raise RuntimeError(f"Run 1 did not freeze {', '.join(missing)}")
+    return record
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -335,9 +364,9 @@ def run_post(s: Study, workers: int) -> dict[str, Any]:
     from bragg_spotiflow.rotated.recount import verify_run
     from bragg_spotiflow.rotated.report import write_report
 
-    verify_protocol(s)
     if s.mode == "confirm":
         verify_frozen(s)
+    verify_protocol(s)
 
     def step(name: str, action: Callable[[], Any]) -> Any:
         start = time.time()
@@ -366,5 +395,5 @@ def run_post(s: Study, workers: int) -> dict[str, Any]:
     return record
 
 
-__all__ = ["FLOW_SHOWN", "backwards", "choices_of", "conclude", "fcunet_list", "fcunet_reason", "freeze_choices",
-           "judge", "results_of", "run_post", "score_all", "systems_of"]
+__all__ = ["FLOW_SHOWN", "absent_choices", "backwards", "choices_of", "conclude", "fcunet_list", "fcunet_reason",
+           "freeze_choices", "judge", "results_of", "run_post", "score_all", "systems_of"]

@@ -36,7 +36,8 @@ from bragg_spotiflow.round7.prepare import architecture_file, log_step
 STEPS = {"compare": ("census", "integrity", "labels", "inputs", "calibration", "references", "capacity", "schedule",
                      "fcunet-reference", "fcunet-planes"),
          "confirm": ("census", "integrity", "labels", "inputs", "references", "fcunet-planes")}
-FROZEN_CODE = ("census", "prepare", "schedule", "training", "inference", "fcunet")     # a change needs a new experiment
+# A change of this code after the first fit needs a new experiment.
+FROZEN_CODE = ("census", "prepare", "schedule", "training", "inference", "fcunet", "support")
 LARGE = ("labels", "inputs", "fcunet-planes")                                # hashed again beside the GPU work
 DEVIATIONS = ("DiffuDETR and DiffuDINO predict boxes; these are point-detector adaptations of their main ideas",
               "the three center detectors start from a Spotiflow trained on this data, not from random weights",
@@ -62,7 +63,8 @@ def protocol_identity(s: Study) -> dict[str, Any]:
            "layout_sha256": sha256_file(architecture_file(s))}
     if s.mode == "compare":
         return out | {"schedule_sha256": records["schedule"]["record"]["schedule_sha256"]}
-    return out | {"frozen_run_1": authorized(s)["manifest_sha256"]}
+    permission = authorized(s)
+    return out | {"frozen_run_1": permission["manifest_sha256"], "authorization_sha256": permission["sha256"]}
 
 
 def source_files() -> list[Path]:

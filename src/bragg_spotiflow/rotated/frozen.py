@@ -1,12 +1,15 @@
 """The immutable manifest of Run 1 and its checks before and during Run 2.
 
 The manifest is written by the last CPU step of Run 1, after the recount agreed. It names every weight file, scale,
-cutoff, recipe, digest of code and settings, and both possible confirmations with their contrasts. The launcher locks
-one of them, by its cost alone, before any test array is read. Anything that changed since then stops Run 2.
+cutoff, recipe and digest of code and settings, and in the same record the whole decision: the selected pipeline, the
+claims, both possible confirmations with their controls, contrasts and omissions, and whether FCU-Net takes part. The
+decision is derived again from the verified effects by the fixed rules, so no field of the manifest is taken on trust.
+The launcher locks one confirmation, by its cost alone, before any test array is read. Anything that changed since then
+stops Run 2.
 
 .. code-block:: python
 
-    freeze(s)["selected"]
+    freeze(s)["contents"]["decision"]["selected"]
     lock(s, seconds_left=2600)["systems"]
 """
 
@@ -17,6 +20,7 @@ from typing import Any
 
 from bragg_spotiflow.config import json_sha256, read_json, sha256_file, write_json
 from bragg_spotiflow.prepare import PACKAGES, _version
+from bragg_spotiflow.rotated import decide as D
 from bragg_spotiflow.rotated import plan as P
 from bragg_spotiflow.rotated.guard import MANIFEST, authorized
 from bragg_spotiflow.rotated.settings import CODE, FITTED, SHARED, Study, code_digest, finished, science_sha256, utc
@@ -27,6 +31,41 @@ from bragg_spotiflow.round7.settings import fit_name
 STEPS = ("census", "integrity", "calibration", "references", "capacity", "schedule", "protocol", "plan",
          "fcunet-reference", "fcunet-acceptance", "fcunet-list", "choices", "decisions", "recount")
 """Finished units whose records enter the manifest beside the fits."""
+RULE = "the full confirmation if its forecast fits the GPU balance, otherwise the minimum"
+
+
+def decision(s: Study) -> dict[str, Any]:
+    """What Run 1 decided and what Run 2 may test, derived from the effects in ``decisions.json`` by the fixed rules.
+
+    Raises
+    ------
+    RuntimeError
+        If the file states another verdict, selection or confirmation than its own effects give.
+
+    .. code-block:: python
+
+        decision(s)["confirmation"]["minimum"]["contrasts"]
+    """
+    from bragg_spotiflow.rotated.evaluate import fcunet_reason  # it imports this module
+
+    s = s.first
+    record, reason = read_json(s.layout.root / "decisions.json"), fcunet_reason(s)
+    rules, least, verdicts = s.cfg["rules"], float(s.cfg["evaluation"]["min_valid_fraction"]), {}
+    for pair in D.CONTRASTS:
+        known = record["comparisons"][" - ".join(pair)]
+        closed = known["primary"] is None or (reason and D.FCUNET in pair)
+        verdicts[pair] = {"verdict": "unresolved", "passed": False} if closed else D.verdict(
+            known["primary"], known["guards"], rules, least)
+    selected = D.select(verdicts, record["primary_scores"])["selected"]
+    own = {"selected": selected, "claims": {" - ".join(k): v["verdict"] for k, v in verdicts.items()},
+           "confirmation": D.confirmation_sets(selected, record["primary_scores"], verdicts, not reason)}
+    stated = {"selected": record["selected"], "confirmation": record["confirmation"],
+              "claims": {k: v["verdict"] for k, v in record["comparisons"].items()}}
+    wrong = [k for k in own if json_sha256(own[k]) != json_sha256(stated[k])]
+    if wrong or record["fcunet_reason"] != reason:
+        raise RuntimeError(f"decisions.json contradicts the fixed rules in {', '.join(wrong) or 'the use of FCU-Net'}")
+    return own | {"fcunet": {"eligible": not reason, "reason": reason}, "controls": D.CONTROLS,
+                  "contrasts": D.CONTRASTS, "rule": RULE}
 
 
 def contents(s: Study) -> dict[str, Any]:
@@ -41,6 +80,8 @@ def contents(s: Study) -> dict[str, Any]:
 
         contents(s)["fits"]["ordinary-s0"]
     """
+    from bragg_spotiflow.rotated.evaluate import choices_of  # it imports this module
+
     s = s.first
     fits = {fit_name(k, seed): finished(s, f"fit-{fit_name(k, seed)}", hashes=True) for seed in s.seeds
             for k in (SHARED, *FITTED)}
@@ -53,8 +94,24 @@ def contents(s: Study) -> dict[str, Any]:
         "units": {k: json_sha256([v["outputs"], v["record"]]) for k, v in units.items()},
         "calibration_sha256": sha256_file(s.layout.measure / "kernels.npz"),
         "fcunet_weights_sha256": sha256_file(s.layout.fcunet / "weights.npz"),
-        "choices": units["choices"]["record"], "plan": units["plan"]["record"]["plan"],
+        "choices": choices_of(s), "decision": decision(s), "plan": units["plan"]["record"]["plan"],
         "queries": units["capacity"]["record"]["queries"]["value"], "seeds": s.seeds}
+
+
+def changes(record: Mapping[str, Any], now: Mapping[str, Any]) -> list[str]:
+    """Parts of a manifest that differ from the present ``contents`` of Run 1. Undefined values equal each other.
+
+    .. code-block:: python
+
+        changes(read_json(path), contents(s))        # []
+    """
+    old = record.get("contents", {})
+    wrong = [k for k in sorted({*old, *now}) if json_sha256(old.get(k)) != json_sha256(now.get(k))]
+    if set(record) != {"created_utc", "contents", "contents_sha256"}:
+        wrong.append("the fields of the manifest")
+    if json_sha256(old) != record.get("contents_sha256"):
+        wrong.append("the digest of the manifest")
+    return wrong
 
 
 def freeze(s: Study) -> dict[str, Any]:
@@ -63,11 +120,12 @@ def freeze(s: Study) -> dict[str, Any]:
     Raises
     ------
     Blocked
-        If the fits of a seed did not share their start, or an authorized manifest no longer fits its files.
+        If the fits of a seed did not share their start, or an existing manifest no longer fits its files. It is never
+        replaced here: whoever wants to freeze Run 1 again moves the old one away, which voids an authorization.
 
     .. code-block:: python
 
-        freeze(s)["confirmation"]["full"]["systems"]
+        freeze(s)["contents"]["decision"]["confirmation"]["full"]["systems"]
     """
     wrong = [f"seed {k}: {text}" for k in s.seeds for text in check_forks(
         {x: read_json(s.layout.fit_dir(x, k) / "done.json") for x in (SHARED, *FITTED)})]
@@ -76,18 +134,12 @@ def freeze(s: Study) -> dict[str, Any]:
     path, now = s.layout.root / MANIFEST, contents(s)
     if path.is_file():
         old = read_json(path)
-        if old["contents"] == now:
-            return old
-        if (s.confirmation.layout.root / "authorization.json").is_file():
-            raise Blocked("Run 1 changed after its confirmation was authorized; the manifest is not replaced")
-    decisions = read_json(s.layout.root / "decisions.json")
-    record = {"created_utc": utc(), "contents": now, "contents_sha256": json_sha256(now),
-              "selected": decisions["selected"], "claims": {k: v["verdict"] for k, v in
-                                                            decisions["comparisons"].items()},
-              "confirmation": decisions["confirmation"],
-              "rule": "the full confirmation if its forecast fits the GPU balance, otherwise the minimum"}
-    write_json(path, record)
-    return record
+        if changed := changes(old, now):
+            raise Blocked(f"Run 1 was frozen before and differs now in {', '.join(changed)}. The manifest is not "
+                          f"replaced; move {path} away to freeze this result instead")
+        return old
+    write_json(path, {"created_utc": utc(), "contents": now, "contents_sha256": json_sha256(now)})
+    return read_json(path)
 
 
 def verify_frozen(s: Study) -> dict[str, Any]:
@@ -100,18 +152,18 @@ def verify_frozen(s: Study) -> dict[str, Any]:
 
     .. code-block:: python
 
-        verify_frozen(s.confirmation)["selected"]
+        verify_frozen(s.confirmation)["contents"]["decision"]["selected"]
     """
     authorized(s)
     return unchanged(s)
 
 
 def unchanged(s: Study) -> dict[str, Any]:
-    """The manifest of Run 1, or :class:`Blocked` if it no longer describes the files.
+    """The manifest of Run 1, or :class:`Blocked` if any of it differs from what the files give now.
 
     .. code-block:: python
 
-        unchanged(s)["confirmation"]
+        unchanged(s)["contents"]["decision"]["confirmation"]
     """
     path = s.first.layout.root / MANIFEST
     if not path.is_file():
@@ -121,9 +173,8 @@ def unchanged(s: Study) -> dict[str, Any]:
         now = contents(s)
     except RuntimeError as err:
         raise Blocked(f"the frozen Run 1 is stale: {err}") from None
-    changed = [k for k in now if record["contents"].get(k) != now[k]]
-    if changed or json_sha256(record["contents"]) != record["contents_sha256"]:
-        raise Blocked(f"the frozen Run 1 changed in {changed or 'its manifest'}; Run 2 stays closed")
+    if changed := changes(record, now):
+        raise Blocked(f"the frozen Run 1 changed in {', '.join(changed)}; Run 2 stays closed")
     return record
 
 
@@ -139,7 +190,7 @@ def lock(s: Study, seconds_left: float) -> dict[str, Any]:
 
         lock(s, 3000.0)["kind"]        # 'full' or 'minimum'
     """
-    sets: Mapping[str, Any] = unchanged(s)["confirmation"]
+    sets: Mapping[str, Any] = unchanged(s)["contents"]["decision"]["confirmation"]
     whole = P.forecast(s.confirmation, (0, 0), "confirm")
     need = {}
     for kind in ("full", "minimum"):
@@ -153,4 +204,4 @@ def lock(s: Study, seconds_left: float) -> dict[str, Any]:
                   f"{seconds_left / 3600:.2f} h are left; Run 1 stays exploratory")
 
 
-__all__ = ["STEPS", "contents", "freeze", "lock", "unchanged", "verify_frozen"]
+__all__ = ["RULE", "STEPS", "changes", "contents", "decision", "freeze", "lock", "unchanged", "verify_frozen"]

@@ -614,7 +614,8 @@ bash slurm/launch_rotated.sh confirm --authorize "<confirmation.phrase of config
   2+3 passes (shared + further) that fits the balance together with the projected Run 2, otherwise the first that completes
   Run 1. If none fits, it stops before any fit (exit 76). A seed or a system is never dropped.
 - **Budget.** 8 GPU-hours in total on the ledger of Round B, `<runs>/sf-bragg-roundb-budget/`, for both runs and everything charged
-  before. `--gpu-hours` sets a smaller limit. A CPU step gets at most 60 minutes on one node.
+  before. 300 s of them are never requested; launcher, job and `budget.py` take the usable credit from the same function
+  (`usable_credit` in `rotated/plan.py`). `--gpu-hours` sets a smaller limit. A CPU step gets at most 60 minutes on one node.
 - **Resuming.** The same command continues. Finished units are skipped by their receipts; a finished run asks for no GPU time.
   A changed configuration, data file or source is refused once results exist. Nothing of revision 2 is accepted.
 - **Only rotated views.** `rotated/guard.py` opens nothing but listed Z and F stacks of the open roles below the rotated
@@ -628,10 +629,17 @@ bash slurm/launch_rotated.sh confirm --authorize "<confirmation.phrase of config
   probe. The result at 4 mrad is shown and decides nothing. Every scored frame gets its own probe at every angle.
 - **Numerics.** Strict deterministic mode, so a repeated fit gives the same weights on the same GPU type and software. On a
   GPU the query attention runs in bfloat16 and convolutions use TF32, as in all earlier rounds; the rest is in 32 bits.
-- **Recount.** A second implementation recomputes the numbers behind the decisions from the saved lists. Nothing is frozen
-  or reported if it disagrees.
-- **Run 2.** The launcher compares every weight, scale, cutoff, setting and source file with the manifest of Run 1, then
-  locks the systems and comparisons by cost alone, and only then opens the test families. It uses the FCU-Net recipe of Run 1.
+- **Recount.** A second implementation (`rotated/recount.py`, `recount_tables.py`) matches every list again and rebuilds the
+  decisions and the detailed tables: which site each detection found and how far away, gains and losses of the flow, rescued
+  sites and close pairs. Integers must be equal, distances and shares within 1e-9, intervals within 1e-8. Nothing is frozen or
+  reported if one cell disagrees.
+- **Run 2.** The launcher compares every weight, scale, cutoff, setting and each source file behind a number with the manifest
+  of Run 1. The manifest also holds the decision: winner, claims, the full and the minimum list of comparisons, controls and
+  the use of FCU-Net, all derived again from the effects of Run 1. The launcher locks one of the two lists by cost alone, and
+  only then opens the test families. The lock stays when the run is resumed. A changed manifest or permission is refused and
+  never replaced.
+- **Fixed cutoffs.** Real operating thresholds come from the validation families of Run 1, one per deployed system, seed and view.
+  The raw list and all matching radii use the same ones. Run 2 applies them and the FCU-Net recipe of Run 1; it cannot look for others.
 
 Results: `reports/sf-bragg-rotated-v2/report.md` with `tables/` and `figures/`; Run 2 in `reports/sf-bragg-rotated-v2-confirmation/`.
 Checks before the launch: `reports/sf-bragg-rotated-preflight.md`.

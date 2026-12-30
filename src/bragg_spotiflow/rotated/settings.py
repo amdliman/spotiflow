@@ -44,11 +44,11 @@ CPU_MINUTES = 60                                       # largest request for one
 
 _CENSUS = ("rotated/settings.py", "rotated/guard.py", "rotated/census.py", "round7/census.py", "round7/guard.py",
            "data.py")
-_PREPARE = ("rotated/integrity.py", "rotated/arrays.py", "rotated/calibration.py", "rotated/sampler.py",
-            "rotated/capacity.py", "roundb/parents.py", "roundb/diffusion.py", "round7/integrity.py",
-            "round7/arrays.py", "round7/panels.py", "round7/calibration.py", "round7/sampler.py",
-            "round7/references.py", "round5/measure.py", "a7.py", "a8/rule.py", "a8/training_cache.py", "labels.py",
-            "inputs.py", *_CENSUS)
+_PREPARE = ("rotated/prepare.py", "rotated/integrity.py", "rotated/arrays.py", "rotated/calibration.py",
+            "rotated/sampler.py", "rotated/capacity.py", "roundb/parents.py", "roundb/diffusion.py",
+            "round7/integrity.py", "round7/arrays.py", "round7/panels.py", "round7/calibration.py",
+            "round7/sampler.py", "round7/references.py", "round5/measure.py", "a7.py", "a8/rule.py",
+            "a8/training_cache.py", "labels.py", "inputs.py", *_CENSUS)
 _CENTERS = ("rotated/arms.py", "rotated/detector.py", "rotated/positions.py", "rotated/contrastive.py",
             "roundb/arms.py", "roundb/setmodel.py", "roundb/setloss.py", "roundb/diffusion.py")
 _TRAINING = ("rotated/training.py", "rotated/sampler.py", *_CENTERS, *S7.CODE["training"])
@@ -59,10 +59,19 @@ _SCHEDULE = ("rotated/plan.py", "rotated/timing.py")
 _SCORING = ("rotated/tables.py", "rotated/scorecard.py", "rotated/decide.py", "rotated/evaluate.py", "metrics.py",
             "rotated/positions.py",
             *S7.CODE["evaluation"])
-# Source files that decide the result of a step. A change makes only the outputs of that step stale.
+# Modules of earlier rounds that the files above import, but that no step of the study owns.
+_SUPPORT = ("a8/cohort.py", "a8/settings.py", "config.py", "evaluate.py", "prepare.py", "round2/lineage.py",
+            "round2/munshi.py", "round2/network.py", "round2/scoring.py", "round2/sources.py", "round2/training.py",
+            "round3/fcunet.py", "round3/settings.py", "round4/data.py", "round4/settings.py", "round4/steps.py",
+            "round5/predict.py", "round5/settings.py", "round6/gpu.py", "round6/settings.py", "round7/controls.py",
+            "round7/prepare.py", "round7/routing.py", "round7/settings.py", "roundb/context.py", "roundb/headpart.py",
+            "roundb/settings.py")
+# Source files that decide the result of a step. A change makes only the outputs of that step stale. Code that only
+# submits jobs or keeps the ledger is not listed: it cannot change a number, and what it may start is checked itself.
 CODE = {"census": _CENSUS, "prepare": _PREPARE, "schedule": _SCHEDULE, "training": _TRAINING,
-        "inference": _INFERENCE, "job": ("rotated/gpu.py",), "fcunet": _FCUNET,
-        "evaluation": _SCORING, "recount": ("rotated/recount.py", "rotated/frozen.py", "round7/reference.py"),
+        "inference": _INFERENCE, "job": ("rotated/gpu.py", "round7/gpu.py"), "fcunet": _FCUNET, "support": _SUPPORT,
+        "evaluation": _SCORING, "recount": ("rotated/recount.py", "rotated/recount_tables.py", "rotated/frozen.py",
+                                            "round7/reference.py"),
         "export": ("rotated/report.py", "rotated/figures.py")}
 
 

@@ -2,8 +2,11 @@
 
 Matching, matched rates, resamples and intervals come from :mod:`~bragg_spotiflow.round7.reference`, a second
 implementation that shares no code with the scoring. The refined positions, the suppression, strength, AP, IR-AP,
-cutoffs, simultaneous intervals and the decision rules are written here a second time. All nine lists are recounted, at
-the three matching radii. Any difference raises, so nothing is frozen or reported.
+cutoffs, simultaneous intervals and the decision rules are written here a second time, the detailed tables in
+:mod:`~bragg_spotiflow.rotated.recount_tables`. All nine lists are recounted, at the three matching radii. Any
+difference raises, so nothing is frozen or reported.
+
+Run 2 has frozen cutoffs. The recount checks that they were used and never looks for better ones on its frames.
 
 .. code-block:: python
 
@@ -25,6 +28,7 @@ import numpy as np
 import pandas as pd
 
 from bragg_spotiflow.config import read_json, write_json
+from bragg_spotiflow.rotated import recount_tables as RT
 from bragg_spotiflow.rotated.settings import FITTED, KINDS, RAW, Study, receipt, write_receipt
 from bragg_spotiflow.round7 import reference as R
 from bragg_spotiflow.round7.settings import fit_name
@@ -32,7 +36,14 @@ from bragg_spotiflow.round7.settings import fit_name
 COUNTED = ("all", "weak", "visible", "bright_ref", "bright_fp")
 QUANTITIES = (*(f"{k}@50" for k in COUNTED), "strength@50", "bright_fp@recall")
 RADII = {"": 2.0, "_1px": 1.0, "_0.5px": 0.5}                   # ending of the saved names and radius in pixels
-PUBLISHED = {"": QUANTITIES} | {end: tuple(f"{k}@50{end}" for k in ("all", "weak")) for end in RADII if end}
+PUBLISHED = {"": (*QUANTITIES, "pair_primary@50")} | {
+    end: tuple(f"{k}@50{end}" for k in ("all", "weak", "pair_primary")) for end in RADII if end}
+GAIN = {"pair_primary": "pair"}                                 # name of the close pairs in the reference module
+CARD = {"recall": "all@50", "weak_recall": "weak@50", "visible_recall": "visible@50", "strength_recall": "strength@50",
+        "bright_fp": "bright_fp@50", "recall_1px": "all@50_1px", "recall_0.5px": "all@50_0.5px",
+        "pair_recall": "pair_primary@50", "pair_recall_1px": "pair_primary@50_1px"}
+AREA = {"count_ap": 0, "ir_ap": 1}
+AT_CUTOFF = {"precision": "precision", "recall_at_cutoff": "recall", "f1": "f1"}               # columns of `counts`
 COLUMN = {q: (end, i) for end, names in PUBLISHED.items() for i, q in enumerate(names)}
 SYSTEM_OF = {v: k for k, v in RAW.items()}
 TOLERANCE = 1e-9
@@ -58,11 +69,12 @@ def read_list(root: Path, system: str, seed: int, first: int, last: int) -> pd.D
     return R.read_fit(root, system, seed, first, last, raw=t.assign(row=t["raw_row"], col=t["raw_col"]))
 
 
-def _match_task(job: tuple[Path, str, int, int, int, Path]) -> int:
-    """Match some frames again at every radius, save their rankings, and count outcomes that differ from the saved
-    events."""
-    root, system, seed, first, last, out = job
-    data = R.read_sites(root, first, last)
+def _match_task(job: tuple[Path, str, int, tuple[int, int, int], Path, Mapping[str, float]]) -> list[str]:
+    """Match some frames again at every radius, save their rankings, and compare the saved matches and the outcome of
+    every site at the frozen cutoffs."""
+    root, system, seed, span, out, cutoffs = job
+    first, last, offset = span
+    data, name = R.read_sites(root, first, last), f"{system}-s{seed}"
     frames = data["frames"]
     strength = R.read_range(root / "references" / "primary_sites.parquet", first, last)["I_G"].to_numpy(np.float64)
     chosen = np.arange(first, min(last, len(frames)))
@@ -71,7 +83,7 @@ def _match_task(job: tuple[Path, str, int, int, int, Path]) -> int:
     mask[chosen] = True
     share = strength / np.maximum(np.bincount(data["sites"]["frame"], weights=strength, minlength=len(frames)),
                                   1e-300)[data["sites"]["frame"].to_numpy()]
-    different = 0
+    near, problems = RT.nearest(own, data, chosen), []
     for end, radius in RADII.items():
         matched = R.match_all(own, data, radius, chosen)
         kind, status = frames["kind"].to_numpy()[matched["frame"].to_numpy()], matched["status"].to_numpy()
@@ -83,12 +95,24 @@ def _match_task(job: tuple[Path, str, int, int, int, Path]) -> int:
             order = np.argsort(-own["score"].to_numpy(np.float64)[matched["detection"].to_numpy()[counted]],
                                kind="stable")
             _save(out / f"{k}{end}-{first:06d}.npz", r, gain[order])
-        saved = R.read_range(root / "matches" / f"{system}-s{seed}_primary{end}.parquet", first, last)
-        both = matched.assign(number=own["site"].to_numpy()[matched["detection"].to_numpy()]).merge(
-            saved[["frame", "site", "status"]].rename(columns={"site": "number", "status": "old"}),
-            on=["frame", "number"], how="outer")
-        different += int((both["status"] != both["old"]).sum())
-    return different
+        problems += RT.match_problems(root, name, end, radius, own, matched, near, data, span)
+        if not end:
+            problems += RT.outcome_problems(root, name, own, matched, near, data, cutoffs, offset)
+    return problems
+
+
+def _pair_task(job: tuple[Path, tuple[int, int, int], float]) -> list[str]:
+    root, span, longest = job
+    return RT.pair_problems(root, R.read_sites(root, *span[:2]), span, longest)
+
+
+def _table_task(job: tuple[Any, ...]) -> list[tuple[str, pd.DataFrame]]:
+    """Rebuild some rows of the detailed tables from the saved matches."""
+    kind, *arguments = job
+    if kind == "flow":
+        return [("flow", RT.flow_again(*arguments))]
+    names = ("counts", "center_errors") if kind == "counts" else ("rescues", "pair_rescues")
+    return list(zip(names, (RT.counts_again if kind == "counts" else RT.rescues_again)(*arguments), strict=True))
 
 
 def _save(path: Path, r: R.Replay, strength: np.ndarray) -> None:
@@ -222,13 +246,15 @@ def _value_task(job: tuple[Path, Path, str, str, np.ndarray, float]) -> np.ndarr
         _RANKING[key] = *_load(folder, f"ranked-{kind}{end}"), positive_frames(root, kind)
     r, strength, positive = _RANKING[key]
     if end:
-        return np.array([R.values(r, m, [q.split("@")[0] for q in PUBLISHED[end]], budget=50.0) for m in rows])
+        names = [GAIN.get(q.split("@")[0], q.split("@")[0]) for q in PUBLISHED[end]]
+        return np.array([R.values(r, m, names, budget=50.0) for m in rows])
     out = []
     for m in rows:
         false = R.prefix_counts(r, "fp", m[r.family])
         out.append([*R.values(r, m, COUNTED, budget=50.0),
                     R.at_budget(false, float(m @ r.frames), strength_curve(r, strength, m, positive), 50.0),
-                    *(R.values(r, m, ["bright_fp"], target=target) if math.isfinite(target) else [math.nan])])
+                    *(R.values(r, m, ["bright_fp"], target=target) if math.isfinite(target) else [math.nan]),
+                    *R.values(r, m, ["pair"], budget=50.0)])
     return np.array(out)
 
 
@@ -343,7 +369,7 @@ def frozen_cutoff(choices: Mapping[str, Any], system: str, seed: int, kind: str)
 
 def replay_run(s: Study, results: Sequence[tuple[str, int]], choices: Mapping[str, Any], workers: int
                ) -> dict[str, Any]:
-    """Recount every list: values over the bootstrap rows, areas, cutoffs and differing outcomes.
+    """Recount every list: values over the bootstrap rows, areas, cutoffs, differing matches and the detailed tables.
 
     .. code-block:: python
 
@@ -352,17 +378,34 @@ def replay_run(s: Study, results: Sequence[tuple[str, int]], choices: Mapping[st
     root, work, targets = s.layout.root, s.layout.root / "recount", choices["targets"]
     frames = pd.read_parquet(root / "references" / "primary_frames.parquet", columns=["family"])
     families, n = int(frames["family"].max()) + 1, len(frames)
-    b = s.cfg["evaluation"]["bootstrap"]
+    e = s.cfg["evaluation"]
+    b, edges, close = e["bootstrap"], e["pair_edges_px"], e["pair_main_px"]
     m = R.bootstrap_rows(families, int(b["draws"]), int(b["seed"]))[:1 + int(b["draws"])]
     cuts = np.unique(np.linspace(0, n, min(n, 64) + 1).astype(int)).tolist()
+    of_site = pd.read_parquet(root / "references" / "primary_sites.parquet", columns=["frame"])["frame"].to_numpy()
+    if (np.diff(of_site) < 0).any():
+        raise RuntimeError("the sites are not sorted by frame")
+    spans = [(a, z, int(np.searchsorted(of_site, a))) for a, z in itertools.pairwise(cuts)]
     names = [fit_name(*r) for r in results]
+    limits = {fit_name(*r): {k: frozen_cutoff(choices, *r, k) for k in KINDS} for r in results}
+    deployed = [r for r in results if r[0] not in SYSTEM_OF]
+    rebuild = [("counts", root, *r, limits[fit_name(*r)], e["band"]) for r in results]
+    rebuild += [("flow", root, *r, float(radius), limits[fit_name(*r)], close) for r in deployed if r[0] in FITTED
+                for radius in e["radii_px"]]
+    rebuild += [("rescues", root, *r, base, limits, edges, close) for r in deployed if r[0] != FITTED[0]
+                for base in ([r[1]] if r[0] in FITTED else s.seeds)]
     shutil.rmtree(work, ignore_errors=True)
     try:
         with ProcessPoolExecutor(max(1, workers), mp_context=multiprocessing.get_context("spawn")) as pool:
             for name in names:
                 (work / name).mkdir(parents=True)
-            different = sum(pool.map(_match_task, [(root, *r, a, z, work / fit_name(*r)) for r in results
-                                                   for a, z in itertools.pairwise(cuts)]))
+            matches = [x for part in pool.map(_match_task, [
+                (root, *r, span, work / fit_name(*r), limits[fit_name(*r)]) for r in results for span in spans])
+                for x in part]
+            matches += [x for part in pool.map(_pair_task, [(root, span, float(edges[-1])) for span in spans])
+                        for x in part]
+            # The tables are rebuilt from the saved matches, so they mean something only if those are right.
+            parts = [] if matches else [x for part in pool.map(_table_task, rebuild) for x in part]
             keys = [(name, k, end) for name in names for k in KINDS for end in RADII]
             list(pool.map(_rank_task, [(work / name, k, end, targets[k]) for name, k, end in keys]))
             tasks = [(root, work / name, k, end, m[i:i + ROWS], targets[k]) for name, k, end in keys
@@ -370,8 +413,8 @@ def replay_run(s: Study, results: Sequence[tuple[str, int]], choices: Mapping[st
             done = list(pool.map(_value_task, tasks))
             views = [(r, k) for r in results for k in KINDS]
             single = {(fit_name(*r), k): v for (r, k), v in zip(views, pool.map(_single_task, [
-                (root, work / fit_name(*r), k, m[[0, 1, len(m) // 2, -1]], frozen_cutoff(choices, *r, k))
-                for r, k in views]), strict=True)}
+                (root, work / fit_name(*r), k, m[[0, 1, len(m) // 2, -1]], frozen_cutoff(choices, *r, k),
+                 s.mode == "compare" and r in deployed) for r, k in views]), strict=True)}
             decoded = [x for part in pool.map(_decode_task, [
                 (root, *r, a, z, float(s.v2["loss"]["sigma_px"]), float(s.v2["decode"]["max_offset_px"]))
                 for r in results if r[0] in FITTED for a, z in itertools.pairwise(cuts)]) for x in part]
@@ -379,14 +422,17 @@ def replay_run(s: Study, results: Sequence[tuple[str, int]], choices: Mapping[st
         shutil.rmtree(work, ignore_errors=True)
     step = math.ceil(len(m) / ROWS)
     return {"values": {key: np.concatenate(done[i * step:(i + 1) * step]) for i, key in enumerate(keys)},
-            "single": single, "different": different, "decoded": decoded}
+            "single": single, "targets": targets, "matches": matches, "decoded": decoded, "tables": {
+                k: pd.concat([t for name, t in parts if name == k], ignore_index=True) for k in RT.KEYS if parts}}
 
 
-def _single_task(job: tuple[Path, Path, str, np.ndarray, float]) -> dict[str, Any]:
-    root, folder, kind, rows, cutoff = job
+def _single_task(job: tuple[Path, Path, str, np.ndarray, float, bool]) -> dict[str, Any]:
+    """Both areas and the counts at the frozen cutoff; ``search`` also finds the best cutoff, on validation only."""
+    root, folder, kind, rows, cutoff, search = job
     (r, strength), positive = _load(folder, kind), positive_frames(root, kind)
     listed = r.score >= cutoff
-    return {"areas": [areas(r, strength, m, positive) for m in rows], "cutoff": best_cutoff(r, 50.0),
+    return {"areas": [areas(r, strength, m, positive) for m in rows],
+            "cutoff": best_cutoff(r, 50.0) if search else None,
             "at_cutoff": (int(r.gains["all"][listed].sum()), int(r.gains["fp"][listed].sum()))}
 
 
@@ -450,8 +496,7 @@ def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, 
 
         problems_of(s, lists, replay_run(s, lists, choices, 64), choices)        # []
     """
-    out = [f"{run['different']} detections have another outcome"] if run["different"] else []
-    out += sorted(set(run["decoded"]))
+    out = [*run["matches"], *sorted(set(run["decoded"]))]
     folder, decisions = s.layout.scored, read_json(s.layout.root / "decisions.json")
     counts = pd.read_parquet(folder / "counts.parquet").set_index(["system", "seed", "scope"])
 
@@ -477,15 +522,139 @@ def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, 
             own, one = counts.loc[(system, seed, k)], run["single"][name, k]
             if one["at_cutoff"] != (own["tp"], own["fp"]):
                 out.append(f"{name} {k}: other counts at the cutoff")
-            if s.mode == "compare" and system not in SYSTEM_OF and \
-                    one["cutoff"]["cutoff"] != frozen_cutoff(choices, system, seed, k):
+            if one["cutoff"] and one["cutoff"]["cutoff"] != frozen_cutoff(choices, system, seed, k):
                 out.append(f"{name} {k}: another cutoff")
     if s.mode == "compare":
         for k in KINDS:
             low = np.min([run["values"][fit_name("spotiflow", x), k, ""][0, 0] for x in s.seeds])
             if differ(low, choices["targets"][k]):
                 out.append(f"another recall target for {k}")
+    for k, again in run["tables"].items():
+        out += RT.differences(k, again, pd.read_parquet(folder / f"{k}.parquet"), RT.KEYS[k])
+    if run["tables"]:
+        out += summary_problems(s, results, run)
     return out + decision_problems(s, dict(results), run, decisions)
+
+
+def paired(run: Mapping[str, Any], seeds: Sequence[int], new: str, reference: str, quantity: str,
+           views: Sequence[str] = KINDS) -> list[np.ndarray]:
+    """``new - reference`` over the bootstrap rows, one array per seed; the views count equally.
+
+    .. code-block:: python
+
+        paired(run, [0, 1], "ordinary", "spotiflow", "all@50")[0][0]
+    """
+    a, b = ([values_of(run, x, k, quantity, views) for k in seeds] for x in (new, reference))
+    return [x - y for x, y in zip(a, b, strict=True)]
+
+
+def values_of(run: Mapping[str, Any], system: str, seed: int, quantity: str, views: Sequence[str] = KINDS
+              ) -> np.ndarray:
+    """A recounted quantity over the bootstrap rows, averaged over views; FCU-Net has only one seed.
+
+    .. code-block:: python
+
+        values_of(run, "fcunet", 1, "all@50")[0]
+    """
+    end, i = COLUMN[quantity]
+    name = fit_name(system, seed if system != "fcunet" else 0)
+    return np.mean([run["values"][name, k, end][:, i] for k in views], axis=0)
+
+
+def summary_problems(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, Any]) -> list[str]:
+    """Differences in the exported summaries: scorecard, flow scorecard, effects and points at the budget.
+
+    Every quantity that this module recounts is checked in both views and in their mean. Rows of other groups (strata,
+    single angles, other budgets) come from the same published resamples and are not repeated here.
+
+    .. code-block:: python
+
+        summary_problems(s, lists, run)        # []
+    """
+    folder, systems, out = s.layout.scored, list(dict.fromkeys(k for k, _ in results)), []
+    counts = run["tables"]["counts"].set_index(["system", "seed", "scope"])
+
+    def point(system: str, seed: int, name: str) -> float:
+        """The value of a summary column in one seed, both views averaged."""
+        seed = seed if system != "fcunet" else 0
+        if name in AREA:
+            return float(np.mean([run["single"][fit_name(system, seed), k]["areas"][0][AREA[name]] for k in KINDS]))
+        if name in AT_CUTOFF:
+            return float(np.mean([counts.loc[(system, seed, k), AT_CUTOFF[name]] for k in KINDS]))
+        return float(values_of(run, system, seed, CARD[name])[0])
+
+    def check(name: str, rows: list[dict[str, Any]], saved: pd.DataFrame, keys: Sequence[str]) -> None:
+        again = pd.DataFrame(rows)
+        absent = sorted(set(again.columns) - set(saved.columns))
+        out.extend([f"{name}: no column {absent}"] if absent else RT.differences(
+            name, again, saved[list(again.columns)], keys, 1e-8))
+
+    saved, rows = pd.read_parquet(folder / "scorecard.parquet"), []
+    shown = ("recall", "weak_recall", "visible_recall", "precision", "recall_at_cutoff", "f1", "count_ap",
+             "strength_recall", "ir_ap", "bright_fp")
+    for system in (*FITTED, "fcunet"):
+        if system in systems:
+            each = {k: [point(system, seed, k) for seed in s.seeds] for k in shown}
+            rows.append({"system": system} | {k: float(np.mean(v)) for k, v in each.items()} | {
+                f"{k}_seed{i}": x if system != "fcunet" else math.nan for k, v in each.items()
+                for i, x in enumerate(v)})
+    check("scorecard", rows, saved, ["system"])
+
+    def described(e: Mapping[str, Any]) -> dict[str, Any]:
+        return {**{f"effect_seed{i}": v for i, v in enumerate(e["seeds"])},
+                **{k: e[k] for k in ("delta", "low", "high", "valid", "draws")}}
+
+    saved, rows, few = pd.read_parquet(folder / "flow_scorecard.parquet"), [], []
+    for system in (k for k in FITTED if k in systems):
+        for name in saved.loc[saved["system"] == system, "quantity"]:
+            both = {side: [point(x, seed, name) for seed in s.seeds]
+                    for side, x in (("raw", RAW[system]), ("refined", system))}
+            row = {"system": system, "quantity": name} | {k: float(np.mean(v)) for k, v in both.items()}
+            if name in CARD:
+                rows.append(row | described(interval(paired(run, s.seeds, system, RAW[system], CARD[name]))))
+            else:
+                few.append(row | {"delta": row["refined"] - row["raw"]})
+    wanted = {(k, q) for k in FITTED if k in systems for q in (
+        "recall", "recall_1px", "recall_0.5px", "weak_recall", "visible_recall", "pair_recall", "pair_recall_1px",
+        "recall_at_cutoff", "precision", "bright_fp", "count_ap", "ir_ap")}
+    if set(zip(saved["system"], saved["quantity"], strict=True)) != wanted or len(saved) != len(wanted):
+        out.append("flow scorecard: missing, additional or repeated rows")
+    known = saved["quantity"].isin(list(CARD))
+    check("flow scorecard", rows, saved[known], ["system", "quantity"])
+    check("flow scorecard", few, saved[~known], ["system", "quantity"])
+
+    saved, rows = pd.read_parquet(folder / "effects.parquet"), []
+    scopes = {"ZF": KINDS, **{k: (k,) for k in KINDS}}
+    known = saved["quantity"].isin(list(COLUMN)) & saved["scope"].isin(list(scopes))
+    defined = {q for q in COLUMN if q != "bright_fp@recall"}
+    for pair in [tuple(c.split(" - ")) for c in read_json(s.layout.root / "decisions.json")["comparisons"]] + [
+            (k, RAW[k]) for k in FITTED]:
+        if not set(pair) <= set(systems):
+            continue
+        for scope, views in scopes.items():
+            # Without a recall target no value at equal recall exists in that view, nor in the mean.
+            targeted = all(np.isfinite(run["targets"][k]) for k in views)
+            for q in COLUMN if targeted else defined:
+                value = [float(np.mean([values_of(run, x, seed, q, views)[0] for seed in s.seeds])) for x in pair]
+                rows.append({"new": pair[0], "reference": pair[1], "quantity": q, "scope": scope,
+                             "value_new": value[0], "value_reference": value[1],
+                             **described(interval(paired(run, s.seeds, *pair, q, views)))})
+    check("effects", rows, saved[known], ["new", "reference", "quantity", "scope"])
+
+    saved, rows = pd.read_parquet(folder / "points.parquet"), []
+    names = [q.split("@")[0] for q in QUANTITIES if q.endswith("@50")] + ["pair_primary"]
+    saved = saved[(saved["point"] == "50") & saved["scope"].isin(KINDS) & saved["group"].isin(names)]
+    for system, seed in results:
+        for k in KINDS:
+            for q, (end, i) in COLUMN.items():
+                if q.startswith("bright_fp@recall"):
+                    continue
+                value = float(run["values"][fit_name(system, seed), k, end][0, i])
+                rows.append({"system": system, "seed": int(seed), "scope": k, "radius_px": RADII[end], "point": "50",
+                             "group": q.split("@")[0], "value": value, "supported": bool(np.isfinite(value))})
+    saved = saved[(saved["radius_px"] == 2.0) | saved["group"].isin(["all", "weak", "pair_primary"])]
+    check("points", rows, saved, ["system", "seed", "scope", "radius_px", "group"])
+    return out
 
 
 def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, Any], decisions: Mapping[str, Any]
@@ -502,12 +671,6 @@ def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, An
     contract = all(v["passed"] for k, v in checks.items() if k not in PORT) and \
         not read_json(s.layout.stages / "fcunet-planes.json")["record"]["probe_problems"]
 
-    def paired(new: str, reference: str, q: str) -> list[np.ndarray]:
-        end, i = COLUMN[q]
-        side = [[np.mean([run["values"][fit_name(x, k if x != "fcunet" else 0), v, end][:, i] for v in KINDS], axis=0)
-                 for k in s.seeds] for x in (new, reference)]
-        return [a - b for a, b in zip(*side, strict=True)]
-
     def compare(what: str, e: Mapping[str, Any], old: Mapping[str, Any]) -> None:
         for k in ("delta", "low", "high", "valid", "draws"):
             if not np.isclose(e[k], old[k], rtol=0, atol=1e-8, equal_nan=True):
@@ -519,15 +682,16 @@ def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, An
             contrasts.append(text)
         else:
             words[text] = "unresolved"
-    primary = {c: interval(paired(*c.split(" - "), "all@50")) for c in contrasts}
+    primary = {c: interval(paired(run, s.seeds, *c.split(" - "), "all@50")) for c in contrasts}
     sound = [c for c in contrasts if contract or "fcunet" not in c]
     if s.mode == "confirm" and sound:
-        arrays = [paired(*c.split(" - "), "all@50") for c in sound]
+        arrays = [paired(run, s.seeds, *c.split(" - "), "all@50") for c in sound]
         both = int(np.isfinite(np.array([np.mean(a, axis=0)[1:] for a in arrays])).all(axis=0).sum())
         for c, (low, high) in zip(sound, joint_intervals(arrays), strict=True):
             primary[c] |= {"low": low, "high": high, "valid": both}
     for c in contrasts:
-        guards = {g: interval(paired(*c.split(" - "), f"{g}@50")) for g in ("visible", "bright_ref", "bright_fp")}
+        guards = {g: interval(paired(run, s.seeds, *c.split(" - "), f"{g}@50"))
+                  for g in ("visible", "bright_ref", "bright_fp")}
         words[c] = word(primary[c], *guards.values(), s.cfg["rules"]) if c in sound else "unresolved"
         published = decisions["comparisons"][c]
         for e, old in ((primary[c], published["primary"]), *((guards[g], published["guards"][g]) for g in guards)):
@@ -539,7 +703,8 @@ def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, An
     for system, shown in decisions["flow"].items():
         for q, old in shown.items():
             if q in COLUMN:
-                compare(f"{system} after - before the flow, {q}", interval(paired(system, RAW[system], q)), old)
+                compare(f"{system} after - before the flow, {q}", interval(
+                    paired(run, s.seeds, system, RAW[system], q)), old)
     out += [f"{c}: {w} instead of {decisions['comparisons'][c]['verdict']}" for c, w in words.items()
             if w != decisions["comparisons"][c]["verdict"]]
     if s.mode == "compare" and choice(words) != decisions["selected"]:
@@ -594,7 +759,8 @@ def verify_run(s: Study, results: Sequence[tuple[str, int]], workers: int) -> di
     run = replay_run(s, lists, choices, workers)
     problems = problems_of(s, lists, run, choices) + brightness_problems(s, lists)
     record = {"problems": problems, "lists": [fit_name(*r) for r in lists], "tolerance": TOLERANCE,
-              "quantities": [*COLUMN, "ap", "irap"], "rows": int(s.cfg["evaluation"]["bootstrap"]["draws"]) + 1}
+              "quantities": [*COLUMN, "ap", "irap"], "rows": int(s.cfg["evaluation"]["bootstrap"]["draws"]) + 1,
+              "tables": [*RT.KEYS, "scorecard", "flow_scorecard", "effects", "points"]}
     write_json(s.layout.root / "recount.json", record)
     if problems:
         raise RuntimeError(f"the recount disagrees in {len(problems)} places: " + "; ".join(problems[:8]))
@@ -603,5 +769,5 @@ def verify_run(s: Study, results: Sequence[tuple[str, int]], workers: int) -> di
 
 
 __all__ = ["PUBLISHED", "QUANTITIES", "RADII", "areas", "best_cutoff", "brightness_problems", "choice", "interval",
-           "joint_intervals", "negated", "problems_of", "read_list", "refined_again", "replay_run", "strength_curve",
-           "verify_run", "word"]
+           "joint_intervals", "negated", "paired", "problems_of", "read_list", "refined_again", "replay_run",
+           "strength_curve", "summary_problems", "values_of", "verify_run", "word"]

@@ -6,12 +6,13 @@ that lets Run 1 finish; if not even the leanest does, nothing is trained. No res
 
 Two limits are kept apart. The *credit* is what the cumulative ledger still allows; it decides the schedule. The *wall
 time* of one allocation may be shorter: then the run goes on in further sessions, whose setup and exit reserve are paid
-from the credit.
+from the credit. The launcher, the running job and the published replay all get the credit from :func:`usable_credit`
+and the price of the sessions from :func:`with_sessions`, so a forecast never allows what the job would refuse.
 
 .. code-block:: python
 
     forecast(s, (4, 4))["with_margin"] / 3600
-    choose_schedule(s, credit=25800, wall=13900)["sessions"]        # 2
+    choose_schedule(s, credit=usable_credit(s, 26512, 422), wall=13978)["sessions"]        # 2
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from typing import Any
 
 from bragg_spotiflow.config import read_json
 from bragg_spotiflow.rotated.census import catalog_forecast
-from bragg_spotiflow.rotated.guard import AUTHORIZATION
+from bragg_spotiflow.rotated.guard import AUTHORIZATION, authorized
 from bragg_spotiflow.rotated.settings import CENTERS, FITTED, SHARED, Study, receipt
 from bragg_spotiflow.round7.settings import fit_name
 
@@ -105,7 +106,7 @@ def confirmed_systems(s: Study) -> list[str]:
         confirmed_systems(s)        # ['spotiflow', 'ordinary', 'diffusion', 'advanced']
     """
     path = s.confirmation.layout.root / AUTHORIZATION
-    return list(read_json(path)["locked"]["systems"]) if path.is_file() else list(FITTED)
+    return list(authorized(s)["locked"]["systems"]) if path.is_file() else list(FITTED)
 
 
 def uses_fcunet(s: Study) -> bool:
@@ -177,6 +178,29 @@ def forecast(s: Study, plan: Plan, mode: str | None = None) -> dict[str, Any]:
             "with_margin": expected * float(r["margin"]) + float(r["exit_reserve_seconds"]) if rows else 0.0}
 
 
+def usable_credit(s: Study, left: float, elapsed: float = 0.0) -> float:
+    """GPU seconds that may still be used, from ``left`` after all charges and reservations of *other* allocations.
+
+    The unrequested buffer comes off once. ``elapsed`` is what the present allocation has lasted; its own reservation
+    must not be in ``left``, because it is this very time.
+
+    .. code-block:: python
+
+        usable_credit(s, 28800 - 2288, 422)        # 25790.0
+    """
+    return left - float(s.cfg["resources"]["unrequested_seconds"]) - elapsed
+
+
+def whole_minutes(seconds: float) -> int:
+    """The walltime that Slurm is asked for: requests are whole minutes.
+
+    .. code-block:: python
+
+        whole_minutes(61.0)        # 120
+    """
+    return 60 * math.ceil(seconds / 60)
+
+
 def further_sessions(s: Study, need: float, wall: float) -> int:
     """Allocations after the present one for ``need`` seconds, of which ``wall`` still fit into the present one.
 
@@ -194,16 +218,23 @@ def further_sessions(s: Study, need: float, wall: float) -> int:
 
 
 def with_sessions(s: Study, work: float, wall: float) -> tuple[float, int]:
-    """Credit for ``work`` seconds with the margin and the exit reserve, and the number of allocations it takes.
+    """Credit that ``work`` seconds take from now on, and the number of allocations they are spread over.
+
+    Every allocation keeps its exit reserve. Further ones also pay their setup; all but the last use their whole
+    length, and the last is requested in whole minutes. ``work`` holds the planning margin if there is one.
 
     .. code-block:: python
 
-        with_sessions(s, 18000.0, 13900.0)
+        with_sessions(s, 18000.0, 13900.0)        # (18540.0, 2)
     """
     r = s.cfg["resources"]
-    need = work * float(r["margin"]) + float(r["exit_reserve_seconds"])
+    reserve, session = float(r["exit_reserve_seconds"]), 3600 * float(r["session_hours"])
+    need, fixed = work + reserve, prices(s)["setup"] + reserve
     more = further_sessions(s, need, wall)
-    return need + more * (prices(s)["setup"] + float(r["exit_reserve_seconds"])), 1 + more
+    if not more:
+        return need, 1
+    last = need - wall - (more - 1) * (session - fixed)
+    return wall + (more - 1) * session + whole_minutes(last + fixed), 1 + more
 
 
 def choose_schedule(s: Study, credit: float, wall: float = math.inf) -> dict[str, Any]:
@@ -211,16 +242,17 @@ def choose_schedule(s: Study, credit: float, wall: float = math.inf) -> dict[str
 
     ``credit`` and ``wall`` count from now, inside the allocation: setup and timing have passed. ``wall`` is what this
     allocation still lasts. ``plan`` is ``None`` if not even the leanest schedule fits with its margin and reserves.
+    The confirmation is a request of its own, so it counts in whole minutes.
 
     .. code-block:: python
 
         choose_schedule(s, 25800.0, 13900.0)["covers_confirmation"]
     """
     cost, n = prices(s), counts(s)["updates_per_pass"]
-    later, rows = forecast(s, (0, 0), "confirm")["with_margin"], []
+    later, rows = whole_minutes(forecast(s, (0, 0), "confirm")["with_margin"]), []
     for plan in schedules(s):
         work = forecast(s, plan, "compare")["work"]
-        need, sessions = with_sessions(s, work + cost["finish"], wall)
+        need, sessions = with_sessions(s, (work + cost["finish"]) * float(s.cfg["resources"]["margin"]), wall)
         rows.append({"plan": list(plan), "work": work, "needed": need, "sessions": sessions, "fits": need <= credit,
                      "fits_with_confirmation": need + later <= credit, "limited_evidence": limited(s, plan)})
     best = next((x for x in rows if x["fits_with_confirmation"]), None) or next((x for x in rows if x["fits"]), None)
@@ -260,4 +292,5 @@ def grid(s: Study, scale: Sequence[float] = (1.0,)) -> list[dict[str, Any]]:
 
 
 __all__ = ["LAST_PAUSE", "Plan", "choose_schedule", "chosen_plan", "confirmed_systems", "counts", "forecast",
-           "further_sessions", "grid", "limited", "prices", "schedules", "units", "uses_fcunet", "with_sessions"]
+           "further_sessions", "grid", "limited", "prices", "schedules", "units", "usable_credit", "uses_fcunet",
+           "whole_minutes", "with_sessions"]

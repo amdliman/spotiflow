@@ -1,6 +1,6 @@
-# Rotated study, revision 3: checks before the first launch (2026-12-29)
+# Rotated study, revision 3: checks before the first launch (2026-12-30)
 
-For the independent review of branch `round-b`. Both runs are implemented and tested. **Nothing was submitted, no production fit exists,
+For the PI and the reviewers of branch `round-b`. Both runs are implemented and tested. **Nothing was submitted, no production fit exists,
 and no validation, head, test or withheld stack was opened.** This page shows that the code works. It says nothing about which detector is better.
 
 Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3 (commit `e4ab519`). Experiment: `sf-bragg-rotated-v2`. Status and next step: first
@@ -10,14 +10,33 @@ section of `STATUS.md`. The page of revision 2 is kept as [history](sf-bragg-rot
 
 1. **The GPU price is an estimate.** The center detectors were never timed on a free production GPU. Expected are 5 to 6 GPU-hours for Run 1, of
    7.36 left. The job measures every system first and takes the longest schedule that fits. [Timing, budget, schedule](sf-bragg-rotated-preflight/revision3/timing.md)
-2. **Run 1 probably needs two GPU sessions.** The interactive QOS allows four hours. The launcher starts the second session by itself; this was
-   tested with a fake scheduler and with interrupted synthetic runs, not with real Slurm jobs.
+2. **Run 1 probably needs two GPU sessions.** The interactive QOS allows four hours. The launcher starts the second session by itself. This was
+   tested with the real job scripts and a simulated scheduler, never with real Slurm jobs of this study.
 3. **Reduced number formats.** The attention between queries uses bfloat16 and the convolutions TF32. Short comparisons with 32-bit floats show
    small differences. They cannot prove that a full training ends the same. [Numbers](sf-bragg-rotated-preflight/revision3/precision.md)
 4. **FCU-Net may still get no verdict.** Its input checks run again in the preparation of Run 1. The probe check is now decided by 1 and 2 mrad, where
    91% and 93% of 96 training frames each gain from their own probe; 75% are needed. A failure leaves only the comparisons with FCU-Net open.
-5. **One garbled table in the brief.** In Section 4 the rows of Spotiflow and of the contrastive detector are damaged. They were read as `spotiflow`
-   (heatmap, then flow) and `advanced` (diffusion plus the task of Section 4.3), as Sections 4.1 to 4.5 and 6.4 say.
+5. **The lock covers the code that makes numbers.** Launcher, ledger, report text and figures are outside of it on purpose. They can be repaired
+   without a new Run 1.
+
+## Corrections before the launch
+
+Request: `prompts/Rotated_Bragg_Revision_3_Prelaunch_Corrections.md`. Design, architectures, metrics, rules and budget are unchanged.
+
+| Finding | Now | Evidence |
+|---|---|---|
+| Two damaged rows in Section 4 of the brief | Repaired. They say what the code already did | `prompts/Rotated_Bragg_Detector_Study.md` |
+| The job counted 300 s more credit than the launcher | One function, `usable_credit`, for launch, timing, choice, pace, resume, Run 2 and replay. 0.46 / 0.43 / 0.49 s now gives 4 + 5, before 4 + 6 | `test_rotated_budget.py`; [before and after](sf-bragg-rotated-preflight/revision3/timing.md) |
+| The manifest did not bind the whole decision | Winner, claims, full and minimum system lists, controls, FCU-Net status, ordered contrasts, omissions and rule are computed again from the saved scores and compared. Preparation and schedule code are covered. The authorization has its own digest | One item changed at a time: refused before the first test array is read. The untouched full and minimum runs and a resumed one work |
+| Run 2 could search cutoffs or a recipe | It only reads the choices of Run 1. A missing one stops it. The search runs on validation alone | The tests replace every search function by one that fails. Changed scores change results, not cutoffs |
+| The recount did not cover the detailed tables | It also rebuilds matches, distances, counts, center errors, flow, rescued sites, close pairs and all summaries. A difference stops the report | Single values changed in every exported table; `test_rotated_recount.py` |
+| An interactive job got no signal before its limit | `srun` does not read `#SBATCH` lines, so the launcher passes `--signal=USR1@150`. A signal long before the limit does not start another session | Real scripts with a simulated scheduler, see *Slurm* |
+
+**Tolerances of the recount.** Counts, matches, flags and identities must be equal. Distances and shares may differ by 1e-9, summaries over families by
+1e-8. It runs on the CPU, inside the evaluation step.
+
+**Scoring against recount at full density.** Eight random sets of 12 frames with 600 sites and about 1,300 detections per frame, two of them with
+many equal scores: no difference in any match or table. If the recount should ever disagree on real lists, the report waits, but no GPU work is lost.
 
 ## What changed against revision 2
 
@@ -39,20 +58,28 @@ error for a job that ended with a code). Models, losses and results of the earli
 
 ## Tests
 
-| Group, final code | Result |
-|---|---|
-| Rotated study: rules, launcher, data, flow, models; write guard | 206 passed |
-| Both runs end to end on synthetic patterns, part 1: Run 1, reports, recount, Run 2 | 7 passed |
-| Part 2: failed evaluations, changed files, changed code | **pending**, 8 tests |
-| Rotated models on a GPU: repeatability, number formats | **pending**, 5 tests |
-| Round B and Round 6 | 341 passed |
-| Round 7 without the miniature | 184 passed |
-| Round 7 miniature in a checkout with another name | **pending**, 3 tests; passed earlier on 2026-12-29 |
-| A8 and Rounds 1 to 5 | 463 passed, 12 slow or GPU tests left out |
+**On the corrected code: 303 passed, none failed, 5 skipped.** All on the CPU of a login node, with synthetic data in guarded folders.
 
-No test failed. Times and groups: `sf-bragg-rotated-preflight/revision3/tests.txt`.
+| Group | Result |
+|---|---|
+| Rules 58, launcher 67, usable credit 13, detailed recount 33 | 171 passed |
+| Data, flow, write guard | 76 passed |
+| Rotated models | 22 passed, 5 skipped because they need a GPU |
+| Both runs end to end: Run 1, sessions, reports, altered files, full and minimum confirmation | 31 passed |
+| Round 7 miniature in a checkout with another name | 3 passed |
+
+**Previous results, not repeated.** 993 tests on code that has not changed since: the 5 GPU tests above (passed on 2026-12-29), Round B and Round 6 (341), Round 7
+without the miniature (184), A8 and Rounds 1 to 5 (463). 12 slow or GPU tests of the early rounds were left out then and now.
+
+The 16 tests that were pending at `b064c4f` are settled: the 8 end-to-end and 3 miniature tests are in the first table, the 5 GPU tests are the previous result.
+
+**Coverage of the lock.** A complete synthetic Run 1 was traced. Outside the locked code only the launcher, the ledger and the figures executed anything.
+
+Times and groups: `sf-bragg-rotated-preflight/revision3/tests.txt`.
 
 ## Rehearsal on real training parents
+
+Done on 2026-12-29, before the corrections above. The networks, losses and predictions have not changed since. The extended recount was not run on it.
 
 Six detector-training parents; three of them play the validation families in scratch tables only. 2,250 + 450 frames, networks at full size, 1,500
 queries, one shared and one further pass. Everything went to a scratch folder. Script: `sf-bragg-rotated-preflight/revision3/rehearsal.py`.
@@ -65,12 +92,31 @@ queries, one shared and one further pass. Everything went to a scratch folder. S
 - **Changed afterwards.** Wording and figures of the report, the account of the CPU requests, one docstring, and the recount, which became faster.
   The final recount was run again on the rehearsal tables: 17 lists, no difference. Everything else is the code that ran.
 
-## Slurm, without submitting
+## Slurm
 
-- `bash slurm/launch_rotated.sh compare --dry-run` and `--preflight`: Slurm accepts all three requests with `--test-only`; no job was created.
-- Estimated start on 2026-12-29 at 21:08 PST: interactive GPU and CPU at once. One unattended GPU job of 7:16 h in `shared` about 20 h later, a CPU
-  node in `regular` about 36 h later. Therefore the interactive sessions are the default.
-- `confirm` is refused as long as Run 1 has no frozen manifest and the PI has not given the phrase.
+**Checked at the site, nothing submitted.** `compare --preflight` on 2026-12-30 at 00:07 PST: Slurm accepts all three requests with `--test-only`, in both forms.
+
+| Form | GPU | Estimated start | CPU | Estimated start |
+|---|---|---|---|---|
+| Interactive, the default | `shared_interactive`, 4 h | at once | `interactive`, 1 h | at once |
+| Batch, `GPU_QOS=shared CPU_QOS=regular` | `shared`, 7:16 h | after about 19 h | `regular`, 1 h | after about 36 h |
+
+- **How a job is started.** The launcher calls `srun` once per job. That creates the allocation and runs the job script in it, as the NERSC guide describes.
+  Other jobs were running this way in the same QOS, and earlier jobs of this account ended normally with a direct `srun`.
+- **What reaches the job.** The job ID comes from Slurm, the end of the allocation from `squeue`, the ledger entry from the environment. The exit code of
+  `srun` goes back to the launcher: 0 is done, 75 means saved and unfinished, 76 means nothing fits, anything else stops the chain.
+- **Signal.** The interactive form passes `--signal=USR1@150`; the batch form keeps `B:USR1@150` in the script. The job does not depend on it: it
+  saves its state by its own clock 180 s before the end.
+
+**Simulated.** The real launcher and job scripts ran on synthetic data with a fake `srun`, `sbatch`, `squeue` and `sacct` and a clock that jumps: a first
+session up to its deadline, a second one ended by an early signal to all its processes, late accounting, a crash that starts nothing further, the
+repeated command, and the CPU evaluation. Weights, losses and delivered frames equal those of the uninterrupted fits, no saved update was repeated, and every session was
+charged once. The batch chain was tested in the same way.
+
+**Not seen at the site.** This launcher's own `srun` request, the delivery of its signal, and a real change of session. The first job is the CPU
+preparation, so a problem with `srun` shows before any GPU time is used.
+
+`confirm` is refused as long as Run 1 has no frozen manifest and the PI has not given the phrase.
 
 ## A8 training cache
 
@@ -89,10 +135,10 @@ is kept. [Incident and outcome](sf-bragg-rotated-preflight/a8_cache_incident.md)
 | Training steps and loop | `rotated/arms.py`, `rotated/training.py` |
 | Inference and both positions | `rotated/predict.py`, `rotated/positions.py`; FCU-Net: `rotated/fcunet.py` |
 | Scores, intervals, decision rules, report | `rotated/tables.py`, `scorecard.py`, `decide.py`, `evaluate.py`, `report.py` |
-| Second implementation of the numbers | `rotated/recount.py` |
+| Second implementation of the numbers | `rotated/recount.py`, `rotated/recount_tables.py` |
 | Budget, timing, schedule, sessions | `rotated/plan.py`, `timing.py`, `gpu.py`, `launch.py` |
 | Run 2 | `rotated/frozen.py`, same modules with mode `confirm` |
-| Tests | `tests/test_rotated_{rules,launcher,data,flow,models,study}.py`, `tests/rotated_helpers.py` |
+| Tests | `tests/test_rotated_{rules,launcher,budget,recount,data,flow,models,study}.py`, `tests/simulated_slurm.py`, `tests/rotated_helpers.py` |
 
 All modules lie below `src/bragg_spotiflow/`.
 

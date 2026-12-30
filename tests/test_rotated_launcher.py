@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import ast
+import json
 import math
 import re
+import shlex
+import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -11,13 +16,15 @@ from typing import Any
 import pytest
 from test_round6_launcher import Slurm, slurm, walltime  # noqa: F401  (slurm is a fixture)
 
-from bragg_spotiflow.config import PROJECT_ROOT, read_json, write_json
+from bragg_spotiflow.config import PROJECT_ROOT, json_sha256, read_json, write_json
 from bragg_spotiflow.rotated import frozen as Z
+from bragg_spotiflow.rotated import gpu as J
 from bragg_spotiflow.rotated import guard as G
 from bragg_spotiflow.rotated import launch as L
 from bragg_spotiflow.rotated import plan as P
 from bragg_spotiflow.rotated.settings import (
     CENTERS,
+    CODE,
     FITTED,
     SHARED,
     Study,
@@ -29,6 +36,7 @@ from bragg_spotiflow.rotated.settings import (
 )
 from bragg_spotiflow.round7.launch import Refused
 from bragg_spotiflow.roundb import budget as B
+from bragg_spotiflow.roundb.launch import call
 
 HERE = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
 ENVIRONMENT = HERE | {"GPU_QOS": "shared", "CPU_QOS": "regular"}                       # the unattended chain
@@ -116,8 +124,9 @@ def test_a_shorter_allocation_costs_a_session_but_does_not_choose_the_schedule(s
     credit, wall = CAP - USED - 570, 14400 - 270 - 122
     one, more = P.choose_schedule(s, credit), P.choose_schedule(s, credit, wall)
     assert one["plan"] == more["plan"] == [4, 8] and (one["sessions"], more["sessions"]) == (1, 2)
-    # The second session pays its setup and its exit reserve from the same credit.
-    assert more["schedules"][0]["needed"] == pytest.approx(one["schedules"][0]["needed"] + 122 + 180)
+    # The second session pays its setup and its exit reserve from the same credit and is requested in whole minutes.
+    rest = one["schedules"][0]["needed"] - wall + 122 + 180
+    assert more["schedules"][0]["needed"] == wall + P.whole_minutes(rest) and P.whole_minutes(rest) % 60 == 0
     usable = 14400 - 122 - 180
     assert [P.further_sessions(s, wall + x, wall) for x in (0, 1, usable, usable + 1)] == [0, 1, 1, 2]
     # Exactly at the edge of the credit the setup of the second session decides.
@@ -314,9 +323,10 @@ def test_results_under_another_protocol_are_never_continued(s: Study, slurm: Slu
 @pytest.fixture
 def frozen_run(s: Study, slurm: Slurm, monkeypatch: pytest.MonkeyPatch) -> Study:  # noqa: F811
     """The confirmation of a finished Run 1 that kept Spotiflow; the check of its files is a stand-in."""
-    sets = {"full": {"systems": list(FITTED), "contrasts": [["ordinary", "spotiflow"]], "omitted": []},
+    sets = {"full": {"systems": list(FITTED), "contrasts": [["ordinary", "spotiflow"], ["advanced", "diffusion"]],
+                     "omitted": []},
             "minimum": {"systems": ["spotiflow", "ordinary"], "contrasts": [["ordinary", "spotiflow"]], "omitted": []}}
-    write_json(s.layout.root / G.MANIFEST, {"confirmation": sets, "contents": {}})
+    write_json(s.layout.root / G.MANIFEST, {"contents": {"decision": {"confirmation": sets}}})
     for module in (Z, L):
         monkeypatch.setattr(module, "unchanged", lambda s: read_json(s.first.layout.root / G.MANIFEST))
     choose(s, (2, 3))
@@ -378,8 +388,53 @@ def test_a_permission_belongs_to_one_frozen_run(frozen_run: Study) -> None:
     write_json(frozen_run.first.layout.root / G.MANIFEST, {"another": True})
     with pytest.raises(G.ClosedData, match="changed after the authorization"):
         G.authorized(frozen_run)
-    with pytest.raises(G.ClosedData, match="another frozen Run 1"):
+    with pytest.raises(G.ClosedData, match="changed after the authorization"):
         G.authorize(frozen_run, PHRASE, locked)
+
+
+@pytest.mark.parametrize("change", [
+    lambda k: k["contrasts"].remove(["advanced", "diffusion"]), lambda k: k["contrasts"].reverse(),
+    lambda k: k["systems"].remove("advanced"), lambda k: k["omitted"].append(["ordinary", "spotiflow"]),
+    lambda k: k.update(kind="minimum"), lambda k: k.update(kind="other"), lambda k: k.update(note="mine")])
+def test_only_the_frozen_confirmations_can_be_authorized(frozen_run: Study, change: Callable[[dict], Any]) -> None:
+    locked, path = Z.lock(frozen_run, 1e5), frozen_run.layout.root / G.AUTHORIZATION
+    edited = json.loads(json.dumps(locked))
+    change(edited)
+    with pytest.raises(G.ClosedData, match="neither the full nor the minimum"):
+        G.authorize(frozen_run, PHRASE, edited)
+    assert not path.exists()
+    # The same change in the file of a given permission.
+    G.authorize(frozen_run, PHRASE, locked)
+    record = read_json(path)
+    write_json(path, record | {"locked": edited})
+    with pytest.raises(G.ClosedData, match="edited after it was given"):
+        G.authorized(frozen_run)
+    # Not even with a new digest: the list is compared with the frozen Run 1.
+    plain = {k: v for k, v in record.items() if k != "sha256"} | {"locked": edited}
+    write_json(path, plain | {"sha256": json_sha256(plain)})
+    for repeat in (lambda: G.authorized(frozen_run), lambda: G.authorize(frozen_run, PHRASE, locked)):
+        with pytest.raises(G.ClosedData, match="neither the full nor the minimum"):
+            repeat()
+
+
+def test_a_resumed_confirmation_keeps_its_lock_and_pays_only_what_is_left(frozen_run: Study, slurm: Slurm  # noqa: F811
+                                                                          ) -> None:
+    ledger(frozen_run, slurm, 12000)
+    run(frozen_run, phrase=PHRASE)
+    first = G.authorized(frozen_run)
+    assert first["locked"]["kind"] == "full"
+    # One seed is done, and other charges have left less than a full confirmation would need now.
+    complete(frozen_run, ["fcunet-maps", *(f"proposals-{k}-s0" for k in FITTED)])
+    left = P.forecast(frozen_run, (0, 0))["expected"] + 180
+    name = re.search(r"-J (sfbb-gpu-\S+)", slurm.sent()[1])[1]
+    slurm.set("accounts", slurm.finish("77", "sfbb-gpu-0badcafe", "COMPLETED", int(CAP - 300 - left - 160)) + "|0",
+              slurm.finish("1002", name, "FAILED", 100) + "|0")
+    with pytest.raises(Z.Blocked, match="stays exploratory"):
+        Z.lock(frozen_run, left / 4)
+    assert Z.lock(frozen_run, left)["kind"] == "minimum"                 # what a new decision would give
+    run(frozen_run, phrase=PHRASE)
+    assert G.authorized(frozen_run) == first and P.confirmed_systems(frozen_run) == list(FITTED)
+    assert 0 <= walltime(slurm.sent()[4]) - left < 60
 
 
 # --------------------------------------------------------------------------------------------------- ledger and scripts
@@ -407,6 +462,60 @@ def test_status_reports_both_runs_and_changes_nothing(s: Study, slurm: Slurm) ->
     assert out["run_1"] == out["run_2"] == {"prepare": False, "gpu": False, "post": False}
     assert out["gpu_hours"]["charged"] == pytest.approx(0.64) and out["queue"] == {}
     assert sorted(s.layout.root.parent.rglob("*")) == before and receipt(s, "plan") is None
+
+
+def test_both_paths_warn_the_job_before_its_limit(s: Study, slurm: Slurm) -> None:  # noqa: F811
+    """`srun ... bash script` never reads the directives of the script; `sbatch` does."""
+    script = (PROJECT_ROOT / "slurm" / "rotated_gpu.sbatch").read_text()
+    assert f"#SBATCH --signal=B:USR1@{J.WARNING}" in script
+    here, batch = (shlex.join(call(L.command(s, "gpu", 3600, "ab12cd34", CAP, ("test_g", None), qos, None)))
+                   for qos in (HERE, ENVIRONMENT))
+    assert here.startswith("srun") and f"--signal=USR1@{J.WARNING}" in here
+    assert batch.startswith("sbatch") and "--signal" not in batch
+    # The job stops itself before that signal; only an early one can come first.
+    reserve = s.cfg["resources"]["exit_reserve_seconds"]
+    assert J.WARNING < reserve < J.WARNING + J.EARLY
+
+
+@pytest.mark.parametrize(("text", "flag", "before_limit", "following"), [
+    ("x paused: deadline", False, 500, True), ("not enough job time left for latency", False, 5000, True),
+    ("x paused: signal", True, 205, True), ("stop signal received", True, 140, True),
+    ("x paused: signal", True, 3000, False), ("host memory", False, 100, False),
+    ("the remaining work no longer fits the GPU balance", False, 100, False)])
+def test_only_the_end_of_the_allocation_asks_for_another_session(
+        s: Study, monkeypatch: pytest.MonkeyPatch, text: str, flag: bool, before_limit: float, following: bool
+        ) -> None:
+    class Stopped:
+        def __init__(self, *_: Any) -> None:
+            pass
+
+        def run(self) -> None:
+            raise J.Paused(text)
+
+    monkeypatch.setattr(J, "Job", Stopped)
+    monkeypatch.setattr(J.Stop, "flag", flag)
+    grant = {"deadline": time.time() + before_limit - s.cfg["resources"]["exit_reserve_seconds"], "job": "1002"}
+    assert J.run_gpu(s, "cpu", grant) == J.PAUSED
+    assert read_json(s.layout.accounting / P.LAST_PAUSE)["next_session"] is following
+
+
+def test_the_lock_covers_every_module_that_the_steps_import() -> None:
+    """Only code that submits, keeps the ledger or draws figures may change between the runs."""
+    source = PROJECT_ROOT / "src" / "bragg_spotiflow"
+    covered = {f for step, files in CODE.items() if step != "export" for f in files}
+    outside = set()
+    for file in covered:
+        for node in ast.walk(ast.parse((source / file).read_text())):
+            if file.startswith("rotated/") and isinstance(node, ast.ImportFrom) and node.module.startswith(
+                    "bragg_spotiflow"):
+                parts = node.module.split(".")[1:]
+                for name in (parts, *([*parts, a.name] for a in node.names)):
+                    path = source.joinpath(*name).with_suffix(".py") if name else source
+                    if path.is_file():
+                        outside.add(str(path.relative_to(source)))
+    assert outside - covered - set(CODE["export"]) == set()              # the report draws numbers that exist already
+    assert {"rotated/prepare.py", "rotated/plan.py", "rotated/gpu.py", "rotated/guard.py"} <= covered
+    assert not covered & {"rotated/launch.py", "roundb/budget.py", "round7/budget.py", "roundb/launch.py"}
 
 
 def test_the_job_scripts_use_this_checkout_and_the_study() -> None:
