@@ -1,0 +1,32 @@
+Replay of the smallest kernel and CPU times over repeated identical updates; method in timing_and_budget.md.
+Real rotated training frames, batch 16, login GPU (A100-PCIE-40GB) shared with another user. Earlier runs used earlier
+versions of the script itself.
+
+== first version of this study (gradient of the sampling by autograd, fused 32-bit attention): price.py 0.45 12 2000 1500
+spotiflow  Q 0: replay 0.157 (p25 0.236) s, kernels 0.153 s, CPU gaps 0.029 s, wall min 0.533 median 0.589, 1395 calls, 12/12 alike, 6.2 GB
+ordinary   Q 2000: replay 0.860 (p25 1.056) s, kernels 0.810 s, CPU gaps 0.150 s, wall min 2.400 median 2.561, 4439 calls, 12/12 alike, 11.3 GB
+diffusion  Q 2000: replay 0.804 (p25 1.038) s, kernels 0.753 s, CPU gaps 0.166 s, wall min 2.415 median 2.584, 4436 calls, 12/12 alike, 11.3 GB
+
+== own gradient of the sampling, bfloat16 attention: price.py 0.33 10 2000
+spotiflow  Q 0: replay 0.211 (p25 0.285) s, kernels 0.208 s, CPU gaps 0.028 s, wall min 0.581 median 0.590, 1395 calls, 10/10 alike, 6.2 GB
+ordinary   Q 2000: replay 0.615 (p25 0.727) s, kernels 0.559 s, CPU gaps 0.151 s, wall min 2.185 median 2.206, 4493 calls, 10/10 alike, 10.9 GB
+diffusion  Q 2000: replay 0.631 (p25 0.722) s, kernels 0.560 s, CPU gaps 0.167 s, wall min 2.199 median 2.213, 4490 calls, 10/10 alike, 10.9 GB
+advanced   Q 2000: replay 0.950 (p25 1.120) s, kernels 0.570 s, CPU gaps 0.492 s, wall min 2.554 median 2.616, 5387 calls, 10/10 alike, 11.3 GB
+
+== faster drawing of pairs; long operations measured in 16 pieces: CHUNK=16 price.py 0.31 20 2000
+spotiflow  Q 0: replay 0.152 (p25 0.255) s, kernels 0.148 s, CPU gaps 0.029 s, wall min 0.531 median 0.590, 1395 calls, 20/20 alike, 6.2 GB
+ordinary   Q 2000: replay 0.467 (p25 0.674) s, kernels 0.388 s, CPU gaps 0.178 s, wall min 2.076 median 2.226, 5807 calls, 20/20 alike, 10.3 GB
+diffusion  Q 2000: replay 0.460 (p25 0.611) s, kernels 0.368 s, CPU gaps 0.193 s, wall min 2.042 median 2.239, 5804 calls, 20/20 alike, 10.3 GB
+advanced   Q 2000: replay 0.511 (p25 0.653) s, kernels 0.375 s, CPU gaps 0.248 s, wall min 1.789 median 2.368, 7141 calls, 20/20 alike, 11.0 GB
+
+== matching beside the GPU work: CHUNK=16 price.py 0.31 10 2000
+spotiflow  Q 0: replay 0.182 (p25 0.291) s, kernels 0.179 s, CPU gaps 0.028 s, wall min 0.585 median 0.589, 1395 calls, 10/10 alike, 6.2 GB
+ordinary   Q 2000: replay 0.460 (p25 0.563) s, kernels 0.439 s, CPU gaps 0.128 s, wall min 2.159 median 2.176, 5804 calls, 10/10 alike, 10.3 GB
+diffusion  Q 2000: replay 0.416 (p25 0.594) s, kernels 0.388 s, CPU gaps 0.147 s, wall min 1.610 median 2.184, 5801 calls, 10/10 alike, 10.3 GB
+advanced   Q 2000: replay 0.489 (p25 0.624) s, kernels 0.449 s, CPU gaps 0.176 s, wall min 2.290 median 2.303, 7138 calls, 10/10 alike, 11.0 GB
+
+== final code, strict deterministic mode: CHUNK=16 price.py 0.31 8 2000
+spotiflow  Q 0: replay 0.150 (p25 0.217) s, kernels 0.148 s, CPU gaps 0.025 s, wall min 0.472 median 0.481, 1009 calls, 8/8 alike, 6.2 GB
+ordinary   Q 2000: replay 0.396 (p25 0.553) s, kernels 0.378 s, CPU gaps 0.101 s, wall min 1.923 median 2.036, 3787 calls, 8/8 alike, 10.3 GB
+diffusion  Q 2000: replay 0.405 (p25 0.554) s, kernels 0.385 s, CPU gaps 0.118 s, wall min 2.044 median 2.046, 3785 calls, 8/8 alike, 10.3 GB
+advanced   Q 2000: replay 0.465 (p25 0.617) s, kernels 0.430 s, CPU gaps 0.148 s, wall min 2.143 median 2.171, 4645 calls, 8/8 alike, 11.0 GB

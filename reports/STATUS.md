@@ -1,3 +1,88 @@
+# Project record — Rotated study: which detector for zone and free views (`sf-bragg-rotated-v1`)
+
+Stage: **both runs are implemented, checked and published on `round-b` for an independent review (2026-12-29). Nothing was
+submitted, no production fit exists and no test or withheld array was opened. The launch of Run 1 waits for the review and the PI.**
+
+Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 2 (commit `8125dc7`). Usage: README, *Rotated study*. Checks and evidence for
+the review: `reports/sf-bragg-rotated-preflight.md`.
+
+## Stage definition
+
+- **Hypotheses.** On zone (Z) and free (F) views, a center detector finds more Bragg disks than a continued Spotiflow;
+  diffusion adds to ordinary center refinement; contrastive training adds to diffusion; the trained systems beat FCU-Net.
+- **Physical assumptions and units.** Those of Round 7: 256 x 256 frames, beam at (128, 128), semiangles 1, 2 and 4 mrad,
+  25 thicknesses from 20 to 500 Å, A8 labels, distances in detector pixels. No unrotated array is read.
+- **Baselines.** Spotiflow continued from the same shared fit, the ordinary set detector, and the released FCU-Net.
+- **Acceptance (validation, seeds 0 and 1, paired whole-family bootstrap, 2,000 draws, seed 0).** Recall of all accepted
+  sites at 50 counted false positives per frame, Z and F equal: at least +2 points, both seeds above zero, lower bound
+  above zero; visible and bright true-site recall not below -1 point; no more bright false positives per frame.
+- **Data.** 214 training parents in 210 families; 37 validation families with 2,775 Z and 2,775 F frames. Run 2 opens the
+  historical test families only after the PI's phrase. Withheld and head families stay closed.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`, as in Round B.
+
+## Cost forecast
+
+Ceiling 4.0 GPU-hours on the Round B ledger; 0.64 used, 3.36 left. The job times all systems first and then chooses by time alone.
+
+| Shared + further passes | Expected | With 20% margin and reserve |
+|---|---|---|
+| 4 + 4 | 3.0 h | 3.7 h |
+| 2 + 4 | 2.9 h | 3.5 h |
+| **2 + 3** (likely) | **2.3 h** | **2.8 h** |
+| Run 2, afterwards | 0.20 h | 0.29 h |
+
+- **Basis.** Spotiflow 0.117 s per update; that is the price with Round B's extra block (job 64157938), plain Spotiflow took 0.113 s
+  (job 64075300). Center detectors 0.31, 0.32 and 0.36 s, rebuilt from undisturbed kernel times on the shared login GPU and
+  scaled by Spotiflow. They were never timed on a free production GPU; up to 0.36, 0.37 and 0.41 s is realistic.
+- **End of a pass.** The table assumes 6 s. About 12 s is more likely for the center detectors; 2 + 3 then costs 2.35 h, 2.9 with margin.
+- **If the estimate is wrong.** The three center prices average 0.33 s. Up to 0.37 s the plan 2 + 3 still covers Run 2 with
+  margin, up to 0.415 s Run 1 alone (0.35 and 0.40 s with 12 s per pass end). Above that nothing fits, and the job stops after its
+  timing (about 0.1 h) with exit code 76. Calculation: `reports/sf-bragg-rotated-preflight/timing_and_budget.md`.
+
+## Concerns and open decisions
+
+1. **FCU-Net at 4 mrad (decision before the launch).** The Round 3 input check asks whether the map fits better with the
+   frame's own probe than with that of another angle. On rotated training frames this holds for 91% at 1 mrad and 93% at
+   2 mrad, but only for 52% of 432 frames at 4 mrad, mostly because of thin and crowded patterns. With the declared panel the
+   check passes with a probability of about 0.20 (95%: 0.04 to 0.50). If it fails, all comparisons with FCU-Net stay without a
+   verdict; its numbers and intervals are still reported. Setting `fcunet.probe_angles: [1, 2]` before the launch bases the
+   verdict on the two angles that can show an input error. All other input checks pass. Calculation: `fcunet_probe_check.md` in the evidence folder.
+2. **Two seeds and one short schedule.** The result says what pays off after common training for a few passes. It cannot
+   name the best possible architecture.
+3. **Run 2 evidence.** The historical test families were scored in earlier rounds with other models. They are new to these
+   systems but not untouched.
+4. **Damaged file set of an earlier round.** On 2026-12-29 (15:20 to 15:25) a faulty test helper of this study overwrote
+   `sf-bragg-a8-v1/training_cache/train` in the runs folder with 36 synthetic frames. The helper is fixed and no other
+   file was found changed. This study does not use the cache, and earlier code refuses it because its frames do not match. It
+   can be rebuilt from the intact A8 tables and compared with the recorded hashes. That reads unrotated labels, so it waits
+   for the PI's approval. The A8 command itself would not repair it. Cause, files, prevention and recovery: `a8_cache_incident.md`.
+5. **Existing test that depends on the folder name.** `tests/test_round7_miniature.py` fails in this worktree in its last
+   package check, because a path is only shortened if the checkout is called `20_spotiflow`. With the setting
+   documented in Round B it passes (3 of 3). It is unrelated to this study and was left as it is. Details: `round7_miniature.md`.
+6. **Precision.** The query attention runs in bfloat16. At equal weights the centers move by less than 0.001 px; the effect on a full
+   training is not known. The convolutions use TF32, as in all earlier rounds. One text field stored with each fit
+   (`rotated/training.py:73`) wrongly says "all else in 32 bits"; the source was not touched. Details: `attention_precision.md`.
+
+## Handoff
+
+- **Implementation.** Branch `round-b`, the commit "Add rotated Bragg detector study for independent review" on top of `8125dc7`. New:
+  `configs/rotated.yaml`, `src/bragg_spotiflow/rotated/`, `slurm/launch_rotated.sh`, `slurm/rotated_{cpu,gpu}.sbatch`,
+  `tests/test_rotated_*.py`, `tests/rotated_helpers.py`, `reports/sf-bragg-rotated-preflight.md` and the folder of the same name.
+  Changed: `src/bragg_spotiflow/roundb/setmodel.py` (faster sampling gradient and attention, same design; it also serves the
+  stages `set` and `diffusion` of Round B, which never ran), the README (one section) and this record. Outcome: Run 1 and Run 2
+  are complete, from the census to the report.
+- **Static validation.** `ruff check` and `bash -n` pass. `compare --preflight`: Slurm accepts the three requests without
+  creating a job. `confirm` is refused, because Run 1 has no frozen manifest.
+- **Runtime testing.** All tests of the study and of Round B pass; both runs ran end to end on synthetic patterns; Run 1 ran
+  through on six real parents. Evidence: `reports/sf-bragg-rotated-preflight.md`. Not run: any update on a free production
+  GPU, the full data size, and a Slurm time limit in a real job. The GPU job times itself before the first fit.
+- **Scientific validation.** Pending. No hypothesis has been tested.
+- **PI approval.** Approved on 2026-12-29: the implementation of both runs; commit and push to `round-b` for an independent review.
+  Not approved: any submission, access to test or withheld arrays, a merge into `main`, a change of `fcunet.probe_angles` or of the
+  design, a larger budget, and the repair of the A8 training cache (concern 4).
+- **Next authorized action.** The independent review of `round-b`. None for the agent until the PI has decided on its findings, on
+  `fcunet.probe_angles` (concern 1) and on the launch. The PI starts Run 1 with `bash slurm/launch_rotated.sh compare` in this checkout.
+
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 
 Stage: **`context` is finished and verified (2026-12-29). Attention finds no more weak sites than the matched convolution, so Mixed

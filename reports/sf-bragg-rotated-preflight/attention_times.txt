@@ -1,0 +1,5 @@
+Output of as_run/attention_times.py 4 60, shared login GPU, shortest of 60 repeats.
+memory-efficient fp32    B=4: forward   0.79 ms, forward+backward   7.99 ms, rel. diff value 0.0e+00 grads ['5.5e-08', '0.0e+00', '0.0e+00']
+flash bf16               B=4: forward   0.14 ms, forward+backward   0.44 ms, rel. diff value 3.9e-03 grads ['4.8e-03', '4.7e-03', '4.0e-03']
+explicit fp32            B=4: forward   7.24 ms, forward+backward  25.04 ms, rel. diff value 1.2e-06 grads ['1.4e-06', '1.4e-06', '1.2e-06']
+explicit tf32            B=4: forward   1.18 ms, forward+backward   8.60 ms, rel. diff value 4.5e-04 grads ['5.6e-04', '5.5e-04', '4.6e-04']

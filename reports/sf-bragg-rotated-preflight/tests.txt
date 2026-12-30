@@ -1,0 +1,27 @@
+Test runs on 2026-12-29, Perlmutter login node, PyTorch 2.14.1+cu130, code as committed.
+
+== CPU, run again before the commit (CUDA_VISIBLE_DEVICES='')
+tests/test_rotated_rules.py: 45 passed in 30.12s
+tests/test_rotated_launcher.py: 26 passed in 34.94s
+tests/test_rotated_data.py: 25 passed in 129.68s (0:02:09)
+tests/test_rotated_models.py: 22 passed, 1 skipped in 242.96s (0:04:02)
+tests/test_roundb_models.py: 28 passed in 45.68s
+tests/test_roundb_training.py: 22 passed in 213.27s (0:03:33)
+tests/test_roundb_plan.py: 39 passed in 42.13s
+tests/test_roundb_frozen.py: 9 passed in 152.18s (0:02:32)
+tests/test_roundb_evaluation.py: 26 passed in 46.55s
+
+== GPU (shared login GPU)
+tests/test_rotated_models.py -k gpu_step: 1 passed, 22 deselected in 33.08s
+tests/test_rotated_study.py: 14 passed in 1424.79s (0:23:44)
+
+== Round 7
+tests/test_round7_decoder.py: 11 passed in 26.61s
+tests/test_round7_diagnostics.py: 31 passed in 16.15s
+tests/test_round7_evaluation.py: 45 passed in 18.18s
+tests/test_round7_identity.py: 28 passed in 31.41s
+tests/test_round7_training.py: 9 passed in 56.42s
+tests/test_round7_labels.py: 12 passed in 62.86s (0:01:02)
+tests/test_round7_launcher.py: 48 passed in 68.84s (0:01:08)
+tests/test_round7_miniature.py: 3 errors in 1139.49s (0:18:59)
+tests/test_round7_miniature.py with SPOTIFLOW_CACHE_DIR=$PWD/../20_spotiflow_runs/cache/spotiflow: 3 passed in 1646.85s (0:27:26)

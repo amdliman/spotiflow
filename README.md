@@ -570,6 +570,55 @@ eval "$(python -m bragg_spotiflow.roundb make-smoke <empty folder> --config conf
 Results: `<runs>/<experiment_id>/report.md` and `decisions/<stage>.json`. Beside the decisions the report lists all groups of
 sites per view and angle with their numbers, at the threshold of the angle and at the one of the whole view.
 
+## Rotated study: which detector for zone and free views (`sf-bragg-rotated-v1`)
+
+Compares five systems on simulated zone (Z) and free (F) views only: the released FCU-Net, a continued Spotiflow, an ordinary
+set detector (DETR), the same with denoising (after DiffuDETR), and that with contrastive training (after DiffuDINO). Brief:
+`prompts/Rotated_Bragg_Detector_Study.md`, revision 2. Settings: `configs/rotated.yaml`; code: `src/bragg_spotiflow/rotated/`.
+
+| Run | What it does | Data | Jobs |
+|---|---|---|---|
+| `compare` (Run 1) | trains all systems from random weights with two seeds, scores them, freezes everything | 214 training parents, 37 validation families | CPU, GPU, CPU |
+| `confirm` (Run 2) | scores the frozen systems once; trains nothing | historical test families, closed until the PI gives the phrase | CPU, GPU, CPU |
+
+```bash
+bash slurm/launch_rotated.sh status                   # finished jobs, schedule, GPU balance; changes nothing
+bash slurm/launch_rotated.sh compare --preflight      # all checks and `sbatch --test-only`; creates no job
+bash slurm/launch_rotated.sh compare --dry-run        # the sbatch commands
+bash slurm/launch_rotated.sh compare                  # Run 1: submits three jobs
+bash slurm/launch_rotated.sh confirm --authorize "<confirmation.phrase of configs/rotated.yaml>"      # Run 2
+```
+
+- **One design per seed.** All four trained systems of a seed share their first passes. Then the state is copied and each
+  continues on the same frames in the same order. The three set detectors start from the same U-Net of that Spotiflow.
+- **Schedule.** The GPU job first times throwaway models. It then takes the first of 4+4, 2+4 and 2+3 passes that fits the
+  balance together with the projected Run 2, otherwise the first that completes Run 1. If none fits, it stops before any fit
+  (exit 76). A seed or a system is never dropped.
+- **Budget.** 4 GPU-hours in total on the ledger of Round B, `<runs>/sf-bragg-roundb-budget/`, for both runs together.
+- **Resuming.** The same command continues. Finished units are skipped by their receipts; a finished run asks for no GPU time.
+  A changed configuration, data file or source is refused once results exist.
+- **Only rotated views.** `rotated/guard.py` opens nothing but listed Z and F stacks of the open roles below the rotated
+  archive. A list with one wrong row is refused as a whole. Every access is logged in `accounting/access/`.
+- **Main number.** Recall of all A8 sites at 50 counted false positives per frame, within 2 px. Z and F count equally, then
+  the seeds. A useful gain needs 2 points, both seeds above zero, a lower bound above zero and all safeguards.
+- **FCU-Net needs its input contract for a verdict.** The preparation repeats the Round 3 input and port checks on 36
+  training frames. If one fails, comparisons with FCU-Net are reported as numbers with the decision `unresolved`; all other
+  results stand. `fcunet.probe_angles` names the semiangles that decide whether maps profit from the frame's own probe.
+- **Numerics.** Strict deterministic mode, so a repeated fit gives the same weights on the same GPU type and software. On a
+  GPU the query attention runs in bfloat16 and the convolutions may use TF32, as in all earlier rounds; the rest is in 32 bits.
+  Evidence: `reports/sf-bragg-rotated-preflight/attention_precision.md`.
+- **Recount.** A second implementation recomputes the numbers behind the decisions from the saved lists. Nothing is frozen
+  or reported if it disagrees.
+- **Run 2.** The launcher compares every weight, scale, cutoff, setting and source file with the manifest of Run 1, then
+  locks the systems and comparisons by cost alone, and only then opens the test families.
+
+Results: `reports/sf-bragg-rotated-v1/report.md` with `tables/` and `figures/`; Run 2 in `reports/sf-bragg-rotated-v1-confirmation/`.
+
+```bash
+python -m pytest tests/test_rotated_*.py -m "not slow"     # CPU, some minutes; one process per file is faster
+python -m pytest tests/test_rotated_study.py               # both runs end to end on synthetic patterns; wants a GPU
+```
+
 ## Tests
 
 ```bash

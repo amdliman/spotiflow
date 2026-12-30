@@ -1,0 +1,7 @@
+Output of as_run/sampling_times.py 4 60, shared login GPU, shortest of 60 repeats. The study uses share_bmm and by_sort.
+B=4 old forward 0.41 ms; forward+backward 11.49 ms
+share_bmm     1.81 ms, relative difference 1.0e-07
+share_sum     5.37 ms, relative difference 0.0e+00
+by_sort       1.20 ms, relative difference 5.9e-08
+by_add        1.10 ms, relative difference 7.5e-08
+by_csr        6.53 ms, relative difference 5.2e-08

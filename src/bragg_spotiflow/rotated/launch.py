@@ -1,0 +1,234 @@
+"""The launcher behind ``slurm/launch_rotated.sh``: at most three jobs per run, on the cumulative GPU ledger of Round B.
+
+A run is CPU preparation, one shared A100 for everything that needs it, and CPU evaluation; each job starts only if the
+one before succeeded, and finished jobs are never submitted again. Run 1 asks for the whole GPU balance, because the
+schedule is chosen inside the allocation; time that is not used is not charged. ``confirm`` opens the test families
+only with the phrase of the PI, after the size of Run 2 was locked by its cost.
+
+.. code-block:: bash
+
+    bash slurm/launch_rotated.sh compare --dry-run
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+import shlex
+from collections.abc import Mapping
+from contextlib import nullcontext
+from typing import Any
+
+from bragg_spotiflow.config import read_json
+from bragg_spotiflow.rotated import plan as P
+from bragg_spotiflow.rotated.frozen import lock, unchanged
+from bragg_spotiflow.rotated.guard import AUTHORIZATION, ClosedData, authorize
+from bragg_spotiflow.rotated.prepare import verify_protocol
+from bragg_spotiflow.rotated.settings import Study, receipt
+from bragg_spotiflow.round7.census import Blocked
+from bragg_spotiflow.round7.launch import Refused, accounts, free_space, sbatch
+from bragg_spotiflow.roundb import budget as B
+from bragg_spotiflow.roundb.launch import active_jobs
+
+ORDER = ("prepare", "gpu", "post")
+TITLE = {"prepare": "data, labels, calibration, protocol (CPU)", "gpu": "training and inference (one shared A100)",
+         "post": "scores, decisions, recount, report (CPU)"}
+
+
+def prepared(s: Study) -> bool:
+    """Whether the frozen protocol exists and still describes configuration, data and code.
+
+    Raises
+    ------
+    Refused
+        If it does not although fits or predictions exist: they must not be mixed with a changed protocol.
+
+    .. code-block:: python
+
+        prepared(load_study())
+    """
+    if not (s.layout.root / "protocol.json").is_file():
+        return False
+    try:
+        verify_protocol(s)
+    except Blocked as err:
+        if any(s.layout.fits.glob("*/*/fit.json")) or any(s.layout.proposals.glob("*.parquet")):
+            raise Refused(f"{err}. Results exist under the old protocol; restore the code and configuration, or give "
+                          "the changed experiment its own experiment_id") from err
+        return False
+    return True
+
+
+def finished(s: Study) -> dict[str, bool]:
+    """Which jobs of a run have nothing left to do.
+
+    .. code-block:: python
+
+        finished(load_study())        # {'prepare': True, 'gpu': False, 'post': False}
+    """
+    ready, plan = prepared(s), P.chosen_plan(s)
+    gpu = ready and plan is not None and all(receipt(s, u["unit"]) is not None for u in P.units(s, plan))
+    return {"prepare": ready, "gpu": gpu, "post": gpu and receipt(s, "report") is not None}
+
+
+def gpu_seconds(s: Study, most: int, locked: Mapping[str, Any] | None) -> dict[str, Any]:
+    """What the GPU job must be able to do, and the walltime to request within ``most`` seconds.
+
+    Raises
+    ------
+    Refused
+        If the leanest allowed work does not fit. Nothing smaller is substituted.
+
+    .. code-block:: python
+
+        gpu_seconds(s, 11796, None)["request"]
+    """
+    plan = P.chosen_plan(s)
+    if s.mode == "confirm":
+        need = float(locked["needed_seconds"])
+        text = f"{locked['kind']} confirmation of {', '.join(locked['systems'])}"
+    elif plan is None:
+        need, text = P.forecast(s, P.schedules(s)[-1])["with_margin"], "the leanest schedule"
+    else:
+        # The margin protects the choice of a schedule; it must not strand a study whose last updates still fit.
+        f = P.forecast(s, plan)
+        need, text = f["expected"] + float(s.cfg["resources"]["exit_reserve_seconds"]), "the unfinished work"
+    if need > most:
+        raise Refused(f"{text} needs {need / 3600:.2f} GPU-h, but only {most / 3600:.2f} h can be requested. Nothing "
+                      "was submitted and no GPU time was used")
+    # Before the schedule is chosen the job needs the whole balance; later its margin is enough.
+    wish = float(most) if plan is None and s.mode == "compare" else \
+        max(need, P.forecast(s, plan or (0, 0))["with_margin"])
+    return {"need": need, "text": text, "request": B.request_seconds({"left": float(most)}, 0.0, min(wish, most))}
+
+
+def command(s: Study, job: str, seconds: int, token: str, cap: int, account: tuple[str, str | None],
+            environment: Mapping[str, str], after: str | None) -> list[str]:
+    """Arguments of ``sbatch`` for one job; ``after`` is the job that must succeed first.
+
+    .. code-block:: python
+
+        command(s, "gpu", 11760, "ab12cd34", 14400, ("m0000_g", None), {}, None)
+    """
+    r, scripts = s.cfg["resources"], s.layout.project / "slurm"
+    config = f"BRAGG_ROTATED_CONFIG={s.config_path}"                  # the jobs must read the same configuration
+    common = ["-J", f"{B.PREFIX}gpu-{token}" if job == "gpu" else B.PREFIX + job, "-o",
+              f"{s.layout.logs}/slurm/%x-%j.out", "--no-requeue",
+              *([f"--dependency=afterok:{after}", "--kill-on-invalid-dep=yes"] if after else [])]
+    if job == "gpu":
+        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared"), "--gpus=1", "-c",
+                str(r["gpu_cpus"]), "-t", B.hms(seconds), *common, f"--export=ALL,{config},{B.TOKEN}={token}",
+                str(scripts / "rotated_gpu.sbatch"), "--mode", s.mode, "--gpu-hours", f"{cap / 3600:.6f}"]
+    # One whole node in debug: the shared CPU nodes had waits of hours for minutes of work.
+    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", "debug"), "-N",
+            "1", "-t", str(r["cpu_walltime"]), *common, f"--export=ALL,{config}", str(scripts / "rotated_cpu.sbatch"),
+            job, "--mode", s.mode]
+
+
+def launch(s: Study, preflight: bool = False, dry: bool = False, phrase: str = "", hours: float | str | None = None,
+           environment: Mapping[str, str] | None = None, scheduler: B.Scheduler | None = None) -> list[str]:
+    """Submit, validate (``preflight``) or print (``dry``) the missing jobs of a run; returns the new job ids.
+
+    Raises
+    ------
+    Refused, Blocked, ClosedData, BudgetError
+        If an earlier part is stale, the work does not fit the balance, or the confirmation is not authorized.
+
+    .. code-block:: python
+
+        launch(load_study(), dry=True)
+    """
+    environment, scheduler = os.environ if environment is None else environment, scheduler or B.Scheduler()
+    r, folder, real = s.cfg["resources"], s.layout.budget, not (preflight or dry)
+    cap = B.cap_seconds(hours, float(r["gpu_hours_ceiling"]))
+    with B.launch_lock(folder) if real else nullcontext():
+        active = active_jobs(scheduler)
+        if active:
+            raise Refused(f"jobs on this ledger are active: {active}; wait for them, then run the same command again")
+        if s.mode == "confirm":
+            unchanged(s)
+        balance, done = B.balance(folder, cap, scheduler), finished(s)
+        missing = [j for j in ORDER if not done[j]]
+        print(f"{s.cfg['experiment_id']}, {s.mode}\n  {B.summary(balance)}")
+        if not missing:
+            print(f"complete: {s.package / 'report.md'}")
+            return []
+        seconds, locked = 0, None
+        most = B.request_seconds(balance, float(r["unrequested_seconds"])) if "gpu" in missing else 0
+        if s.mode == "confirm":
+            record = s.layout.root / AUTHORIZATION
+            # A confirmation keeps the size that was locked before its first test array was read.
+            locked = lock(s, most) if not record.is_file() else read_json(record)["locked"] | {
+                "needed_seconds": P.forecast(s, (0, 0))["with_margin"]}
+            if real:
+                locked = authorize(s, phrase, locked)["locked"] | {"needed_seconds": locked["needed_seconds"]}
+        if "gpu" in missing:
+            if balance["open"]:
+                raise Refused(f"an earlier GPU attempt has no final accounting yet: {balance['open']}")
+            g = gpu_seconds(s, most, locked)
+            seconds = g["request"]
+            print(f"  GPU: {g['text']} needs {g['need'] / 3600:.2f} h with margin (prices {P.prices(s)['source']}); "
+                  f"walltime {B.hms(seconds)}, unused time is not charged")
+        free = free_space(s.layout.root)[0]
+        if free < float(r["min_free_disk_gb"]) * 1e9:
+            raise Refused(f"only {free / 1e9:.0f} GB are free below {s.layout.root}")
+        token, account = secrets.token_hex(4), accounts(environment, scheduler)
+
+        def request(job: str, after: str | None) -> list[str]:
+            return command(s, job, seconds, token, cap, account, environment, after)
+
+        if dry:
+            for i, job in enumerate(missing):
+                print(shlex.join(["sbatch", *request(job, f"<{missing[i - 1]}>" if i else None)]))
+            print("dry run: nothing was submitted, recorded or written")
+            return []
+        for job in missing:
+            sbatch(request(job, None), test=True)
+        print(f"Slurm accepts all {len(missing)} requests (--test-only)")
+        if preflight:
+            return []
+        (s.layout.logs / "slurm").mkdir(parents=True, exist_ok=True)
+        new: list[str] = []
+        for job in missing:
+            if job == "gpu":
+                B.reserve(folder, token, seconds, cap)
+            new.append(sbatch(request(job, new[-1] if new else None), test=False))
+            if job == "gpu":
+                B.submitted(folder, token, new[-1])
+            else:
+                B.record_job(folder, job, new[-1])
+            print(f"submitted {new[-1]}  {TITLE[job]}")
+        return new
+
+
+def status(s: Study, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
+    """Finished jobs of both runs, the schedule, the decision, the queue and the GPU balance. Changes nothing.
+
+    .. code-block:: python
+
+        status(load_study())["gpu_hours"]["left"]
+    """
+    out: dict[str, Any] = {"experiment": s.cfg["experiment_id"], "root": str(s.first.layout.root)}
+    for name, x in (("run_1", s.first), ("run_2", s.confirmation)):
+        try:
+            out[name] = finished(x)
+        except (Refused, Blocked, ClosedData) as err:
+            out[name] = str(err)
+        path = x.layout.root / "decisions.json"
+        if path.is_file():
+            d = read_json(path)
+            out[f"{name}_result"] = {"selected": d["selected"], "verdicts": {k: v["verdict"] for k, v in
+                                                                            d["comparisons"].items()}}
+    out["schedule"] = P.chosen_plan(s.first)
+    try:
+        scheduler = scheduler or B.Scheduler()
+        balance = B.balance(s.layout.budget, B.cap_seconds(None, float(s.cfg["resources"]["gpu_hours_ceiling"])),
+                            scheduler)
+        out["gpu_hours"] = {k: round(balance[k] / 3600, 3) for k in ("cap", "charged", "reserved", "left")}
+        out["queue"] = active_jobs(scheduler)
+    except (B.BudgetError, Refused) as err:
+        out["gpu_hours"] = f"unknown: {err}"
+    return out
+
+
+__all__ = ["ORDER", "command", "finished", "gpu_seconds", "launch", "prepared", "status"]

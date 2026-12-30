@@ -1,0 +1,87 @@
+fixed prices in s: {'source': 'assumed', 'frame': {'maps': 0.0028, 'centers': 0.007, 'fcunet': 0.0102}, 'pass_end': 6.0, 'setup': 122.0, 'timing': 150.0, 'finish': 30.0, 'latency': 60.0}
+left when the job chooses its schedule: 14400 - 2288 - 300 - 270 = 11542 s
+
+replay scaled by 0.117 / 0.150 (STATUS.md): 0.31 / 0.32 / 0.36 s
+    -> schedule [2, 3], Run 2 covered: True
+    4+4: expected 3.03 h, with margin and reserve 3.69 h
+    2+4: expected 2.89 h, with margin and reserve 3.52 h
+    2+3: expected 2.26 h, with margin and reserve 2.77 h
+replay scaled by 0.113 / 0.150 (plain Spotiflow): 0.3 / 0.31 / 0.35 s
+    -> schedule [2, 3], Run 2 covered: True
+    4+4: expected 2.96 h, with margin and reserve 3.60 h
+    2+4: expected 2.83 h, with margin and reserve 3.44 h
+    2+3: expected 2.21 h, with margin and reserve 2.71 h
+replay not scaled at all: 0.396 / 0.405 / 0.465 s
+    -> schedule None, Run 2 covered: False
+    4+4: expected 3.64 h, with margin and reserve 4.42 h
+    2+4: expected 3.51 h, with margin and reserve 4.26 h
+    2+3: expected 2.72 h, with margin and reserve 3.32 h
+memory-bound kernels gain less: 0.36 / 0.37 / 0.41 s
+    -> schedule [2, 3], Run 2 covered: False
+    4+4: expected 3.36 h, with margin and reserve 4.09 h
+    2+4: expected 3.23 h, with margin and reserve 3.92 h
+    2+3: expected 2.51 h, with margin and reserve 3.07 h
+assumed in configs/rotated.yaml: 0.35 / 0.35 / 0.4 s
+    -> schedule [2, 3], Run 2 covered: True
+    4+4: expected 3.27 h, with margin and reserve 3.98 h
+    2+4: expected 3.14 h, with margin and reserve 3.81 h
+    2+3: expected 2.45 h, with margin and reserve 2.99 h
+Run 2: expected 0.20 h, with margin and reserve 0.29 h
+
+End of a pass 6 s, the same price for all three center detectors:
+    from 0.150 s: schedule [4, 4], Run 2 covered: True
+    from 0.250 s: schedule [2, 4], Run 2 covered: True
+    from 0.270 s: schedule [2, 3], Run 2 covered: True
+    from 0.375 s: schedule [2, 3], Run 2 covered: False
+    from 0.420 s: schedule None, Run 2 covered: False
+    0.31 / 0.32 / 0.36 s: schedule [2, 3], Run 2 covered: True
+    2+3 then: expected 2.26 h, with margin and reserve 2.77 h
+
+End of a pass 12 s, the same price for all three center detectors:
+    from 0.150 s: schedule [4, 4], Run 2 covered: True
+    from 0.235 s: schedule [2, 4], Run 2 covered: True
+    from 0.255 s: schedule [2, 3], Run 2 covered: True
+    from 0.355 s: schedule [2, 3], Run 2 covered: False
+    from 0.405 s: schedule None, Run 2 covered: False
+    0.31 / 0.32 / 0.36 s: schedule [2, 3], Run 2 covered: True
+    2+3 then: expected 2.35 h, with margin and reserve 2.87 h
+
+End of a pass 20 s, the same price for all three center detectors:
+    from 0.150 s: schedule [4, 4], Run 2 covered: True
+    from 0.210 s: schedule [2, 4], Run 2 covered: True
+    from 0.235 s: schedule [2, 3], Run 2 covered: True
+    from 0.335 s: schedule [2, 3], Run 2 covered: False
+    from 0.380 s: schedule None, Run 2 covered: False
+    0.31 / 0.32 / 0.36 s: schedule [2, 3], Run 2 covered: True
+    2+3 then: expected 2.46 h, with margin and reserve 3.00 h
+
+End of a pass 30 s, the same price for all three center detectors:
+    from 0.150 s: schedule [4, 4], Run 2 covered: True
+    from 0.185 s: schedule [2, 4], Run 2 covered: True
+    from 0.210 s: schedule [2, 3], Run 2 covered: True
+    from 0.305 s: schedule [2, 3], Run 2 covered: False
+    from 0.355 s: schedule None, Run 2 covered: False
+    0.31 / 0.32 / 0.36 s: schedule [2, 3], Run 2 covered: False
+    2+3 then: expected 2.60 h, with margin and reserve 3.17 h
+
+Units of 2+3 at the assumed prices: name, updates, seconds
+    fcunet-maps                   -     72
+    fit-shared-s0              2004    252
+    fit-spotiflow-s0           3006    376
+    proposals-spotiflow-s0        -     19
+    fit-ordinary-s0            3006   1076
+    proposals-ordinary-s0         -     42
+    fit-diffusion-s0           3006   1076
+    proposals-diffusion-s0        -     60
+    fit-advanced-s0            3006   1226
+    proposals-advanced-s0         -     60
+    fit-shared-s1              2004    252
+    fit-spotiflow-s1           3006    376
+    proposals-spotiflow-s1        -     19
+    fit-ordinary-s1            3006   1076
+    proposals-ordinary-s1         -     42
+    fit-diffusion-s1           3006   1076
+    proposals-diffusion-s1        -     60
+    fit-advanced-s1            3006   1226
+    proposals-advanced-s1         -     60
+    latency                       -     60

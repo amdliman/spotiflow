@@ -1,0 +1,69 @@
+Output of attention_check.py, 2026-12-29, shared login GPU (A100-PCIE-40GB). See attention_precision.md.
+
+== same ordinary 1500
+ordinary, batch 40
+  32 bits again against 32 bits: loss 1.985430 / 1.985430; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 1.985428 / 1.985430; U-Net gradient: difference 1.3e-03, cosine 0.999999; decoder gradient: difference 2.7e-04, cosine 1.000000; center shift median 9.1e-05, 99.9% 5.4e-04, max 7.4e-04 px; logit rms 2.0e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 1.985430 / 1.985430; U-Net gradient: difference 1.1e-03, cosine 1.000000; decoder gradient: difference 5.3e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 3.1e-05 px; logit rms 2.5e-08; changed assignments 0.00%
+ordinary, batch 41
+  32 bits again against 32 bits: loss 2.023458 / 2.023458; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.023459 / 2.023458; U-Net gradient: difference 1.2e-03, cosine 0.999999; decoder gradient: difference 2.9e-04, cosine 1.000000; center shift median 8.2e-05, 99.9% 4.7e-04, max 6.6e-04 px; logit rms 2.0e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 2.023458 / 2.023458; U-Net gradient: difference 1.0e-03, cosine 0.999999; decoder gradient: difference 5.3e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 3.1e-05 px; logit rms 3.0e-08; changed assignments 0.00%
+ordinary, batch 42
+  32 bits again against 32 bits: loss 2.047836 / 2.047836; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.047834 / 2.047836; U-Net gradient: difference 1.2e-03, cosine 0.999999; decoder gradient: difference 3.3e-04, cosine 1.000000; center shift median 8.2e-05, 99.9% 5.0e-04, max 7.2e-04 px; logit rms 2.0e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 2.047836 / 2.047836; U-Net gradient: difference 1.1e-03, cosine 0.999999; decoder gradient: difference 5.4e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 2.2e-05 px; logit rms 2.9e-08; changed assignments 0.00%
+
+== same diffusion 1500
+diffusion, batch 40
+  32 bits again against 32 bits: loss 2.156539 / 2.156539; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.156539 / 2.156539; U-Net gradient: difference 1.2e-03, cosine 0.999999; decoder gradient: difference 3.7e-04, cosine 1.000000; center shift median 6.4e-05, 99.9% 3.2e-04, max 4.4e-04 px; logit rms 1.4e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 2.156539 / 2.156539; U-Net gradient: difference 1.0e-03, cosine 0.999999; decoder gradient: difference 5.0e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 1.5e-05 px; logit rms 1.6e-08; changed assignments 0.00%
+diffusion, batch 41
+  32 bits again against 32 bits: loss 2.225422 / 2.225422; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 0.999999; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.225423 / 2.225422; U-Net gradient: difference 1.6e-02, cosine 0.999879; decoder gradient: difference 5.5e-03, cosine 0.999985; center shift median 6.1e-05, 99.9% 3.1e-04, max 4.6e-04 px; logit rms 1.4e-05; changed assignments 0.01%
+  32 bits against 8125dc7: loss 2.225422 / 2.225422; U-Net gradient: difference 1.1e-03, cosine 0.999999; decoder gradient: difference 7.0e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 1.5e-05 px; logit rms 1.9e-08; changed assignments 0.00%
+diffusion, batch 42
+  32 bits again against 32 bits: loss 2.159609 / 2.159609; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.159609 / 2.159609; U-Net gradient: difference 1.3e-03, cosine 0.999999; decoder gradient: difference 4.9e-04, cosine 1.000000; center shift median 6.2e-05, 99.9% 3.2e-04, max 4.0e-04 px; logit rms 1.4e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 2.159609 / 2.159609; U-Net gradient: difference 1.1e-03, cosine 1.000000; decoder gradient: difference 6.5e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 1.5e-05 px; logit rms 1.9e-08; changed assignments 0.00%
+
+== same advanced 1500
+advanced, batch 40
+  32 bits again against 32 bits: loss 2.159187 / 2.159187; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.159187 / 2.159187; U-Net gradient: difference 1.8e-03, cosine 0.999998; decoder gradient: difference 1.1e-03, cosine 0.999999; center shift median 2.9e-05, 99.9% 1.1e-04, max 1.4e-04 px; logit rms 1.2e-05; changed assignments 0.00%
+advanced, batch 41
+  32 bits again against 32 bits: loss 2.227367 / 2.227367; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.227367 / 2.227367; U-Net gradient: difference 1.7e-03, cosine 0.999999; decoder gradient: difference 1.1e-03, cosine 1.000000; center shift median 2.8e-05, 99.9% 1.0e-04, max 1.3e-04 px; logit rms 1.2e-05; changed assignments 0.00%
+advanced, batch 42
+  32 bits again against 32 bits: loss 2.161393 / 2.161393; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.161393 / 2.161393; U-Net gradient: difference 1.8e-03, cosine 0.999998; decoder gradient: difference 1.2e-03, cosine 0.999999; center shift median 2.8e-05, 99.9% 1.1e-04, max 1.4e-04 px; logit rms 1.2e-05; changed assignments 0.00%
+
+== TF32=0, same ordinary 1500 (full 32-bit convolutions)
+ordinary, batch 40
+  32 bits again against 32 bits: loss 1.986103 / 1.986103; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 1.986102 / 1.986103; U-Net gradient: difference 3.1e-04, cosine 1.000000; decoder gradient: difference 2.5e-04, cosine 1.000000; center shift median 8.4e-05, 99.9% 5.0e-04, max 6.6e-04 px; logit rms 1.9e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 1.986103 / 1.986103; U-Net gradient: difference 3.7e-06, cosine 1.000000; decoder gradient: difference 4.3e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 3.1e-05 px; logit rms 2.4e-08; changed assignments 0.00%
+ordinary, batch 41
+  32 bits again against 32 bits: loss 2.025249 / 2.025249; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.025249 / 2.025249; U-Net gradient: difference 2.9e-04, cosine 1.000000; decoder gradient: difference 2.9e-04, cosine 1.000000; center shift median 7.7e-05, 99.9% 4.5e-04, max 5.8e-04 px; logit rms 2.0e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 2.025249 / 2.025249; U-Net gradient: difference 3.8e-06, cosine 1.000000; decoder gradient: difference 5.8e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 4.6e-05 px; logit rms 3.2e-08; changed assignments 0.00%
+ordinary, batch 42
+  32 bits again against 32 bits: loss 2.048472 / 2.048472; U-Net gradient: difference 0.0e+00, cosine 1.000000; decoder gradient: difference 0.0e+00, cosine 1.000000; center shift median 0.0e+00, 99.9% 0.0e+00, max 0.0e+00 px; logit rms 0.0e+00; changed assignments 0.00%
+  bf16 against 32 bits: loss 2.048471 / 2.048472; U-Net gradient: difference 2.8e-04, cosine 1.000000; decoder gradient: difference 3.0e-04, cosine 1.000000; center shift median 7.9e-05, 99.9% 4.6e-04, max 6.2e-04 px; logit rms 1.9e-05; changed assignments 0.00%
+  32 bits against 8125dc7: loss 2.048472 / 2.048472; U-Net gradient: difference 3.9e-06, cosine 1.000000; decoder gradient: difference 4.9e-07, cosine 1.000000; center shift median 0.0e+00, 99.9% 1.5e-05, max 3.4e-05 px; logit rms 2.9e-08; changed assignments 0.00%
+
+== repeat ordinary 1500
+ordinary: two runs of 40 updates, weights identical bit by bit: True
+
+== repeat diffusion 1500
+diffusion: two runs of 40 updates, weights identical bit by bit: True
+
+== repeat advanced 1500
+advanced: two runs of 40 updates, weights identical bit by bit: True
+
+== learn ordinary 1500 120
+ordinary, 120 updates, 32 bits: training loss of the last quarter 1.9790, loss on 6 new batches 1.9654, rms difference to the first run 0.0000
+ordinary, 120 updates, 32 bits, start changed by 1e-6: training loss of the last quarter 1.9783, loss on 6 new batches 1.9640, rms difference to the first run 0.0030
+ordinary, 120 updates, 32 bits, start changed by -1e-6: training loss of the last quarter 1.9785, loss on 6 new batches 1.9643, rms difference to the first run 0.0029
+ordinary, 120 updates, bf16: training loss of the last quarter 1.9785, loss on 6 new batches 1.9638, rms difference to the first run 0.0044

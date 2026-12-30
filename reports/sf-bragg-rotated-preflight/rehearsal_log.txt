@@ -1,0 +1,76 @@
+== rehearsal.py prep
+census 7.6 [] [{'role': 'detector', 'kind': 'F', 'families': 210, 'parents': 214, 'views': 1068}, {'role': 'detector', 'kind': 'Z', 'families': 210, 'parents': 214, 'views': 1070}, {'role': 'validation', 'kind': 'F', 'families': 37, 'parents': 37, 'views': 184}, {'role': 'validation', 'kind': 'Z', 'families': 37, 'parents': 37, 'views': 185}] rejected unrotated 103
+{('detector', '01332155-1c1b-4eee-9587-f39d587ea7bc', 'F'): 5, ('detector', '01332155-1c1b-4eee-9587-f39d587ea7bc', 'Z'): 5, ('detector', '3b7acd3e-b0c1-4d9f-b842-56b1da40f59a', 'F'): 4, ('detector', '3b7acd3e-b0c1-4d9f-b842-56b1da40f59a', 'Z'): 5, ('detector', '7a803350-3e94-4040-a010-67cad88cac8a', 'F'): 5, ('detector', '7a803350-3e94-4040-a010-67cad88cac8a', 'Z'): 5, ('validation', '01d19623-f729-4c66-bbe4-cbda8dae052d', 'F'): 5, ('validation', '01d19623-f729-4c66-bbe4-cbda8dae052d', 'Z'): 5, ('validation', '82bf4921-d80e-4955-b036-eb7d3b126a42', 'F'): 5, ('validation', '82bf4921-d80e-4955-b036-eb7d3b126a42', 'Z'): 5, ('validation', 'ef90b4eb-e248-4a84-86b2-8701c58f0a2c', 'F'): 5, ('validation', 'ef90b4eb-e248-4a84-86b2-8701c58f0a2c', 'Z'): 5} stacks 177
+[2026-12-30T01:22:23Z] census: 0.0 s
+[2026-12-30T01:22:31Z] integrity: 7.8 s
+[2026-12-30T01:22:53Z] labels: 22.2 s
+[2026-12-30T01:22:55Z] inputs: 1.9 s
+[2026-12-30T01:22:58Z] calibration: 3.0 s
+[2026-12-30T01:23:00Z] references: 2.1 s
+[2026-12-30T01:23:00Z] capacity: 0.6 s
+[2026-12-30T01:23:00Z] schedule: 0.1 s
+[2026-12-30T01:24:42Z] fcunet-reference: 101.3 s
+[2026-12-30T01:24:43Z] fcunet-planes: 1.8 s
+[2026-12-30T01:24:47Z] protocol: 3.0 s
+{'seconds': {'census': 0.0, 'integrity': 7.8, 'labels': 22.2, 'inputs': 1.9, 'calibration': 3.0, 'references': 2.1, 'capacity': 0.6, 'schedule': 0.1, 'fcunet-reference': 101.3, 'fcunet-planes': 1.8, 'protocol': 3.0}, 'protocol': '6fc48267b4624d701340cbbc7f76a5542282bce9911fa3fb4bd963ca013f7155'}
+
+== rehearsal.py gpu 0.30
+[2026-12-30T01:25:17Z] job: start {'mode': 'compare', 'limits': None, 'deadline': 1798599917.2259068}
+[2026-12-30T01:25:17Z] timing: start
+[W1229 17:27:01.958319696 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 1073741824 bytes (free: 55377920, total: 42404806656).
+[W1229 17:29:21.371692188 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 805306368 bytes (free: 300744704, total: 42404806656).
+[2026-12-30T01:29:30Z] timing: complete {'spotiflow': 0.48072789021534845, 'ordinary': 1.9624454857548699, 'diffusion': 1.883808906248305, 'advanced': 1.974801038741134, 'frame_maps': 0.008394491468607157, 'frame_centers': 0.016799458183413662, 'frame_fcunet': 0.040663741528987885}
+[2026-12-30T01:29:33Z] forecast: fits {'plan': [1, 1], 'expected_seconds': 1947, 'left_seconds': 5744}
+[2026-12-30T01:29:34Z] fcunet-maps: start
+[2026-12-30T01:29:57Z] fcunet-maps: complete {'seconds': 23.6}
+[2026-12-30T01:29:57Z] fit-shared-s0: start
+[2026-12-30T01:30:21Z] fit-shared-s0: complete {'seconds': 23.6}
+[2026-12-30T01:30:21Z] fit-spotiflow-s0: start
+[2026-12-30T01:30:45Z] fit-spotiflow-s0: complete {'seconds': 24.4}
+[2026-12-30T01:30:45Z] proposals-spotiflow-s0: start
+[2026-12-30T01:30:54Z] proposals-spotiflow-s0: complete {'seconds': 8.6}
+[2026-12-30T01:30:54Z] fit-ordinary-s0: start
+[2026-12-30T01:32:28Z] fit-ordinary-s0: complete {'seconds': 93.9}
+[2026-12-30T01:32:28Z] proposals-ordinary-s0: start
+[2026-12-30T01:32:39Z] proposals-ordinary-s0: complete {'seconds': 10.8}
+[2026-12-30T01:32:39Z] fit-diffusion-s0: start
+[2026-12-30T01:34:11Z] fit-diffusion-s0: complete {'seconds': 92.6}
+[2026-12-30T01:34:11Z] proposals-diffusion-s0: start
+[2026-12-30T01:36:08Z] proposals-diffusion-s0: complete {'seconds': 116.6}
+[2026-12-30T01:36:08Z] fit-advanced-s0: start
+[2026-12-30T01:37:49Z] fit-advanced-s0: complete {'seconds': 100.8}
+[2026-12-30T01:37:49Z] proposals-advanced-s0: start
+[2026-12-30T01:39:52Z] proposals-advanced-s0: complete {'seconds': 123.4}
+[2026-12-30T01:39:52Z] fit-shared-s1: start
+[2026-12-30T01:40:18Z] fit-shared-s1: complete {'seconds': 26.2}
+[2026-12-30T01:40:18Z] fit-spotiflow-s1: start
+[2026-12-30T01:40:43Z] fit-spotiflow-s1: complete {'seconds': 24.9}
+[2026-12-30T01:40:43Z] proposals-spotiflow-s1: start
+[2026-12-30T01:40:51Z] proposals-spotiflow-s1: complete {'seconds': 8.5}
+[2026-12-30T01:40:51Z] fit-ordinary-s1: start
+[2026-12-30T01:42:25Z] fit-ordinary-s1: complete {'seconds': 93.3}
+[2026-12-30T01:42:25Z] proposals-ordinary-s1: start
+[2026-12-30T01:42:35Z] proposals-ordinary-s1: complete {'seconds': 10.6}
+[2026-12-30T01:42:35Z] fit-diffusion-s1: start
+[2026-12-30T01:44:11Z] fit-diffusion-s1: complete {'seconds': 95.5}
+[2026-12-30T01:44:11Z] proposals-diffusion-s1: start
+[2026-12-30T01:46:13Z] proposals-diffusion-s1: complete {'seconds': 121.7}
+[2026-12-30T01:46:13Z] fit-advanced-s1: start
+[2026-12-30T01:47:51Z] fit-advanced-s1: complete {'seconds': 98.5}
+[2026-12-30T01:47:51Z] proposals-advanced-s1: start
+[2026-12-30T01:49:49Z] proposals-advanced-s1: complete {'seconds': 117.8}
+[2026-12-30T01:49:49Z] latency: start
+[2026-12-30T01:50:28Z] latency: complete {'seconds': 38.8}
+[2026-12-30T01:50:30Z] job: end {'memory_alarm': ''}
+exit 0 1513.6968343257904
+
+== rehearsal.py post
+[2026-12-30T01:55:33Z] fcunet: 173.7 s
+[2026-12-30T01:56:27Z] scores: 54.4 s
+[2026-12-30T01:56:28Z] choices: 0.2 s
+[2026-12-30T01:56:51Z] resamples: 22.9 s
+[2026-12-30T01:56:53Z] decisions: 2.8 s
+[2026-12-30T01:57:27Z] recount: 33.7 s
+[2026-12-30T01:57:30Z] manifest: 3.0 s
+[2026-12-30T01:57:38Z] report: 8.0 s
+post 299.220755815506
