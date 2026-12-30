@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 import yaml
 from round2_helpers import synthetic_split
+from write_guard import fresh_folder
 
 from bragg_spotiflow.a8.training_cache import ARRAYS, LabelCache
 from bragg_spotiflow.config import PROJECT_ROOT, sha256_file, write_json
@@ -40,14 +41,16 @@ def tiny_settings(cfg: dict[str, Any], root: Path) -> Settings:
 
 
 def write_split(s: Settings, split: str, n: int, seed: int, peaks: int = 14) -> tuple[Labels, np.ndarray]:
-    """``n`` synthetic frames written as a label cache; a few unresolved sites with their 2 px ignore mask."""
+    """``n`` synthetic frames written as a new label cache; a few unresolved sites with their 2 px ignore mask.
+
+    The folder must not exist and must be temporary, whatever the settings say (:func:`write_guard.fresh_folder`).
+    """
     from bragg_spotiflow.round3.frames import load_labels
 
     data = synthetic_split(n, seed, peaks=peaks, prefix=split[0])
     frames = data.frames.assign(split=split)
     refs = data.references.sort_values(["frame_id", "I_G"], ascending=[True, False], kind="stable")
-    out = cache_directory(s, split)
-    out.mkdir(parents=True, exist_ok=True)
+    out = fresh_folder(cache_directory(s, split))
     rng = np.random.default_rng(seed)
     peak_n, sites, bits = [], [], []
     grid = np.mgrid[:256, :256]

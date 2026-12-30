@@ -1,5 +1,7 @@
 """Shared fixtures: configuration, the earlier project's reference modules (loaded read-only by path), availability.
 
+Before the first test, :mod:`write_guard` closes everything outside the temporary folder of the session for writing.
+
 .. code-block:: bash
 
     python -m pytest -m "not slow and not gpu"
@@ -8,6 +10,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -15,6 +18,21 @@ from typing import Any
 import pytest
 
 from bragg_spotiflow.config import load_config
+
+sys.path.insert(0, str(Path(__file__).parent / "guard"))
+import write_guard  # noqa: E402
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_configure(config: pytest.Config) -> None:
+    """Allow writes in the temporary folder of this session only, and in the report file that the caller asked for."""
+    base = config._tmp_path_factory.getbasetemp()
+    real = Path(load_config()["paths"]["runs_root"]).resolve()
+    if real == base.resolve() or real in base.resolve().parents:
+        raise pytest.UsageError(f"the temporary folder {base} lies in the real runs folder")
+    report = config.getoption("xmlpath", None)
+    write_guard.install([base, *([report] if report else [])])
+    write_guard.wrap_compiled_writers()
 
 
 @pytest.fixture(scope="session")

@@ -329,17 +329,22 @@ def make_smoke(home: Path) -> dict[str, str]:
 
         make_smoke(tmp_path / "mini")["BRAGG_ROUND7_CONFIG"]
     """
-    cache = load_config()["paths"]["checkpoint_cache"]              # the cached layer layout; nothing is downloaded
+    real = load_config()["paths"]["checkpoint_cache"]               # the cached layer layout; nothing is downloaded
     home = Path(home).resolve()
     if home.exists() and any(home.iterdir()):
         raise FileExistsError(f"{home} is not empty")
     home.mkdir(parents=True, exist_ok=True)
     make_archive(home)
+    # The cache is named below the runs folder, as in a real run. The package shortens the names of its known folders
+    # only, and a path outside them would stay absolute.
+    cache = home / "runs" / "cache" / "spotiflow"
+    cache.parent.mkdir()
+    cache.symlink_to(real)
     config = home / "round7_smoke.yaml"
     config.write_text(yaml.safe_dump(smoke_config(home), sort_keys=False))
     return {"BRAGG_ROUND7_CONFIG": str(config), "BRAGG_ROUND7_DATA": str(home / "data"),
             "BRAGG_ROUND7_LATTICE": str(home / "lattice"), "BRAGG_SPOTIFLOW_RUNS": str(home / "runs"),
-            "SPOTIFLOW_CACHE_DIR": cache}
+            "SPOTIFLOW_CACHE_DIR": str(cache)}
 
 
 def check_smoke(s: Settings) -> dict[str, Any]:

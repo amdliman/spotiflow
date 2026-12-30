@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from bragg_spotiflow.config import read_json, sha256_file
+from bragg_spotiflow.config import load_config, read_json, sha256_file
 
 pytestmark = pytest.mark.slow
 COMMAND = [sys.executable, "-m", "bragg_spotiflow.round7"]
@@ -39,7 +39,9 @@ class Miniature:
     def __init__(self, home: Path) -> None:
         self.home, self.logs = home / "mini", home
         self.root, self.package = self.home / "runs" / "sf-bragg-round7", self.home / "package"
-        self.env = os.environ | {"OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "8"), "CUDA_VISIBLE_DEVICES": ""}
+        self.env = os.environ | {"OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "8"), "CUDA_VISIBLE_DEVICES": "",
+                                 "BRAGG_SPOTIFLOW_RUNS": str(home / "none"),              # no child sees the real runs
+                                 "SPOTIFLOW_CACHE_DIR": load_config()["paths"]["checkpoint_cache"]}
         code, text = self.call("make-smoke", str(self.home))
         assert code == 0, text
         lines = [line.removeprefix("export ").split("=", 1) for line in text.splitlines() if line.startswith("export ")]
