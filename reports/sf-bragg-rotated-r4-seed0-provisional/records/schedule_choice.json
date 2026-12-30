@@ -1,0 +1,255 @@
+{
+  "confirmation_seconds": 600,
+  "covers_confirmation": true,
+  "horizons": {
+    "further": 18036,
+    "shared": 4008
+  },
+  "ledger": {
+    "elapsed": 280.08541679382324,
+    "limit": 28800,
+    "never_requested": 300,
+    "others_charged_or_reserved": 2288.0
+  },
+  "limited_evidence": false,
+  "plan": [
+    4,
+    18
+  ],
+  "prices": "measured in job 64211389",
+  "reason": "the first schedule in the fixed order that fits together with the full confirmation",
+  "schedules": [
+    {
+      "fits": false,
+      "fits_with_confirmation": false,
+      "limited_evidence": false,
+      "needed": 27693.198064804077,
+      "plan": [
+        4,
+        20
+      ],
+      "sessions": 2,
+      "work": 22688.62868715575
+    },
+    {
+      "fits": false,
+      "fits_with_confirmation": false,
+      "limited_evidence": false,
+      "needed": 26373.198064804077,
+      "plan": [
+        4,
+        19
+      ],
+      "sessions": 2,
+      "work": 21597.22655164566
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 25053.198064804077,
+      "plan": [
+        4,
+        18
+      ],
+      "sessions": 2,
+      "work": 20505.824416135565
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 23793.198064804077,
+      "plan": [
+        4,
+        17
+      ],
+      "sessions": 2,
+      "work": 19414.422280625477
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 22473.198064804077,
+      "plan": [
+        4,
+        16
+      ],
+      "sessions": 2,
+      "work": 18323.020145115384
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 21153.198064804077,
+      "plan": [
+        4,
+        15
+      ],
+      "sessions": 2,
+      "work": 17231.618009605292
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 19833.198064804077,
+      "plan": [
+        4,
+        14
+      ],
+      "sessions": 2,
+      "work": 16140.215874095202
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 18513.198064804077,
+      "plan": [
+        4,
+        13
+      ],
+      "sessions": 2,
+      "work": 15048.81373858511
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 17193.198064804077,
+      "plan": [
+        4,
+        12
+      ],
+      "sessions": 2,
+      "work": 13957.411603075017
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 15933.198064804077,
+      "plan": [
+        4,
+        11
+      ],
+      "sessions": 2,
+      "work": 12866.009467564927
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 14613.198064804077,
+      "plan": [
+        4,
+        10
+      ],
+      "sessions": 2,
+      "work": 11774.607332054835
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 13035.84623585369,
+      "plan": [
+        4,
+        9
+      ],
+      "sessions": 1,
+      "work": 10683.205196544743
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 11726.163673241583,
+      "plan": [
+        4,
+        8
+      ],
+      "sessions": 1,
+      "work": 9591.803061034652
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 10416.481110629471,
+      "plan": [
+        4,
+        7
+      ],
+      "sessions": 1,
+      "work": 8500.40092552456
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 9106.798548017361,
+      "plan": [
+        4,
+        6
+      ],
+      "sessions": 1,
+      "work": 7408.998790014468
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 7797.115985405251,
+      "plan": [
+        4,
+        5
+      ],
+      "sessions": 1,
+      "work": 6317.596654504377
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": false,
+      "needed": 6487.433422793142,
+      "plan": [
+        4,
+        4
+      ],
+      "sessions": 1,
+      "work": 5226.194518994285
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": true,
+      "needed": 6191.929321084378,
+      "plan": [
+        2,
+        4
+      ],
+      "sessions": 1,
+      "work": 4979.9411009036485
+    },
+    {
+      "fits": true,
+      "fits_with_confirmation": true,
+      "limited_evidence": true,
+      "needed": 4882.246758472267,
+      "plan": [
+        2,
+        3
+      ],
+      "sessions": 1,
+      "work": 3888.5389653935563
+    }
+  ],
+  "seconds_left": 25945.19807457924,
+  "sessions": 2,
+  "updates": 76152,
+  "wall_left": 14133.198064804077
+}

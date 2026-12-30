@@ -1,0 +1,47 @@
+{
+  "lists": [
+    "spotiflow-s0",
+    "ordinary-s0",
+    "diffusion-s0",
+    "advanced-s0",
+    "fcunet-s0",
+    "spotiflow-raw-s0",
+    "ordinary-raw-s0",
+    "diffusion-raw-s0",
+    "advanced-raw-s0"
+  ],
+  "problems": [
+    "sites: a saved intensity differs from the raw plane by 2.7e-04 of its maximum"
+  ],
+  "quantities": [
+    "all@50",
+    "weak@50",
+    "visible@50",
+    "bright_ref@50",
+    "bright_fp@50",
+    "strength@50",
+    "bright_fp@recall",
+    "pair_primary@50",
+    "all@50_1px",
+    "weak@50_1px",
+    "pair_primary@50_1px",
+    "all@50_0.5px",
+    "weak@50_0.5px",
+    "pair_primary@50_0.5px",
+    "ap",
+    "irap"
+  ],
+  "rows": 2001,
+  "tables": [
+    "counts",
+    "center_errors",
+    "flow",
+    "rescues",
+    "pair_rescues",
+    "scorecard",
+    "flow_scorecard",
+    "effects",
+    "points"
+  ],
+  "tolerance": 1e-09
+}

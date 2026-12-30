@@ -1,0 +1,68 @@
+{
+  "cutoffs": {
+    "advanced-s0": {
+      "F": 0.226468026638031,
+      "Z": 1.1555137634277344
+    },
+    "diffusion-s0": {
+      "F": 2.179450750350952,
+      "Z": 2.440452814102173
+    },
+    "fcunet-s0": {
+      "F": 3.9472835063934326,
+      "Z": 4.055008888244629
+    },
+    "ordinary-s0": {
+      "F": 0.9122647643089294,
+      "Z": 1.0072470903396606
+    },
+    "spotiflow-s0": {
+      "F": -0.3061847388744354,
+      "Z": 0.09398451447486877
+    }
+  },
+  "recipe": {
+    "all": [
+      {
+        "primary": 0.08610197085807501,
+        "radius_px": 2,
+        "score": "height"
+      },
+      {
+        "primary": 0.09279638249665106,
+        "radius_px": 3,
+        "score": "height"
+      },
+      {
+        "primary": 0.06295918255770766,
+        "radius_px": 2,
+        "score": "relative"
+      },
+      {
+        "primary": 0.0727985024633912,
+        "radius_px": 3,
+        "score": "relative"
+      },
+      {
+        "primary": 0.1914630547580819,
+        "radius_px": 2,
+        "score": "contrast"
+      },
+      {
+        "primary": 0.1937707401900849,
+        "radius_px": 3,
+        "score": "contrast"
+      }
+    ],
+    "primary": 0.1937707401900849,
+    "radius_px": 3,
+    "score": "contrast",
+    "supported": true
+  },
+  "route": "gpu",
+  "source": "validation families of Run 1",
+  "targets": {
+    "F": 0.18282493174757986,
+    "Z": 0.28578184521851596
+  }
+}

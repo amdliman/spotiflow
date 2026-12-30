@@ -1,0 +1,954 @@
+{
+  "code_digests": {
+    "census": "cf26c2f92dabbaa251ff60a2f3b13f95d30157031965c7c7ff510820b1a6e006",
+    "fcunet": "fcedc8fce112cad72a3fab2140498c11207ad371c54ee3902d56cedf2aac419d",
+    "inference": "3144ee1f99ca0afe94489d1b8b69c39b4a30e452e94382b8a4a2c3958e31c588",
+    "prepare": "8bb29e33fa87f45619bf3fadb7c0d84e2b83e3a1eef1488a6d932ba6b617925c",
+    "schedule": "836a6bcc8289304358857e7b59a57872a395fd23d0bd24a0530548eb56a45c5c",
+    "support": "6861c04546b6e71b99a43475088fab19b9153733c44b89793cac0a60f8871e4c",
+    "training": "da0cd22221aaba96eeace3011905c1520f33f09737b362c6af6ac29f92b0cb47"
+  },
+  "cohort": {
+    "exclusion": {
+      "flag_disagreements": 0,
+      "flagged_with_other_system": 482,
+      "largest_kept_metric_change": 8.585816400992119e-07,
+      "parents": 654,
+      "sha256": "bc8c9359c724fd6d3b2ff810bb79f63c0d978b1d687b0425b1d75a7d5a8decea",
+      "simulation_catalog_differences": 0,
+      "smallest_flagged_metric_change": 2.1355172206904516e-06,
+      "tolerance": 1e-06,
+      "unrotated_catalog_differences": 0,
+      "views_checked_with_registry": 10425,
+      "views_with_two_candidates": 210
+    },
+    "parts": {
+      "primary": {
+        "families": 37,
+        "frame_order_sha256": "a5144bfd79650a7cb549ed145865d1924e87f9d340d02defeb07196cf9bd7248",
+        "frames": 5550,
+        "parents": 37,
+        "peaks": 3184116,
+        "unresolved": 1244992,
+        "views": 74,
+        "views_F": 37,
+        "views_Z": 37
+      },
+      "train": {
+        "families": 210,
+        "frame_order_sha256": "ae8fa572baeb09592b3a34d176dda4b454adf3433471433cb77c96dafbb976fa",
+        "frames": 160350,
+        "parents": 214,
+        "peaks": 82889245,
+        "unresolved": 33564778,
+        "views": 2138,
+        "views_F": 1068,
+        "views_Z": 1070
+      }
+    },
+    "rejected_unrotated_folders": 103,
+    "usable": [
+      {
+        "families": 210,
+        "kind": "F",
+        "parents": 214,
+        "role": "detector",
+        "views": 1068
+      },
+      {
+        "families": 210,
+        "kind": "Z",
+        "parents": 214,
+        "role": "detector",
+        "views": 1070
+      },
+      {
+        "families": 37,
+        "kind": "F",
+        "parents": 37,
+        "role": "validation",
+        "views": 184
+      },
+      {
+        "families": 37,
+        "kind": "Z",
+        "parents": 37,
+        "role": "validation",
+        "views": 185
+      }
+    ]
+  },
+  "created_utc": "2026-12-30T11:13:28Z",
+  "environment": {
+    "cuda_available": false,
+    "cudnn": 92400,
+    "gpus": [],
+    "platform": "Linux-6.4.0-150600.23.146_15.0.61-cray_shasta_c-x86_64-with-glibc2.38",
+    "problems": [],
+    "python": "3.12.12",
+    "spotiflow_file": "/pscratch/sd/i/iman/0_conda/spotiflow/lib/python3.12/site-packages/spotiflow/__init__.py",
+    "spotiflow_version": "0.6.5",
+    "sys_executable": "/pscratch/sd/i/iman/0_conda/spotiflow/bin/python",
+    "torch_cuda_runtime": "13.0",
+    "versions": {
+      "csbdeep": "0.8.2",
+      "h5py": "3.16.0",
+      "lightning": "2.6.6",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "py4DSTEM": "0.14.16",
+      "pyarrow": "26.0.1",
+      "pyyaml": "6.0.3",
+      "scikit-image": "0.26.0",
+      "scikit-learn": "1.4.2",
+      "scipy": "1.18.1",
+      "spotiflow": "0.6.5",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130"
+    }
+  },
+  "experiment_id": "sf-bragg-rotated-r4-seed0",
+  "identity": {
+    "code": {
+      "census": "cf26c2f92dabbaa251ff60a2f3b13f95d30157031965c7c7ff510820b1a6e006",
+      "fcunet": "fcedc8fce112cad72a3fab2140498c11207ad371c54ee3902d56cedf2aac419d",
+      "inference": "3144ee1f99ca0afe94489d1b8b69c39b4a30e452e94382b8a4a2c3958e31c588",
+      "prepare": "8bb29e33fa87f45619bf3fadb7c0d84e2b83e3a1eef1488a6d932ba6b617925c",
+      "schedule": "836a6bcc8289304358857e7b59a57872a395fd23d0bd24a0530548eb56a45c5c",
+      "support": "6861c04546b6e71b99a43475088fab19b9153733c44b89793cac0a60f8871e4c",
+      "training": "da0cd22221aaba96eeace3011905c1520f33f09737b362c6af6ac29f92b0cb47"
+    },
+    "data": {
+      "calibration": "821c5c65e645c12526a705edb9e7a344d5ad9fda2d3936e7f834273796d611b7",
+      "capacity": "6bf2b55fee3efaaa2ea18891a06804f78d9e12d8adddd1e65f46356806f86d23",
+      "census": "b732f70d825a86f51f73d60975d1016322a65ae18ad869d9704f80997a7b0906",
+      "fcunet-planes": "b5a7f24d6d71e943ce2fcdf56cbed6e4677f0cf8790721fc086a4330b8001a1f",
+      "fcunet-reference": "70e793fd4bffc6a802abe1f6c86d65945e498fa377a0c5858deef7e808080ea6",
+      "inputs": "a3717b6d74cf778893463796ddbedb952c502cbccd76e99c35b7b800ede00154",
+      "integrity": "6fc049e584b32a426a64ce3723b7c5ad9f1570f89a7da583e7d5ae6906553627",
+      "labels": "6a35fa37af26fdc1bcd54a303255685812b317af6fbc96a80c21b69136233402",
+      "references": "6a62f05fa818863f3ab09ec0b5f6d79a1aeeaf3220daebab7b529a705ebe8d3e",
+      "schedule": "21b846a0af840b8cfb7f5354803a930ed346f48e29c394a37d9d1e02c1a27df0"
+    },
+    "layout_sha256": "507b60fab22c08e8819da3f7c84d8a85b3fdce4caca14c18d101b502109b0649",
+    "schedule_sha256": "5df4c60556bac5cb7b8d7555ca0e54b64aecce6d3862382f5dd06ee364df556e",
+    "science_sha256": "cbc5bb9f4acdf7d8fb6f7b96ba1189f2d3cecaa0cfd0f1fbe08cfd4bba726db5"
+  },
+  "identity_sha256": "a05ec5d34e40badd6d5fbd88563317ad05a4d03048d38ca4d30a88ac2a7a62c8",
+  "initial_state_sha256": {
+    "0": "a33a4e54d433de744371f65a024e9a5ca54d97db200e05297fd382e13eaf965b"
+  },
+  "initialization": "random, generated from the seed; no earlier checkpoint is read",
+  "mode": "compare",
+  "random_streams": [
+    {
+      "example_key": [
+        "random"
+      ],
+      "example_seed": 2064286805937807656,
+      "experiment_id": "sf-bragg-v2",
+      "key": "name of the start",
+      "seed": 0,
+      "stream": "init",
+      "use": "initial weights of the U-Net"
+    },
+    {
+      "example_key": [
+        "angle_mlp"
+      ],
+      "example_seed": 4128011992909737613,
+      "experiment_id": "sf-bragg-round4-short",
+      "key": "name of the part",
+      "seed": 0,
+      "stream": "module",
+      "use": "initial weights of the angle input"
+    },
+    {
+      "example_key": [
+        "enter"
+      ],
+      "example_seed": 13346208745030940359,
+      "experiment_id": "sf-bragg-rotated-r4-seed0",
+      "key": "name of the part, not of the system",
+      "seed": 0,
+      "stream": "set",
+      "use": "initial weights of the query decoders"
+    },
+    {
+      "example_key": [
+        0
+      ],
+      "example_seed": 1706653376156659937,
+      "experiment_id": "sf-bragg-rotated-r4-seed0",
+      "key": "pass, counted from the first shared one",
+      "seed": 0,
+      "stream": "slot-order",
+      "use": "order of the frames"
+    },
+    {
+      "example_key": [
+        0,
+        "rotated_main/30846c9e-11a0-4484-a6d5-cb7f1f73ff34/377a71e3-04bb-4d7a-9bee-b687a04b88a6/t00"
+      ],
+      "example_seed": 10278796723582508286,
+      "experiment_id": "sf-bragg-rotated-r4-seed0",
+      "key": "update of the fit, frame",
+      "seed": 0,
+      "stream": "center-noise",
+      "use": "noise on the centers in training"
+    },
+    {
+      "example_key": [
+        0,
+        "rotated_main/30846c9e-11a0-4484-a6d5-cb7f1f73ff34/377a71e3-04bb-4d7a-9bee-b687a04b88a6/t00"
+      ],
+      "example_seed": 783782509486559923,
+      "experiment_id": "sf-bragg-rotated-r4-seed0",
+      "key": "update of the fit, frame",
+      "seed": 0,
+      "stream": "contrastive",
+      "use": "contrastive pairs"
+    },
+    {
+      "example_key": [
+        "rotated_main/409c3974-3f03-4639-9ae4-db7545d21873/2c357ee7-f4f0-4a7d-a1cd-8af223c627c8/t00",
+        0
+      ],
+      "example_seed": 2353586374988930712,
+      "experiment_id": "sf-bragg-rotated-r4-seed0",
+      "key": "frame, draw",
+      "seed": 0,
+      "stream": "start-centers",
+      "use": "random starts at inference"
+    }
+  ],
+  "revision": {
+    "commit": "5c3dda70f4632ad4a2191d6e87ec9400ab4114e4",
+    "diff_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+    "status": ""
+  },
+  "science": {
+    "a8_rule": {
+      "ignore_radius_px": 2.0,
+      "min_dip": 2.0,
+      "min_spacing_px": 1,
+      "peak_z": 5.0,
+      "prominence_within_px": 5.0,
+      "unresolved_z": 3.0,
+      "version": "a8-v1"
+    },
+    "evaluation": {
+      "bootstrap": {
+        "draws": 2000,
+        "seed": 0
+      },
+      "budget": 50,
+      "crowding_edges": [
+        0,
+        200,
+        400,
+        600,
+        800
+      ],
+      "density_edges": [
+        0,
+        425,
+        710
+      ],
+      "family_support_families": 5,
+      "family_support_sites": 20,
+      "fine_pair_bin_px": 0.25,
+      "fp_band": [
+        45.0,
+        55.0
+      ],
+      "fp_marks": [
+        10,
+        25,
+        50
+      ],
+      "ignore_radius_px": 2.0,
+      "localization_px": [
+        0.25,
+        0.5,
+        1.0
+      ],
+      "match_radius_px": 2.0,
+      "min_valid_fraction": 0.99,
+      "near_duplicate_px": 1.0,
+      "neighbor_edges_px": [
+        0.0,
+        2.0,
+        3.0,
+        5.0,
+        10.0
+      ],
+      "overlap_edges": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "pair_edges_px": [
+        0.0,
+        1.0,
+        2.0,
+        2.5,
+        4.0,
+        5.0
+      ],
+      "pair_max_px": 5.0,
+      "pair_mechanism": {
+        "angle": 1,
+        "gain": 0.05,
+        "range_px": [
+          3.0,
+          4.0
+        ]
+      },
+      "pair_primary_px": [
+        2.5,
+        4.0
+      ],
+      "sensitivity_match_px": 1.0,
+      "separation_edges_px": [
+        0.0,
+        2.0,
+        2.5,
+        3.0,
+        4.0,
+        5.0,
+        8.0
+      ],
+      "thickness_bands_A": [
+        [
+          20,
+          100
+        ],
+        [
+          120,
+          300
+        ],
+        [
+          320,
+          500
+        ]
+      ],
+      "transfer_marks": [
+        50
+      ],
+      "z_edges": [
+        5,
+        7,
+        10,
+        20,
+        50
+      ]
+    },
+    "inputs": {
+      "dtype": "float32",
+      "historical_train_max": 2.0196,
+      "log_ceiling": 2.02,
+      "log_offset": 7.55e-05
+    },
+    "loss": {
+      "dice_eps": 1e-06,
+      "pos_weight": 10.0,
+      "positive_threshold": 0.01,
+      "sigma_px": 1.0
+    },
+    "measurement": {
+      "bright": 0.9,
+      "brightest": 0.99,
+      "control_distance_px": 3.0,
+      "footprint_fraction": 0.5,
+      "grid": 20000,
+      "rim_px": 2.0,
+      "samples_per_frame": 512,
+      "support_fraction": 0.8,
+      "visible_control": 0.99
+    },
+    "optimizer": {
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "deterministic": true,
+      "effective_batch": 16,
+      "lr": 0.0001,
+      "microbatch": 16,
+      "min_lr": 1e-06,
+      "precision": "fp32",
+      "weight_decay": 0.01
+    }
+  },
+  "sources": {
+    "configs/a8.yaml": "8056051edcf3f21b1655ae6409b42717cae37b46223eca485ef297cf84320d79",
+    "configs/experiment.yaml": "de9fbeed8cc7bc9960158e21bf328827f3970f25a31c86d6badfc1d82f08790b",
+    "configs/rotated.yaml": "7d5301f4f2a3a302d43ad083a0e3dbe8d7db3f9a6727fc671e18db2be321fa40",
+    "configs/round2.yaml": "6c7dbcf7aae0cfbbe10aed7eb8608e8d2ceb49161e189254d876f914dcd60565",
+    "configs/round3.yaml": "19bed87901ee18ebf7d373fb99d599e46771eb629213519db701b870ee0c521f",
+    "configs/round4.yaml": "e42362679e1b8fc575fb10dc76e1fa4f70a9497cefe88bd82026d242fa4c4a4c",
+    "configs/round5.yaml": "890784384f5e80f9a6a57fabc002dac816581492987f5e6ba9207b1350ad710b",
+    "configs/round6.yaml": "7a4d60b373f0a2a4c8ee6cfefbef83512c3b2491ffdf7caf8e1fbe0915d67a94",
+    "configs/round7.yaml": "0c3129f34e0a48dfb65c9f1f047af3576fee8fe688338e4e1dfbcdc533618af9",
+    "configs/roundb.yaml": "694ed10a90e1aaffd77347352419606d8e0a68b6200b726e7ebb69570176e7eb",
+    "configs/roundb_mixed.yaml": "38de61d1e9b41e4c15c455dce35f363eed1d2a6db7e09aad2ce244332fbff51e",
+    "pyproject.toml": "a1e622825d252cf75bef4049c9ee1e2a6095b7c136c1dfd7ff38a94940ecb44f",
+    "slurm/launch_rotated.sh": "befeb00f1e6d09ce305665f51532663f49bf0426f00e3e292295e40629836fea",
+    "slurm/rotated_cpu.sbatch": "a942a609b8316ac2315e0c4e5512530092fc8401c0496ab2bf59036db344dfdd",
+    "slurm/rotated_gpu.sbatch": "1572c58a79eeb3aea619dcca5a435a66cb46a8419d2518802f932ca91e9f387a",
+    "src/bragg_spotiflow/__init__.py": "30848b13fb3914a09d9e3fef312cc9815a31ede4e6bdda058c777772002169a3",
+    "src/bragg_spotiflow/__main__.py": "e37183b43d69e24dbe48556700142c54b7e89f633d6518afcdb22f35b98c1bfb",
+    "src/bragg_spotiflow/a7.py": "0dbdd9256896984e403ed6ddeec714cada6af66c36fd18bf3d33f8f1a16df9f8",
+    "src/bragg_spotiflow/a8/__init__.py": "083a848ee11f8d7c2d26139b2e99dbfd2a9bf48d17e00d0ff6f07f15d4f003d4",
+    "src/bragg_spotiflow/a8/__main__.py": "f63a6310c04f504621f4d6d03870893ba74f5bf858417df6ba9de71eebee8096",
+    "src/bragg_spotiflow/a8/archived.py": "c9bac2f0d56a61e2e0e9a9a17c532e7cc4be39aa13f222e7c566c5f6276fcee7",
+    "src/bragg_spotiflow/a8/cases.py": "65803051ea1f42fd47b2110c92360784c236e748aa60725a65bfe940dac2ec83",
+    "src/bragg_spotiflow/a8/checks.py": "c5930c8b3821cbc2570b7d80bcb7b9a937d533c4e700240bf1971f504d7c299d",
+    "src/bragg_spotiflow/a8/cohort.py": "08c07fd0c9f96258a3e70c7587ddec08665df8e56e05094cd2163541de873239",
+    "src/bragg_spotiflow/a8/examples.py": "2e99d131019359e86949771033ad6ebce8c0591042f3aa893f7831b0838455c2",
+    "src/bragg_spotiflow/a8/export.py": "fa7829304c613af9b63ba6d3f71255e8f1069896a69f483edbb96f5f8d90e54c",
+    "src/bragg_spotiflow/a8/package_text.py": "2c9a6a2415ee7b6828774b0e5ecf1887ef97a18b17a7fd72ce2c0ba309433f34",
+    "src/bragg_spotiflow/a8/reference.py": "8ba2ddb92485fd197e1d73314e66d57f7d388811679a512b221a3fd482849a7f",
+    "src/bragg_spotiflow/a8/rule.py": "fdb56cf087f85f0e8b4f49656ad5ced2ed9c014595463dedd4bf16321f82bcee",
+    "src/bragg_spotiflow/a8/scoring.py": "9645e9ca0701b6b0dd963bf20eab6d15e5d76bc19ba57692f4fadf8fba09f15b",
+    "src/bragg_spotiflow/a8/settings.py": "b27441a805d212eb488813f0ada196721d5e4bb0c23d99a55b917b3c4280a432",
+    "src/bragg_spotiflow/a8/training_cache.py": "6db0dedce02d8acf5108a5b2c5de1622cd001ad966d5a0315f2de414f33c8a24",
+    "src/bragg_spotiflow/a8/verify.py": "73df8a88af34c77e785db27c030440da8f67c9d1c08731a826e8f3f68c685de2",
+    "src/bragg_spotiflow/benchmark.py": "6e0e3c355f58192a2c3e46fb200d19254d157a50862ead228b294635a748cf18",
+    "src/bragg_spotiflow/config.py": "825b7cde72cd6d1838fae6222325708ec38479a8b72a6e64226ecdab9d0dc067",
+    "src/bragg_spotiflow/data.py": "d74c95bba520ebb833f5d3e99fabbf16e6d15d4791fc941858479a1cbdb489a9",
+    "src/bragg_spotiflow/decode.py": "326fbd348f46875405e1988560dd23a6cf6c85ac4cdbd7bb6506e05623d07158",
+    "src/bragg_spotiflow/evaluate.py": "605e966accb276808e58f44a09693b3412d6fa7f9c8bc37f28b5ce0a8560cd86",
+    "src/bragg_spotiflow/inputs.py": "6ca8c6395958b8f49c65f2bacc7b4cd92b41d5dd0ed35d3fcd066d72306dfc60",
+    "src/bragg_spotiflow/labels.py": "4792bfcef7b511411f0271e5cbd80fa862c29b56fdf619a359d0d937613cb606",
+    "src/bragg_spotiflow/loss.py": "6d24f2179aa65a1bc66692414cad94b3dbb532ded86a019b98581f0d1569909d",
+    "src/bragg_spotiflow/matching.py": "1423b534357825b2692118b572accc01db64517139130faddab74c74debae4de",
+    "src/bragg_spotiflow/metrics.py": "eee659801219c0be165a3768278c8070288b1db88a0e0d7420ac4f30aab9a810",
+    "src/bragg_spotiflow/model.py": "fdc276d28119b7f97aa083ed2a4707b397c996a5fde5b588ff92c17a18128e5d",
+    "src/bragg_spotiflow/prepare.py": "8c4737e1f32266650f8f5da67c60a69ad3784ef067dd4d9525245d4cd96f0a2b",
+    "src/bragg_spotiflow/report.py": "257081a357367645c57a9674c259a5079d30cecbc78a0407fefb146634a3a852",
+    "src/bragg_spotiflow/rotated/__init__.py": "635bc8aae4d70af530ac607e752a820cbb5695bd231247448483cd152de9d321",
+    "src/bragg_spotiflow/rotated/__main__.py": "96a611d2e6d7d4238cb0bf0c46cd9a3a002bddaf0e213f5bfb01b887b0dbea9a",
+    "src/bragg_spotiflow/rotated/arms.py": "9b77a329fac55ac7b230f937d8cebae007e912cf91802c38e92c50b4c3d950b8",
+    "src/bragg_spotiflow/rotated/arrays.py": "583f68cc433697401672e7cddf6c57216893ee315ef4c95bc19201336077ad76",
+    "src/bragg_spotiflow/rotated/calibration.py": "97a60a87669a04ba850ce1143d18484d869c294acaee90db79ed67cf0fa1ad08",
+    "src/bragg_spotiflow/rotated/capacity.py": "cc186dc0192694425921fbacc5f7ca7815591175e09475cfdcd8c92b3f629e99",
+    "src/bragg_spotiflow/rotated/census.py": "4eaf3b9ae9156b095367342b813a7e6024ab95ee08f39e4eab62ac6208ceb6f8",
+    "src/bragg_spotiflow/rotated/contrastive.py": "1c3cf4c86868868301694e4da9237fa02fb507c31a23ad39299aa209d8507f64",
+    "src/bragg_spotiflow/rotated/decide.py": "6c813494386ac617813dd1b70497192c9935d2d473a531c5d9cca3ea86a4c7f5",
+    "src/bragg_spotiflow/rotated/detector.py": "f6304e1332a7a1f29806251eddbce7a64eead81010adc3b60bcb31b58d0eff8b",
+    "src/bragg_spotiflow/rotated/evaluate.py": "a89e10e9e22b02d6ecbdd64dd741464f5a5e6eb7d75b04c03c1be3448f8c94d3",
+    "src/bragg_spotiflow/rotated/fcunet.py": "c129eded316a4356b1d38750fd3eaa084ac07276410b8160fd8128e56c01a1ff",
+    "src/bragg_spotiflow/rotated/figures.py": "74e44484a5fbc9ba23834c0323023c0f584f8c878043db7ed266fb70bc4688bb",
+    "src/bragg_spotiflow/rotated/frozen.py": "2c4968b8f683f31851d6dea461504e3731a33979516ba03547a8173937660492",
+    "src/bragg_spotiflow/rotated/gpu.py": "cc5c6463bb47c204166c73f6048376c55f817c2baed23d92e2d0bfd7d2f53828",
+    "src/bragg_spotiflow/rotated/guard.py": "a08bc3c264404379b171191d53370bbd28dbe70cc308d85c35a44910f3efc197",
+    "src/bragg_spotiflow/rotated/integrity.py": "c915bd235ea49d8f71f1a7def1184194d71f444c85fbd0cfd37380eccfc9e825",
+    "src/bragg_spotiflow/rotated/launch.py": "b5500c7a58606ffdd74e329489f9966c50409d3513182d40570d25851e565997",
+    "src/bragg_spotiflow/rotated/plan.py": "21f5cd6a5009ac1e79d4cc88f6c74a5b3c5584d37c6ba0235d18795ec7f5bf7d",
+    "src/bragg_spotiflow/rotated/positions.py": "d19518fab24a98cd601fef6eb5d572130bff0efe21ef40015757276270a8c518",
+    "src/bragg_spotiflow/rotated/predict.py": "fcac495ec7d17be264d655aae7ff2c43b3ed363c6483b9ee6dc8bcda64cdb023",
+    "src/bragg_spotiflow/rotated/prepare.py": "7de86ae419eb06a6fdc0d6b6ac98e4cfce5246cee70a233bfcb352ec11cebb13",
+    "src/bragg_spotiflow/rotated/recount.py": "9134a1c0d310f3b6ba966d75a855c59c471d4a028560f261be617579e5d3bd9d",
+    "src/bragg_spotiflow/rotated/recount_tables.py": "2f55bdd7e2f381027a112e0f635744ae54fd89bcb4c2885f3dd504d3a29ee276",
+    "src/bragg_spotiflow/rotated/report.py": "fbcc6c747c60c8bbf6561b65a6e9126b86f20592dc86215ca2a287bca1fd6fb6",
+    "src/bragg_spotiflow/rotated/sampler.py": "5be4bda57a1ad05aab99fd12f5d00b0a34393555c95739b20bef82aa93c924ca",
+    "src/bragg_spotiflow/rotated/scorecard.py": "c3744cf4d6254604e8832a52d7c2770a822b56921d9f84dd4c219ca85bc86e3f",
+    "src/bragg_spotiflow/rotated/settings.py": "0a4aeecd9d4ac006f4a2d93fcc4dedc2badf065de9879744939c1efef6e4764d",
+    "src/bragg_spotiflow/rotated/smoke.py": "f0c6a67a655c1373c6278239a0c1fa25ba0be4913a477c45ced67d7fc95e9c1d",
+    "src/bragg_spotiflow/rotated/tables.py": "e3825fba4cc792155f7bcf7134659f505c608ab84ba584c83850c1da3a94a467",
+    "src/bragg_spotiflow/rotated/timing.py": "2c568dfe7da00635c998a1a41a5f4174f61a452fdd75d7208bc5f97a66e31a10",
+    "src/bragg_spotiflow/rotated/training.py": "26c46e37c77022192324f05881e23c655aba21f9e07dd78adb6e4652a9f74cdb",
+    "src/bragg_spotiflow/round2/__init__.py": "577b77b7ce4e3307d70bbae36e8ce6386df8e6328f3bca1df3e8d998b7a73532",
+    "src/bragg_spotiflow/round2/__main__.py": "0a586f4b8ccc59680ba3580d73c2412a9d478e20eb49e8462407c7e0bc6fda50",
+    "src/bragg_spotiflow/round2/agreement.py": "f5dcf501af19f97f9fd7fa06de099f17c954680f9c38105c80be7d7dd7a3e9bd",
+    "src/bragg_spotiflow/round2/batches.py": "8d127c313c95011cd9f3208cf7828a4c528c563cbd5344aaf11403131c7f8685",
+    "src/bragg_spotiflow/round2/evaluate.py": "ed704c885b53ba63bc6366c57d276956f6f42b69eabcb2516878ced1a4b6d4ae",
+    "src/bragg_spotiflow/round2/evidence.py": "d6419f3f702865c2c7faffcaaf5c62d39d228e820e91c4817086106fdb982025",
+    "src/bragg_spotiflow/round2/figures.py": "7e19a79e001ccb615b28538d77078fd4a493a4440010e1130f16fec8378b4361",
+    "src/bragg_spotiflow/round2/lattice.py": "e4bac5a4a58596ea74fa1971cf4de7e0a3b1d68d9840ecfc585435f23bae2d7f",
+    "src/bragg_spotiflow/round2/ledger.py": "30f361c977aaf37901388da2c046a720a3cad71342c22d421383776de755dbb6",
+    "src/bragg_spotiflow/round2/lineage.py": "b4c6f5e9194b6783c9a2ad969bc57169a26c98cba4414dbc1ea666963f4f9fc4",
+    "src/bragg_spotiflow/round2/munshi.py": "436be5882cb74919ade6963d848a8e73f54d458a6646fcae9af0f2bd08f8b159",
+    "src/bragg_spotiflow/round2/network.py": "93b259bc6554be27e67636dd5f6a693504381c1e467c1df4dbfdf6f8be0c55b0",
+    "src/bragg_spotiflow/round2/objective.py": "37bcbbaedf06625e4fb5bce950edf314834a795485772220a0aee6cd5e32b607",
+    "src/bragg_spotiflow/round2/plan.py": "6421d9d0761f2deddd30bc71fbbba03883b1f38e1adbb24749e360d63c9df542",
+    "src/bragg_spotiflow/round2/report.py": "7b8e504b4fae9bc2bba665e314107a7fa4d8148f410dd14215b7cfa0c6e053e9",
+    "src/bragg_spotiflow/round2/review.py": "178e8071c3f6e42e11a78d11dffb6089013e8a91a5b37bcd845f5558c2f907cb",
+    "src/bragg_spotiflow/round2/scoring.py": "e11740b0afc481080768058e684e986d3966f34d6e97b7b42931e58be3772341",
+    "src/bragg_spotiflow/round2/settings.py": "73a805ecfe22bf3eaaf7a29a3fd482023ced09b425a4cc950b854c82b6e567f7",
+    "src/bragg_spotiflow/round2/smoke.py": "10918535a966dbe3e4e69c3696e19fd9c33b44288697fb82794df6cad0f520b9",
+    "src/bragg_spotiflow/round2/sources.py": "a76ff09ca6a8c6763d5db4ff54ef7fd78e1dc95fd197ecc5aa9b7ae625ae5326",
+    "src/bragg_spotiflow/round2/strata.py": "02015ffd180ec4ef0f1378533056a3b0b7fee985a9296ce3dc6a24271c0f12ca",
+    "src/bragg_spotiflow/round2/training.py": "a47aa9a900b9d3d6a7b22cfc4bd3e0cbbaf5cc606ac2e24c27d996dca84e09fe",
+    "src/bragg_spotiflow/round2/verifier.py": "c10ff7dcaf368aee7d410b0d1833c14e43dbc0623c9f4e3edbf7000ecbfae7cb",
+    "src/bragg_spotiflow/round3/__init__.py": "78a246a7e7de81822cca7a56cee4181ab64d84320bb1251262735bcd2aedc3c3",
+    "src/bragg_spotiflow/round3/__main__.py": "8c3aedf203200db8eed24e564eb949d49281633bb6fc91ab46b6735d8f2201a9",
+    "src/bragg_spotiflow/round3/batches.py": "0a5bf4c27aefa3a354ca1cc5039a8dc2284e25b4bc8deb86bcc9cf7e974bd3c7",
+    "src/bragg_spotiflow/round3/diagnosis.py": "4864e130776f66f2649099737c054dceeb0f813af1d2958ab2f686b319e1fbda",
+    "src/bragg_spotiflow/round3/evaluation.py": "bd48287f21b4dcce0a6c203c3cc555fe4f2152be180f54a93e5f8e756c330006",
+    "src/bragg_spotiflow/round3/examples.py": "d702ce44a8e52bb0b983eac4cb09675b36c59b3f6e90c6bf2923e690caf66962",
+    "src/bragg_spotiflow/round3/export.py": "30042fb51192d34be43e57427c874250b05633ca47fd827c690d6d562222d01a",
+    "src/bragg_spotiflow/round3/fcunet.py": "67f4af0cbbbf9aeaedcd4ff2fbda874bf8721a1b87c7609b234490e838d78729",
+    "src/bragg_spotiflow/round3/fcunet_checks.py": "10544eed5c1706060965ba2cba67266c676ec645766c6b30bb8950c1d1d074e3",
+    "src/bragg_spotiflow/round3/fcunet_port.py": "b4feee46a713f6e1824a37a3daa574f77aa209a5cb1f8c227bfb18c4ced8e4ef",
+    "src/bragg_spotiflow/round3/fcunet_tf.py": "9c39835a7868c80b530604c96f981a32d0932f2f55c58754eaaa43c693b7826f",
+    "src/bragg_spotiflow/round3/fields.py": "29697052c7c6deaa065e56554a7b0a4d79b9d9f65f017b5761caedb23e7f4ba8",
+    "src/bragg_spotiflow/round3/figures.py": "7ae5cd699f549356b6b89cf10214cd49ffbf92e20e8de68952a28f4c3fa8911f",
+    "src/bragg_spotiflow/round3/frames.py": "7b8fbb7d3dabb081de764966d986815e9a13a8bed5f6bd64dad1c3c1d58092a6",
+    "src/bragg_spotiflow/round3/maxima.py": "d22b5c14016655457d89d0379fab07fa93492fc628c38ac7c5d7bde6b75b97a1",
+    "src/bragg_spotiflow/round3/objective.py": "4a7809bcf7178256129f093f92762ec035e89a39471b4a00154eab6fa9903ce9",
+    "src/bragg_spotiflow/round3/plan.py": "673c3b70e6d49b28ff76cd0cf25fdb4aa99d8a5ad51052ce70b7dc68a380893f",
+    "src/bragg_spotiflow/round3/predict.py": "4165e4c6adfae680f1bf3a5defc4738f9ed8f870632fd4e7809fc128dfb45d45",
+    "src/bragg_spotiflow/round3/scoring.py": "594bdac40907f0ff75e9e5eb92c35ad73b270fc76d833b3a8fdb78c982392c44",
+    "src/bragg_spotiflow/round3/settings.py": "fdcf97adbbce657ee5f1fb4a65a28f46a1b564d21dc4a6736ca7d125495f649f",
+    "src/bragg_spotiflow/round3/smoke.py": "eae55cf3d18ce377f5723148e267f4b2c174a90c1eff8127ba537a69d8025907",
+    "src/bragg_spotiflow/round3/stages.py": "c22df317cd4e4a53f1ebf22248303fc873df7497dc3fe940fc7938b81f3d564b",
+    "src/bragg_spotiflow/round3/test_labels.py": "dd1cf9289bcc1e2a232294d48c1babeaca17567019f5ff561690c4e521de304e",
+    "src/bragg_spotiflow/round3/training.py": "a9b5352a5a0636782198bdbd40d1709012672070bfe2f8beb2f04050eb4e1341",
+    "src/bragg_spotiflow/round4/__init__.py": "40acb60267fe3f24fb529111b2e9c647c34788dced04f82a716fba7efee867fc",
+    "src/bragg_spotiflow/round4/__main__.py": "63dc0bcae14deff21c448fd82d285f8169ffd3a1b5bb9b96cbe6a0deaeb55cbf",
+    "src/bragg_spotiflow/round4/accounting.py": "94093819a66de7f3ec5f60cd711936b32ebb58199e5d5abc587740b23cf9a867",
+    "src/bragg_spotiflow/round4/assets.py": "3f2809d617cfa5e2f43bf0a69a0103a60f0ed5b6b7c2dd1e59f475756748ea7b",
+    "src/bragg_spotiflow/round4/consistency.py": "8970196910c418fa601cd032a0fe9e2685733fb53977d9d01cf21ffe685b9be7",
+    "src/bragg_spotiflow/round4/controls.py": "0f08fc4fedac79afd62f7433af9ed95f8a259acb4ef5144b437dfa0b2206737b",
+    "src/bragg_spotiflow/round4/coverage.py": "6e75bea367d80091464d8bb23cd2945656dd4d5a90e25a340e4bb741ab2f1f87",
+    "src/bragg_spotiflow/round4/data.py": "46873c150d4e9312e7eec074f8f3d216daf0b7f640d181b0acb2e192b99dfb4f",
+    "src/bragg_spotiflow/round4/evaluate.py": "78d9b54be96a47715c8c2da3667b101886f6c3a9beb67ec390d0b7d92cba14b4",
+    "src/bragg_spotiflow/round4/examples.py": "38705dcd381a7ec048161c5f696f8a91a10124cfb3bb6a6636103b6e731950c4",
+    "src/bragg_spotiflow/round4/export.py": "2f35ce102df2fde74d329b8cd25cb0a072e54299f6c94d72a1e1ea6facdb8c99",
+    "src/bragg_spotiflow/round4/froc.py": "a05ac657d6a6dff943860801523425f3287f1898a7472992cd2a95a81127088e",
+    "src/bragg_spotiflow/round4/gpu.py": "fc1bc8cb576bbd43c4033aae9bb3f269e51508a0712ab7be9a17a015d5d17f50",
+    "src/bragg_spotiflow/round4/latency.py": "3741a8b1bc8f7ca621b69e22db759c4d4923f588264538c43738ad1e9c1ebdc3",
+    "src/bragg_spotiflow/round4/lock.py": "5696a1e60ca39f82225fc703d42f0a8b75d09bcfa274019c28eac2ff1a719b7e",
+    "src/bragg_spotiflow/round4/m0.py": "4560772ceddbc35649ba30047132a9f0c4aa56c2d93dd3476d3e87759330f6ef",
+    "src/bragg_spotiflow/round4/models.py": "446698373d7bd9d2b5acc9ad9ea7299b3fdcab824ef7caca1d2e97f4f8099492",
+    "src/bragg_spotiflow/round4/predict.py": "326747266b26b9005ddf23f61ef99b8cf7a758b65f6a173d450eb7a72956b734",
+    "src/bragg_spotiflow/round4/recount.py": "b2c4fda524105fe7fbb16e3be00fd7c09ae422137e80211cfd16188050b04d7b",
+    "src/bragg_spotiflow/round4/runs.py": "90cc9e6b1659df7faa95bd332d95ad3f18b189da80da4e13317339698a98a2d6",
+    "src/bragg_spotiflow/round4/scoring.py": "ede52ad2dd3621736374daf5fc2038b56ce3afea6cf1910c2c78cea31a0a835b",
+    "src/bragg_spotiflow/round4/selection.py": "8ef54b596030f9b95238113403028db4a5602f8f706b6372b0050bd0b1737e0d",
+    "src/bragg_spotiflow/round4/settings.py": "f3bfcb0a95e4fff238b1288637f04d9466747c08605a2c43862b4bbe26591c40",
+    "src/bragg_spotiflow/round4/smoke.py": "97906fdbc43db029e069716b30ab493cd71f26ca6cb665a0ca4db964aa9f09ac",
+    "src/bragg_spotiflow/round4/steps.py": "970233d4025268e417a0280bc7c30b687feba959c07a398efc4d72f023dc738d",
+    "src/bragg_spotiflow/round4/training.py": "ad46bd8f3c4de196e12658c5ed28e12938d2ff364a3c0258d37e67bf3021d111",
+    "src/bragg_spotiflow/round5/__init__.py": "ce3c8ddcb206a8c0167375079e4b3000ee4001b71271fff1d4021097b315e842",
+    "src/bragg_spotiflow/round5/__main__.py": "16cea154e90829b00e77fa3ba1951106d3bafdec0674c520a243bf6d744dcab4",
+    "src/bragg_spotiflow/round5/accounting.py": "7e0e8a5983794f7fe7afd28718ea3adb5442aedd922d01022d050241686c0b27",
+    "src/bragg_spotiflow/round5/audit.py": "bbc30cfe2eb993f7e9dbadad3cee6220f5e889b5302c306c0b03538c7e3ccaab",
+    "src/bragg_spotiflow/round5/curves.py": "8ae84a214110a18d43191750720b4d330a6c6bd2e56531cb32e166ac687fd586",
+    "src/bragg_spotiflow/round5/data.py": "a78a2929d344c56155678ef59a36db2d844737b003447106db7dc30407347628",
+    "src/bragg_spotiflow/round5/decisions.py": "57968b1c8902b5d955d1707538d7dff71ae6955580c7dba3cd7d9e1254760ac2",
+    "src/bragg_spotiflow/round5/evaluate.py": "83285311d8d8e07c2b76cc98aaa90f22e0b1b014d58afde9e315f765fbecfaa9",
+    "src/bragg_spotiflow/round5/examples.py": "274967c9d9878f6681a8889287dc9cf566313f5d3750b374a2b4606d93748ee1",
+    "src/bragg_spotiflow/round5/export.py": "0abe47c75fb2d78f33323f2cfbe03304b90edb72e677b72ae2a4e1efcf0c43d1",
+    "src/bragg_spotiflow/round5/fields.py": "5ee497385e74f2ac4fe8241a239700c76cd82a6298a4949cc19542d9b13e8011",
+    "src/bragg_spotiflow/round5/gpu.py": "4daeac017e26fa1dea12555ad90c87e27b3c6eca68e8ebfbfe2d0c8f9b0dd544",
+    "src/bragg_spotiflow/round5/heads.py": "09b6dac97d9a982aae502df7df87ef95d3e6ddd4d95dd883750f589489d0ebeb",
+    "src/bragg_spotiflow/round5/lattice.py": "c1372c6ad186f92e28f9f330ab3d7fc73b45bfa94bd89c14fd60809d8fe5a725",
+    "src/bragg_spotiflow/round5/lock.py": "bb8104e26b3dfc4b3a3ff50b91f9337a27aba662c253224089ef99e25b1ecd1c",
+    "src/bragg_spotiflow/round5/loss.py": "e399b2a8b8cbd298a68e11f00cdd8f6494a674190a151f830c64443be3646199",
+    "src/bragg_spotiflow/round5/measure.py": "e6fc5cdb5c44cdb8ae12bf9058d184e44dbe24a69e94b2e84ca2b82ba8064e52",
+    "src/bragg_spotiflow/round5/mining.py": "b6a586bf153b7df1fe3c2ddf3e300139c7af9bcf1de33b350818f1247e25b434",
+    "src/bragg_spotiflow/round5/predict.py": "9874d4e1adf87e5da3629c455b91de69553c648f3e7366f7d3f9591192db2ab9",
+    "src/bragg_spotiflow/round5/recount.py": "e8096c23bbd2b81f1fd2da2060fa31ee75fadecdb6c84085abb33b7adbe2d38a",
+    "src/bragg_spotiflow/round5/scoring.py": "f7d33bb0c02367e9947524bc6d025a304b01bd574eab8443d583d4ec6e3dea2a",
+    "src/bragg_spotiflow/round5/settings.py": "16bc089fe5fb2cfbc0a1a4626a3c6accc16c57f68701c7dcdc643c1b6874a824",
+    "src/bragg_spotiflow/round5/smoke.py": "6928e7eb6af450e97286be276af624bb2bc56f47d506dde3de81d4534790adba",
+    "src/bragg_spotiflow/round5/stability.py": "15b014f04821d91d964138751417a424e536cc32f4a65a3bdd7427fe3adff5cd",
+    "src/bragg_spotiflow/round5/steps.py": "593b960f4a4bbc140d213f27436ec476d0bffc05edd00931dcf9a8a2dbedca79",
+    "src/bragg_spotiflow/round5/targets.py": "50865ed1296ae94049f0a6991f1d7bb8a7a7f0a261a98ac47b9a2bd30952f7a2",
+    "src/bragg_spotiflow/round5/timing.py": "b661aa5b572d42598343ca4061d8fad8e985c1c9ee1f17a0a1fc15c86cb06699",
+    "src/bragg_spotiflow/round5/training.py": "daa1ffa512763acdb8b62f194d1f3c185eeb869499a87ce2994c597b77ceb9e0",
+    "src/bragg_spotiflow/round5/tta.py": "2b684b5a10ed95f3679a7f13dc460b862f74d11b6be841ad3ced273fec083b13",
+    "src/bragg_spotiflow/round6/__init__.py": "db7d1884fba76c195ddf8c4f1a8f42d4ecdb03350ec8013b1a2d35bcb2764722",
+    "src/bragg_spotiflow/round6/__main__.py": "84f8f03bed2e9b602cfd9ccafd64423430e6c25d6f2f0aa2d7f6e113509a3cc8",
+    "src/bragg_spotiflow/round6/budget.py": "731ca978d64164a527888552ea3be26972f554ddc81ad811216c9a2f2cf1b017",
+    "src/bragg_spotiflow/round6/diagnostics.py": "787b150dc008783cbe79e2463652dd2f319de4cad94ade943faf0c29740105fc",
+    "src/bragg_spotiflow/round6/evaluate.py": "e48a4934699e49d5a1fca6a2e292905184940b0bac119941887a124617ee54a6",
+    "src/bragg_spotiflow/round6/examples.py": "79c651b7c4f40b2f2387f9a7d3abec8e97143ade9a20dcafde5a734cb1203203",
+    "src/bragg_spotiflow/round6/export.py": "30b384f3a14d37fbc58903c0f32206140e7689a8c3929e0ac28982e262605ac4",
+    "src/bragg_spotiflow/round6/fields.py": "d2e10938d94ac59fa370491155dae323f1ee648e451f4ad5b5a4d438156d6b67",
+    "src/bragg_spotiflow/round6/figures.py": "5df15d2c87a898d95243047b88ecef8db5f749158ba3410cb3d0643d4310728e",
+    "src/bragg_spotiflow/round6/gpu.py": "48de6e4e665d13bc62facec456457a3fb93dd8b04b642d49ce02b942b8369e0d",
+    "src/bragg_spotiflow/round6/grids.py": "fc3166d194e0728d0e7c68ca920d1b5be9df39a305818f75a83e62238ef459b6",
+    "src/bragg_spotiflow/round6/heatmaps.py": "6ed25713d7c00de72b58d5e6a8cfbc02d981ad4b0bda58cc38e392b3fec6f953",
+    "src/bragg_spotiflow/round6/launch.py": "ae41270dbbb06d41f67e1c06a0477d5b9e948f8db75d5163f2b498e3807acb09",
+    "src/bragg_spotiflow/round6/lock.py": "4414ad91dab42f08b6df8c2dd7932879da5837d2ba6249a21b74bbbfb008a8a0",
+    "src/bragg_spotiflow/round6/loss.py": "ecead355f4adc96fff4f58adf7f8eeb6003b71df517b5a3670b10ea22afd0038",
+    "src/bragg_spotiflow/round6/network.py": "53933e61ad0c21339e8742f2cb4fcf16568bf6a674985ee069ebb127e519d009",
+    "src/bragg_spotiflow/round6/plan.py": "66ecbd365490db4f10fd712a0bb2e77e3901783b6d2c50b317d9d5fada25d689",
+    "src/bragg_spotiflow/round6/predict.py": "58d9f4a0288d5f2e39c2deec9c307588738850c3d86906e54ec1ca47cf7a155a",
+    "src/bragg_spotiflow/round6/prepare.py": "ab659af46a3dab2bcaaad6396c1984bd019ef5c98068e68643e2ab77728bb3d3",
+    "src/bragg_spotiflow/round6/recount.py": "67800a6025e2593f0f508aa3f52803f7d0c2d47f83e3d136c22aa944969fc9e8",
+    "src/bragg_spotiflow/round6/reuse.py": "4552e894c08971ffbb29aa156b39203bfcd3c4281fcd44a5e87c50d59b26784f",
+    "src/bragg_spotiflow/round6/scoring.py": "2905e123e560566ead2dd42508028ecf018d755f26a500715eaab4c394b4aa11",
+    "src/bragg_spotiflow/round6/settings.py": "7a04c222d7a6c29b1cc95c94908e01519310ae19931e3fc12afb62b663429290",
+    "src/bragg_spotiflow/round6/smoke.py": "c2284b5763ec6c60986dfdb04f3d28d8928918e6030e5e26acd63ad1ce6cf0be",
+    "src/bragg_spotiflow/round6/training.py": "35e2b141b24fee2da29848fd8976115f45cc765fd8060b392c38f327e8792ea1",
+    "src/bragg_spotiflow/round7/__init__.py": "f768706b8e33860b737d58027641fed7fe250aa97c8cec8a6cc2089f76b5d5a1",
+    "src/bragg_spotiflow/round7/__main__.py": "2251bcd644d5403287257046369aa654ded9581863ceb602058241e3c5cd0789",
+    "src/bragg_spotiflow/round7/answers.py": "3389ccb3edcdfd1e3a0e08ee16158bc2118c41bd2a3ee472fedecd45d01e91aa",
+    "src/bragg_spotiflow/round7/arrays.py": "7050eb584b0fc9463e52a2930e2a887bfb4f621f907fd54760799256f92e5dac",
+    "src/bragg_spotiflow/round7/budget.py": "2f13f3a894b1d87a5b5ee4c06d736da4fa9752ca5bf2228aa788afe8a68123d5",
+    "src/bragg_spotiflow/round7/calibration.py": "b734c9e0f71ccb7d099421fca38b555d072192531dc7b0e012ea9bd4615207d0",
+    "src/bragg_spotiflow/round7/census.py": "d5aa9ca7fec088c1c78cff8fb765e1dfe26a2221edf32484dba40f87f6baf9d5",
+    "src/bragg_spotiflow/round7/controls.py": "642b60a20a639dde0e3ea0311d1f81f0346760e562e3c3dcb2a84a17978f169d",
+    "src/bragg_spotiflow/round7/decisions.py": "c69d0df382567a6851f6b74b881cf52c9c6d60ffefcf5198da695ca5ba489cb4",
+    "src/bragg_spotiflow/round7/diagnostics.py": "523aa9b1c263d0bd50136f8888be486000880dc36e5fa2d74750d4eb1ab0624f",
+    "src/bragg_spotiflow/round7/evaluate.py": "19614ec0f7ffaa066dcba5045249b88fad6c80ab263eaeb2f84f9b51c89af58c",
+    "src/bragg_spotiflow/round7/examples.py": "eccf78729e58f500611be583413b3553badb8ab9e4269763b19ae27369904974",
+    "src/bragg_spotiflow/round7/export.py": "6eb82fe4c97d6851e508ad125c03995fa5b092463cd27f7550a7278d67075fa5",
+    "src/bragg_spotiflow/round7/extensions.py": "05b5ce7071c602f9087e22138a0f13ca6f2f6e831be9d2b0c444520ea3b20980",
+    "src/bragg_spotiflow/round7/fields.py": "24d13b1dd3b57060d6c0017ae56ee9c8093daf282e0fbeb68a8b1603d8ca7fe8",
+    "src/bragg_spotiflow/round7/figures.py": "ec0413f2a0f323f19e02e5249f3dc2d612fb957bad561528a097f922803e3405",
+    "src/bragg_spotiflow/round7/gpu.py": "4449b6a55428278dde1469a4bcd1a10a902f5b8486c97044b25becbf6cd62918",
+    "src/bragg_spotiflow/round7/guard.py": "b2ffe254d554492b6cb2ba42ac04964f0232dd10692daa7a4013dc58c41cf5bd",
+    "src/bragg_spotiflow/round7/integrity.py": "96aeffacab975c9645ed456258389a4576ec5cb8ef2c3d44cb792bb2258168c5",
+    "src/bragg_spotiflow/round7/launch.py": "75c1252dbeb98051f91e4bfdad07c3e562cce134702528b93daa34943a6aac36",
+    "src/bragg_spotiflow/round7/panels.py": "33e1e43bd73e0c118359c4f5d8f9d02bb0411f4d67812cfe26f0f0f52b28ecbf",
+    "src/bragg_spotiflow/round7/plan.py": "6f5a056e9916c57a678c0a679b46866663589b07bbf6418ee1a0682b6079ea69",
+    "src/bragg_spotiflow/round7/post.py": "c78b0a3a96d61f561e2bd9c03e1545848b336283e87c149cea7780c0f3dd5953",
+    "src/bragg_spotiflow/round7/predict.py": "d2d9fc36548c426bd9e05529d95a4d4d3301569d6defaf80d697893b461eac12",
+    "src/bragg_spotiflow/round7/prepare.py": "ed5797825f8eeb1751945b07e8eceff35892e4ee5b143511e459043a2dcf92f1",
+    "src/bragg_spotiflow/round7/recount.py": "a801fe9395fe49ebacf445b5ac15aabe91bff809337528a5ac2617160dd23298",
+    "src/bragg_spotiflow/round7/reference.py": "029b1a7acac5ae390a1d3a18957b7812de3924e973984637a3f6032a296f753e",
+    "src/bragg_spotiflow/round7/references.py": "8bb3aada3fdfcd97aa9c47d07f97a90897b3e04f0b55ff119949c916e29b0beb",
+    "src/bragg_spotiflow/round7/routing.py": "3e400bb269bbf40715cbe9e849933a62f9f8c2ee0f31858f6fdb99a9b5555c24",
+    "src/bragg_spotiflow/round7/sampler.py": "37ff7ec23b027661aa2ac41690674132fc1a5b9a66d800d8c1091ba3115fd76f",
+    "src/bragg_spotiflow/round7/scoring.py": "9166215b4827b7299ff8b73bba13fb746651c85b727ebc50456ec55ac915bb59",
+    "src/bragg_spotiflow/round7/settings.py": "2ebdb1266040e0ff5345879ea8c9a56b13af5c44842c573fb1d6db422de848db",
+    "src/bragg_spotiflow/round7/smoke.py": "5eceb2a5f0c99559c8dce335072cfd9cd58666fa706c33128c481a99cc40ef25",
+    "src/bragg_spotiflow/round7/tables.py": "2e32ea506dafd7c034f63aac7b310f850ee6f7f699d7a212aa22b5e32fd38c69",
+    "src/bragg_spotiflow/round7/training.py": "0bff8d5bcb35b003d002c4d83e1ef30270dc86d2d3ff91e65494142ee0fdd140",
+    "src/bragg_spotiflow/roundb/__init__.py": "56f59827d462158daed8f78a748b12d239f958861da409d3da68e2181d21d984",
+    "src/bragg_spotiflow/roundb/__main__.py": "8daca4287f28fe76611b331f500eb1ac157b625d0311fc21e03d1192d28ee25f",
+    "src/bragg_spotiflow/roundb/arms.py": "aedd1fe7b8af6b366a23d1c18ca94a99ed4d1a8ccd3e534d4cad976921b5fe3f",
+    "src/bragg_spotiflow/roundb/budget.py": "45c8e5475f3a0a88f64bf1f259fa75fcf8b5d9ed4a9676ffa7769ffa63c030ac",
+    "src/bragg_spotiflow/roundb/context.py": "6d9f853d71ed62516c1735a9087b7e023d2eb956fba7446a05b3cd108710f6f4",
+    "src/bragg_spotiflow/roundb/diffusion.py": "ba7cfec8fc9111b25f145ee978105ebdf93ca175fd3609d0d0678094e1294e2b",
+    "src/bragg_spotiflow/roundb/evaluate.py": "b79e02ea6c8e3e2b601ed9a17b623fda3c578c3e6ceaff33529fd3931eea82d6",
+    "src/bragg_spotiflow/roundb/frozen.py": "caab1bb99ba89133d719d2ca572ba520bc98d4a994b303997d6f24273d1e34ed",
+    "src/bragg_spotiflow/roundb/headpart.py": "6eb6db702fdb3657d041612755020fd14187ee33376f04bdcdd1bb0275b3f4da",
+    "src/bragg_spotiflow/roundb/infer.py": "4eb2f5fbc0e0bb51b76af8e082cf34fe7866c2aa664b686406e7eee8c558a0de",
+    "src/bragg_spotiflow/roundb/launch.py": "04a2c25052840619a28b8c4298fff53e8f06e9b6b38aef772136244004904640",
+    "src/bragg_spotiflow/roundb/parents.py": "6cced163b3f02c650931f8dc4117b91148bafb591271bc5fe6822ce456274a57",
+    "src/bragg_spotiflow/roundb/refine.py": "8083dee2f78b684682170abba4065f19c4a47800003cad367c0ce2468f2c4d5e",
+    "src/bragg_spotiflow/roundb/report.py": "9d9d0065c9fe20909eaed39b4a5ae50cafb82f55c7f90a93402c94ed84bf00b9",
+    "src/bragg_spotiflow/roundb/setloss.py": "f8db4a075cde334bc5c5bed2ad6f1dd35236dbd473c53053bb2bbc2a5edbb789",
+    "src/bragg_spotiflow/roundb/setmodel.py": "4d9e43fb8c15638254950b06895382dccb32d96d2d4c4c6799213531f39cf7a7",
+    "src/bragg_spotiflow/roundb/settings.py": "fa18e2417257873177d4ce7eaf4102261796da75ae8937fa5876f31757347fdc",
+    "src/bragg_spotiflow/roundb/smoke.py": "e5fcbfda62133797dff831d5547b2f101e3b940810b273b598a3250fb513abc6",
+    "src/bragg_spotiflow/roundb/training.py": "c4d8fb19ec374b49b21707c80933fc07cb8088c03962b66dd7a9812774119f89",
+    "src/bragg_spotiflow/roundb/work.py": "c58d9e08a256b2d8ff11f23654a68a37deeb4d7ded927ed5f7861d7a6f011c33",
+    "src/bragg_spotiflow/targets.py": "e4bec7612f92d50aa783ef4421049de63068b4840084e3bd2c7bfd081ce9199f",
+    "src/bragg_spotiflow/train.py": "0e7bb8bda8ffc4c5b0d240718e05ee3fdde94f2d3ec8a9ea0dc2948953771c37"
+  },
+  "statements": [
+    "DiffuDETR and DiffuDINO predict boxes; these are point-detector adaptations of their main ideas",
+    "the three center detectors start from a Spotiflow trained on this data, not from random weights",
+    "the four systems share their first passes, so they show what switching is worth then",
+    "after the fork all four systems train the flow with one common loss that weights pixels by the target heatmap; the native Spotiflow loss also weights them by its predicted heatmap, so the matched Spotiflow differs from that of earlier rounds in this term",
+    "Every system was trained once, with seed 0. All intervals describe the choice of material families for these fitted weights. How much the results vary between independent training runs is unknown.",
+    "Validation families were seen in earlier rounds; Run 1 is exploratory.",
+    "The confidence is a ranking score, not a calibrated probability."
+  ],
+  "study": {
+    "confirmation": {
+      "parents": 60,
+      "phrase": "confirm-rotated-test-families",
+      "role": "test"
+    },
+    "data": {
+      "expected": {
+        "dropped": 6,
+        "primary_F": 2775,
+        "primary_Z": 2775,
+        "primary_families": 37,
+        "primary_parents": 37,
+        "train_families": 210,
+        "train_parents": 214,
+        "triplets": 5344,
+        "updates_per_pass": 1002
+      },
+      "kinds": [
+        "Z",
+        "F"
+      ],
+      "round7_primary": {
+        "file": "sf-bragg-round7/manifest/primary.parquet",
+        "sha256": "c6fccfd176212c1fcb798a38b0b3a280ea8b4239a621fe5b89c77c42aef3400f"
+      },
+      "sibling_text": "rotated-sibling-v1",
+      "text": "r7-view-v1"
+    },
+    "evaluation": {
+      "band": [
+        45.0,
+        55.0
+      ],
+      "bootstrap": {
+        "draws": 2000,
+        "seed": 0
+      },
+      "budget": 50,
+      "fp_marks": [
+        10,
+        25,
+        50
+      ],
+      "interval": 0.95,
+      "match_px": 2.0,
+      "min_valid_fraction": 0.99,
+      "pair_edges_px": [
+        0.0,
+        1.0,
+        2.0,
+        2.5,
+        4.0,
+        5.0
+      ],
+      "pair_main_px": [
+        2.5,
+        4.0
+      ],
+      "radii_px": [
+        2.0,
+        1.0,
+        0.5
+      ]
+    },
+    "experiment_id": "sf-bragg-rotated-r4-seed0",
+    "fcunet": {
+      "panel": {
+        "per_cell": 2,
+        "text": "rotated-fcunet-panel-v1",
+        "thicknesses_A": {
+          "F": [
+            60,
+            260,
+            500
+          ],
+          "Z": [
+            20,
+            140,
+            380
+          ]
+        }
+      },
+      "previous": {
+        "radius_px": 3,
+        "score": "contrast"
+      },
+      "probe_angles": [
+        1,
+        2
+      ],
+      "radii_px": [
+        2,
+        3
+      ],
+      "scores": [
+        "height",
+        "relative",
+        "contrast"
+      ],
+      "zip_sha256": "4ae62aaf212c032958329053f007d292182f985ec30545480beb56325da242c1"
+    },
+    "panels": {
+      "crowded": 32,
+      "examples": {
+        "frames": 1,
+        "text": "rotated-example-v1"
+      },
+      "progress": {
+        "frames": 64,
+        "text": "rotated-progress-v1"
+      }
+    },
+    "round7": "configs/round7.yaml",
+    "rules": {
+      "bright_fp": 0.0,
+      "gain": 0.02,
+      "guard": 0.01
+    },
+    "set": {
+      "capacity": {
+        "ceiling": 0.99,
+        "spare": 50
+      },
+      "contrastive": {
+        "attempts": 8,
+        "clear_px": 2.0,
+        "negative_px": [
+          2.0,
+          5.0
+        ],
+        "positive_px": 1.0,
+        "sources": 32,
+        "weight": 0.5
+      },
+      "cost": {
+        "center": 1.0,
+        "class": 1.0
+      },
+      "diffusion": {
+        "schedule": "pixel",
+        "sigma_px": [
+          1.0,
+          64.0
+        ],
+        "signal_scale": 2.0,
+        "start_draws": 3,
+        "times": [
+          1.0,
+          0.5,
+          0.0
+        ]
+      },
+      "evaluations": 3,
+      "feed_forward": 256,
+      "heads": 4,
+      "layers": 2,
+      "loss": {
+        "center": 1.0,
+        "class": 1.0
+      },
+      "points": 4,
+      "queries": [
+        300,
+        500,
+        900,
+        1300,
+        1500,
+        2000,
+        2400
+      ],
+      "smooth_l1_beta": 0.5,
+      "start_check": {
+        "cell": 0.1,
+        "cells": 8,
+        "edge": 0.1,
+        "edge_px": 8.0,
+        "frames_per_group": 100,
+        "spacing": 0.05
+      },
+      "unit_px": 2.0,
+      "width": 128
+    },
+    "systems": {
+      "advanced": {
+        "attention": true,
+        "contrastive": true,
+        "denoise": true,
+        "name": "DiffuDINO-inspired"
+      },
+      "diffusion": {
+        "attention": true,
+        "contrastive": false,
+        "denoise": true,
+        "name": "DiffuDETR-inspired"
+      },
+      "fcunet": {
+        "name": "FCU-Net (released)"
+      },
+      "ordinary": {
+        "attention": true,
+        "contrastive": false,
+        "denoise": false,
+        "name": "Ordinary DETR"
+      },
+      "spotiflow": {
+        "name": "Spotiflow (continued)"
+      }
+    },
+    "training": {
+      "gradient_every": 250,
+      "schedules": [
+        [
+          4,
+          20
+        ],
+        [
+          4,
+          19
+        ],
+        [
+          4,
+          18
+        ],
+        [
+          4,
+          17
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          4,
+          15
+        ],
+        [
+          4,
+          14
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "seeds": [
+        0
+      ]
+    }
+  }
+}

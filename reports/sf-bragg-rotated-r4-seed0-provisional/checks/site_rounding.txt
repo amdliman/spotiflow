@@ -1,0 +1,5 @@
+sites 3184116, of them without a defined intensity 19458; frames 5550
+sites on an exact half pixel that the two rules round differently: 12 in 12 frames
+rint: largest difference 2.0e-07 of the frame maximum, sites above the limit of 1e-05: 0
+floor: largest difference 4.5e-04 of the frame maximum, sites above the limit of 1e-05: 10
+of the sites above the limit with floor, on an exact half pixel: 10

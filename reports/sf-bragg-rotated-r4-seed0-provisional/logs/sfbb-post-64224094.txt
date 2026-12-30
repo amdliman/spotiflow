@@ -1,0 +1,25 @@
+job 64224094 on nid200042 at 2026-12-30T09:12:49-08:00; commit 5c3dda70f4632ad4a2191d6e87ec9400ab4114e4
+[2026-12-30T17:20:14Z] fcunet: 409.8 s
+[2026-12-30T17:22:45Z] scores: 151.0 s
+[2026-12-30T17:22:46Z] choices: 0.2 s
+[2026-12-30T17:24:58Z] resamples: 132.1 s
+[2026-12-30T17:25:06Z] decisions: 8.2 s
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/src/bragg_spotiflow/rotated/__main__.py", line 98, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/src/bragg_spotiflow/rotated/__main__.py", line 89, in main
+    run_post(s, workers)
+  File "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/src/bragg_spotiflow/rotated/evaluate.py", line 400, in run_post
+    step("recount", lambda: verify_run(s, results, workers))
+  File "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/src/bragg_spotiflow/rotated/evaluate.py", line 382, in step
+    out = action()
+          ^^^^^^^^
+  File "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/src/bragg_spotiflow/rotated/evaluate.py", line 400, in <lambda>
+    step("recount", lambda: verify_run(s, results, workers))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb/src/bragg_spotiflow/rotated/recount.py", line 755, in verify_run
+    raise RuntimeError(f"the recount disagrees in {len(problems)} places: " + "; ".join(problems[:8]))
+RuntimeError: the recount disagrees in 1 places: sites: a saved intensity differs from the raw plane by 2.7e-04 of its maximum

@@ -1,0 +1,14 @@
+job 64211074 on nid200004 at 2026-12-30T03:01:41-08:00; commit 5c3dda70f4632ad4a2191d6e87ec9400ab4114e4
+[2026-12-30T11:02:22Z] census: 8.5 s
+[2026-12-30T11:03:05Z] integrity: 42.7 s
+[2026-12-30T11:06:48Z] labels: 223.6 s
+[2026-12-30T11:08:00Z] inputs: 71.3 s
+[2026-12-30T11:10:57Z] calibration: 177.3 s
+[2026-12-30T11:11:12Z] references: 15.5 s
+[2026-12-30T11:11:13Z] capacity: 1.0 s
+[2026-12-30T11:11:14Z] schedule: 1.2 s
+[2026-12-30T11:13:21Z] fcunet-reference: 126.9 s
+[2026-12-30T11:13:26Z] fcunet-planes: 5.0 s
+[2026-12-30T11:13:29Z] protocol: 2.4 s
+{"seconds": {"census": 8.5, "integrity": 42.7, "labels": 223.6, "inputs": 71.3, "calibration": 177.3, "references": 15.5, "capacity": 1.0, "schedule": 1.2, "fcunet-reference": 126.9, "fcunet-planes": 5.0, "protocol": 2.4}, "protocol": "a05ec5d34e40badd6d5fbd88563317ad05a4d03048d38ca4d30a88ac2a7a62c8"}
+done 2026-12-30T03:13:32-08:00

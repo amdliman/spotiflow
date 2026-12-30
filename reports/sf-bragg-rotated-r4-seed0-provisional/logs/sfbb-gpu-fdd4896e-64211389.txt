@@ -1,0 +1,22 @@
+GPU job 64211389 on nid001004 at 2026-12-30T03:13:47-08:00; commit 5c3dda70f4632ad4a2191d6e87ec9400ab4114e4
+[2026-12-30T11:14:20Z] job: start {'mode': 'compare', 'limits': {'scheduler end': 1798643617.0, 'authorized duration': 1798643617.0, 'cumulative balance': 1798655729.0}, 'deadline': 1798643437.0}
+[2026-12-30T11:14:21Z] timing: start 
+[2026-12-30T11:18:03Z] timing: complete {'shared': 0.1094386467593722, 'spotiflow': 0.10971544239809736, 'ordinary': 0.30932374652987343, 'diffusion': 0.30474571463419126, 'advanced': 0.31913339022174475, 'frame_spotiflow': 0.004595835511281621, 'frame_ordinary': 0.004384713784929772, 'frame_diffusion': 0.004561456964438548, 'frame_advanced': 0.004581182394758798, 'frame_fcunet': 0.0089371054637013}
+[2026-12-30T11:18:17Z] forecast: fits {'plan': [4, 18], 'expected_seconds': 20506, 'sessions': 2, 'left_seconds': 25931, 'wall_seconds': 14119}
+[2026-12-30T11:18:18Z] fcunet-maps: start 
+[2026-12-30T11:19:13Z] fcunet-maps: complete {'seconds': 55.5}
+[2026-12-30T11:19:13Z] fit-shared-s0: start 
+[2026-12-30T11:27:25Z] fit-shared-s0: complete {'seconds': 492.0}
+[2026-12-30T11:27:25Z] fit-spotiflow-s0: start 
+[2026-12-30T12:03:41Z] fit-spotiflow-s0: complete {'seconds': 2175.8}
+[2026-12-30T12:03:41Z] proposals-spotiflow-s0: start 
+[2026-12-30T12:04:00Z] proposals-spotiflow-s0: complete {'seconds': 18.5}
+[2026-12-30T12:04:00Z] fit-ordinary-s0: start 
+[2026-12-30T13:42:21Z] fit-ordinary-s0: complete {'seconds': 5901.0}
+[2026-12-30T13:42:21Z] proposals-ordinary-s0: start 
+[2026-12-30T13:42:50Z] proposals-ordinary-s0: complete {'seconds': 29.4}
+[2026-12-30T13:42:50Z] fit-diffusion-s0: start 
+[2026-12-30T15:10:01Z] fit-diffusion-s0: paused {'reason': 'deadline', 'update': 15400}
+[2026-12-30T15:10:05Z] job: end {'memory_alarm': ''}
+paused: diffusion-s0 paused at update 15400: deadline. The launch command resumes from here within the remaining balance
+paused 2026-12-30T07:10:08-08:00: the launch command resumes from here within the remaining balance

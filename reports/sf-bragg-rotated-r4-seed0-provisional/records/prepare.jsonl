@@ -1,0 +1,11 @@
+{"cpu_seconds_so_far":76.6,"job":"64211074","largest_process_bytes":1001414656,"seconds":8.5,"step":"census","utc":"2026-12-30T11:02:22Z"}
+{"cpu_seconds_so_far":3776.7,"job":"64211074","largest_process_bytes":1310031872,"seconds":42.7,"step":"integrity","utc":"2026-12-30T11:03:05Z"}
+{"cpu_seconds_so_far":26332.2,"job":"64211074","largest_process_bytes":4371005440,"seconds":223.6,"step":"labels","utc":"2026-12-30T11:06:48Z"}
+{"cpu_seconds_so_far":28258.7,"job":"64211074","largest_process_bytes":4371005440,"seconds":71.3,"step":"inputs","utc":"2026-12-30T11:08:00Z"}
+{"cpu_seconds_so_far":30249.3,"job":"64211074","largest_process_bytes":10448838656,"seconds":177.3,"step":"calibration","utc":"2026-12-30T11:10:57Z"}
+{"cpu_seconds_so_far":30319.5,"job":"64211074","largest_process_bytes":10448838656,"seconds":15.5,"step":"references","utc":"2026-12-30T11:11:12Z"}
+{"cpu_seconds_so_far":30322.4,"job":"64211074","largest_process_bytes":10448838656,"seconds":1.0,"step":"capacity","utc":"2026-12-30T11:11:13Z"}
+{"cpu_seconds_so_far":30323.6,"job":"64211074","largest_process_bytes":10448838656,"seconds":1.2,"step":"schedule","utc":"2026-12-30T11:11:14Z"}
+{"cpu_seconds_so_far":35193.8,"job":"64211074","largest_process_bytes":10448838656,"seconds":126.9,"step":"fcunet-reference","utc":"2026-12-30T11:13:21Z"}
+{"cpu_seconds_so_far":35202.4,"job":"64211074","largest_process_bytes":10448838656,"seconds":5.0,"step":"fcunet-planes","utc":"2026-12-30T11:13:26Z"}
+{"cpu_seconds_so_far":35204.3,"job":"64211074","largest_process_bytes":10448838656,"seconds":2.4,"step":"protocol","utc":"2026-12-30T11:13:29Z"}

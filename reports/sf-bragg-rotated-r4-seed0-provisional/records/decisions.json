@@ -1,0 +1,1308 @@
+{
+  "comparisons": {
+    "advanced - diffusion": {
+      "beside": {
+        "IR-AP": {
+          "delta": 0.021622281429536816,
+          "draws": 2000,
+          "high": 0.029546715193622855,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.013369006137898152,
+          "valid": 2000,
+          "worse": false
+        },
+        "bright FP per frame at equal recall": {
+          "delta": 2.683783783783783,
+          "draws": 2000,
+          "high": 4.937490252659267,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 1.4115273739029164,
+          "valid": 2000,
+          "worse": true
+        },
+        "strength-weighted recall": {
+          "delta": 0.007510636187723685,
+          "draws": 2000,
+          "high": 0.011254088845915205,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.0040162865130808105,
+          "valid": 2000,
+          "worse": false
+        },
+        "weak-site recall": {
+          "delta": 0.002590206969490444,
+          "draws": 2000,
+          "high": 0.007248317957503058,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -0.0017710360895074027,
+          "valid": 2000,
+          "worse": false
+        }
+      },
+      "failed_guards": [
+        "bright_fp"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": 1.4394594594594592,
+          "draws": 2000,
+          "high": 1.9773873873873875,
+          "kept": false,
+          "low": 0.8526036036036047,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": 0.011718930493620772,
+          "draws": 2000,
+          "high": 0.01782350294956135,
+          "kept": true,
+          "low": 0.005839141705515224,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": 0.008528465439290867,
+          "draws": 2000,
+          "high": 0.012585405480046935,
+          "kept": true,
+          "low": 0.005013974206945069,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": -0.0012847418678133549,
+        "draws": 2000,
+        "high": 0.0026266995817747474,
+        "interval": "pointwise percentile",
+        "low": -0.005590033829331207,
+        "valid": 2000
+      },
+      "target_size_excluded": true,
+      "unresolved_guards": [],
+      "verdict": "useful gain excluded",
+      "worsened": [
+        "bright FP per frame at equal recall"
+      ]
+    },
+    "advanced - fcunet": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.06441329464945977,
+          "draws": 2000,
+          "high": -0.026401574143808015,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.10198455158416671,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": -8.56972972972973,
+          "draws": 2000,
+          "high": -0.8448978290479668,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -13.617779174213911,
+          "valid": 2000,
+          "worse": false
+        },
+        "strength-weighted recall": {
+          "delta": -0.0257794856142739,
+          "draws": 2000,
+          "high": 0.006875942297836983,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -0.057305355823579186,
+          "valid": 2000,
+          "worse": true
+        },
+        "weak-site recall": {
+          "delta": 0.06600196899406462,
+          "draws": 2000,
+          "high": 0.08502461588260204,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.04971228012578282,
+          "valid": 2000,
+          "worse": false
+        }
+      },
+      "failed_guards": [
+        "bright_ref"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": -3.884324324324325,
+          "draws": 2000,
+          "high": -2.6519504504504505,
+          "kept": true,
+          "low": -5.032797297297295,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.02757364490207187,
+          "draws": 2000,
+          "high": 0.05014237758026523,
+          "kept": false,
+          "low": -0.08909457242515552,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": 0.03639915159913498,
+          "draws": 2000,
+          "high": 0.08796246544450947,
+          "kept": true,
+          "low": -0.009493855359549108,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": 0.014293165425842747,
+        "draws": 2000,
+        "high": 0.045423171505810066,
+        "interval": "pointwise percentile",
+        "low": -0.017580241512488718,
+        "valid": 2000
+      },
+      "target_size_excluded": false,
+      "unresolved_guards": [],
+      "verdict": "uncertain",
+      "worsened": [
+        "strength-weighted recall",
+        "IR-AP"
+      ]
+    },
+    "advanced - ordinary": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.011620959621908622,
+          "draws": 2000,
+          "high": 0.00736277550113111,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -0.03209637409325586,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": -3.3344144144144146,
+          "draws": 2000,
+          "high": 0.09997953088391599,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -6.502660593428827,
+          "valid": 2000,
+          "worse": false
+        },
+        "strength-weighted recall": {
+          "delta": 0.02566845178786098,
+          "draws": 2000,
+          "high": 0.040150862256199585,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.00837093013897919,
+          "valid": 2000,
+          "worse": false
+        },
+        "weak-site recall": {
+          "delta": 0.047666840102241356,
+          "draws": 2000,
+          "high": 0.05747763825706312,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.03815623009124407,
+          "valid": 2000,
+          "worse": false
+        }
+      },
+      "failed_guards": [
+        "bright_ref"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": -1.5093693693693702,
+          "draws": 2000,
+          "high": 0.5384864864864837,
+          "kept": true,
+          "low": -3.3957837837837856,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": 0.008133736316346618,
+          "draws": 2000,
+          "high": 0.03231589832429207,
+          "kept": false,
+          "low": -0.014234780428608564,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": 0.03190210105588942,
+          "draws": 2000,
+          "high": 0.051957877239217465,
+          "kept": true,
+          "low": 0.008821152580655026,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": 0.01717172962971572,
+        "draws": 2000,
+        "high": 0.027612516974515684,
+        "interval": "pointwise percentile",
+        "low": 0.005900276438088068,
+        "valid": 2000
+      },
+      "target_size_excluded": false,
+      "unresolved_guards": [],
+      "verdict": "smaller gain",
+      "worsened": [
+        "IR-AP"
+      ]
+    },
+    "advanced - spotiflow": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.09278742360052494,
+          "draws": 2000,
+          "high": -0.07728699662736586,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.10874428346533845,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": 3.8954954954954957,
+          "draws": 2000,
+          "high": 7.472700019268695,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 2.034437533311135,
+          "valid": 2000,
+          "worse": true
+        },
+        "strength-weighted recall": {
+          "delta": -0.042651849285402554,
+          "draws": 2000,
+          "high": -0.03411345712086617,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.051255301516033205,
+          "valid": 2000,
+          "worse": true
+        },
+        "weak-site recall": {
+          "delta": -0.004259210369253752,
+          "draws": 2000,
+          "high": 0.0011855727500996957,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -0.010226652900450061,
+          "valid": 2000,
+          "worse": true
+        }
+      },
+      "failed_guards": [
+        "visible",
+        "bright_ref",
+        "bright_fp"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": 0.3000000000000007,
+          "draws": 2000,
+          "high": 1.0209099099099106,
+          "kept": false,
+          "low": -0.5013648648648663,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.05816875465503751,
+          "draws": 2000,
+          "high": -0.048445406787277386,
+          "kept": false,
+          "low": -0.06958906592205377,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": -0.10780276856713578,
+          "draws": 2000,
+          "high": -0.0909375076349255,
+          "kept": false,
+          "low": -0.12366144911064844,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": -0.026239482867120273,
+        "draws": 2000,
+        "high": -0.018673731178012725,
+        "interval": "pointwise percentile",
+        "low": -0.03359834127294143,
+        "valid": 2000
+      },
+      "target_size_excluded": true,
+      "unresolved_guards": [],
+      "verdict": "worse",
+      "worsened": [
+        "weak-site recall",
+        "strength-weighted recall",
+        "IR-AP",
+        "bright FP per frame at equal recall"
+      ]
+    },
+    "diffusion - fcunet": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.08603557607899659,
+          "draws": 2000,
+          "high": -0.04677020412927394,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.12278311585377158,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": -11.253513513513512,
+          "draws": 2000,
+          "high": -5.397092144522207,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -15.932896110329466,
+          "valid": 2000,
+          "worse": false
+        },
+        "strength-weighted recall": {
+          "delta": -0.033290121801997585,
+          "draws": 2000,
+          "high": -0.0010695609012596938,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.06384153278620291,
+          "valid": 2000,
+          "worse": true
+        },
+        "weak-site recall": {
+          "delta": 0.06341176202457417,
+          "draws": 2000,
+          "high": 0.08247725634201014,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.04750248844307305,
+          "valid": 2000,
+          "worse": false
+        }
+      },
+      "failed_guards": [
+        "visible",
+        "bright_ref"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": -5.323783783783784,
+          "draws": 2000,
+          "high": -4.067040540540543,
+          "kept": true,
+          "low": -6.427490990990991,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.03929257539569264,
+          "draws": 2000,
+          "high": 0.034841844966176094,
+          "kept": false,
+          "low": -0.0964893906732821,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": 0.027870686159844116,
+          "draws": 2000,
+          "high": 0.07924355946234465,
+          "kept": false,
+          "low": -0.017494432901128613,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": 0.015577907293656101,
+        "draws": 2000,
+        "high": 0.04703316887427062,
+        "interval": "pointwise percentile",
+        "low": -0.015566566203179954,
+        "valid": 2000
+      },
+      "target_size_excluded": false,
+      "unresolved_guards": [],
+      "verdict": "uncertain",
+      "worsened": [
+        "strength-weighted recall",
+        "IR-AP"
+      ]
+    },
+    "diffusion - ordinary": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.03324324105144544,
+          "draws": 2000,
+          "high": -0.017853965755412916,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.04937980576443168,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": -6.018198198198197,
+          "draws": 2000,
+          "high": -2.442563063063063,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -9.460093756089082,
+          "valid": 2000,
+          "worse": false
+        },
+        "strength-weighted recall": {
+          "delta": 0.018157815600137295,
+          "draws": 2000,
+          "high": 0.03254619076014637,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.0012405715147890794,
+          "valid": 2000,
+          "worse": false
+        },
+        "weak-site recall": {
+          "delta": 0.04507663313275091,
+          "draws": 2000,
+          "high": 0.05250912665805068,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.03733343382601432,
+          "valid": 2000,
+          "worse": false
+        }
+      },
+      "failed_guards": [
+        "bright_ref"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": -2.9488288288288294,
+          "draws": 2000,
+          "high": -1.0892342342342376,
+          "kept": true,
+          "low": -4.482608108108108,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.0035851941772741536,
+          "draws": 2000,
+          "high": 0.01653911017805243,
+          "kept": false,
+          "low": -0.02156160760297905,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": 0.023373635616598554,
+          "draws": 2000,
+          "high": 0.04198797926703665,
+          "kept": true,
+          "low": 0.002471956184408,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": 0.018456471497529076,
+        "draws": 2000,
+        "high": 0.027506967834614066,
+        "interval": "pointwise percentile",
+        "low": 0.009070005775119312,
+        "valid": 2000
+      },
+      "target_size_excluded": false,
+      "unresolved_guards": [],
+      "verdict": "smaller gain",
+      "worsened": [
+        "IR-AP"
+      ]
+    },
+    "diffusion - spotiflow": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.11440970503006176,
+          "draws": 2000,
+          "high": -0.09736772857203814,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.1291765671501077,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": 1.2117117117117129,
+          "draws": 2000,
+          "high": 2.9212148143189545,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.13789218475251536,
+          "valid": 2000,
+          "worse": true
+        },
+        "strength-weighted recall": {
+          "delta": -0.05016248547312624,
+          "draws": 2000,
+          "high": -0.04171521559815349,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.05884422853532059,
+          "valid": 2000,
+          "worse": true
+        },
+        "weak-site recall": {
+          "delta": -0.006849417338744196,
+          "draws": 2000,
+          "high": -0.001813189822377854,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.012589879989340951,
+          "valid": 2000,
+          "worse": true
+        }
+      },
+      "failed_guards": [
+        "visible",
+        "bright_ref"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": -1.1394594594594585,
+          "draws": 2000,
+          "high": -0.49343243243243295,
+          "kept": true,
+          "low": -1.7962207207207213,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.06988768514865829,
+          "draws": 2000,
+          "high": -0.05896137272466674,
+          "kept": false,
+          "low": -0.08236842602300447,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": -0.11633123400642664,
+          "draws": 2000,
+          "high": -0.0989903736745664,
+          "kept": false,
+          "low": -0.13172682175899034,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": -0.024954740999306918,
+        "draws": 2000,
+        "high": -0.017721636670840393,
+        "interval": "pointwise percentile",
+        "low": -0.03199690874160523,
+        "valid": 2000
+      },
+      "target_size_excluded": true,
+      "unresolved_guards": [],
+      "verdict": "worse",
+      "worsened": [
+        "weak-site recall",
+        "strength-weighted recall",
+        "IR-AP",
+        "bright FP per frame at equal recall"
+      ]
+    },
+    "ordinary - fcunet": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.05279233502755115,
+          "draws": 2000,
+          "high": -0.013594053983032503,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.08990135491820075,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": -5.235315315315315,
+          "draws": 2000,
+          "high": 3.6020407361059195,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -12.728952023215765,
+          "valid": 2000,
+          "worse": false
+        },
+        "strength-weighted recall": {
+          "delta": -0.05144793740213488,
+          "draws": 2000,
+          "high": -0.016510324613550967,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.08487814058367521,
+          "valid": 2000,
+          "worse": true
+        },
+        "weak-site recall": {
+          "delta": 0.01833512889182326,
+          "draws": 2000,
+          "high": 0.03388058713822256,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.007549098095041957,
+          "valid": 2000,
+          "worse": false
+        }
+      },
+      "failed_guards": [
+        "visible",
+        "bright_ref"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": -2.374954954954955,
+          "draws": 2000,
+          "high": -0.6159459459459469,
+          "kept": true,
+          "low": -4.2662162162162165,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.03570738121841849,
+          "draws": 2000,
+          "high": 0.030174969690412067,
+          "kept": false,
+          "low": -0.08540487212112424,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": 0.004497050543245562,
+          "draws": 2000,
+          "high": 0.05704672745321943,
+          "kept": false,
+          "low": -0.034871936604135206,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": -0.002878564203872974,
+        "draws": 2000,
+        "high": 0.029535083284264557,
+        "interval": "pointwise percentile",
+        "low": -0.03246277694489159,
+        "valid": 2000
+      },
+      "target_size_excluded": false,
+      "unresolved_guards": [],
+      "verdict": "uncertain",
+      "worsened": [
+        "strength-weighted recall",
+        "IR-AP"
+      ]
+    },
+    "ordinary - spotiflow": {
+      "beside": {
+        "IR-AP": {
+          "delta": -0.08116646397861632,
+          "draws": 2000,
+          "high": -0.06720532307070362,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.09275022050188382,
+          "valid": 2000,
+          "worse": true
+        },
+        "bright FP per frame at equal recall": {
+          "delta": 7.22990990990991,
+          "draws": 2000,
+          "high": 11.759305521094328,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 2.9981486486486486,
+          "valid": 2000,
+          "worse": true
+        },
+        "strength-weighted recall": {
+          "delta": -0.06832030107326353,
+          "draws": 2000,
+          "high": -0.053000710294002225,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.08137445009031001,
+          "valid": 2000,
+          "worse": true
+        },
+        "weak-site recall": {
+          "delta": -0.05192605047149511,
+          "draws": 2000,
+          "high": -0.042967741366424325,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -0.0613273778010042,
+          "valid": 2000,
+          "worse": true
+        }
+      },
+      "failed_guards": [
+        "visible",
+        "bright_ref",
+        "bright_fp"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": 1.8093693693693709,
+          "draws": 2000,
+          "high": 3.6067252252252255,
+          "kept": false,
+          "low": -0.15275675675675654,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.06630249097138413,
+          "draws": 2000,
+          "high": -0.04530797983363501,
+          "kept": false,
+          "low": -0.09079744529388534,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": -0.1397048696230252,
+          "draws": 2000,
+          "high": -0.11667263841736678,
+          "kept": false,
+          "low": -0.15881950275325152,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": -0.043411212496835994,
+        "draws": 2000,
+        "high": -0.03309792674267824,
+        "interval": "pointwise percentile",
+        "low": -0.052989450458552814,
+        "valid": 2000
+      },
+      "target_size_excluded": true,
+      "unresolved_guards": [],
+      "verdict": "worse",
+      "worsened": [
+        "weak-site recall",
+        "strength-weighted recall",
+        "IR-AP",
+        "bright FP per frame at equal recall"
+      ]
+    },
+    "spotiflow - fcunet": {
+      "beside": {
+        "IR-AP": {
+          "delta": 0.02837412895106517,
+          "draws": 2000,
+          "high": 0.06412247395295818,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -0.007469271889238768,
+          "valid": 2000,
+          "worse": false
+        },
+        "bright FP per frame at equal recall": {
+          "delta": -12.465225225225225,
+          "draws": 2000,
+          "high": -7.495076576576594,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": -16.589853085423396,
+          "valid": 2000,
+          "worse": false
+        },
+        "strength-weighted recall": {
+          "delta": 0.016872363671128654,
+          "draws": 2000,
+          "high": 0.04832440329330562,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": false,
+          "low": -0.01433814366230691,
+          "valid": 2000,
+          "worse": false
+        },
+        "weak-site recall": {
+          "delta": 0.07026117936331837,
+          "draws": 2000,
+          "high": 0.08945980845629976,
+          "interval": "pointwise percentile",
+          "interval_excludes_zero": true,
+          "low": 0.05372779795912672,
+          "valid": 2000,
+          "worse": false
+        }
+      },
+      "failed_guards": [
+        "bright_ref"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": -4.184324324324326,
+          "draws": 2000,
+          "high": -2.5142027027027036,
+          "kept": true,
+          "low": -5.681626126126125,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": 0.030595109752965644,
+          "draws": 2000,
+          "high": 0.11432191804894645,
+          "kept": false,
+          "low": -0.0330978449384137,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": 0.14420192016627076,
+          "draws": 2000,
+          "high": 0.18768476815373408,
+          "kept": true,
+          "low": 0.10858347177477105,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": 0.04053264829296302,
+        "draws": 2000,
+        "high": 0.07273156486203362,
+        "interval": "pointwise percentile",
+        "low": 0.007917356650618334,
+        "valid": 2000
+      },
+      "target_size_excluded": false,
+      "unresolved_guards": [],
+      "verdict": "trade-off",
+      "worsened": []
+    }
+  },
+  "confirmation": {
+    "full": {
+      "contrasts": [
+        [
+          "ordinary",
+          "spotiflow"
+        ],
+        [
+          "diffusion",
+          "ordinary"
+        ],
+        [
+          "advanced",
+          "diffusion"
+        ],
+        [
+          "diffusion",
+          "spotiflow"
+        ],
+        [
+          "advanced",
+          "spotiflow"
+        ],
+        [
+          "advanced",
+          "ordinary"
+        ],
+        [
+          "spotiflow",
+          "fcunet"
+        ],
+        [
+          "ordinary",
+          "fcunet"
+        ],
+        [
+          "diffusion",
+          "fcunet"
+        ],
+        [
+          "advanced",
+          "fcunet"
+        ]
+      ],
+      "fcunet": true,
+      "omitted": [],
+      "systems": [
+        "spotiflow",
+        "ordinary",
+        "diffusion",
+        "advanced"
+      ]
+    },
+    "minimum": {
+      "contrasts": [
+        [
+          "ordinary",
+          "spotiflow"
+        ],
+        [
+          "diffusion",
+          "ordinary"
+        ],
+        [
+          "diffusion",
+          "spotiflow"
+        ],
+        [
+          "spotiflow",
+          "fcunet"
+        ],
+        [
+          "ordinary",
+          "fcunet"
+        ],
+        [
+          "diffusion",
+          "fcunet"
+        ]
+      ],
+      "fcunet": true,
+      "focus": "diffusion",
+      "omitted": [
+        [
+          "advanced",
+          "diffusion"
+        ],
+        [
+          "advanced",
+          "spotiflow"
+        ],
+        [
+          "advanced",
+          "ordinary"
+        ],
+        [
+          "advanced",
+          "fcunet"
+        ]
+      ],
+      "systems": [
+        "spotiflow",
+        "ordinary",
+        "diffusion"
+      ]
+    }
+  },
+  "endpoint": "all-site recall at 50 counted false positives per frame, 2 px; both views count equally",
+  "families": 37,
+  "fcunet_reason": "",
+  "flow": {
+    "advanced": {
+      "all@50": {
+        "delta": -0.0010153380401057843,
+        "draws": 2000,
+        "high": -0.0006444925856929046,
+        "interval": "pointwise percentile",
+        "low": -0.0014841226852339094,
+        "valid": 2000
+      },
+      "all@50_0.5px": {
+        "delta": -0.0009600296947205184,
+        "draws": 2000,
+        "high": -0.0006086848962987217,
+        "interval": "pointwise percentile",
+        "low": -0.0013828771834228121,
+        "valid": 2000
+      },
+      "all@50_1px": {
+        "delta": -0.0016699884547727861,
+        "draws": 2000,
+        "high": -0.0010906064879232132,
+        "interval": "pointwise percentile",
+        "low": -0.0023985905144879383,
+        "valid": 2000
+      },
+      "pair_primary@50": {
+        "delta": -0.00010998818548274211,
+        "draws": 2000,
+        "high": 1.6499889757642183e-05,
+        "interval": "pointwise percentile",
+        "low": -0.0003310014500931521,
+        "valid": 2000
+      },
+      "visible@50": {
+        "delta": -0.0004701333790022577,
+        "draws": 2000,
+        "high": -0.00019649082076873,
+        "interval": "pointwise percentile",
+        "low": -0.0006408861312857089,
+        "valid": 2000
+      },
+      "weak@50": {
+        "delta": -0.0006873728593668332,
+        "draws": 2000,
+        "high": -0.00029920871138840844,
+        "interval": "pointwise percentile",
+        "low": -0.00122403240220205,
+        "valid": 2000
+      }
+    },
+    "diffusion": {
+      "all@50": {
+        "delta": -0.0007673501718418185,
+        "draws": 2000,
+        "high": -0.00037084600126162387,
+        "interval": "pointwise percentile",
+        "low": -0.0012330381582950994,
+        "valid": 2000
+      },
+      "all@50_0.5px": {
+        "delta": 0.0024676734326489064,
+        "draws": 2000,
+        "high": 0.0031468822620222413,
+        "interval": "pointwise percentile",
+        "low": 0.0017832187405656653,
+        "valid": 2000
+      },
+      "all@50_1px": {
+        "delta": -0.0005146172400969928,
+        "draws": 2000,
+        "high": 2.989584838437487e-05,
+        "interval": "pointwise percentile",
+        "low": -0.0011743324040580593,
+        "valid": 2000
+      },
+      "pair_primary@50": {
+        "delta": -0.00012624291602913703,
+        "draws": 2000,
+        "high": -6.962926328273656e-06,
+        "interval": "pointwise percentile",
+        "low": -0.0002640605155578557,
+        "valid": 2000
+      },
+      "visible@50": {
+        "delta": -0.00028012812441757795,
+        "draws": 2000,
+        "high": -1.2004819911670868e-05,
+        "interval": "pointwise percentile",
+        "low": -0.0005564812977962075,
+        "valid": 2000
+      },
+      "weak@50": {
+        "delta": -0.0006991886399821678,
+        "draws": 2000,
+        "high": -0.0003953003590814446,
+        "interval": "pointwise percentile",
+        "low": -0.0010960062311142521,
+        "valid": 2000
+      }
+    },
+    "ordinary": {
+      "all@50": {
+        "delta": -0.0008532995186006642,
+        "draws": 2000,
+        "high": -0.0005166194656400398,
+        "interval": "pointwise percentile",
+        "low": -0.0012907821373303332,
+        "valid": 2000
+      },
+      "all@50_0.5px": {
+        "delta": 0.0003645030048747,
+        "draws": 2000,
+        "high": 0.0011722353502328458,
+        "interval": "pointwise percentile",
+        "low": -0.0004891519465884369,
+        "valid": 2000
+      },
+      "all@50_1px": {
+        "delta": -0.000629233853501221,
+        "draws": 2000,
+        "high": -0.0001260081012822404,
+        "interval": "pointwise percentile",
+        "low": -0.0011955544610863164,
+        "valid": 2000
+      },
+      "pair_primary@50": {
+        "delta": -0.000288103459454455,
+        "draws": 2000,
+        "high": 7.649514125325466e-05,
+        "interval": "pointwise percentile",
+        "low": -0.0008050228397361905,
+        "valid": 2000
+      },
+      "visible@50": {
+        "delta": -0.0009644682741498656,
+        "draws": 2000,
+        "high": -0.0005744063975955395,
+        "interval": "pointwise percentile",
+        "low": -0.001385319195569723,
+        "valid": 2000
+      },
+      "weak@50": {
+        "delta": -0.0002591057133777899,
+        "draws": 2000,
+        "high": -7.381985173115803e-05,
+        "interval": "pointwise percentile",
+        "low": -0.0005603733245548003,
+        "valid": 2000
+      }
+    },
+    "spotiflow": {
+      "all@50": {
+        "delta": 0.0010209274619918107,
+        "draws": 2000,
+        "high": 0.0019726458201132927,
+        "interval": "pointwise percentile",
+        "low": 0.00026301540780617334,
+        "valid": 2000
+      },
+      "all@50_0.5px": {
+        "delta": 0.03337759222066099,
+        "draws": 2000,
+        "high": 0.03904858327127701,
+        "interval": "pointwise percentile",
+        "low": 0.028785958115276365,
+        "valid": 2000
+      },
+      "all@50_1px": {
+        "delta": 0.008989928418699278,
+        "draws": 2000,
+        "high": 0.011363881688872333,
+        "interval": "pointwise percentile",
+        "low": 0.006815188981493038,
+        "valid": 2000
+      },
+      "pair_primary@50": {
+        "delta": -0.0002704493756467627,
+        "draws": 2000,
+        "high": 0.00031930768495025066,
+        "interval": "pointwise percentile",
+        "low": -0.0006973138951602803,
+        "valid": 2000
+      },
+      "visible@50": {
+        "delta": 0.00019440096154310638,
+        "draws": 2000,
+        "high": 0.0006120934941493961,
+        "interval": "pointwise percentile",
+        "low": -0.0001873668545157442,
+        "valid": 2000
+      },
+      "weak@50": {
+        "delta": 0.0008952939402822602,
+        "draws": 2000,
+        "high": 0.0017562228740217133,
+        "interval": "pointwise percentile",
+        "low": 0.00021210323685482216,
+        "valid": 2000
+      }
+    }
+  },
+  "intervals": "paired percentile 95%",
+  "mode": "compare",
+  "positions": "after the flow for the learned systems and native for FCU-Net; names ending in -raw are the same candidates before the flow",
+  "primary_scores": {
+    "advanced": 0.20806390561592764,
+    "advanced-raw": 0.20907924365603342,
+    "diffusion": 0.209348647483741,
+    "diffusion-raw": 0.2101159976555828,
+    "fcunet": 0.1937707401900849,
+    "ordinary": 0.19089217598621191,
+    "ordinary-raw": 0.19174547550481258,
+    "spotiflow": 0.2343033884830479,
+    "spotiflow-raw": 0.2332824610210561
+  },
+  "scope": "Every system was trained once, with seed 0. All intervals describe the choice of material families for these fitted weights. How much the results vary between independent training runs is unknown.",
+  "selected": "spotiflow",
+  "selected_against_fcunet": {
+    "backward": {
+      "failed_guards": [
+        "visible",
+        "bright_ref",
+        "bright_fp"
+      ],
+      "guards": {
+        "bright_fp": {
+          "delta": 4.184324324324326,
+          "draws": 2000,
+          "high": 5.681626126126125,
+          "kept": false,
+          "low": 2.5142027027027036,
+          "valid": 2000
+        },
+        "bright_ref": {
+          "delta": -0.030595109752965644,
+          "draws": 2000,
+          "high": 0.0330978449384137,
+          "kept": false,
+          "low": -0.11432191804894645,
+          "valid": 2000
+        },
+        "visible": {
+          "delta": -0.14420192016627076,
+          "draws": 2000,
+          "high": -0.10858347177477105,
+          "kept": false,
+          "low": -0.18768476815373408,
+          "valid": 2000
+        }
+      },
+      "passed": false,
+      "primary": {
+        "delta": -0.04053264829296302,
+        "draws": 2000,
+        "high": -0.007917356650618334,
+        "interval": "pointwise percentile",
+        "low": -0.07273156486203362,
+        "valid": 2000
+      },
+      "target_size_excluded": true,
+      "unresolved_guards": [],
+      "verdict": "worse"
+    },
+    "forward": "trade-off"
+  },
+  "selection": {
+    "numerical_leader": "spotiflow",
+    "selected": "spotiflow",
+    "steps": [
+      {
+        "against": "spotiflow",
+        "challenger": "ordinary",
+        "switch": false,
+        "verdicts": {
+          "ordinary - spotiflow": "worse"
+        }
+      },
+      {
+        "against": "spotiflow",
+        "challenger": "diffusion",
+        "switch": false,
+        "verdicts": {
+          "diffusion - spotiflow": "worse"
+        }
+      },
+      {
+        "against": "spotiflow",
+        "challenger": "advanced",
+        "switch": false,
+        "verdicts": {
+          "advanced - spotiflow": "worse"
+        }
+      }
+    ]
+  },
+  "utc": "2026-12-30T17:24:58Z"
+}

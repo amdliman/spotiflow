@@ -1,0 +1,32 @@
+{"utc": "2026-12-30T11:14:20Z", "time": 1798629260.1976295, "unit": "job", "state": "start", "job": "64211389", "mode": "compare", "limits": {"scheduler end": 1798643617.0, "authorized duration": 1798643617.0, "cumulative balance": 1798655729.0}, "deadline": 1798643437.0}
+{"utc": "2026-12-30T11:14:21Z", "time": 1798629261.4962144, "unit": "timing", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T11:18:03Z", "time": 1798629483.8004687, "unit": "timing", "state": "complete", "job": "64211389", "shared": 0.1094386467593722, "spotiflow": 0.10971544239809736, "ordinary": 0.30932374652987343, "diffusion": 0.30474571463419126, "advanced": 0.31913339022174475, "frame_spotiflow": 0.004595835511281621, "frame_ordinary": 0.004384713784929772, "frame_diffusion": 0.004561456964438548, "frame_advanced": 0.004581182394758798, "frame_fcunet": 0.0089371054637013}
+{"utc": "2026-12-30T11:18:17Z", "time": 1798629497.6202078, "unit": "forecast", "state": "fits", "job": "64211389", "plan": [4, 18], "expected_seconds": 20506, "sessions": 2, "left_seconds": 25931, "wall_seconds": 14119}
+{"utc": "2026-12-30T11:18:18Z", "time": 1798629498.309809, "unit": "fcunet-maps", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T11:19:13Z", "time": 1798629553.7770395, "unit": "fcunet-maps", "state": "complete", "job": "64211389", "seconds": 55.5}
+{"utc": "2026-12-30T11:19:13Z", "time": 1798629553.778131, "unit": "fit-shared-s0", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T11:27:25Z", "time": 1798630045.730534, "unit": "fit-shared-s0", "state": "complete", "job": "64211389", "seconds": 492.0}
+{"utc": "2026-12-30T11:27:25Z", "time": 1798630045.732105, "unit": "fit-spotiflow-s0", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T12:03:41Z", "time": 1798632221.5622284, "unit": "fit-spotiflow-s0", "state": "complete", "job": "64211389", "seconds": 2175.8}
+{"utc": "2026-12-30T12:03:41Z", "time": 1798632221.5689728, "unit": "proposals-spotiflow-s0", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T12:04:00Z", "time": 1798632240.1088192, "unit": "proposals-spotiflow-s0", "state": "complete", "job": "64211389", "seconds": 18.5}
+{"utc": "2026-12-30T12:04:00Z", "time": 1798632240.1096501, "unit": "fit-ordinary-s0", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T13:42:21Z", "time": 1798638141.1473799, "unit": "fit-ordinary-s0", "state": "complete", "job": "64211389", "seconds": 5901.0}
+{"utc": "2026-12-30T13:42:21Z", "time": 1798638141.153259, "unit": "proposals-ordinary-s0", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T13:42:50Z", "time": 1798638170.5458112, "unit": "proposals-ordinary-s0", "state": "complete", "job": "64211389", "seconds": 29.4}
+{"utc": "2026-12-30T13:42:50Z", "time": 1798638170.5467198, "unit": "fit-diffusion-s0", "state": "start", "job": "64211389"}
+{"utc": "2026-12-30T15:10:01Z", "time": 1798643401.7554402, "unit": "fit-diffusion-s0", "state": "paused", "job": "64211389", "reason": "deadline", "update": 15400}
+{"utc": "2026-12-30T15:10:05Z", "time": 1798643405.2046883, "unit": "job", "state": "end", "job": "64211389", "memory_alarm": ""}
+{"utc": "2026-12-30T15:11:16Z", "time": 1798643476.4816394, "unit": "job", "state": "start", "job": "64220171", "mode": "compare", "limits": {"scheduler end": 1798652138.0, "authorized duration": 1798652138.0, "cumulative balance": 1798655754.0}, "deadline": 1798651958.0}
+{"utc": "2026-12-30T15:11:18Z", "time": 1798643478.6720173, "unit": "forecast", "state": "fits", "job": "64220171", "plan": [4, 18], "expected_seconds": 7005, "sessions": 1, "left_seconds": 11975, "wall_seconds": 8659}
+{"utc": "2026-12-30T15:11:19Z", "time": 1798643479.330979, "unit": "fit-diffusion-s0", "state": "start", "job": "64220171"}
+{"utc": "2026-12-30T15:26:05Z", "time": 1798644365.9651656, "unit": "fit-diffusion-s0", "state": "complete", "job": "64220171", "seconds": 886.6}
+{"utc": "2026-12-30T15:26:05Z", "time": 1798644365.9666946, "unit": "proposals-diffusion-s0", "state": "start", "job": "64220171"}
+{"utc": "2026-12-30T15:26:57Z", "time": 1798644417.9867723, "unit": "proposals-diffusion-s0", "state": "complete", "job": "64220171", "seconds": 52.0}
+{"utc": "2026-12-30T15:26:57Z", "time": 1798644417.9882996, "unit": "fit-advanced-s0", "state": "start", "job": "64220171"}
+{"utc": "2026-12-30T17:11:26Z", "time": 1798650686.8455005, "unit": "fit-advanced-s0", "state": "complete", "job": "64220171", "seconds": 6268.9}
+{"utc": "2026-12-30T17:11:26Z", "time": 1798650686.8558373, "unit": "proposals-advanced-s0", "state": "start", "job": "64220171"}
+{"utc": "2026-12-30T17:12:18Z", "time": 1798650738.8691354, "unit": "proposals-advanced-s0", "state": "complete", "job": "64220171", "seconds": 52.0}
+{"utc": "2026-12-30T17:12:18Z", "time": 1798650738.8706264, "unit": "latency", "state": "start", "job": "64220171"}
+{"utc": "2026-12-30T17:12:30Z", "time": 1798650750.6352417, "unit": "latency", "state": "complete", "job": "64220171", "seconds": 11.8}
+{"utc": "2026-12-30T17:12:33Z", "time": 1798650753.7533116, "unit": "job", "state": "end", "job": "64220171", "memory_alarm": ""}

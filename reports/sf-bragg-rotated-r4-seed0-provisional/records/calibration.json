@@ -1,0 +1,129 @@
+{
+  "angles": {
+    "1": {
+      "C": {
+        "p75": 2.938569227617048e-06,
+        "p90": 1.6718948444535242e-05,
+        "p99": 0.00023058842971825517
+      },
+      "I": {
+        "p75": 3.887729824136856e-05,
+        "p90": 9.031795969130668e-05,
+        "p99": 0.0007463808795977107
+      },
+      "area_px": 21,
+      "area_range_px": [
+        21,
+        21
+      ],
+      "control_C": {},
+      "controls": 19049090,
+      "controls_per_frame": {
+        "max": 493.0,
+        "median": 364.0,
+        "min": 98.0
+      },
+      "distinct_probes": 1,
+      "files": 2138,
+      "frames_without_controls": 0,
+      "geometric_radius_px": 2.5396840690977487,
+      "radius_px": 2.5854414729132054,
+      "rim_px": 36,
+      "samples": 27366400,
+      "visible_threshold_C": 7.860888868003237e-05
+    },
+    "2": {
+      "C": {
+        "p75": 1.2323964800293745e-05,
+        "p90": 6.950204497400937e-05,
+        "p99": 0.0012267521171475738
+      },
+      "I": {
+        "p75": 0.00016890702115864798,
+        "p90": 0.0004320620352526967,
+        "p99": 0.005009262930308572
+      },
+      "area_px": 69,
+      "area_range_px": [
+        69,
+        69
+      ],
+      "control_C": {},
+      "controls": 18999284,
+      "controls_per_frame": {
+        "max": 490.0,
+        "median": 364.0,
+        "min": 78.0
+      },
+      "distinct_probes": 1,
+      "files": 2138,
+      "frames_without_controls": 0,
+      "geometric_radius_px": 5.079368138195497,
+      "radius_px": 4.686510657907603,
+      "rim_px": 60,
+      "samples": 27366400,
+      "visible_threshold_C": 0.0007102266952273576
+    },
+    "4": {
+      "C": {
+        "p75": 5.71076469552218e-05,
+        "p90": 0.00030995569219446743,
+        "p99": 0.005543794548765207
+      },
+      "I": {
+        "p75": 0.0008184699651072398,
+        "p90": 0.002213702779686939,
+        "p99": 0.024335887885460636
+      },
+      "area_px": 305,
+      "area_range_px": [
+        305,
+        305
+      ],
+      "control_C": {},
+      "controls": 18813821,
+      "controls_per_frame": {
+        "max": 495.0,
+        "median": 361.0,
+        "min": 55.0
+      },
+      "distinct_probes": 1,
+      "files": 2138,
+      "frames_without_controls": 0,
+      "geometric_radius_px": 10.158736276390995,
+      "radius_px": 9.853147481188747,
+      "rim_px": 124,
+      "samples": 27366400,
+      "visible_threshold_C": 0.0044419076212645035
+    }
+  },
+  "probe_digests": {
+    "1": [
+      "535683441cf0a370"
+    ],
+    "2": [
+      "19585ac8c2da5bbd"
+    ],
+    "4": [
+      "68608bdb49c596a5"
+    ]
+  },
+  "sha256": "7ce4a477b4e9f24faf4ccbecdfe5e35678b653d42fd11199272e8d69ff953f2b",
+  "source": {
+    "families": 210,
+    "files": 6414,
+    "frame_ids_sha256": "db9017d886c05d02107fd048c06291f2040fdf8499044c62e7856367e018132f",
+    "frames": 160350,
+    "kinds": [
+      "Z",
+      "F"
+    ],
+    "samples_per_frame": 512,
+    "views": 2138
+  },
+  "window_check": {
+    "clipped_pixels": 0,
+    "frames": 12,
+    "max_relative_error": 7.837476277680678e-07
+  }
+}

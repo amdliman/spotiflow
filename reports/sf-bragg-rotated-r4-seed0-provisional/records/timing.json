@@ -1,0 +1,224 @@
+{
+  "allowances": {
+    "pass_end_factor": 1.25
+  },
+  "device": "NVIDIA A100-SXM4-40GB",
+  "frame": {
+    "advanced": 0.004581182394758798,
+    "diffusion": 0.004561456964438548,
+    "fcunet": 0.0089371054637013,
+    "ordinary": 0.004384713784929772,
+    "spotiflow": 0.004595835511281621
+  },
+  "frames": "detector training only",
+  "host_memory": {
+    "current": 13361160192,
+    "limit": 60263759872,
+    "peak": 15630118912,
+    "working": 10836320256
+  },
+  "pass_end": {
+    "advanced": 11.879496725159697,
+    "diffusion": 11.796276035020128,
+    "ordinary": 11.652456799929496,
+    "shared": 13.469184992427472,
+    "spotiflow": 11.069775578507688
+  },
+  "setup": 44.49797749519348,
+  "source": "measured in job 64211389",
+  "systems": {
+    "advanced": {
+      "crowded_update": {
+        "mean": 1.0975392980035394,
+        "median": 1.0975392980035394,
+        "p90": 1.1329982293304055,
+        "samples": 2,
+        "slowest": 1.1418629621621221
+      },
+      "gradient_measurement": 0.046556653338484466,
+      "parts": {
+        "assignment_after_decoder": 0.019669484114274383,
+        "auxiliary_backward": 0.06906812684610486,
+        "auxiliary_forward": 0.018027899088338017,
+        "decoder_forward": 0.05035727587528527,
+        "encoder_with_flow_forward": 0.03770478814840317,
+        "flow_backward": 0.05925462115556002,
+        "flow_head_forward": 0.004719560965895653,
+        "optimizer": 0.0020609870553016663,
+        "set_backward": 0.1583201449830085,
+        "set_loss_forward": 0.004948252113536
+      },
+      "peak_allocated_bytes": 11625716224,
+      "peak_reserved_bytes": 17697865728,
+      "predicted_frame": [
+        0.004528745082097885,
+        0.004581182394758798,
+        0.0045567305551230675
+      ],
+      "progress_panel": [
+        8.84214536799118,
+        8.911727248923853
+      ],
+      "two_checkpoints": 0.5918701312039047,
+      "update": {
+        "mean": 0.3189471636083908,
+        "median": 0.31625786458607763,
+        "p90": 0.33670548375230286,
+        "samples": 20,
+        "slowest": 0.3573639988899231
+      }
+    },
+    "diffusion": {
+      "crowded_update": {
+        "mean": 1.086512645939365,
+        "median": 1.086512645939365,
+        "p90": 1.1206449179444462,
+        "samples": 2,
+        "slowest": 1.1291779859457165
+      },
+      "gradient_measurement": 0.0,
+      "parts": {
+        "assignment_after_decoder": 0.04535631090402603,
+        "decoder_forward": 0.0335202319547534,
+        "encoder_with_flow_forward": 0.03701076493598521,
+        "flow_backward": 0.0593170200008899,
+        "flow_head_forward": 0.004704220918938518,
+        "optimizer": 0.0021016448736190796,
+        "set_backward": 0.1584381489083171,
+        "set_loss_forward": 0.006275141146034002
+      },
+      "peak_allocated_bytes": 11591414272,
+      "peak_reserved_bytes": 17666408448,
+      "predicted_frame": [
+        0.004549909386696527,
+        0.004561456964438548,
+        0.004555754601824447
+      ],
+      "progress_panel": [
+        8.838257794035599,
+        8.830323152942583
+      ],
+      "two_checkpoints": 0.5987630339805037,
+      "update": {
+        "mean": 0.30474571463419126,
+        "median": 0.3030500295571983,
+        "p90": 0.3279031756334007,
+        "samples": 20,
+        "slowest": 0.34092213003896177
+      }
+    },
+    "ordinary": {
+      "crowded_update": {
+        "mean": 2.1925446254899725,
+        "median": 2.1925446254899725,
+        "p90": 2.2981109202606604,
+        "samples": 2,
+        "slowest": 2.3245024939533323
+      },
+      "gradient_measurement": 0.4110716034192592,
+      "parts": {
+        "assignment_after_decoder": 0.05240722210146487,
+        "decoder_forward": 0.0365153169259429,
+        "encoder_with_flow_forward": 0.03703613393008709,
+        "flow_backward": 0.05941638280637562,
+        "flow_head_forward": 0.004712126916274428,
+        "optimizer": 0.0021447688341140747,
+        "set_backward": 0.1586984519381076,
+        "set_loss_forward": 0.005303279962390661
+      },
+      "peak_allocated_bytes": 11591414272,
+      "peak_reserved_bytes": 17666408448,
+      "predicted_frame": [
+        0.004418555702613958,
+        0.004373725573714182,
+        0.004384713784929772
+      ],
+      "progress_panel": [
+        8.739152574911714,
+        8.645631410880014
+      ],
+      "two_checkpoints": 0.5828128650318831,
+      "update": {
+        "mean": 0.3076794601161964,
+        "median": 0.30134182202164084,
+        "p90": 0.31855527774896475,
+        "samples": 20,
+        "slowest": 0.46100392495281994
+      }
+    },
+    "shared": {
+      "crowded_update": {
+        "mean": 0.11602818209212273,
+        "median": 0.11602818209212273,
+        "p90": 0.12173759003635495,
+        "samples": 2,
+        "slowest": 0.12316494202241302
+      },
+      "gradient_measurement": 0.0,
+      "parts": {
+        "flow_backward": 0.05961165390908718,
+        "flow_head_forward": 0.004738897085189819,
+        "heatmap_backward": 0.06230621598660946,
+        "optimizer": 0.002451392123475671
+      },
+      "peak_allocated_bytes": 7428429824,
+      "peak_reserved_bytes": 7860125696,
+      "predicted_frame": [],
+      "progress_panel": [
+        25.34798995917663,
+        10.133022167952731,
+        8.829374617896974
+      ],
+      "two_checkpoints": 0.6423258259892464,
+      "update": {
+        "mean": 0.1094386467593722,
+        "median": 0.10904252401087433,
+        "p90": 0.10966615320648998,
+        "samples": 20,
+        "slowest": 0.1149076099973172
+      }
+    },
+    "spotiflow": {
+      "crowded_update": {
+        "mean": 0.116265524411574,
+        "median": 0.116265524411574,
+        "p90": 0.12237775367684663,
+        "samples": 2,
+        "slowest": 0.12390581099316478
+      },
+      "gradient_measurement": 0.11565383558627218,
+      "parts": {
+        "flow_backward": 0.05947157018817961,
+        "flow_head_forward": 0.004709120141342282,
+        "heatmap_backward": 0.062063554069027305,
+        "optimizer": 0.0015909289941191673
+      },
+      "peak_allocated_bytes": 7428429824,
+      "peak_reserved_bytes": 9162457088,
+      "predicted_frame": [
+        0.008439269890004653,
+        0.004595835511281621,
+        0.004534327300461882
+      ],
+      "progress_panel": [
+        8.215238417964429,
+        7.645845121936873
+      ],
+      "two_checkpoints": 0.6405820448417217,
+      "update": {
+        "mean": 0.10925282705575227,
+        "median": 0.10870185540989041,
+        "p90": 0.11047468981705606,
+        "samples": 20,
+        "slowest": 0.11428505787625909
+      }
+    }
+  },
+  "update": {
+    "advanced": 0.31913339022174475,
+    "diffusion": 0.30474571463419126,
+    "ordinary": 0.30932374652987343,
+    "shared": 0.1094386467593722,
+    "spotiflow": 0.10971544239809736
+  }
+}

@@ -1,0 +1,15 @@
+GPU job 64220171 on nid001004 at 2026-12-30T07:10:44-08:00; commit 5c3dda70f4632ad4a2191d6e87ec9400ab4114e4
+[2026-12-30T15:11:16Z] job: start {'mode': 'compare', 'limits': {'scheduler end': 1798652138.0, 'authorized duration': 1798652138.0, 'cumulative balance': 1798655754.0}, 'deadline': 1798651958.0}
+[2026-12-30T15:11:18Z] forecast: fits {'plan': [4, 18], 'expected_seconds': 7005, 'sessions': 1, 'left_seconds': 11975, 'wall_seconds': 8659}
+[2026-12-30T15:11:19Z] fit-diffusion-s0: start 
+[2026-12-30T15:26:05Z] fit-diffusion-s0: complete {'seconds': 886.6}
+[2026-12-30T15:26:05Z] proposals-diffusion-s0: start 
+[2026-12-30T15:26:57Z] proposals-diffusion-s0: complete {'seconds': 52.0}
+[2026-12-30T15:26:57Z] fit-advanced-s0: start 
+[2026-12-30T17:11:26Z] fit-advanced-s0: complete {'seconds': 6268.9}
+[2026-12-30T17:11:26Z] proposals-advanced-s0: start 
+[2026-12-30T17:12:18Z] proposals-advanced-s0: complete {'seconds': 52.0}
+[2026-12-30T17:12:18Z] latency: start 
+[2026-12-30T17:12:30Z] latency: complete {'seconds': 11.8}
+[2026-12-30T17:12:33Z] job: end {'memory_alarm': ''}
+done 2026-12-30T09:12:36-08:00
