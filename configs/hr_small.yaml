@@ -1,0 +1,110 @@
+# Does a full-resolution HRFormer-Small or HRVMamba-Small in place of the Spotiflow U-Net detect Bragg centers better?
+# Brief: prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md
+#
+# Three independent fits from random weights, seed 0, on native rotated zone (Z) and free (F) frames. All have the four
+# heatmap heads, the flow head and the angle input of the project's Spotiflow. A8 rule, input window, targets, loss,
+# optimizer and brightness rules come unchanged from configs/round7.yaml through its own chain; this file holds what the
+# study adds or replaces. Everything except `resources` is part of the identity of every result.
+experiment_id: sf-bragg-hr-small-s0-v1   # also the key of the frame order and of all new random streams
+round7: configs/round7.yaml              # BRAGG_ROUND7_CONFIG overrides it (synthetic runs only)
+
+data:                                    # as in configs/rotated.yaml
+  kinds: [Z, F]                          # the only views that may be opened, and only below `rotated_main`
+  text: r7-view-v1                       # order of the views of a parent; the first Z and F are the primary views
+  sibling_text: rotated-sibling-v1       # order in which the training siblings of a parent, depth and kind are cycled
+  round7_primary:                        # primary views of Round 7; ours must be the same Z and F children
+    file: sf-bragg-round7/manifest/primary.parquet
+    sha256: c6fccfd176212c1fcb798a38b0b3a280ea8b4239a621fe5b89c77c42aef3400f
+  expected: {train_parents: 214, train_families: 210, primary_parents: 37, primary_families: 37, primary_Z: 2775,
+             primary_F: 2775, triplets: 5344, dropped: 6, updates_per_pass: 1002}
+  protocol:                              # further counts of the rotated protocol; a difference stops the study
+    {train_views: 2138, train_frames: 160350, primary_views: 74, primary_frames: 5550, primary_peaks: 3184116,
+     primary_unresolved: 1244992,
+     train_order: ae8fa572baeb09592b3a34d176dda4b454adf3433471433cb77c96dafbb976fa,         # SHA-256 of the frame order
+     primary_order: a5144bfd79650a7cb549ed145865d1924e87f9d340d02defeb07196cf9bd7248}
+
+systems:                                 # order of the fits and of the report
+  spotiflow: {name: Spotiflow U-Net}
+  hrformer_s: {name: HRFormer-Small}
+  hrvmamba_s: {name: HRVMamba-Small}
+
+backbone:                                # both Small models; widths and depths of the published pose configurations
+  stem: 64                               # two 3 x 3 convolutions, both with stride 1 (CBED adaptation)
+  bottleneck: {inner: 64, outer: 256, blocks: 2}
+  widths: [32, 64, 128, 256]
+  modules: [1, 4, 2]                     # fusion modules of stages 2 to 4
+  blocks: 2                              # per branch and module
+  drop_path: 0.1                         # linear from 0 over the 14 successive block positions
+  adapters: [32, 32, 64, 128]            # channels that the Spotiflow heads expect
+  hrformer_s: {window: 7, heads: [1, 2, 4, 8], mlp_ratio: 4}
+  hrvmamba_s: {state: 1, ssm_ratio: 2, group_width: 16, mlp_ratio: 2, dropout: 0.1, dt_min: 0.001, dt_max: 0.1,
+               dt_floor: 0.0001}
+
+training:
+  seeds: [0]                             # the only training seed; how much a new training run varies stays unknown
+  passes: [22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10]       # matched passes, in the order they are tried
+  target_passes: 18                      # fewer passes are reported as limited training evidence
+  gradient_every: 250                    # updates between measurements of the gradient norm of every component
+  batches: [16, 8, 4, 2, 1]              # physical batches; the largest that fits all three models is used by all
+  prediction_batches: [32, 16, 8, 4, 2, 1]
+
+checks:                                  # tolerances fixed before the first GPU test; a failure stops before any fit
+  # Compiled kernels, attention and resizing in FP32 against a 64-bit calculation: largest difference over the largest
+  # reference value. At pixel 255 a 32-bit coordinate has steps of 1.5e-5 px, so 1e-5 cannot be expected.
+  forward: 1.0e-4
+  backward: 1.0e-3
+  repeat: 1.0e-4                         # two backward passes of the same input; the DCNv4 kernel adds atomically
+  network: 1.0e-2                        # whole network on GPU and CPU with equal weights; relative L2 distance
+  # Prediction in the common batch against one frame at a time: root mean square difference.
+  batch_logit: 5.0e-3
+  batch_flow: 5.0e-3
+  # BF16 against FP32 with the same weights and frames, after the timed updates; relative L2 distances.
+  bf16: {output: 0.05, loss: 0.01, gradient: 0.15, cosine: 0.98, update: 0.35}
+
+evaluation:
+  budget: 50
+  fp_marks: [10, 25, 50]
+  band: [45.0, 55.0]
+  match_px: 2.0
+  radii_px: [2.0, 1.0, 0.5]              # accepted sites; an unresolved site always absorbs within 2 px
+  pair_edges_px: [0.0, 1.0, 2.0, 2.5, 4.0, 5.0]
+  pair_main_px: [2.5, 4.0]
+  bootstrap: {draws: 2000, seed: 0}
+  min_valid_fraction: 0.99
+  interval: 0.95
+
+rules:                                   # fractions of sites; frozen before any prediction exists
+  gain: 0.02
+  guard: 0.01                            # largest loss of visible-site and bright true-site recall, lower bound
+  bright_fp: 0.0                         # allowed increase of the mean bright FP per frame
+
+panels:
+  progress: {text: rotated-progress-v1, frames: 64}          # per view and angle, learning curves only
+  examples: {text: rotated-example-v1, frames: 1}            # per view and angle; the most crowded frame is added
+  film: {text: hr-small-film-v1, triplets: 16}               # complete triplets per view for the angle diagnostic
+  crowded: 32                                                # most crowded training frames, for the memory test
+film_swap: {1: 2, 2: 4, 4: 1}                                # mrad; angle given to the FiLM layers only
+
+operators:                               # compiled DCNv4 and selective scan, from src/bragg_spotiflow/hr_small/csrc
+  cache: /pscratch/sd/i/iman/0_conda/hr_small_ops
+  toolkit: cudatoolkit/13.0
+  compiler: gcc-14
+
+resources:                               # not part of the identity
+  gpu_hours_ceiling: 8.0                 # this study: setup, tests, fits, predictions, failures and repeats
+  gpu_cpus: 32
+  decode_workers: 8
+  session_hours: 4.0                     # longest request in an interactive QOS; a run may take several sessions
+  timed_updates: 20                      # per system and precision, after the warm-up
+  warmup_updates: 5
+  memory_reserve_gb: 4.0                 # of the GPU, left free by the most crowded batch
+  margin: 1.20
+  exit_reserve_seconds: 180
+  unrequested_seconds: 300
+  checkpoint_every_updates: 500
+  pace_check_updates: 100
+  min_free_disk_gb: 60
+  cpu_walltime: "01:00:00"               # largest request for a CPU stage; a repeated launch resumes
+  account: m5483                         # GPU jobs are charged to m5483_g; SBATCH_ACCOUNT and GPU_ACCOUNT override it
+  cpu_threads: 128                       # half a CPU node: the same steps used 20% of a whole one on 2026-12-29
+  fixed: {setup: 180, finish: 30, checks: 600}               # GPU seconds outside the units, before they are measured

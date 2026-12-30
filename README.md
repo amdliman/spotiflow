@@ -666,6 +666,48 @@ python -m pytest tests/test_rotated_*.py -m "not slow"     # CPU, some minutes; 
 python -m pytest tests/test_rotated_study.py               # both runs end to end on synthetic patterns; wants a GPU
 ```
 
+## HR Small study: HRFormer-Small and HRVMamba-Small against the U-Net (`sf-bragg-hr-small-s0-v1`)
+
+Asks whether a network that keeps the full 256 x 256 grid throughout finds Bragg centers better than the U-Net of Spotiflow. Brief:
+`prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md`. Settings: `configs/hr_small.yaml`; code: `src/bragg_spotiflow/hr_small/`.
+
+| System | Backbone | Everything else |
+|---|---|---|
+| `spotiflow` | the U-Net, trained anew | four heatmap heads, flow head, angle input at three places, labels, loss, optimizer, frame order: the same |
+| `hrformer_s` | HRFormer-Small: four parallel resolutions, attention in 7 x 7 windows | |
+| `hrvmamba_s` | HRVMamba-Small: four parallel resolutions, deformable convolutions and selective scans | |
+
+```bash
+bash slurm/launch_hr_small.sh status                   # finished steps, schedule, GPU balance; changes nothing
+bash slurm/launch_hr_small.sh compare --preflight      # all checks and Slurm's --test-only; creates no job
+bash slurm/launch_hr_small.sh compare --dry-run        # the Slurm commands
+bash slurm/launch_hr_small.sh compare                  # the study: CPU, GPU, CPU; the same command resumes
+```
+
+- **Inside `tmux`.** The jobs run one after another in the interactive QOS, so the terminal must stay open. If the GPU work needs more than four hours, the
+  command opens the next session by itself. `GPU_QOS=shared CPU_QOS=regular` in front of it submits an unattended chain instead.
+- **Measure first, then train.** No update time of the two new networks is known. The GPU job first tests the compiled kernels, finds the largest batch that
+  fits all three networks and times complete updates. It then takes the largest of 22, 21, …, 10 passes that all three can afford. If a check fails or 10 passes
+  do not fit, it ends before the first fit (exit 76), stores the reason, and does not measure again until code or settings change.
+- **Budget.** 8 GPU-hours on a ledger of its own, `<runs>/sf-bragg-hr-small-budget/`. The ledger of Round B is only read. `--gpu-hours` sets a smaller limit.
+- **Physical batch.** Gradients of 16 frames make one update, but batch normalization sees only the frames that pass the network together. This number is the same
+  for all three and stands in the report.
+- **Compiled operators.** DCNv4 and the selective scan are built from `hr_small/csrc/` into `operators.cache`, outside the environment. The preparation
+  builds them if sources, compiler or PyTorch changed. On a GPU a missing kernel is an error; nothing falls back to a slow version.
+- **Six lists from three predictions.** Every candidate is stored at its raw and at its refined position, as in the rotated study. Decisions use the refined one.
+- **Main number.** Recall of all A8 sites at 50 counted false positives per frame, within 2 px, Z and F equal. A challenger replaces the U-Net only with at least
+  2 points, a lower bound above zero and all guardrails. Otherwise the U-Net stays.
+- **Only open data.** The readers of the rotated study admit rotated Z and F views of training and validation families. No command opens test families.
+- **Recount.** `hr_small/recount.py` counts everything again from the saved candidates. One differing cell stops the run before anything is frozen or reported.
+
+Results: `reports/sf-bragg-hr-small-s0-v1/report.md` with `tables/` and `figures/`. Checks before the launch, adaptations of the published networks and what is still
+untested: `reports/sf-bragg-hr-small-preflight.md`.
+
+```bash
+python -m pytest tests/test_hr_small_*.py --ignore tests/test_hr_small_study.py      # CPU, some minutes; one process per file is faster
+OMP_NUM_THREADS=10 python -m pytest tests/test_hr_small_study.py                     # the whole study on synthetic patterns, CPU, about 30 min
+```
+
 ## Tests
 
 ```bash

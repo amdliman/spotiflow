@@ -1,0 +1,192 @@
+"""The choice of the passes from measured prices, to the second, and the configuration that the study accepts."""
+
+from __future__ import annotations
+
+import copy
+import math
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from bragg_spotiflow.config import write_json
+from bragg_spotiflow.hr_small import plan as P
+from bragg_spotiflow.hr_small.gpu import blocker
+from bragg_spotiflow.hr_small.settings import (
+    CONTRASTS,
+    SYSTEMS,
+    HRStudy,
+    check_config,
+    load_study,
+    receipt,
+    write_receipt,
+)
+
+FP32 = {"precision": "fp32", "batch": 4, "predict": 8, "save_memory": False, "strict": True}
+BF16 = FP32 | {"precision": "bf16", "batch": 8}
+
+
+@pytest.fixture
+def s(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> HRStudy:
+    """The production configuration on an empty runs root."""
+    monkeypatch.setenv("BRAGG_SPOTIFLOW_RUNS", str(tmp_path / "runs"))
+    monkeypatch.delenv("BRAGG_HR_SMALL_CONFIG", raising=False)
+    return replace(load_study(), package=tmp_path / "package")
+
+
+def cost(*update: float) -> dict[str, Any]:
+    """Prices with the given seconds per update of the three systems and round numbers for the rest."""
+    return {"update": dict(zip(SYSTEMS, update, strict=True)), "pass_end": dict.fromkeys(SYSTEMS, 15.0),
+            "frame": dict.fromkeys(SYSTEMS, 0.02), "latency": dict.fromkeys(SYSTEMS, 20.0)}
+
+
+def timing(*policies: tuple[dict[str, Any], dict[str, Any] | None]) -> dict[str, Any]:
+    return {"policies": [{"policy": p, "usable": c is not None, "cost": c, "reason": None if c else "out of memory"}
+                         for p, c in policies]}
+
+
+def test_the_work_of_a_schedule(s: HRStudy) -> None:
+    c = cost(0.1, 0.4, 0.5)
+    rows = P.units(s, 18, c)
+    assert [u["unit"] for u in rows] == [*(f"{x}-{k}-s0" for k in SYSTEMS for x in ("fit", "proposals", "film")),
+                                         "latency"]
+    assert [u["updates"] for u in rows if "updates" in u] == [18036] * 3
+    assert P.counts(s) == {"updates_per_pass": 1002, "frames": 5550, "film": 96}
+    assert sum(u["updates"] for u in P.units(s, 22, c) if "updates" in u) == 66132
+    by_hand = 18036 * 1.0 + 3 * 19 * 15 + 3 * (5550 * 0.02 + 5) + 3 * (4 * 96 * 0.02 + 5) + 65
+    assert sum(u["seconds"] for u in rows) == pytest.approx(by_hand)
+
+
+@pytest.mark.parametrize("passes", [22, 18, 17, 10])
+def test_the_last_second_decides(s: HRStudy, passes: int) -> None:
+    """The credit covers the work with 20% and the exit reserve; one second less gives one pass less, or none."""
+    c = timing((FP32, cost(0.2, 0.5, 0.6)))
+    work = sum(u["seconds"] for u in P.units(s, passes, c["policies"][0]["cost"])) + 30
+    need = 1.2 * work + 180
+    found = P.choose(s, c, need)
+    assert found["passes"] == passes and found["needed"] == pytest.approx(need) and found["sessions"] == 1
+    assert found["updates_per_system"] == 1002 * passes and found["limited_evidence"] == (passes < 18)
+    less = P.choose(s, c, need - 1)
+    assert less["passes"] == (passes - 1 if passes > 10 else None)
+    if passes == 10:
+        assert "not even 10 matched passes" in less["reason"] and less["affordable"] == {"fp32": 9}
+        last = less["options"][0]
+        assert last["schedules"][-1]["shortfall"] == pytest.approx(1)
+        assert [r["passes"] for r in last["reported"]] == [10, 18, 22] and all(r["shortfall"] > 0 for r in
+                                                                               last["reported"])
+
+
+def test_the_check_of_the_brief(s: HRStudy) -> None:
+    """Eighteen passes need the three update times to stay below about 1.33 s in 8 GPU-hours."""
+    assert 28800 / 1.2 / 18036 == pytest.approx(1.33, abs=0.005)
+    credit = P.usable_credit(s, 28800, 180)
+    assert credit == 28800 - 300 - 180
+    assert P.choose(s, timing((FP32, cost(0.11, 0.6, 0.62))), credit)["passes"] < 18
+
+
+def test_32_bit_floats_are_kept_if_they_reach_the_target_or_tie(s: HRStudy) -> None:
+    # One second for three updates: (26000 - 180) / 1.2 = 21517 s, less 526 s for the rest, are 20 passes of 1047 s.
+    # The slow one needs 1.85 s: 21517 s less 526 s are 11 passes of 1854 s.
+    slow, fast = cost(0.15, 0.8, 0.9), cost(0.1, 0.4, 0.5)
+
+    def chosen(a: dict | None, b: dict | None, credit: float = 26000) -> tuple[Any, Any]:
+        r = P.choose(s, timing((FP32, a), (BF16, b)), credit)
+        return r["passes"], (r.get("policy") or {}).get("precision")
+
+    assert chosen(fast, cost(0.01, 0.01, 0.01)) == (20, "fp32")                       # the target range is enough
+    assert chosen(slow, fast) == (20, "bf16") and chosen(slow, slow) == (11, "fp32")  # a gain, and a tie
+    assert chosen(slow, None) == (11, "fp32") and chosen(None, fast) == (20, "bf16")
+    assert chosen(None, None) == (None, None)
+    assert "out of memory" in P.choose(s, timing((FP32, None), (BF16, None)), 26000)["reason"]
+
+
+def test_a_shorter_allocation_costs_setup_and_reserve_of_the_next_one(s: HRStudy) -> None:
+    session, setup, reserve = 14400, P.fixed(s)["setup"], 180
+    assert setup == 180
+    assert P.with_sessions(s, 5000, 5180) == (5180, 1)
+    need, sessions = P.with_sessions(s, 5001, 5180)
+    assert sessions == 2 and need == 5180 + P.whole_minutes(1 + setup + reserve)
+    usable = session - setup - reserve
+    assert [P.with_sessions(s, 5000 + x, 5180)[1] for x in (usable, usable + 1)] == [2, 3]
+    # The second session is paid from the same credit, so it can cost a pass.
+    c = timing((FP32, cost(0.2, 0.5, 0.6)))
+    one = P.choose(s, c, 28000)
+    need = one["needed"]
+    assert P.choose(s, c, need, need)["passes"] == one["passes"] and P.choose(s, c, need, 13000)["passes"] == \
+        one["passes"] - 1
+
+
+def test_saved_work_is_not_paid_twice(s: HRStudy) -> None:
+    c = cost(0.2, 0.5, 0.6)
+    before = {u["unit"]: u["seconds"] for u in P.unfinished(s, 10, c)}
+    write_receipt(s, "fit-spotiflow-s0", "hr-training")
+    write_json(s.layout.fit_dir("hrformer_s", 0) / "resume.json", {"update": 5010})
+    after = {u["unit"]: u["seconds"] for u in P.unfinished(s, 10, c)}
+    assert "fit-spotiflow-s0" not in after and after["fit-hrformer_s-s0"] == pytest.approx(
+        before["fit-hrformer_s-s0"] / 2)
+    assert after["fit-hrvmamba_s-s0"] == before["fit-hrvmamba_s-s0"]
+
+
+def test_an_unchanged_study_that_does_not_fit_is_not_measured_again(s: HRStudy) -> None:
+    assert blocker(s) is None
+    found = P.choose(s, timing((FP32, cost(1.0, 2.0, 3.0))), 26000)
+    write_receipt(s, "plan", "hr-schedule", [], found)
+    assert "not even 10 matched passes" in blocker(s)
+    write_receipt(s, "checks", "hr-schedule", [], {"passed": False, "failed": ["DCNv4: forward 1e-2"]})
+    assert "DCNv4: forward 1e-2" in blocker(s)
+    changed = replace(s, cfg=copy.deepcopy(s.cfg))
+    changed.cfg["checks"]["forward"] = 0.1
+    assert blocker(changed) is None                              # another configuration has to be measured again
+
+
+def test_the_measured_setup_replaces_a_smaller_assumption(s: HRStudy) -> None:
+    write_json(s.layout.root / "timing.json", {"setup": 251.5})
+    write_receipt(s, "timing", "hr-schedule", [s.layout.root / "timing.json"])
+    assert P.fixed(s)["setup"] == 251.5
+    write_json(s.layout.root / "timing.json", {"setup": 20.0})
+    write_receipt(s, "timing", "hr-schedule", [s.layout.root / "timing.json"])
+    assert P.fixed(s)["setup"] == 180
+
+
+# ------------------------------------------------------------------------------------------------------- configuration
+
+
+def test_the_configuration_is_that_of_the_brief(s: HRStudy) -> None:
+    assert tuple(s.cfg["systems"]) == ("spotiflow", "hrformer_s", "hrvmamba_s") == SYSTEMS
+    assert CONTRASTS == (("hrformer_s", "spotiflow"), ("hrvmamba_s", "spotiflow"), ("hrvmamba_s", "hrformer_s"))
+    t = s.v2["train"]
+    assert [t[k] for k in ("lr", "min_lr", "weight_decay", "betas", "effective_batch")] == [
+        1e-4, 1e-6, 0.01, [0.9, 0.999], 16]
+    assert s.v2["loss"]["pos_weight"] == 10 and s.v2["loss"]["positive_threshold"] == 0.01
+    assert s.roles == ("detector", "validation") and s.seed == 0
+    assert s.layout.root.name == "sf-bragg-hr-small-s0-v1" and s.layout.budget.name == "sf-bragg-hr-small-budget"
+    with pytest.raises(PermissionError):
+        _ = s.confirmation
+
+
+@pytest.mark.parametrize(("path", "value", "match"), [
+    (("data", "kinds"), ["Z", "F", "U"], "must be Z and F"), (("training", "seeds"), [0, 1], "one training seed"),
+    (("training", "passes"), [22, 18, 10], "passes and their order"),
+    (("training", "batches"), [16, 5, 1], "divide 16"),
+    (("training", "batches"), [16, 8], "one frame"), (("training", "prediction_batches"), [32], "one frame"),
+    (("backbone", "widths"), [48, 96, 192, 384], "published Small"),
+    (("backbone", "drop_path"), 0.0, "published Small"),
+    (("backbone", "modules"), [1, 1, 1], "published Small"),
+    (("evaluation", "radii_px"), [2.0, 1.0], "2, 1 and 0.5 px"),
+    (("evaluation", "bootstrap"), {"draws": 500, "seed": 0}, "2,000 resamples"),
+    (("resources", "gpu_hours_ceiling"), 8.5, "8 GPU-hours|at most 8"),
+    (("resources", "cpu_walltime"), "01:30:00", "60 minutes")])
+def test_a_configuration_against_the_brief_is_refused(s: HRStudy, path: tuple[str, str], value: Any, match: str
+                                                             ) -> None:
+    with pytest.raises(ValueError, match=match):
+        check_config(s.cfg | {path[0]: s.cfg[path[0]] | {path[1]: value}})
+    with pytest.raises(ValueError, match="systems and their order"):
+        check_config(s.cfg | {"systems": {k: {} for k in reversed(SYSTEMS)}})
+
+
+def test_resources_are_not_part_of_the_identity(s: HRStudy) -> None:
+    write_receipt(s, "x", "hr-schedule", [], {"n": 1})
+    other = replace(s, cfg=s.cfg | {"resources": s.cfg["resources"] | {"margin": 1.3}})
+    assert receipt(other, "x") is not None
+    assert receipt(replace(s, cfg=s.cfg | {"experiment_id": "another"}), "x") is None and not math.isnan(P.REPORTED[0])

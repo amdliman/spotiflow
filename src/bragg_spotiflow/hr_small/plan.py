@@ -1,0 +1,221 @@
+"""The number of matched passes, chosen from measured times and memory alone.
+
+There is no assumed price for an update of the new networks. Until the GPU job has measured all three systems in its own
+allocation, the study has no forecast. Then every allowed number of passes is priced with all remaining work, and the
+largest one that fits the balance with its margin and reserves is taken for all three systems. 32-bit floats are kept
+if they reach the target range; otherwise the policy with the longest affordable training wins, 32-bit floats on a tie.
+
+The *credit* is what the ledger still allows and decides the passes. The *wall time* of one allocation may be shorter:
+then the work goes on in further sessions, whose setup and exit reserve are paid from the credit. Whole-minute requests,
+the exit reserves and the part that is never requested follow the planner of the rotated study.
+
+.. code-block:: python
+
+    choose(s, timing, credit=26000.0, wall=13500.0)["passes"]        # 18, or None if 10 do not fit
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from bragg_spotiflow.config import read_json
+from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, receipt
+from bragg_spotiflow.rotated.plan import usable_credit, whole_minutes
+from bragg_spotiflow.round7.settings import fit_name
+
+LAST_PAUSE = "last_pause.json"                   # from a paused GPU job; tells the launcher if a session may follow
+REPORTED = (10, 18, 22)                          # passes whose extra hours are given if the study does not fit
+
+
+def fixed(s: HRStudy) -> dict[str, float]:
+    """Seconds for setup and end of a session: measured, once a session has got that far, else from the configuration.
+
+    .. code-block:: python
+
+        fixed(s)["setup"]
+    """
+    out = {k: float(v) for k, v in s.cfg["resources"]["fixed"].items()}
+    path = s.layout.root / "timing.json"
+    if receipt(s, "timing") is not None:
+        out["setup"] = max(out["setup"], float(read_json(path)["setup"]))
+    return out
+
+
+def chosen(s: HRStudy) -> dict[str, Any] | None:
+    """The record of the choice, or ``None`` before the GPU job made one; its ``passes`` may be ``None``.
+
+    .. code-block:: python
+
+        chosen(s)["passes"]
+    """
+    done = receipt(s, "plan")
+    return None if done is None else done["record"]
+
+
+def counts(s: HRStudy) -> dict[str, int]:
+    """Updates per pass and frames of the predictions and of the angle diagnostic.
+
+    .. code-block:: python
+
+        counts(s)        # {'updates_per_pass': 1002, 'frames': 5550, 'film': 96}
+    """
+    schedule, labels, own = receipt(s, "schedule"), receipt(s, "labels"), s.cfg["data"]
+    return {"updates_per_pass": int(schedule["record"]["updates_per_pass"] if schedule else
+                                    own["expected"]["updates_per_pass"]),
+            "frames": int(labels["record"]["parts"]["primary"]["frames"] if labels else
+                          own["protocol"]["primary_frames"]),
+            "film": int(schedule["record"]["film_panel"]["frames"] if schedule else
+                        6 * s.cfg["panels"]["film"]["triplets"])}
+
+
+def units(s: HRStudy, passes: int, cost: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Every GPU unit in its order, with the name of its receipt and its price in seconds.
+
+    .. code-block:: python
+
+        [u["unit"] for u in units(s, 18, cost)]
+    """
+    n, out = counts(s), []
+    seed = int(s.cfg["training"]["seeds"][0])
+    for system in SYSTEMS:
+        name, updates = fit_name(system, seed), passes * n["updates_per_pass"]
+        out.append({"unit": f"fit-{name}", "system": system, "updates": updates,
+                    "seconds": updates * cost["update"][system] + (passes + 1) * cost["pass_end"][system]})
+        out.append({"unit": f"proposals-{name}", "system": system,
+                    "seconds": n["frames"] * cost["frame"][system] + 5.0})
+        # Tables and maps of the small panel, with the true and with the exchanged angles.
+        out.append({"unit": f"film-{name}", "system": system, "seconds": 4 * n["film"] * cost["frame"][system] + 5.0})
+    return [*out, {"unit": "latency", "seconds": sum(cost["latency"].values()) + 5.0}]
+
+
+def unfinished(s: HRStudy, passes: int, cost: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The units without a receipt, with the price of what is left of a fit that has a saved state.
+
+    .. code-block:: python
+
+        sum(u["seconds"] for u in unfinished(s, 18, cost))
+    """
+    rows, seed = [], int(s.cfg["training"]["seeds"][0])
+    for u in units(s, passes, cost):
+        if receipt(s, u["unit"]) is not None:
+            continue
+        path = s.layout.fit_dir(u["system"], seed) / "resume.json" if "updates" in u else None
+        done = read_json(path)["update"] / u["updates"] if path is not None and path.is_file() else 0.0
+        rows.append(u | {"seconds": u["seconds"] * (1.0 - done)})
+    return rows
+
+
+def remaining(s: HRStudy) -> dict[str, Any]:
+    """Expected seconds of the unfinished work of a chosen schedule.
+
+    .. code-block:: python
+
+        remaining(s)["work"]
+    """
+    plan = chosen(s)
+    if plan is None or plan["passes"] is None:
+        raise RuntimeError("no schedule has been chosen")
+    rows = unfinished(s, plan["passes"], plan["cost"])
+    return {"units": rows, "work": sum(u["seconds"] for u in rows)}
+
+
+def with_sessions(s: HRStudy, work: float, wall: float) -> tuple[float, int]:
+    """Credit that ``work`` seconds take from now on, and the number of allocations they are spread over.
+
+    Every allocation keeps its exit reserve. Further ones also pay their setup; all but the last use their whole
+    length, and the last is requested in whole minutes. ``work`` holds the planning margin if there is one.
+
+    .. code-block:: python
+
+        with_sessions(s, 18000.0, 13900.0)
+    """
+    r = s.cfg["resources"]
+    reserve, session = float(r["exit_reserve_seconds"]), 3600 * float(r["session_hours"])
+    need, extra = work + reserve, fixed(s)["setup"] + reserve
+    if need <= wall:
+        return need, 1
+    more = math.ceil((need - wall) / (session - extra))
+    last = need - wall - (more - 1) * (session - extra)
+    return wall + (more - 1) * session + whole_minutes(last + extra), 1 + more
+
+
+def price(s: HRStudy, passes: int, cost: Mapping[str, Any], credit: float, wall: float) -> dict[str, Any]:
+    """What a number of passes costs from now on, with margin and reserves, and whether it fits the credit.
+
+    .. code-block:: python
+
+        price(s, 18, cost, 26000.0, 13500.0)["fits"]
+    """
+    work = sum(u["seconds"] for u in unfinished(s, passes, cost)) + fixed(s)["finish"]
+    need, sessions = with_sessions(s, work * float(s.cfg["resources"]["margin"]), wall)
+    return {"passes": passes, "updates_per_system": passes * counts(s)["updates_per_pass"], "work": work,
+            "needed": need, "sessions": sessions, "fits": need <= credit, "shortfall": max(0.0, need - credit)}
+
+
+def choose(s: HRStudy, timing: Mapping[str, Any], credit: float, wall: float = math.inf) -> dict[str, Any]:
+    """The passes and the policy for the seconds that the ledger still allows, with the cost of every alternative.
+
+    ``credit`` and ``wall`` count from now, inside the allocation: setup, checks and timing have passed. ``passes`` is
+    ``None`` if even the smallest number does not fit, or if a system cannot hold one frame in any policy.
+
+    .. code-block:: python
+
+        choose(s, read_json(s.layout.root / "timing.json"), 26000.0)["reason"]
+    """
+    own, options = s.cfg["training"], []
+    target, best = int(own["target_passes"]), None
+    for policy in timing["policies"]:                                  # 32-bit floats come first
+        if not policy["usable"]:
+            options.append({"policy": policy["policy"], "reason": policy["reason"], "schedules": []})
+            continue
+        rows = [price(s, p, policy["cost"], credit, wall) for p in own["passes"]]
+        first = next((x for x in rows if x["fits"]), None)
+        options.append({"policy": policy["policy"], "schedules": rows, "passes": first["passes"] if first else None,
+                        "reported": [price(s, p, policy["cost"], credit, wall) for p in REPORTED]})
+        if first and (best is None or first["passes"] > best[0]["passes"]):
+            best = first, policy
+        if best and best[0]["passes"] >= target:
+            break
+    out = {"seconds_left": credit, "wall_left": min(wall, credit), "options": options, "target_passes": target}
+    if best is None:
+        usable = [o for o in options if o["schedules"]]
+        reason = f"not even {own['passes'][-1]} matched passes fit the balance" if usable else \
+            "no policy can train and predict all three systems: " + "; ".join(str(o["reason"]) for o in options)
+        return out | {"passes": None, "reason": reason, "affordable": affordable(s, timing, credit, wall)}
+    row, policy = best
+    limited = row["passes"] < target
+    return out | {
+        "passes": row["passes"], "policy": policy["policy"], "cost": policy["cost"], "sessions": row["sessions"],
+        "needed": row["needed"], "limited_evidence": limited, "updates_per_system": row["updates_per_system"],
+        "reason": ("the longest schedule that fits, below the target range: limited training evidence" if limited else
+                   "the first schedule in the fixed order that fits with margin and reserves")}
+
+
+def affordable(s: HRStudy, timing: Mapping[str, Any], credit: float, wall: float) -> dict[str, Any]:
+    """The matched passes that would fit under each usable policy, down to none, for a study that does not fit.
+
+    .. code-block:: python
+
+        affordable(s, timing, 26000.0, 13500.0)        # {'fp32': 7}
+    """
+    return {p["policy"]["precision"]: next((n for n in range(max(s.cfg["training"]["passes"]), 0, -1) if
+                                            price(s, n, p["cost"], credit, wall)["fits"]), 0)
+            for p in timing["policies"] if p["usable"]}
+
+
+def table(options: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The priced schedules of all policies as rows for the report.
+
+    .. code-block:: python
+
+        table(chosen(s)["options"])[0]
+    """
+    return [{"precision": o["policy"]["precision"], "batch": o["policy"]["batch"], "passes": x["passes"],
+             "expected_h": x["work"] / 3600, "needed_h": x["needed"] / 3600, "sessions": x["sessions"],
+             "fits": x["fits"], "shortfall_h": x["shortfall"] / 3600} for o in options for x in o["schedules"]]
+
+
+__all__ = ["LAST_PAUSE", "REPORTED", "affordable", "choose", "chosen", "counts", "fixed", "price", "remaining",
+           "table", "unfinished", "units", "usable_credit", "whole_minutes", "with_sessions"]

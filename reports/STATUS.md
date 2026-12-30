@@ -1,3 +1,38 @@
+# Project record — HR Small study: U-Net, HRFormer-Small, HRVMamba-Small (`sf-bragg-hr-small-s0-v1`): ready for manual launch
+
+Stage: **implemented and checked on the CPU (2026-12-30), not launched. No fit and no result exists. Every check that needs a GPU is pending.**
+
+Brief: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`). Usage: README, *HR Small study*. Evidence, adaptations of the published
+networks and limits: `reports/sf-bragg-hr-small-preflight.md`.
+
+## Stage definition
+
+- **Hypothesis.** A network that keeps the native 256 x 256 grid in parallel with coarser branches finds more Bragg centers on zone (Z) and free (F) views than the
+  U-Net, if heads, flow, angle input, labels, loss, optimizer and frame order are the same.
+- **Physical assumptions and units.** 256 x 256 frames, beam at (128, 128), semiangles 1, 2 and 4 mrad, A8 labels, distances in detector pixels. No unrotated array is read.
+- **Baseline.** The Spotiflow U-Net, trained anew in the same run with the same number of passes.
+- **Acceptance (validation, seed 0, paired whole-family bootstrap, 2,000 draws).** Recall of all accepted sites after the flow, within 2 px at 50 counted false positives per
+  frame, Z and F equal: at least +2 points and a lower bound above zero; lower bounds of visible and bright true-site recall not below -1 point; no more bright false
+  positives per frame. Otherwise the U-Net stays.
+- **Data.** 214 training parents in 210 families, 1,002 updates of 16 frames per pass; 37 validation families with 2,775 Z and 2,775 F frames. Test, head and withheld
+  families stay closed.
+- **Evidence needed to start the fits.** The numerical checks of the compiled kernels pass on the GPU, and at least 10 matched passes fit into 8 GPU-hours by measured times.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`; compiled operators in `/pscratch/sd/i/iman/0_conda/hr_small_ops/`, rebuilt from source if missing.
+
+## Handoff
+
+- **Implementation.** Branch `round-b`, the commit that adds this section, on top of `e4f9c82`. The run stores the exact sources and their digests. New files only: `src/bragg_spotiflow/hr_small/`, `configs/hr_small.yaml`, `slurm/launch_hr_small.sh`, `slurm/hr_small_{cpu,gpu}.sbatch`,
+  `tests/test_hr_small_*.py` with two helpers. `README.md` and this file got one section each. No source file of an earlier study changed.
+- **Static validation.** `ruff check` passes on all new files, `bash -n` on the scripts. `launch_hr_small.sh status`, `compare --dry-run` and `compare --preflight` ran at the site
+  on 2026-12-30; Slurm accepts all three requests with `--test-only`, and nothing was created.
+- **Runtime testing.** CPU only, synthetic data: 282 new tests passed; the whole study end to end: 11 tests passed; 1,273 tests of earlier studies passed, 5 skipped (GPU). Not run: anything on a GPU, the full data size, a real Slurm job of this study.
+- **Scientific validation.** Unrun. No fit, prediction or score on real frames exists.
+- **PI approval.** Approved on 2026-12-30: implementation, tests, preflight, and the commit and push to `round-b`. Decided: this study has its own budget of 8 GPU-hours; the ledger of
+  Round B stays as it is, and the limits of the project apply. Not given: the launch, which the PI does by hand after an independent review; any use of test, head or withheld
+  families; a merge into `main`.
+- **Next authorized action.** An independent review of the implementation. Then the PI decides whether to start `bash slurm/launch_hr_small.sh compare` inside `tmux`. None for
+  the agent until then; no job may be submitted.
+
 # Project record — Rotated study, Run 1 (`sf-bragg-rotated-r4-seed0`, revision 4): complete and frozen
 
 Stage: **Run 1 is complete (2026-12-30). The recount passed, the manifest is frozen, and the results are ready for review. Run 2 is closed until the PI
