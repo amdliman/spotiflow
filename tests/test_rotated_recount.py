@@ -19,6 +19,7 @@ from bragg_spotiflow.rotated import recount_tables as RT
 from bragg_spotiflow.rotated import scorecard as SC
 from bragg_spotiflow.rotated import tables as TB
 from bragg_spotiflow.rotated.positions import view
+from bragg_spotiflow.rotated.recount import brightness_problems
 from bragg_spotiflow.rotated.settings import RAW, Study
 from bragg_spotiflow.round5.measure import Kernels
 from bragg_spotiflow.round7 import reference as R
@@ -289,3 +290,19 @@ def test_a_wrong_table_is_not_hidden_by_right_matches(export: Export, change: Ca
                                                       ) -> None:
     assert export.matches() == []
     assert RT.differences("flow", export.recounted()["flow"], change(export.saved["flow"]), RT.KEYS["flow"]) != []
+
+
+def test_the_brightness_of_a_site_on_a_half_pixel_is_read_where_it_was_measured(tmp_path: Path) -> None:
+    """The measurement rounds exact halves to the even pixel; a run stopped because the recount rounded them up."""
+    s, plane = tiny_study(tmp_path), np.random.default_rng(0).uniform(0, 1, (256, 256)).astype(np.float32)
+    path = s.layout.references / "primary_sites.parquet"
+    for folder in (s.layout.fcunet, s.layout.references):
+        folder.mkdir(parents=True, exist_ok=True)
+    np.save(s.layout.fcunet / "meas.npy", plane[None])
+    pixels = [(180, 226), (181, 100), (60, 72)]                         # of 179.9, 226.5; 181.2, 100.5; 60.5, 71.5
+    sites = pd.DataFrame({"frame": 0, "row": np.float32([179.9, 181.2, 60.5]), "col": np.float32([226.5, 100.5, 71.5]),
+                          "measured_I": [plane[a - 1:a + 2, b - 1:b + 2].mean(dtype=np.float64) for a, b in pixels]})
+    sites.to_parquet(path)
+    assert brightness_problems(s, []) == []
+    sites.assign(measured_I=sites["measured_I"] + [0, 0, 1e-3]).to_parquet(path)
+    assert len(brightness_problems(s, [])) == 1

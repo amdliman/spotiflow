@@ -719,7 +719,8 @@ def brightness_problems(s: Study, results: Sequence[tuple[str, int]], frames: in
             t = R.read_range(path, int(i), int(i) + 1)
             t = t[np.isfinite(t[value].to_numpy(np.float64))]
             plane = np.asarray(raw[i], np.float64)
-            r, c = (np.floor(t[k].to_numpy(np.float64) + 0.5).astype(int) for k in (row, col))
+            # The rounding of the measurement: exact halves go to the even pixel (`a8.rule.nearest_pixels`).
+            r, c = (np.rint(t[k].to_numpy(np.float64)).astype(int) for k in (row, col))
             mean = np.array([plane[a - 1:a + 2, b - 1:b + 2].mean() for a, b in zip(r, c, strict=True)])
             if len(t):
                 worst = max(worst, float(np.abs(mean - t[value].to_numpy(np.float64)).max() / plane.max()))
