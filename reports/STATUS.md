@@ -80,8 +80,14 @@ Ceiling 4.0 GPU-hours on the Round B ledger; 0.64 used, 3.36 left. The job times
 - **PI approval.** Approved on 2026-12-29: the implementation of both runs; commit and push to `round-b` for an independent review.
   Not approved: any submission, access to test or withheld arrays, a merge into `main`, a change of `fcunet.probe_angles` or of the
   design, a larger budget, and the repair of the A8 training cache (concern 4).
+- **Launcher change after the publication (2026-12-29, uncommitted, not yet part of the review).** The PI asked for short waits on GPU
+  and CPU. Both launchers (`rotated/launch.py`, `roundb/launch.py`) now run their jobs one after another with `srun` in the
+  interactive QOS instead of a chain in `debug` and `shared`; NERSC also forbids production runs in `debug`. The design, the data
+  and every code digest are unchanged. `GPU_QOS=shared CPU_QOS=regular` keeps the unattended chain. Outcome: the launcher tests of
+  Rounds 6, 7, B and of this study pass, and Slurm accepts the three requests (`--preflight`). Not run: a real `srun` job. Slurm's
+  signal 150 s before the limit exists only in the chain; the GPU job still stops itself 180 s before the limit.
 - **Next authorized action.** The independent review of `round-b`. None for the agent until the PI has decided on its findings, on
-  `fcunet.probe_angles` (concern 1) and on the launch. The PI starts Run 1 with `bash slurm/launch_rotated.sh compare` in this checkout.
+  `fcunet.probe_angles` (concern 1) and on the launch. The PI starts Run 1 with `bash slurm/launch_rotated.sh compare` in this checkout, inside `tmux`.
 
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 

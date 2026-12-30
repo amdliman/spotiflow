@@ -4,6 +4,9 @@
 missing: a CPU job only if a stage needs the head part, one shared A100, one CPU job for the decision. Every request is
 validated first. ``preflight`` and ``--dry-run`` create no job. No mode reads or changes a job of Round 7.
 
+The jobs run one after another with ``srun`` in the interactive QOS, which start at once, so the launcher must stay open
+(``tmux``). ``GPU_QOS=shared CPU_QOS=regular`` submits an unattended chain with ``sbatch`` instead.
+
 .. code-block:: python
 
     launch(load_roundb(), "all", ["ranking", "refine"], hours=2, dry=True)
@@ -14,8 +17,10 @@ from __future__ import annotations
 import os
 import secrets
 import shlex
+import subprocess
 from collections.abc import Mapping, Sequence
 from contextlib import nullcontext
+from pathlib import Path
 from typing import Any
 
 from bragg_spotiflow.round7.census import Blocked
@@ -27,6 +32,7 @@ from bragg_spotiflow.roundb.report import stage_results, verdict
 from bragg_spotiflow.roundb.settings import RoundB, receipt
 
 ORDER = ("prepare", "gpu", "post")
+PATIENCE = 1800        # seconds that an interactive request may wait for a free node
 TITLE = {"prepare": "head families (CPU)", "gpu": "training and inference (one shared A100)",
          "post": "scores and decision (CPU)"}
 
@@ -44,9 +50,73 @@ def finished(b: RoundB, stages: Sequence[str]) -> dict[str, bool]:
                                                               for s in stages)}
 
 
+def foreground(environment: Mapping[str, str]) -> bool:
+    """Whether the jobs run in this terminal (interactive QOS) or as an unattended chain.
+
+    Raises
+    ------
+    Refused
+        If only one of ``GPU_QOS`` and ``CPU_QOS`` is interactive: the order of the jobs would be lost.
+
+    .. code-block:: python
+
+        foreground({"GPU_QOS": "shared", "CPU_QOS": "regular"})        # False
+    """
+    kinds = {"interactive" in environment.get(k, "interactive") for k in ("GPU_QOS", "CPU_QOS")}
+    if len(kinds) > 1:
+        raise Refused("GPU_QOS and CPU_QOS must both be interactive or both be batch QOS")
+    return kinds.pop()
+
+
+def call(arguments: Sequence[str], test: bool = False) -> list[str]:
+    """The complete command of a request: ``srun`` for an interactive QOS, which refuses ``sbatch``, else ``sbatch``.
+
+    .. code-block:: python
+
+        call(["-q", "shared_interactive", "-c", "128", "job.sbatch", "post"])[:2]        # ['srun', '-n1']
+    """
+    if "interactive" not in arguments[arguments.index("-q") + 1]:
+        return ["sbatch", *(["--test-only"] if test else []), *arguments]
+    script = next(i for i, x in enumerate(arguments) if x.endswith(".sbatch"))
+    options = [x for x in arguments[:script] if x != "--no-requeue"]           # unknown to srun, which never requeues
+    return ["srun", *(["--test-only"] if test else []), "-n1", f"--immediate={PATIENCE}", *options, "bash",
+            *arguments[script:]]
+
+
+def send(arguments: Sequence[str], *, test: bool) -> str:
+    """Validate a request, submit it, or run it to its end in this terminal; returns the job id.
+
+    Raises
+    ------
+    Refused
+        If Slurm rejects the request or a job in the foreground does not succeed. Later jobs are then not started.
+
+    .. code-block:: python
+
+        send(command(b, "post", ["context"], 0, "", 0, ("m0000_g", None), {}, None), test=True)
+    """
+    line = call(arguments, test)
+    if line[0] == "sbatch":
+        return sbatch(arguments, test=test)
+    if test:
+        done = subprocess.run(line, capture_output=True, text=True, timeout=180)
+        if done.returncode:
+            raise Refused(f"srun --test-only failed: {(done.stderr or done.stdout).strip()}")
+        return ""
+    log = Path(arguments[arguments.index("-o") + 1])
+    name = arguments[arguments.index("-J") + 1]
+    print(f"running {name}; output: {log.parent}/{name}-<job id>.out", flush=True)
+    code = subprocess.run(line, stdin=subprocess.DEVNULL).returncode
+    if code:
+        raise Refused(f"{name} ended with exit code {code}; see its output. Later jobs were not started; the same "
+                      "command resumes")
+    # srun does not return the job id; the newest output file of this name carries it.
+    return max(log.parent.glob(f"{name}-*.out"), key=lambda p: p.stat().st_mtime).stem.rsplit("-", 1)[1]
+
+
 def command(b: RoundB, job: str, stages: Sequence[str], seconds: int, token: str, cap: int,
             account: tuple[str, str | None], environment: Mapping[str, str], after: str | None) -> list[str]:
-    """Arguments of ``sbatch`` for one job; ``after`` is the job that must succeed first.
+    """Slurm arguments of one job; ``after`` is the job of a chain that must succeed first.
 
     .. code-block:: python
 
@@ -59,14 +129,13 @@ def command(b: RoundB, job: str, stages: Sequence[str], seconds: int, token: str
               "-o", f"{b.s.layout.logs}/slurm/%x-%j.out", "--no-requeue",
               *([f"--dependency=afterok:{after}", "--kill-on-invalid-dep=yes"] if after else [])]
     if job == "gpu":
-        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared"), "--gpus=1", "-c",
-                str(r["gpu_cpus"]), *common, f"--export=ALL,{config},{B.TOKEN}={token}",
+        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared_interactive"),
+                "--gpus=1", "-c", str(r["gpu_cpus"]), *common, f"--export=ALL,{config},{B.TOKEN}={token}",
                 str(scripts / "roundb_gpu.sbatch"), "--stages", ",".join(stages), "--gpu-hours", f"{cap / 3600:.6f}"]
-    # Short CPU jobs go to debug (at most 30 min): the shared CPU nodes had waits of hours for minutes of work.
-    qos = "debug" if str(r[f"{job}_walltime"]) <= "00:30:00" else "shared"
-    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", qos), "-c",
-            str(r[f"{job}_cpus"]), *common, f"--export=ALL,{config}", str(scripts / "roundb_cpu.sbatch"), job,
-            "--stages", ",".join(stages)]
+    # Not debug, where NERSC forbids production runs, and not shared, where CPU jobs waited hours for minutes of work.
+    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q",
+            environment.get("CPU_QOS", "shared_interactive"), "-c", str(r[f"{job}_cpus"]), *common,
+            f"--export=ALL,{config}", str(scripts / "roundb_cpu.sbatch"), job, "--stages", ",".join(stages)]
 
 
 def active_jobs(scheduler: B.Scheduler) -> dict[str, str]:
@@ -156,17 +225,18 @@ def _chain(b: RoundB, kind: str, stages: Sequence[str], cap: int, environment: M
     if free < float(r["min_free_disk_gb"]) * 1e9:
         raise Refused(f"only {free / 1e9:.0f} GB are free below {b.root}")
     token, account, before = secrets.token_hex(4), accounts(environment, scheduler), None
+    here = foreground(environment)
 
     def request(job: str, after: str | None) -> list[str]:
         return command(b, job, stages, seconds, token, cap, account, environment, after)
 
     if kind == "print":
         for i, job in enumerate(missing):
-            print(shlex.join(["sbatch", *request(job, f"<{missing[i - 1]}>" if i else None)]))
+            print(shlex.join(call(request(job, f"<{missing[i - 1]}>" if i and not here else None))))
         print("dry run: nothing was submitted, recorded or written")
         return []
     for job in missing:
-        sbatch(request(job, None), test=True)
+        send(request(job, None), test=True)
     print(f"Slurm accepts all {len(missing)} requests (--test-only)")
     if kind == "preflight":
         return []
@@ -175,13 +245,13 @@ def _chain(b: RoundB, kind: str, stages: Sequence[str], cap: int, environment: M
     for job in missing:
         if job == "gpu":
             B.reserve(folder, token, seconds, cap)
-        before = sbatch(request(job, before), test=False)
+        before = send(request(job, None if here else before), test=False)
         if job == "gpu":
             B.submitted(folder, token, before)
         else:
             B.record_job(folder, job, before)
         new.append(before)
-        print(f"submitted {before}  {TITLE[job]}")
+        print(f"{'finished' if here else 'submitted'} {before}  {TITLE[job]}")
     return new
 
 
@@ -222,4 +292,4 @@ def status(b: RoundB, scheduler: B.Scheduler | None = None) -> dict[str, Any]:
     return out
 
 
-__all__ = ["ORDER", "active_jobs", "command", "describe", "finished", "launch", "status"]
+__all__ = ["ORDER", "active_jobs", "call", "command", "describe", "finished", "foreground", "launch", "send", "status"]

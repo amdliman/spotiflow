@@ -43,6 +43,13 @@ while read -r word; do if [[ "$*" == *"$word"* ]]; then echo "socket timed out" 
 echo "$*" >> "{root}/sent"
 echo "$(( 1000 + $(wc -l < "{root}/sent") ))"
 """)
+        self.write("srun", f"""
+if [[ "$1" == --test-only ]]; then echo "$*" >> "{root}/tested"; exit 0; fi
+echo "$*" >> "{root}/sent"
+while read -r word; do if [[ "$*" == *"$word"* ]]; then exit 3; fi; done < "{root}/fail"
+while [[ "$1" != bash ]]; do case "$1" in -J) name=$2 ;; -o) out=$2 ;; esac; shift; done
+out=${{out/\\%x/$name}}; echo ran > "${{out/\\%j/$(( 1000 + $(wc -l < "{root}/sent") ))}}"
+""")
         self.write("squeue", f'if grep -q squeue "{root}/down"; then echo "down" >&2; exit 1; fi; cat "{root}/queue"')
         self.write("sacct", f'if grep -q sacct "{root}/down"; then echo "down" >&2; exit 1; fi; cat "{root}/accounts"')
 

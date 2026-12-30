@@ -8,10 +8,12 @@
 #   status      finished jobs, schedule, decisions, queue and GPU balance. Changes nothing.
 #
 #   --preflight all checks and `sbatch --test-only`; creates no job and writes nothing
-#   --dry-run   print the sbatch commands; nothing is submitted, recorded or written
+#   --dry-run   print the Slurm commands; nothing is submitted, recorded or written
 #   --gpu-hours cumulative GPU limit including the 0.64 h of Round B; at most 4, which is also the default
 #   --authorize the phrase `confirmation.phrase` of configs/rotated.yaml; only the PI gives it, after reading Run 1
 #
+# The jobs run one after another in this terminal (interactive QOS, almost no waiting): start it inside tmux. With
+# GPU_QOS=shared CPU_QOS=regular in front, the launcher submits an unattended chain instead, which waits in the queue.
 # A job starts only if the one before succeeded. Nothing is requeued automatically: the same command resumes, skips
 # finished work and stays within the GPU balance. Accounts and QOS can be set in the optional slurm/site.env.
 set -euo pipefail
@@ -21,7 +23,7 @@ SITE_ENV="${SITE_ENV:-$HERE/site.env}"
 export PROJECT_DIR SITE_ENV
 case "${1:-}" in
     compare|confirm|status) ;;
-    *) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
 set -a       # the settings of the site file must reach Python
 # shellcheck source=/dev/null

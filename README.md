@@ -526,10 +526,12 @@ The brief is Sections 5 to 9 of `prompts/Spotiflow_Round_7_Agent_Prompt.md`; set
 C="--config configs/roundb_mixed.yaml"
 bash slurm/launch_roundb.sh status $C                             # changes nothing
 bash slurm/launch_roundb.sh preflight --stages context $C         # asks Slurm with --test-only; creates no job
-bash slurm/launch_roundb.sh all --stages context $C --dry-run     # plan, forecast and the sbatch commands
-bash slurm/launch_roundb.sh all --stages context $C               # submits two jobs: one GPU, one CPU
+bash slurm/launch_roundb.sh all --stages context $C --dry-run     # plan, forecast and the Slurm commands
+bash slurm/launch_roundb.sh all --stages context $C               # runs two jobs: one GPU, one CPU
 ```
 
+- **No waiting in the batch queue.** The jobs run one after another in the interactive QOS, so the terminal must stay open: start
+  the command inside `tmux`. `GPU_QOS=shared CPU_QOS=regular` in front of it submits an unattended chain instead.
 - **Before Round 7 is verified** every mode except `status` stops with the missing receipt.
 - **A stage that the routes do not support** needs `--approve "<reason of the PI>"`; the text is stored in the plan. This
   always applies to `set` and `diffusion`, because Round 7 cannot support that route by itself. An approval is a
@@ -584,11 +586,13 @@ set detector (DETR), the same with denoising (after DiffuDETR), and that with co
 ```bash
 bash slurm/launch_rotated.sh status                   # finished jobs, schedule, GPU balance; changes nothing
 bash slurm/launch_rotated.sh compare --preflight      # all checks and `sbatch --test-only`; creates no job
-bash slurm/launch_rotated.sh compare --dry-run        # the sbatch commands
-bash slurm/launch_rotated.sh compare                  # Run 1: submits three jobs
+bash slurm/launch_rotated.sh compare --dry-run        # the Slurm commands
+bash slurm/launch_rotated.sh compare                  # Run 1: runs three jobs
 bash slurm/launch_rotated.sh confirm --authorize "<confirmation.phrase of configs/rotated.yaml>"      # Run 2
 ```
 
+- **No waiting in the batch queue.** The jobs run one after another in the interactive QOS, so the terminal must stay open: start
+  the command inside `tmux`. `GPU_QOS=shared CPU_QOS=regular` in front of it submits an unattended chain instead.
 - **One design per seed.** All four trained systems of a seed share their first passes. Then the state is copied and each
   continues on the same frames in the same order. The three set detectors start from the same U-Net of that Spotiflow.
 - **Schedule.** The GPU job first times throwaway models. It then takes the first of 4+4, 2+4 and 2+3 passes that fits the

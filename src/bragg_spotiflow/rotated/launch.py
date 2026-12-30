@@ -5,6 +5,9 @@ one before succeeded, and finished jobs are never submitted again. Run 1 asks fo
 schedule is chosen inside the allocation; time that is not used is not charged. ``confirm`` opens the test families
 only with the phrase of the PI, after the size of Run 2 was locked by its cost.
 
+The jobs run one after another in this terminal (interactive QOS, almost no waiting), so it must stay open (``tmux``).
+``GPU_QOS=shared CPU_QOS=regular`` in front of the command submits an unattended chain instead.
+
 .. code-block:: bash
 
     bash slurm/launch_rotated.sh compare --dry-run
@@ -26,9 +29,9 @@ from bragg_spotiflow.rotated.guard import AUTHORIZATION, ClosedData, authorize
 from bragg_spotiflow.rotated.prepare import verify_protocol
 from bragg_spotiflow.rotated.settings import Study, receipt
 from bragg_spotiflow.round7.census import Blocked
-from bragg_spotiflow.round7.launch import Refused, accounts, free_space, sbatch
+from bragg_spotiflow.round7.launch import Refused, accounts, free_space
 from bragg_spotiflow.roundb import budget as B
-from bragg_spotiflow.roundb.launch import active_jobs
+from bragg_spotiflow.roundb.launch import active_jobs, call, foreground, send
 
 ORDER = ("prepare", "gpu", "post")
 TITLE = {"prepare": "data, labels, calibration, protocol (CPU)", "gpu": "training and inference (one shared A100)",
@@ -104,7 +107,7 @@ def gpu_seconds(s: Study, most: int, locked: Mapping[str, Any] | None) -> dict[s
 
 def command(s: Study, job: str, seconds: int, token: str, cap: int, account: tuple[str, str | None],
             environment: Mapping[str, str], after: str | None) -> list[str]:
-    """Arguments of ``sbatch`` for one job; ``after`` is the job that must succeed first.
+    """Slurm arguments of one job; ``after`` is the job of a chain that must succeed first.
 
     .. code-block:: python
 
@@ -116,13 +119,14 @@ def command(s: Study, job: str, seconds: int, token: str, cap: int, account: tup
               f"{s.layout.logs}/slurm/%x-%j.out", "--no-requeue",
               *([f"--dependency=afterok:{after}", "--kill-on-invalid-dep=yes"] if after else [])]
     if job == "gpu":
-        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared"), "--gpus=1", "-c",
-                str(r["gpu_cpus"]), "-t", B.hms(seconds), *common, f"--export=ALL,{config},{B.TOKEN}={token}",
-                str(scripts / "rotated_gpu.sbatch"), "--mode", s.mode, "--gpu-hours", f"{cap / 3600:.6f}"]
-    # One whole node in debug: the shared CPU nodes had waits of hours for minutes of work.
-    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", "debug"), "-N",
-            "1", "-t", str(r["cpu_walltime"]), *common, f"--export=ALL,{config}", str(scripts / "rotated_cpu.sbatch"),
-            job, "--mode", s.mode]
+        return ["-A", account[0], "-C", "gpu&hbm40g", "-q", environment.get("GPU_QOS", "shared_interactive"),
+                "--gpus=1", "-c", str(r["gpu_cpus"]), "-t", B.hms(seconds), *common,
+                f"--export=ALL,{config},{B.TOKEN}={token}", str(scripts / "rotated_gpu.sbatch"),
+                "--mode", s.mode, "--gpu-hours", f"{cap / 3600:.6f}"]
+    # One whole node. srun binds the step to the CPUs it names, and the number of workers follows from them.
+    return [*(["-A", account[1]] if account[1] else []), "-C", "cpu", "-q", environment.get("CPU_QOS", "interactive"),
+            "-N", "1", "-c", "256", "-t", str(r["cpu_walltime"]), *common, f"--export=ALL,{config}",
+            str(scripts / "rotated_cpu.sbatch"), job, "--mode", s.mode]
 
 
 def launch(s: Study, preflight: bool = False, dry: bool = False, phrase: str = "", hours: float | str | None = None,
@@ -172,18 +176,18 @@ def launch(s: Study, preflight: bool = False, dry: bool = False, phrase: str = "
         free = free_space(s.layout.root)[0]
         if free < float(r["min_free_disk_gb"]) * 1e9:
             raise Refused(f"only {free / 1e9:.0f} GB are free below {s.layout.root}")
-        token, account = secrets.token_hex(4), accounts(environment, scheduler)
+        token, account, here = secrets.token_hex(4), accounts(environment, scheduler), foreground(environment)
 
         def request(job: str, after: str | None) -> list[str]:
             return command(s, job, seconds, token, cap, account, environment, after)
 
         if dry:
             for i, job in enumerate(missing):
-                print(shlex.join(["sbatch", *request(job, f"<{missing[i - 1]}>" if i else None)]))
+                print(shlex.join(call(request(job, f"<{missing[i - 1]}>" if i and not here else None))))
             print("dry run: nothing was submitted, recorded or written")
             return []
         for job in missing:
-            sbatch(request(job, None), test=True)
+            send(request(job, None), test=True)
         print(f"Slurm accepts all {len(missing)} requests (--test-only)")
         if preflight:
             return []
@@ -192,12 +196,12 @@ def launch(s: Study, preflight: bool = False, dry: bool = False, phrase: str = "
         for job in missing:
             if job == "gpu":
                 B.reserve(folder, token, seconds, cap)
-            new.append(sbatch(request(job, new[-1] if new else None), test=False))
+            new.append(send(request(job, new[-1] if new and not here else None), test=False))
             if job == "gpu":
                 B.submitted(folder, token, new[-1])
             else:
                 B.record_job(folder, job, new[-1])
-            print(f"submitted {new[-1]}  {TITLE[job]}")
+            print(f"{'finished' if here else 'submitted'} {new[-1]}  {TITLE[job]}")
         return new
 
 

@@ -107,7 +107,7 @@ resources:                               # not part of the identity
   checkpoint_every_updates: 500
   pace_check_updates: 100
   min_free_disk_gb: 60
-  cpu_walltime: "00:30:00"               # one whole CPU node in the debug QOS; a repeated launch resumes
+  cpu_walltime: "00:30:00"               # one whole CPU node; a repeated launch resumes
   assumed:                               # GPU seconds before the first timing; center detectors estimated on a shared GPU
     {spotiflow: 0.117, ordinary: 0.35, diffusion: 0.35, advanced: 0.40, frame_maps: 0.0028, frame_centers: 0.007,
      frame_fcunet: 0.0102, pass_end: 6.0, setup: 122, timing: 150, finish: 30, latency: 60}

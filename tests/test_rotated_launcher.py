@@ -19,7 +19,8 @@ from bragg_spotiflow.rotated.settings import CENTERS, FITTED, Study, check_confi
 from bragg_spotiflow.round7.launch import Refused
 from bragg_spotiflow.roundb import budget as B
 
-ENVIRONMENT = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
+HERE = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
+ENVIRONMENT = HERE | {"GPU_QOS": "shared", "CPU_QOS": "regular"}                       # the unattended chain
 COUNTS = {"updates_per_pass": 1002, "compare": 5550, "confirm": 9000}
 USED = 0.64 * 3600
 PHRASE = "confirm-rotated-test-families"
@@ -122,13 +123,23 @@ def test_run_1_is_three_jobs_with_one_gpu_and_asks_for_the_whole_balance(s: Stud
     ledger(s, slurm)
     assert run(s) == ["1001", "1002", "1003"]
     prepare, gpu, post = slurm.sent()
-    assert "-C cpu -q debug -N 1 -t 00:30:00" in prepare and "rotated_cpu.sbatch prepare --mode" in prepare
+    assert "-C cpu -q regular -N 1 -c 256 -t 00:30:00" in prepare and "rotated_cpu.sbatch prepare --mode" in prepare
     assert "-A test_g -C gpu&hbm40g -q shared --gpus=1 -c 32" in gpu and "--dependency=afterok:1001" in gpu
     assert "--dependency=afterok:1002 --kill-on-invalid-dep=yes" in post and "post --mode compare" in post
     assert all("--no-requeue" in x and "BRAGG_ROTATED_CONFIG=" in x and "array" not in x for x in (prepare, gpu, post))
     assert 0 <= 14400 - USED - 300 - walltime(gpu) < 60 and "--gpu-hours 4.000000" in gpu
     balance = B.balance(s.layout.budget, 14400, B.Scheduler())
     assert balance["charged"] + balance["reserved"] <= 14400
+
+
+def test_by_default_the_jobs_run_here_one_after_another(s: Study, slurm: Slurm) -> None:  # noqa: F811
+    ledger(s, slurm)
+    assert L.launch(s, environment=HERE) == ["1001", "1002", "1003"]
+    prepare, gpu, post = slurm.sent()
+    assert "-C cpu -q interactive -N 1 -c 256 -t 00:30:00" in prepare and "rotated_cpu.sbatch prepare --mode" in prepare
+    assert "-A test_g -C gpu&hbm40g -q shared_interactive --gpus=1 -c 32" in gpu and "post --mode compare" in post
+    assert all(x.startswith("-n1 --immediate=") and "--dependency" not in x and "debug" not in x
+               for x in (prepare, gpu, post))
 
 
 def test_a_dry_run_and_a_preflight_change_nothing(s: Study, slurm: Slurm, capsys: pytest.CaptureFixture[str]  # noqa: F811

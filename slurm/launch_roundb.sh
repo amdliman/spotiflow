@@ -17,8 +17,10 @@
 #               The job requests what the forecast needs, not the ceiling.
 #   --approve   the PI's written reason to run a stage that the routes do not support. It is stored in the plan. It
 #               does not open `diffusion`, which always needs a verified D1 result.
-#   --dry-run   print the sbatch commands; nothing is submitted, recorded or written
+#   --dry-run   print the Slurm commands; nothing is submitted, recorded or written
 #
+# The jobs run one after another in this terminal (interactive QOS, almost no waiting): start it inside tmux. With
+# GPU_QOS=shared CPU_QOS=regular in front, the launcher submits an unattended chain instead, which waits in the queue.
 # Nothing is requeued automatically. Site settings (accounts, QOS) come from the optional slurm/site.env.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +29,7 @@ SITE_ENV="${SITE_ENV:-$HERE/site.env}"
 export PROJECT_DIR SITE_ENV
 case "${1:-}" in
     all|preflight|status) ;;
-    *) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
 set -a       # the settings of the site file must reach Python
 # shellcheck source=/dev/null

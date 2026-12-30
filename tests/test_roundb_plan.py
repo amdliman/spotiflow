@@ -35,7 +35,8 @@ from bragg_spotiflow.roundb.settings import (
 )
 
 MIXED = PROJECT_ROOT / "configs" / "roundb_mixed.yaml"
-ENVIRONMENT = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
+HERE = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
+ENVIRONMENT = HERE | {"GPU_QOS": "shared", "CPU_QOS": "regular"}                       # the unattended chain
 ROUTES = {"candidate formation": ("supported", "weak"), "candidate ranking": ("supported", "weak"),
           "bright errors": ("unsupported", "bright"), "set detector": ("unresolved", "weak"),
           "subpixel refinement": ("supported", "localization")}
@@ -449,15 +450,34 @@ def test_one_gpu_job_serves_all_stages_and_the_head_part_only_where_needed(b: Ro
     gpu, post = slurm.sent()
     assert "-A test_g -C gpu&hbm40g -q shared --gpus=1 -c 32" in gpu and "--stages context" in gpu
     assert "--dependency=afterok:1001 --kill-on-invalid-dep=yes" in post and "roundb_cpu.sbatch post" in post
-    assert "-C cpu -q debug -c 128 -t 00:30:00" in post                      # short CPU jobs avoid the shared nodes
+    assert "-C cpu -q regular -c 128 -t 00:30:00" in post
     assert all("--no-requeue" in x and "array" not in x and "sfb7" not in x for x in (gpu, post))
     other = tiny_roundb(b.root.parent / "second")
     round_a(other)
     run(other, ["refine", "context", "ranking"], hours=4)
     prepare, gpu, post = slurm.sent()[2:]
     assert "roundb_cpu.sbatch prepare" in prepare and "--dependency=afterok:1003" in gpu
-    assert "-C cpu -q shared -c 64 -t 00:45:00" in prepare
+    assert "-C cpu -q regular -c 64 -t 00:45:00" in prepare
     assert "--stages refine,context,ranking" in gpu and "--dependency=afterok:1004" in post
+
+
+def test_by_default_the_jobs_run_here_one_after_another(b: RoundB, slurm: Slurm) -> None:
+    assert L.launch(b, "all", ["context"], environment=HERE) == ["1001", "1002"]
+    gpu, post = slurm.sent()
+    assert gpu.startswith("-n1 --immediate=") and "-q shared_interactive --gpus=1 -c 32" in gpu
+    assert "-C cpu -q shared_interactive -c 128 -t 00:30:00" in post and "roundb_cpu.sbatch post" in post
+    assert not any(x in y for x in ("--dependency", "--no-requeue", "debug") for y in (gpu, post))
+    assert len((slurm.root / "tested").read_text().splitlines()) == 2
+    with pytest.raises(Refused, match="must both be interactive"):
+        L.foreground({"CPU_QOS": "regular"})
+
+
+def test_a_failed_job_in_the_foreground_stops_the_rest(b: RoundB, slurm: Slurm) -> None:
+    slurm.set("fail", "roundb_gpu")
+    with pytest.raises(Refused, match="exit code 3"):
+        L.launch(b, "all", ["context"], environment=HERE)
+    assert len(slurm.sent()) == 1
+    assert B.balance(b.s.layout.budget, 14400, B.Scheduler())["reserved"] > 0          # until Slurm accounts for it
 
 
 def test_the_request_is_the_forecast_and_not_the_ceiling(b: RoundB, slurm: Slurm) -> None:
