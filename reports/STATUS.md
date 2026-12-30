@@ -1,10 +1,94 @@
-# Project record — Rotated study: which detector for zone and free views (`sf-bragg-rotated-v1`)
+# Project record — Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-v2`, revision 3)
 
-Stage: **both runs are implemented, checked and published on `round-b` for an independent review (2026-12-29). Nothing was
-submitted, no production fit exists and no test or withheld array was opened. The launch of Run 1 waits for the review and the PI.**
+Stage: **revision 3 is implemented, tested and published on `round-b` for an independent review (2026-12-29). Nothing was
+submitted, no production fit exists, and no validation, test or withheld array was opened. The launch of Run 1 waits for the PI.**
+
+Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3 (commit `e4ab519`). Usage: README, *Rotated study*. Checks and evidence:
+`reports/sf-bragg-rotated-preflight.md`. Revision 2 (`sf-bragg-rotated-v1`) never ran; its record follows below.
+
+## Stage definition
+
+- **Hypotheses.** On zone (Z) and free (F) views a set of center queries finds more Bragg disks than the heatmap of a continued Spotiflow, if
+  both keep the same trainable flow head; diffusion adds to ordinary center refinement; contrastive training adds to diffusion; the
+  selected system beats the released FCU-Net.
+- **Physical assumptions and units.** 256 x 256 frames, beam at (128, 128), semiangles 1, 2 and 4 mrad, 25 thicknesses from 20
+  to 500 Å, A8 labels from the three `dataPots` planes, distances in detector pixels. No unrotated array is read.
+- **Baselines.** Spotiflow continued from the same shared fit, the ordinary set detector, and the released FCU-Net.
+- **Acceptance (validation, seeds 0 and 1, paired whole-family bootstrap, 2,000 draws, seed 0).** Recall of all accepted sites after the
+  flow, within 2 px at 50 counted false positives per frame, Z and F equal: at least +2 points, both seeds above zero, lower
+  bound above zero; visible and bright true-site recall not below -1 point; no more bright false positives per frame.
+- **Data.** 214 training parents in 210 families; 37 validation families with 2,775 Z and 2,775 F frames. Run 2 opens the
+  historical test families only after the PI's phrase. Withheld and head families stay closed.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`, as in Round B.
+
+## PI decisions (2026-12-29, revision 3)
+
+1. The three center detectors keep and train the flow head of Spotiflow. Every learned system is saved before and after the flow.
+2. 8 GPU-hours in total on the Round B ledger and up to 60 minutes per CPU step. The extra time goes to longer matched training.
+3. The own-probe check of FCU-Net is decided by 1 and 2 mrad. 4 mrad is measured and shown.
+4. The A8 training cache was rebuilt as separate maintenance. All 11 array hashes, the counts and the frame order match both historical
+   records. The damaged copy is kept. Details: `reports/sf-bragg-rotated-preflight/a8_cache_incident.md`.
+
+## Cost forecast
+
+Ceiling 8.0 GPU-hours on the Round B ledger; 0.64 used, 7.36 left. The job times every system first and then takes the longest schedule
+that fits together with Run 2.
+
+| Shared + further passes | Center price per update | Expected | With 20% margin and reserve |
+|---|---|---|---|
+| **4 + 8** (likely) | 0.32 / 0.30 / 0.34 s | **5.5 h** | **6.7 h** |
+| **4 + 7** (likely) | 0.35 / 0.35 / 0.40 s | **5.4 h** | **6.6 h** |
+| 4 + 5 | 0.46 / 0.43 / 0.49 s | 4.8 h | 5.9 h |
+| 4 + 4 | 0.60 / 0.64 / 0.66 s | 5.1 h | 6.2 h |
+| Run 2, afterwards | | 0.20 h | 0.29 h |
+
+- **Basis.** Prices of the shared login GPU with the flow head, rebuilt from undisturbed operations and scaled by Spotiflow (0.113 s in job
+  64075300). The center detectors were never timed on a free production GPU.
+- **If the estimate is wrong.** Up to about 1.0 s per center update a schedule still fits together with Run 2. From about 1.07 s nothing fits, and
+  the job stops after its timing with exit code 76.
+- **CPU.** One node for 10 to 20 min before and 10 to 25 min after the GPU work, projected from the rehearsal. Limit 60 min each.
+- **Sessions.** Two GPU sessions of at most four hours. Calculation: `reports/sf-bragg-rotated-preflight/revision3/timing.md`.
+
+## Concerns
+
+1. **GPU price.** An estimate until the job has timed itself. It decides the length of training, not the design.
+2. **Change of session.** The second GPU session was tested with a fake scheduler and interrupted synthetic runs, not with real Slurm jobs. The
+   terminal must stay open (`tmux`). If it closes, the same command goes on from the saved state.
+3. **Two seeds and one short schedule.** The result says what pays off after common training for a few passes. It cannot name the best possible
+   architecture.
+4. **Common flow loss.** The matched Spotiflow differs from that of earlier rounds: its flow loss is weighted by the target heatmap alone. This makes
+   the four systems comparable, but its numbers are not a repetition of Round 7.
+5. **Reduced number formats.** bfloat16 in the query attention and TF32 in the convolutions change single updates by 2 to 3%. The effect on
+   a full training is not known. `reports/sf-bragg-rotated-preflight/revision3/precision.md`
+6. **FCU-Net.** If one of its input checks fails in the preparation, comparisons with it stay unresolved. All other results are untouched.
+7. **Run 2 evidence.** The historical test families were scored in earlier rounds with other models. They are new to these systems but not
+   untouched.
+8. **Garbled table in the brief.** Two rows of Section 4 are damaged. The reading is stated in the preflight page and needs the reviewer's eye.
+
+## Handoff
+
+- **Implementation.** Branch `round-b`, on top of `e4ab519`: "Keep every synthetic write of the tests in temporary folders", "Add the
+  maintenance script that rebuilt the A8 training cache", "Run the rotated and Round B launchers in the interactive QOS" (the change the PI asked for
+  after revision 2, until now uncommitted), and "Implement revision 3 of the rotated study", which contains this record. Outcome: Run 1 and Run 2 are
+  complete, from the census to the report. Models, losses and results of earlier rounds are unchanged.
+- **Static validation.** `ruff check` and `bash -n` pass. `compare --preflight` on 2026-12-29: Slurm accepts the three requests without creating a
+  job, in the interactive and in the unattended form. `confirm` is refused, because Run 1 has no frozen manifest.
+- **Runtime testing.** 1,201 tests passed on the final code and none failed; 16 were still running at this commit (listed in the
+  preflight page). Run 1 ran end to end on synthetic patterns. Run 1 ran through on six real training parents, up to the report. Evidence:
+  `reports/sf-bragg-rotated-preflight.md`. Not run: any update on a free production GPU, the full data size, a real Slurm limit or change of session.
+- **Scientific validation.** Pending. No hypothesis has been tested.
+- **PI approval.** Approved on 2026-12-29: revision 3 with all its corrections, the A8 cache repair, 8 GPU-hours and 60 minutes per CPU step, commit
+  and push to `round-b`. Not approved: any submission by the agent, access to test or withheld arrays, a merge into `main`.
+- **Next authorized action.** The independent review of `round-b`. After it the PI starts Run 1 in this checkout, inside `tmux`:
+  `bash slurm/launch_rotated.sh compare`. None for the agent until the PI has decided. Run 2 stays closed until the PI gives its phrase.
+
+# Project record — Rotated study, revision 2 (`sf-bragg-rotated-v1`): superseded, never ran
+
+Stage: **history. Revision 3 above replaces this design, its budget and its next step. No job of revision 2 was submitted and no production fit
+exists.** The text below is the record of 2026-12-29 before the PI's decisions on revision 3; its open decisions are settled there.
 
 Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 2 (commit `8125dc7`). Usage: README, *Rotated study*. Checks and evidence for
-the review: `reports/sf-bragg-rotated-preflight.md`.
+the review: `reports/sf-bragg-rotated-preflight/revision2.md`.
 
 ## Stage definition
 
@@ -86,8 +170,7 @@ Ceiling 4.0 GPU-hours on the Round B ledger; 0.64 used, 3.36 left. The job times
   and every code digest are unchanged. `GPU_QOS=shared CPU_QOS=regular` keeps the unattended chain. Outcome: the launcher tests of
   Rounds 6, 7, B and of this study pass, and Slurm accepts the three requests (`--preflight`). Not run: a real `srun` job. Slurm's
   signal 150 s before the limit exists only in the chain; the GPU job still stops itself 180 s before the limit.
-- **Next authorized action.** The independent review of `round-b`. None for the agent until the PI has decided on its findings, on
-  `fcunet.probe_angles` (concern 1) and on the launch. The PI starts Run 1 with `bash slurm/launch_rotated.sh compare` in this checkout, inside `tmux`.
+- **Next authorized action.** None. See the record of revision 3 above.
 
 # Project record — Round B: controlled follow-ups to Round 7 (`sf-bragg-roundb`)
 

@@ -1,5 +1,7 @@
 # GPU time: measurements and budget
 
+> **Written for revision 2** (4 GPU-hours, center detectors without a flow head). Current numbers: `revision3/timing.md`.
+
 **Result.** The likely schedule is 2 shared + 3 further passes: 2.3 GPU-hours expected, 2.8 with margin and reserve. 3.36 of 4 GPU-hours are
 left, so Run 2 (0.20, with margin 0.29) still fits. **No center detector was ever timed on a free production GPU.** The forecast rests on
 a reconstruction on a shared login GPU, scaled with Spotiflow. Therefore the GPU job times every system before its first fit, chooses the

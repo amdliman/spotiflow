@@ -145,7 +145,8 @@ def test_published_blocks_are_found_by_content() -> None:
     assert locate_block(values, block) == []
 
 
-def test_forbidden_folders_cannot_be_opened(tmp_path: Path) -> None:
+def test_forbidden_folders_cannot_be_opened(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BRAGG_SPOTIFLOW_RUNS", str(tmp_path / "runs"))    # no child process sees the real runs
     (tmp_path / "scratch").mkdir()
     (tmp_path / "scratch" / "x").write_text("x")
     (tmp_path / "link").symlink_to(tmp_path / "scratch" / "x")

@@ -1,5 +1,9 @@
 # The failing Round 7 test
 
+> **Fixed on 2026-12-29** as proposed at the end of this page: `make_smoke` links the model cache into the temporary runs folder, so the
+> package shortens its path in every checkout. The path check of the export is unchanged, and so is every hashed file of Round 7. In a clone
+> with a different name the test passes without any setting: 3 passed in 993 s. The rest of this page describes the state before.
+
 **Result.** `tests/test_round7_miniature.py` fails in this checkout (3 errors), because a path check depends on the name of the
 checkout folder. The numbers of Round 7 are not involved. The failure is older than this study, and no file it uses was changed.
 The other 184 Round 7 tests pass.

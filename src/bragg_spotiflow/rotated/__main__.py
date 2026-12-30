@@ -15,7 +15,7 @@ import sys
 import time
 
 from bragg_spotiflow.rotated.guard import ClosedData
-from bragg_spotiflow.rotated.settings import MODES, Study, load_study
+from bragg_spotiflow.rotated.settings import MODES, Study, gpu_limit, load_study
 from bragg_spotiflow.round7.budget import BudgetError
 from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.round7.launch import Refused
@@ -26,11 +26,11 @@ def run_gpu(s: Study, device: str, hours: str | None) -> int:
 
     .. code-block:: python
 
-        run_gpu(load_study(), "cuda", "4")
+        run_gpu(load_study(), "cuda", "8")
     """
     from bragg_spotiflow.roundb import budget as B
 
-    cap = B.cap_seconds(hours, float(s.cfg["resources"]["gpu_hours_ceiling"]))
+    cap = B.cap_seconds(hours, gpu_limit(s.cfg["resources"]["gpu_hours_ceiling"]))
     if s.cfg.get("smoke") and not os.environ.get(B.TOKEN):
         start = time.time()
         grant = {"start": start, "deadline": start + cap, "cap": cap, "charged_before": 0.0, "job": "synthetic",

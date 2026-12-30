@@ -1,12 +1,16 @@
 """From ranked lists to paired effects: the FCU-Net recipe, cutoffs, family resamples and the five-row scorecard.
 
+Every learned system has two lists of the same candidates: ``ordinary`` holds the positions after the flow, which are
+the deployed ones, and ``ordinary-raw`` those before it. The cutoffs come from the refined list and are used for both.
+FCU-Net has one list. All nine are matched within 2, 1 and 0.5 px.
+
 Seeds are never pooled. The zone and the free view count equally, then the two seeds. The one FCU-Net result is paired
 with each learned seed. All systems, seeds, views and quantities share the same family resamples.
 
 .. code-block:: python
 
     recipe = choose_recipe(s, recipe_rows(s, t, maxima, pool))
-    record = score_result(s, "ordinary", 0, table, pool)
+    record = score_result(s, "ordinary", 0, table, pool)["lists"]["ordinary-raw"]
     draw_all(s, results, choices, workers); effects(load_all(s, results), CONTRASTS, seeds)
 """
 
@@ -24,7 +28,9 @@ import pandas as pd
 from bragg_spotiflow.metrics import bootstrap_multiplicity
 from bragg_spotiflow.rotated import tables as T
 from bragg_spotiflow.rotated.decide import BASE, FCUNET, effect
-from bragg_spotiflow.rotated.settings import FITTED, KINDS, Study
+from bragg_spotiflow.rotated.positions import view
+from bragg_spotiflow.rotated.settings import FITTED, KINDS, RAW, Study
+from bragg_spotiflow.round5.curves import pair_groups
 from bragg_spotiflow.round5.scoring import SplitTables
 from bragg_spotiflow.round7 import scoring as S7
 from bragg_spotiflow.round7.census import ANGLES, write_table
@@ -34,23 +40,46 @@ from bragg_spotiflow.train import decode_pool
 EVENTS = ["frame", "logit", "status", "ref", "dist", "bright", "brightest", "bright_C", "valid_I"]
 AT_RECALL = ("fp", "undefined_fp", "bright_fp", "brightest_fp", "bright_C_fp", "weak", "visible", "visible_weak",
              "bright_ref", "strong_quarter")
-FEW = ("all", "weak", "visible", "pair_primary")
+FEW = ("all", "weak", "visible", "pair_primary", "pair_all")              # also at the stricter matching radii
+SOURCE = {v: k for k, v in RAW.items()}                                    # system behind a raw list
 PAIRED = {"ZF": KINDS} | {f"ZF_{a}": tuple(f"{k}_{a}" for k in KINDS) for a in ANGLES}
 
 
+def lists_of(results: Sequence[tuple[str, int]]) -> list[tuple[str, int]]:
+    """The scored lists of some results: all deployed lists, then the raw lists of the learned systems.
+
+    .. code-block:: python
+
+        lists_of([("ordinary", 0), ("fcunet", 0)])        # [..., ('ordinary-raw', 0)]
+    """
+    return [*results, *((RAW[k], seed) for k, seed in results if k in RAW)]
+
+
+def radius_name(s: Study, radius: float) -> str:
+    """Ending of the quantities and files of a stricter matching radius; empty for the main one.
+
+    .. code-block:: python
+
+        radius_name(s, 0.5), radius_name(s, 2.0)        # ('_0.5px', '')
+    """
+    return "" if float(radius) == float(s.cfg["evaluation"]["match_px"]) else f"_{radius:g}px"
+
+
 def paths(s: Study, system: str, seed: int) -> dict[str, Path]:
-    """Files of one scored list. The proposals and events have the names that the recount reads.
+    """Files of one scored list, with its events for every radius (``events``, ``events_1px``, ``events_0.5px``). The
+    proposals and events have the names that the recount reads; a raw list shares the proposals of its system.
 
     .. code-block:: python
 
         paths(s, "fcunet", 0)["events"].name        # 'fcunet-s0_primary.parquet'
     """
     name = f"{fit_name(system, seed)}_primary"
-    return {"events": s.layout.matches / f"{name}.parquet", "events_1px": s.layout.matches / f"{name}_1px.parquet",
+    ends = [radius_name(s, r) for r in s.cfg["evaluation"]["radii_px"]]
+    return {**{f"events{x}": s.layout.matches / f"{name}{x}.parquet" for x in ends},
             "sites": s.layout.matches / f"{name}_sites.parquet", "draws": s.layout.scored / "draws" / f"{name}.npz",
             "points": s.layout.scored / "draws" / f"{name}_points.parquet",
             "curves": s.layout.scored / "draws" / f"{name}_curves.parquet",
-            "proposals": s.layout.proposals / f"{name}.parquet"}
+            "proposals": s.layout.proposals / f"{fit_name(SOURCE.get(system, system), seed)}_primary.parquet"}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -100,21 +129,43 @@ def choose_recipe(s: Study, rows: pd.DataFrame) -> dict[str, Any]:
 
 def score_result(s: Study, system: str, seed: int, table: pd.DataFrame, pool: Executor | None,
                  cutoffs: Mapping[str, float] | None = None) -> dict[str, Any]:
-    """Match a list at 2 and 1 px and write its events, its counts at the cutoff of each view and its site outcomes.
+    """Score the deployed list of a result and, for a learned system, the same candidates before the flow.
 
-    Run 1 derives the cutoffs from the list; Run 2 passes the frozen ones.
+    Run 1 derives the cutoffs from the deployed list; Run 2 passes the frozen ones. The raw list always uses those of
+    the deployed list, and the brightness that was measured once at the common anchors.
 
     .. code-block:: python
 
-        score_result(s, "ordinary", 0, pd.read_parquet(path), pool)["cutoffs"]["Z"]
+        score_result(s, "ordinary", 0, pd.read_parquet(path), pool)["lists"]["ordinary"]["cutoffs"]["Z"]
     """
-    e, t, p = s.cfg["evaluation"], T.load_tables(s), paths(s, system, seed)
-    budget, one, use = float(e["budget"]), np.ones((1, t.ctx.n_families)), T.scopes(t)
-    labels = {"system": system, "seed": int(seed)}
+    t, e = T.load_tables(s), s.cfg["evaluation"]
     table = T.measured(s, t, table, pool)
-    ev = T.match_list(s, t, table, float(e["match_px"]), pool)
-    write_table(p["events"], ev)
-    write_table(p["events_1px"], T.match_list(s, t, table, float(e["strict_match_px"]), pool))
+    record, refined = score_list(s, t, system, seed, table, pool, cutoffs)
+    out: dict[str, Any] = {"lists": {system: record}, "flow": []}
+    if system not in RAW:
+        return out
+    out["lists"][RAW[system]], raw = score_list(s, t, RAW[system], seed, view(table, "raw"), pool, record["cutoffs"])
+    out["flow"] = [x for r in e["radii_px"] for x in T.flow_rows(t, raw[r], refined[r], record["cutoffs"], float(r),
+                                                                 e["pair_main_px"], system=system, seed=int(seed))]
+    return out
+
+
+def score_list(s: Study, t: SplitTables, system: str, seed: int, table: pd.DataFrame, pool: Executor | None,
+               cutoffs: Mapping[str, float] | None) -> tuple[dict[str, Any], dict[float, pd.DataFrame]]:
+    """Match one list at every radius and write its events, its counts at the cutoff of each view and its site
+    outcomes; returns the record and the events by radius.
+
+    .. code-block:: python
+
+        score_list(s, t, "ordinary", 0, measured_table, pool, None)[0]["recall_at_budget"]["Z"]
+    """
+    e, p = s.cfg["evaluation"], paths(s, system, seed)
+    budget, one, use = float(e["budget"]), np.ones((1, t.ctx.n_families)), T.scopes(t)
+    labels, events = {"system": system, "seed": int(seed)}, {}
+    for radius in e["radii_px"]:
+        events[radius] = T.match_list(s, t, table, float(radius), pool)
+        write_table(p[f"events{radius_name(s, radius)}"], events[radius])
+    ev = events[e["match_px"]]
     curves = {k: T.Ranked.build(s, t, ev, mask) for k, mask in use.items()}
     real = {k: curves[k].real_cutoff(budget) for k in KINDS}
     chosen = {k: real[k]["cutoff"] for k in KINDS} if cutoffs is None else {k: float(cutoffs[k]) for k in KINDS}
@@ -129,7 +180,7 @@ def score_result(s: Study, system: str, seed: int, table: pd.DataFrame, pool: Ex
     return {**labels, "cutoffs": chosen, "best_on_this_run": real, "counts": counts, "errors": errors,
             "recall_at_budget": {k: float(curves[k].at_budget(one, budget)["all"][0]) for k in KINDS},
             "proposals": len(table), "kept_per_frame": float(per_frame.mean()),
-            "frames_without_detections": int((per_frame == 0).sum())}
+            "frames_without_detections": int((per_frame == 0).sum())}, events
 
 
 def rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed: int) -> list[dict[str, Any]]:
@@ -155,6 +206,28 @@ def rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed: int
     return out.assign(system=system, seed=int(seed), base_seed=int(base_seed)).to_dict("records")
 
 
+def pair_rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed: int) -> list[dict[str, Any]]:
+    """Close pairs that a system resolves and Spotiflow of the paired seed does not, and the reverse, at their real
+    cutoffs, by separation, view and angle. Both errors must lie within the smaller of 2 px and half the separation.
+
+    .. code-block:: python
+
+        pair_rescue_rows(s, t, "ordinary", 0, 0)[0]["rescues"]
+    """
+    e, p = s.cfg["evaluation"], t.ctx.pairs
+    own, base = (T.pair_found(t, pd.read_parquet(paths(s, *k)["sites"], columns=["distance"])["distance"].to_numpy(),
+                              float(e["match_px"])) for k in ((system, seed), (BASE, base_seed)))
+    d, frame, out = p["separation_px"].to_numpy(), p["frame"].to_numpy(), []
+    for name, (low, high) in pair_groups(e["pair_edges_px"], e["pair_main_px"]).items():
+        near = (d >= low) & (d < high)
+        for scope, use in T.scopes(t).items():
+            here = use[frame] & near
+            out.append({"group": name, "scope": scope, "pairs": int(here.sum()), "both": int((here & own & base).sum()),
+                        "rescues": int((here & own & ~base).sum()), "losses": int((here & ~own & base).sum()),
+                        "system": system, "seed": int(seed), "base_seed": int(base_seed)})
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Family resamples
 # ---------------------------------------------------------------------------------------------------------------------
@@ -177,7 +250,7 @@ def draw_task(job: tuple[Study, str, int, str, float, float]
     """All quantities ``<group>@<point>|<scope>`` of one list in one scope over the family rows, its point table, and
     for a whole view its curve up to twice the budget.
 
-    Points: ``10``, ``25`` and ``50`` counted false positives per frame, ``50_1px`` with 1 px matching, ``recall`` at
+    Points: ``50`` counted false positives per frame, ``50_1px`` and ``50_0.5px`` with stricter matching, ``recall`` at
     the common recall of the view and ``cutoff`` for the real list. ``ap`` and ``irap`` have no point.
 
     .. code-block:: python
@@ -200,11 +273,20 @@ def draw_task(job: tuple[Study, str, int, str, float, float]
                          scope=scope, radius_px=float(e["match_px"]))
     curve = S7.curve_rows(r.c, 2 * budget, 200, system=system, seed=int(seed), scope=scope) if main else None
     del ev, r
-    if main:
-        near = T.Ranked.build(s, t, pd.read_parquet(p["events_1px"], columns=EVENTS), use,
-                              float(e["strict_match_px"]))
-        out |= {f"{k}@{budget:g}_1px": v for k, v in near.at_budget(m, budget, FEW).items() if k in FEW}
+    for radius in e["radii_px"]:
+        end = radius_name(s, radius)
+        if not end:
+            continue
+        near = T.Ranked.build(s, t, pd.read_parquet(p[f"events{end}"], columns=EVENTS), use, float(radius))
+        out |= {f"{k}@{budget:g}{end}": v for k, v in near.at_budget(m, budget, FEW).items() if k in FEW}
+        rows += T.ranked_rows(near, e["fp_marks"], None, s.r7["evaluation"], FEW, system=system, seed=int(seed),
+                              scope=scope, radius_px=float(radius))
     return {f"{k}|{scope}": np.asarray(v, np.float64) for k, v in out.items()}, rows, curve
+
+
+def _cutoff(cutoffs: Mapping[str, Mapping[str, float]], system: str, seed: int, kind: str) -> float:
+    """The frozen cutoff of a list; a raw list has that of its system."""
+    return float(cutoffs[fit_name(SOURCE.get(system, system), seed)][kind])
 
 
 def draw_all(s: Study, results: Sequence[tuple[str, int]], cutoffs: Mapping[str, Mapping[str, float]],
@@ -213,11 +295,11 @@ def draw_all(s: Study, results: Sequence[tuple[str, int]], cutoffs: Mapping[str,
 
     .. code-block:: python
 
-        draw_all(s, [("ordinary", 0), ("fcunet", 0)], choices["cutoffs"], choices["targets"], 64)
+        draw_all(s, [("ordinary", 0), ("ordinary-raw", 0)], choices["cutoffs"], choices["targets"], 64)
     """
     names = list(T.scopes(T.load_tables(s)))
     # The large scopes come first, so that no worker starts one at the end.
-    jobs = sorted(((s, system, seed, scope, float(cutoffs[fit_name(system, seed)][scope[0]]), float(targets[scope[0]]))
+    jobs = sorted(((s, system, seed, scope, _cutoff(cutoffs, system, seed, scope[0]), float(targets[scope[0]]))
                    for system, seed in results for scope in names), key=lambda j: len(j[3]))
     with decode_pool(min(workers, len(jobs))) as pool:
         parts = list(pool.map(draw_task, jobs))
@@ -293,6 +375,10 @@ def effect_table(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], contra
     return pd.DataFrame(rows)
 
 
+FLOW_CARD = {"recall": "all@50", "recall_1px": "all@50_1px", "recall_0.5px": "all@50_0.5px", "weak_recall": "weak@50",
+             "visible_recall": "visible@50", "pair_recall": "pair_primary@50", "pair_recall_1px": "pair_primary@50_1px",
+             "recall_at_cutoff": "all@cutoff", "precision": "precision@cutoff", "bright_fp": "bright_fp@50",
+             "count_ap": "ap", "ir_ap": "irap"}
 SCORECARD = {"recall": "all@50", "weak_recall": "weak@50", "visible_recall": "visible@50",
              "precision": "precision@cutoff", "recall_at_cutoff": "all@cutoff", "f1": "f1@cutoff",
              "count_ap": "ap", "strength_recall": "strength@50", "ir_ap": "irap", "bright_fp": "bright_fp@50"}
@@ -324,5 +410,25 @@ def scorecard(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], latency: 
     return pd.DataFrame(rows)
 
 
-__all__ = ["AT_RECALL", "SCORECARD", "choose_recipe", "draw_all", "draw_task", "effect_table", "family_rows",
-           "load_draws", "paths", "recipe_rows", "rescue_rows", "score_result", "scorecard", "seed_effects"]
+def flow_card(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]]) -> pd.DataFrame:
+    """Every main value of each learned system before and after the flow, with the paired pointwise interval.
+
+    .. code-block:: python
+
+        flow_card(draws).query("quantity == 'recall_0.5px'")[["system", "raw", "refined", "delta", "low", "high"]]
+    """
+    rows = []
+    for system, raw in RAW.items():
+        for name, quantity in FLOW_CARD.items() if system in draws else ():
+            key = f"{quantity}|ZF"
+            e = effect(seed_effects(draws, system, raw, key))
+            rows.append({"system": system, "quantity": name, "raw": float(np.mean([d[key][0] for d in draws[raw]])),
+                         "refined": float(np.mean([d[key][0] for d in draws[system]])),
+                         **{f"effect_seed{k}": v for k, v in enumerate(e["seeds"])},
+                         **{k: e[k] for k in ("delta", "low", "high", "valid", "draws")}})
+    return pd.DataFrame(rows)
+
+
+__all__ = ["AT_RECALL", "FLOW_CARD", "SCORECARD", "choose_recipe", "draw_all", "draw_task", "effect_table",
+           "family_rows", "flow_card", "lists_of", "load_draws", "pair_rescue_rows", "paths", "radius_name",
+           "recipe_rows", "rescue_rows", "score_list", "score_result", "scorecard", "seed_effects"]

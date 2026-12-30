@@ -117,7 +117,8 @@ def test_the_two_random_streams_and_summaries_agree() -> None:
     assert a["valid"] == 1999
 
 
-def test_the_reference_loads_no_network_library() -> None:
+def test_the_reference_loads_no_network_library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BRAGG_SPOTIFLOW_RUNS", str(tmp_path))             # no child process sees the real runs
     code = ("import sys, bragg_spotiflow.round7.recount, bragg_spotiflow.round7.reference; "
             "assert not {'torch', 'spotiflow'} & set(sys.modules), 'torch'")
     subprocess.run([sys.executable, "-c", code], check=True, timeout=100)

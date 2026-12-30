@@ -1,7 +1,8 @@
 """Predictions of the fitted systems on the scored frames, and what a prediction costs.
 
-Spotiflow is decoded by :func:`bragg_spotiflow.round7.predict.write_proposals`, a center detector by the writer of
-Round B; both tables have the same form and the same 2 px suppression. Scores are raw logits. Nothing is thresholded.
+Every learned system gives one list of candidates with a raw and a refined position (:mod:`.positions`) and one 2 px
+suppression from the raw positions. The maxima of Spotiflow come from the writer of Round 7, which also reads the flow
+at each of them. Scores are raw logits. Nothing is thresholded.
 
 .. code-block:: python
 
@@ -13,23 +14,24 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Sequence
-from concurrent.futures import Executor
-from dataclasses import dataclass
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import torch
 
 from bragg_spotiflow.inputs import log_window
 from bragg_spotiflow.rotated.arms import CenterArm, make_arm
+from bragg_spotiflow.rotated.positions import complete, map_table, query_table, query_tables, statistics
 from bragg_spotiflow.rotated.settings import CENTERS, Study
 from bragg_spotiflow.rotated.training import Arm, load_state, queries
+from bragg_spotiflow.round2.training import atomic_parquet
+from bragg_spotiflow.round3.maxima import concat_frames
 from bragg_spotiflow.round7.arrays import Part
-from bragg_spotiflow.round7.predict import decode_frame, proposals_path, write_proposals
-from bragg_spotiflow.roundb.arms import center_table
+from bragg_spotiflow.round7.predict import BATCH, proposals_path, write_proposals
 from bragg_spotiflow.roundb.headpart import alphas_of
-from bragg_spotiflow.roundb.infer import write_centers
 
 
 def load_arm(s: Study, system: str, seed: int, device: str) -> Arm:
@@ -48,34 +50,57 @@ def load_arm(s: Study, system: str, seed: int, device: str) -> Arm:
     return arm
 
 
-@dataclass
-class _Named:
-    """A center detector that is asked by frame number, as the writer of Round B does, and answers by frame ID."""
-
-    arm: CenterArm
-    names: np.ndarray
-
-    @property
-    def queries(self) -> int:
-        return self.arm.queries
-
-    def predict(self, x: torch.Tensor, angle: torch.Tensor, rows: Sequence[int]) -> tuple[torch.Tensor, torch.Tensor]:
-        return self.arm.predict(x, angle, self.names[rows].tolist())
-
-
 def write_predictions(s: Study, arm: Arm, part: Part, device: str, pool: Executor | None, path: Path
                       ) -> dict[str, Any]:
-    """All proposals of a system on a part in ranked form; the diffusion detectors use start 0.
+    """All candidates of a system on a part in ranked form; the diffusion detectors use start 0.
+
+    The record counts the candidates, why the flow of some was not used, and candidates on the same pixel.
 
     .. code-block:: python
 
-        write_predictions(s, arm, part, "cuda", pool, proposals_path(s, "ordinary", 0, "primary"))["frames"]
+        write_predictions(s, arm, part, "cuda", pool, proposals_path(s, "ordinary", 0, "primary"))["survivors"]
     """
+    limits, alphas = _limits(s), alphas_of(part)
+    path.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(arm, CenterArm):
-        return write_centers(_Named(arm, part.frames["frame_id"].to_numpy(object)), part, device, pool, path)
-    # A part cut to its first frames, as for the timing, still has the windows of all of them.
-    return write_proposals(s, arm.model, part.windows, alphas_of(part), device, pool, path,
-                           positions=np.arange(len(part.frames)))
+        table = concat_frames(_query_lists(arm, part, alphas, limits, device, pool), range(len(alphas)))
+    else:
+        native = path.with_name(f".{path.stem}.native.parquet")
+        # A part cut to its first frames, as for the timing, still has the windows of all of them.
+        write_proposals(s, arm.model, part.windows, alphas, device, pool, native, positions=np.arange(len(alphas)))
+        table = complete(pd.read_parquet(native), alphas, *limits)
+        native.unlink()
+    atomic_parquet(table, path)
+    return {"frames": len(alphas), "queries": getattr(arm, "queries", None),
+            "kept_per_frame": float((table["suppressor_2"] < 0).sum() / len(alphas)), **statistics(table)}
+
+
+def _limits(s: Study) -> tuple[float, float]:
+    """Scale of the flow and the longest accepted offset, in pixels."""
+    return float(s.v2["loss"]["sigma_px"]), float(s.v2["decode"]["max_offset_px"])
+
+
+def _query_lists(arm: CenterArm, part: Part, alphas: np.ndarray, limits: tuple[float, float], device: str,
+                 pool: Executor | None) -> list[dict[str, np.ndarray]]:
+    """The query tables of all frames; batches are read ahead and tables are made beside the network."""
+    names, waiting = part.frames["frame_id"].to_numpy(object), []
+    groups = [np.arange(a, min(a + BATCH, len(alphas))) for a in range(0, len(alphas), BATCH)]
+
+    def read(rows: np.ndarray) -> torch.Tensor:
+        x = torch.from_numpy(np.array(part.windows[rows], np.float32))[:, None]
+        return x.pin_memory() if device.startswith("cuda") else x
+
+    with ThreadPoolExecutor(2) as reader:
+        ahead = [reader.submit(read, g) for g in groups[:3]]
+        for k, rows in enumerate(groups):
+            x = ahead.pop(0).result().to(device, non_blocking=True)
+            if k + 3 < len(groups):
+                ahead.append(reader.submit(read, groups[k + 3]))
+            angle = torch.as_tensor(alphas[rows].astype(np.float32), device=device)
+            out = arm.predict(x, angle, names[rows].tolist())
+            job = (*(v.float().cpu().numpy() for v in out), alphas[rows], *limits)
+            waiting.append(pool.submit(query_tables, job) if pool else query_tables(job))
+    return [t for w in waiting for t in (w.result() if isinstance(w, Future) else w)]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -107,9 +132,8 @@ def decode_one(s: Study, output: Sequence[np.ndarray], i: int, alpha: float) -> 
 
         decode_one(s, output, 0, 4.0)["row"]
     """
-    if len(output) == 2:
-        return center_table(output[0][i], output[1][i], alpha)
-    return decode_frame(output[0][i], alpha, float(s.v2["loss"]["sigma_px"]), float(s.v2["decode"]["max_offset_px"]))
+    own = [v[i] for v in output]
+    return (query_table if len(own) == 3 else map_table)(*own, alpha, *_limits(s))
 
 
 def fitted_latency(s: Study, arm: Arm, part: Part, device: str, positions: np.ndarray, batches: Sequence[int],

@@ -45,7 +45,7 @@ def smoke_config(path: Path = DEFAULT) -> dict[str, Any]:
         "primary_F": 36, "triplets": 8, "dropped": 0, "updates_per_pass": 3}}
     cfg["set"] |= {"width": 32, "layers": 1, "feed_forward": 32}
     cfg["set"]["start_check"]["frames_per_group"] = 4
-    cfg["set"]["contrastive"]["gradient_every"] = 2
+    cfg["training"]["gradient_every"] = 2
     cfg["fcunet"]["panel"] |= {"per_cell": 1, "thicknesses_A": {"Z": [20, 60], "F": [40, 80]}}
     cfg["evaluation"]["bootstrap"]["draws"] = 40
     cfg["panels"]["progress"]["frames"], cfg["panels"]["crowded"] = 2, 8

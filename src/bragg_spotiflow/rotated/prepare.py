@@ -36,11 +36,14 @@ from bragg_spotiflow.round7.prepare import architecture_file, log_step
 STEPS = {"compare": ("census", "integrity", "labels", "inputs", "calibration", "references", "capacity", "schedule",
                      "fcunet-reference", "fcunet-planes"),
          "confirm": ("census", "integrity", "labels", "inputs", "references", "fcunet-planes")}
-FROZEN_CODE = ("census", "prepare", "training", "inference", "fcunet")       # a change here needs a new experiment_id
+FROZEN_CODE = ("census", "prepare", "schedule", "training", "inference", "fcunet")     # a change needs a new experiment
 LARGE = ("labels", "inputs", "fcunet-planes")                                # hashed again beside the GPU work
 DEVIATIONS = ("DiffuDETR and DiffuDINO predict boxes; these are point-detector adaptations of their main ideas",
               "the three center detectors start from a Spotiflow trained on this data, not from random weights",
-              "the four systems of a seed share their first passes, so they show what switching is worth then")
+              "the four systems of a seed share their first passes, so they show what switching is worth then",
+              ("after the fork all four systems train the flow with one common loss that weights pixels by the "
+               "target heatmap; the native Spotiflow loss also weights them by its predicted heatmap, so the matched "
+               "Spotiflow differs from that of earlier rounds in this term"))
 
 
 def protocol_identity(s: Study) -> dict[str, Any]:

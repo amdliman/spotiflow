@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -15,14 +16,24 @@ from bragg_spotiflow.rotated import frozen as Z
 from bragg_spotiflow.rotated import guard as G
 from bragg_spotiflow.rotated import launch as L
 from bragg_spotiflow.rotated import plan as P
-from bragg_spotiflow.rotated.settings import CENTERS, FITTED, Study, check_config, load_study, receipt, write_receipt
+from bragg_spotiflow.rotated.settings import (
+    CENTERS,
+    FITTED,
+    SHARED,
+    Study,
+    check_config,
+    gpu_limit,
+    load_study,
+    receipt,
+    write_receipt,
+)
 from bragg_spotiflow.round7.launch import Refused
 from bragg_spotiflow.roundb import budget as B
 
 HERE = {"GPU_ACCOUNT": "test_g", "SBATCH_ACCOUNT": "test", "USER": "tester"}
 ENVIRONMENT = HERE | {"GPU_QOS": "shared", "CPU_QOS": "regular"}                       # the unattended chain
 COUNTS = {"updates_per_pass": 1002, "compare": 5550, "confirm": 9000}
-USED = 0.64 * 3600
+USED, CAP = 0.64 * 3600, 28800
 PHRASE = "confirm-rotated-test-families"
 
 
@@ -44,13 +55,12 @@ def ledger(s: Study, slurm: Slurm, seconds: float = USED) -> None:  # noqa: F811
     slurm.set("accounts", slurm.finish("77", "sfbb-gpu-0badcafe", "COMPLETED", int(seconds)) + "|0")
 
 
-def measured(s: Study, center: float, spotiflow: float = 0.117) -> None:
+def measured(s: Study, center: float, spotiflow: float = 0.113) -> None:
     """Prices as the GPU job measures them."""
-    cost = P.prices(s)
     write_json(s.layout.root / "timing.json", {
-        "source": "measured", "update": {"spotiflow": spotiflow, **dict.fromkeys(CENTERS, center)},
-        "frame": cost["frame"], "pass_end": 4.0, "setup": 120.0})
-    write_receipt(s, "timing", "training", [s.layout.root / "timing.json"])
+        "source": "measured", "update": {SHARED: spotiflow, "spotiflow": spotiflow, **dict.fromkeys(CENTERS, center)},
+        "frame": P.prices(s)["frame"], "pass_end": dict.fromkeys((SHARED, *FITTED), 12.0), "setup": 122.0})
+    write_receipt(s, "timing", "schedule", [s.layout.root / "timing.json"])
 
 
 def complete(s: Study, units: list[str]) -> None:
@@ -59,7 +69,7 @@ def complete(s: Study, units: list[str]) -> None:
 
 
 def choose(s: Study, plan: tuple[int, int]) -> None:
-    write_receipt(s, "plan", "training", [], {"plan": list(plan)})
+    write_receipt(s, "plan", "schedule", [], {"plan": list(plan)})
 
 
 def run(s: Study, **more: Any) -> list[str]:
@@ -71,7 +81,9 @@ def run(s: Study, **more: Any) -> list[str]:
 
 def test_the_work_of_every_schedule(s: Study) -> None:
     updates = {plan: sum(u.get("updates", 0) for u in P.units(s, plan)) for plan in P.schedules(s)}
-    assert updates == {(4, 4): 40080, (2, 4): 36072, (2, 3): 28056}
+    assert list(updates) == [(4, 8), (4, 7), (4, 6), (4, 5), (4, 4), (2, 4), (2, 3)]          # the order of preference
+    assert list(updates.values()) == [72144, 64128, 56112, 48096, 40080, 36072, 28056]
+    assert [P.limited(s, x) for x in updates] == [False] * 5 + [True] * 2
     names = [u["unit"] for u in P.units(s, (2, 3))]
     assert names[0] == "fcunet-maps" and names[-1] == "latency" and len(names) == 1 + 2 * 9 + 1
     # Whole paired comparisons first: everything of seed 0 comes before seed 1.
@@ -80,18 +92,44 @@ def test_the_work_of_every_schedule(s: Study) -> None:
 
 
 @pytest.mark.parametrize(("center", "plan", "later"), [
-    (0.15, [4, 4], True), (0.265, [2, 4], True), (0.30, [2, 3], True), (0.39, [2, 3], False), (0.50, None, False)])
+    (0.25, [4, 8], True), (0.37, [4, 7], True), (0.42, [4, 6], True), (0.52, [4, 5], True), (0.65, [4, 4], True),
+    (0.745, [2, 4], True), (0.90, [2, 3], True), (1.05, [2, 3], False), (1.20, None, False)])
 def test_the_schedule_follows_from_time_alone(s: Study, center: float, plan: list[int] | None, later: bool) -> None:
     measured(s, center)
-    left = 14400 - USED - 300 - 270                                   # setup and timing have passed
-    choice = P.choose_schedule(s, left)
+    credit = CAP - USED - 300 - 270                                   # setup and timing have passed
+    choice = P.choose_schedule(s, credit)
     assert choice["plan"] == plan and choice["covers_confirmation"] == later
+    needed = [x["needed"] for x in choice["schedules"]]
+    assert needed == sorted(needed, reverse=True) and all(x["sessions"] == 1 for x in choice["schedules"])
     if plan is None:
         assert choice["shortfall_seconds"] > 0
-    elif not later:
+        return
+    if not later:
         assert choice["confirmation_shortfall_seconds"] > 0           # disclosed, but Run 1 stays complete
-    needed = [x["needed"] for x in choice["schedules"]]
-    assert needed == sorted(needed, reverse=True)
+    assert choice["horizons"] == {"shared": 1002 * plan[0], "further": 1002 * plan[1]}
+    assert choice["updates"] == sum(u.get("updates", 0) for u in P.units(s, tuple(plan)))
+    assert choice["limited_evidence"] == (plan in ([2, 4], [2, 3])) and choice["reason"]
+
+
+def test_a_shorter_allocation_costs_a_session_but_does_not_choose_the_schedule(s: Study) -> None:
+    measured(s, 0.33)
+    credit, wall = CAP - USED - 570, 14400 - 270 - 122
+    one, more = P.choose_schedule(s, credit), P.choose_schedule(s, credit, wall)
+    assert one["plan"] == more["plan"] == [4, 8] and (one["sessions"], more["sessions"]) == (1, 2)
+    # The second session pays its setup and its exit reserve from the same credit.
+    assert more["schedules"][0]["needed"] == pytest.approx(one["schedules"][0]["needed"] + 122 + 180)
+    usable = 14400 - 122 - 180
+    assert [P.further_sessions(s, wall + x, wall) for x in (0, 1, usable, usable + 1)] == [0, 1, 1, 2]
+    # Exactly at the edge of the credit the setup of the second session decides.
+    edge = one["schedules"][0]["needed"] + one["confirmation_seconds"] + 100
+    assert P.choose_schedule(s, edge)["plan"] == [4, 8] and P.choose_schedule(s, edge, wall)["plan"] == [4, 7]
+
+
+@pytest.mark.parametrize("value", [0, -1, math.nan, math.inf, 8.01, "9"])
+def test_no_gpu_limit_above_eight_hours_or_without_a_size(value: Any) -> None:
+    with pytest.raises(ValueError):
+        gpu_limit(value)
+    assert gpu_limit(8.0) == 8.0 and gpu_limit("2.5") == 2.5
 
 
 def test_finished_units_and_saved_updates_are_not_paid_twice(s: Study) -> None:
@@ -108,7 +146,8 @@ def test_finished_units_and_saved_updates_are_not_paid_twice(s: Study) -> None:
 @pytest.mark.parametrize(("path", "value", "match"), [
     (("data", "kinds"), ["Z", "F", "U"], "must be Z and F"),
     (("confirmation", "role"), "withheld", "historical test role"),
-    (("resources", "gpu_hours_ceiling"), 5.0, "4 GPU-hours"),
+    (("resources", "gpu_hours_ceiling"), 8.5, "8 GPU-hours|at most 8"),
+    (("resources", "cpu_walltime"), "01:30:00", "60 min"),
     (("evaluation", "bootstrap"), {"draws": 500, "seed": 0}, "2,000 resamples")])
 def test_a_configuration_against_the_brief_is_refused(s: Study, path: tuple[str, str], value: Any, match: str) -> None:
     cfg = s.cfg | {path[0]: s.cfg[path[0]] | {path[1]: value}}
@@ -123,23 +162,88 @@ def test_run_1_is_three_jobs_with_one_gpu_and_asks_for_the_whole_balance(s: Stud
     ledger(s, slurm)
     assert run(s) == ["1001", "1002", "1003"]
     prepare, gpu, post = slurm.sent()
-    assert "-C cpu -q regular -N 1 -c 256 -t 00:30:00" in prepare and "rotated_cpu.sbatch prepare --mode" in prepare
+    assert "-C cpu -q regular -N 1 -c 256 -t 01:00:00" in prepare and "rotated_cpu.sbatch prepare --mode" in prepare
     assert "-A test_g -C gpu&hbm40g -q shared --gpus=1 -c 32" in gpu and "--dependency=afterok:1001" in gpu
     assert "--dependency=afterok:1002 --kill-on-invalid-dep=yes" in post and "post --mode compare" in post
     assert all("--no-requeue" in x and "BRAGG_ROTATED_CONFIG=" in x and "array" not in x for x in (prepare, gpu, post))
-    assert 0 <= 14400 - USED - 300 - walltime(gpu) < 60 and "--gpu-hours 4.000000" in gpu
-    balance = B.balance(s.layout.budget, 14400, B.Scheduler())
-    assert balance["charged"] + balance["reserved"] <= 14400
+    assert 0 <= CAP - USED - 300 - walltime(gpu) < 60 and "--gpu-hours 8.000000" in gpu
+    balance = B.balance(s.layout.budget, CAP, B.Scheduler())
+    assert balance["charged"] + balance["reserved"] <= CAP
 
 
 def test_by_default_the_jobs_run_here_one_after_another(s: Study, slurm: Slurm) -> None:  # noqa: F811
     ledger(s, slurm)
     assert L.launch(s, environment=HERE) == ["1001", "1002", "1003"]
     prepare, gpu, post = slurm.sent()
-    assert "-C cpu -q interactive -N 1 -c 256 -t 00:30:00" in prepare and "rotated_cpu.sbatch prepare --mode" in prepare
+    assert "-C cpu -q interactive -N 1 -c 256 -t 01:00:00" in prepare and "rotated_cpu.sbatch prepare --mode" in prepare
     assert "-A test_g -C gpu&hbm40g -q shared_interactive --gpus=1 -c 32" in gpu and "post --mode compare" in post
+    assert walltime(gpu) == 14400                                      # the limit of this QOS, not the whole balance
     assert all(x.startswith("-n1 --immediate=") and "--dependency" not in x and "debug" not in x
                for x in (prepare, gpu, post))
+
+
+def two_sessions(s: Study, slurm: Slurm, reason: str = "shared-s0 paused at update 9: deadline",  # noqa: F811
+                 following: bool = True, code: int = 75) -> None:
+    """GPU sessions of 14,000 s; the first one ends with ``code`` and leaves the note of a paused job."""
+    (s.layout.accounting).mkdir(parents=True, exist_ok=True)
+    write_json(slurm.root / "note.json", {"job": "1002", "reason": reason, "next_session": following})
+    slurm.write("srun", f"""
+if [[ "$1" == --test-only ]]; then exit 0; fi
+echo "$*" >> "{slurm.root}/sent"; id=$(( 1000 + $(wc -l < "{slurm.root}/sent") ))
+while [[ "$1" != bash ]]; do case "$1" in -J) name=$2 ;; -o) out=$2 ;; esac; shift; done
+out=${{out/\\%x/$name}}; echo ran > "${{out/\\%j/$id}}"
+if [[ "$name" == sfbb-gpu-* ]]; then
+    echo "$id|$name|FAILED|14000|billing=32,cpu=32,gres/gpu=1,node=1||2026-12-28T01:00:00|Unknown|0" \
+        >> "{slurm.root}/accounts"
+    if [[ $id == 1002 ]]; then cp "{slurm.root}/note.json" "{s.layout.accounting}/{P.LAST_PAUSE}"; exit {code}; fi
+fi""")
+
+
+def test_after_four_hours_the_same_command_goes_on_in_another_session(s: Study, slurm: Slurm) -> None:  # noqa: F811
+    ledger(s, slurm)
+    two_sessions(s, slurm)
+    assert L.launch(s, environment=HERE) == ["1001", "1003", "1004"]
+    _, first, second, post = slurm.sent()
+    # The second reservation is a new one and holds only what the ledger left after the final charge of the first.
+    assert walltime(first) == 14400 and 0 <= CAP - USED - 14000 - 300 - walltime(second) < 60 and "post" in post
+    names = [re.search(r"-J (sfbb-gpu-\S+)", x)[1] for x in (first, second)]
+    assert len(set(names)) == 2 and all(f"{B.TOKEN}={n.removeprefix('sfbb-gpu-')}" in x for n, x in zip(
+        names, (first, second), strict=True))
+    balance = B.balance(s.layout.budget, CAP, B.Scheduler())
+    assert balance["charged"] == pytest.approx(USED + 28000, abs=1) and balance["open"] == []
+
+
+@pytest.mark.parametrize(("note", "code", "match"), [
+    ({"reason": "host memory", "following": False}, 75, "stopped: host memory"), ({}, 76, "exit code 76"),
+    ({}, 1, "exit code 1")])
+def test_no_session_follows_a_job_that_stopped_for_another_reason(
+        s: Study, slurm: Slurm, note: dict[str, Any], code: int, match: str) -> None:  # noqa: F811
+    ledger(s, slurm)
+    two_sessions(s, slurm, **note, code=code)
+    with pytest.raises(Refused, match=match):
+        L.launch(s, environment=HERE)
+    assert len(slurm.sent()) == 2
+
+
+def test_no_session_starts_before_the_last_one_is_accounted(s: Study, slurm: Slurm, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+                                                             ) -> None:
+    ledger(s, slurm)
+    monkeypatch.setattr(L, "ACCOUNTING", (2, 0.0))
+    write_json(s.layout.accounting / P.LAST_PAUSE, {"reason": "deadline", "next_session": True})
+    B.reserve(s.layout.budget, "ab12cd34", 14400, CAP)
+    with pytest.raises(Refused, match="no final accounting yet"):
+        L.another_session(s, B.Scheduler(), CAP)
+
+
+@pytest.mark.parametrize(("qos", "seconds"), [
+    ({"GPU_QOS": "shared_interactive"}, 14400), ({"GPU_QOS": "interactive"}, 14400), (ENVIRONMENT, 172800),
+    ({"GPU_QOS": "debug"}, None), ({"GPU_QOS": "shared_debug"}, None), ({"GPU_QOS": "gpu_special"}, None)])
+def test_the_limit_of_every_qos(s: Study, qos: dict[str, str], seconds: int | None) -> None:
+    if seconds is None:
+        with pytest.raises(Refused, match=r"tests only|unknown here"):
+            L.launch(s, environment=HERE | qos)
+    else:
+        assert L.wall_limit(s, qos["GPU_QOS"]) == seconds
 
 
 def test_a_dry_run_and_a_preflight_change_nothing(s: Study, slurm: Slurm, capsys: pytest.CaptureFixture[str]  # noqa: F811
@@ -148,6 +252,9 @@ def test_a_dry_run_and_a_preflight_change_nothing(s: Study, slurm: Slurm, capsys
     before = sorted(p for p in s.layout.root.parent.rglob("*"))
     assert run(s, dry=True) == [] and run(s, preflight=True) == []
     text = capsys.readouterr().out
+    # The CPU jobs name their account even if only the GPU account is known.
+    assert L.launch(s, dry=True, environment={"GPU_ACCOUNT": "test_g", "USER": "tester"}) == []
+    assert capsys.readouterr().out.count("-A test -C cpu -q interactive") == 2
     assert text.count("\nsbatch ") == 3 and "Slurm accepts all 3 requests" in text and "dry run: nothing" in text
     assert slurm.sent() == [] and sorted(p for p in s.layout.root.parent.rglob("*")) == before
 
@@ -158,8 +265,9 @@ def test_nothing_is_sent_beside_active_jobs_or_beyond_the_balance(s: Study, slur
     with pytest.raises(Refused, match="active"):
         run(s)
     slurm.set("queue", "")
-    with pytest.raises(B.BudgetError, match="at most at 4"):
-        run(s, hours=5)
+    for wrong in (8.5, 9, 0, -1, math.nan, math.inf, "x"):
+        with pytest.raises(B.BudgetError):
+            run(s, hours=wrong)
     with pytest.raises(Refused, match="leanest schedule needs"):
         run(s, hours=2)
     assert slurm.sent() == []
@@ -167,20 +275,20 @@ def test_nothing_is_sent_beside_active_jobs_or_beyond_the_balance(s: Study, slur
 
 def test_a_paused_run_resumes_without_its_margin_and_a_finished_one_asks_for_nothing(
         s: Study, slurm: Slurm, capsys: pytest.CaptureFixture[str]) -> None:  # noqa: F811
-    ledger(s, slurm, 12100)                                             # 2,300 s are left, 2,000 can be requested
+    ledger(s, slurm, CAP - 2350)                                        # 2,350 s are left, 2,050 can be requested
     write_json(s.layout.root / "protocol.json", {"identity_sha256": "x"})
     choose(s, (2, 3))
     units = [u["unit"] for u in P.units(s, (2, 3))]
     complete(s, units[:-3])                                             # the last fit, its proposals, the latency
     work = P.forecast(s, (2, 3))
-    assert work["with_margin"] > 2000 > work["expected"] + 180
+    assert work["with_margin"] > 2050 > work["expected"] + 180
     assert run(s) == ["1001", "1002"]
     gpu, post = slurm.sent()
-    assert "--dependency" not in gpu and walltime(gpu) == 1980 and "post" in post
+    assert "--dependency" not in gpu and walltime(gpu) == 2040 and "post" in post
     complete(s, units[-3:])
     write_receipt(s, "report", "export")
     count = len(slurm.sent())
-    slurm.set("accounts", slurm.finish("77", "sfbb-gpu-0badcafe", "COMPLETED", 12100) + "|0", slurm.finish(
+    slurm.set("accounts", slurm.finish("77", "sfbb-gpu-0badcafe", "COMPLETED", CAP - 2350) + "|0", slurm.finish(
         "1001", re.search(r"-J (\S+)", gpu)[1], "COMPLETED", 1200) + "|0")
     assert run(s) == [] and len(slurm.sent()) == count and "complete:" in capsys.readouterr().out
 
@@ -245,7 +353,7 @@ def test_run_2_takes_all_systems_if_they_fit_and_asks_only_for_its_need(frozen_r
 
 def test_a_small_balance_locks_the_minimum(frozen_run: Study, slurm: Slurm) -> None:  # noqa: F811
     full = P.forecast(frozen_run, (0, 0))["with_margin"]
-    ledger(frozen_run, slurm, 14400 - 300 - full + 120)
+    ledger(frozen_run, slurm, CAP - 300 - full + 120)
     run(frozen_run, phrase=PHRASE)
     assert G.authorized(frozen_run)["locked"]["systems"] == ["spotiflow", "ordinary"]
     name = re.search(r"-J (sfbb-gpu-\S+)", slurm.sent()[1])[1]
@@ -258,7 +366,7 @@ def test_a_small_balance_locks_the_minimum(frozen_run: Study, slurm: Slurm) -> N
 
 
 def test_run_1_stays_exploratory_if_not_even_the_minimum_fits(frozen_run: Study, slurm: Slurm) -> None:  # noqa: F811
-    ledger(frozen_run, slurm, 14400 - 400)
+    ledger(frozen_run, slurm, CAP - 400)
     with pytest.raises(Z.Blocked, match="stays exploratory"):
         run(frozen_run, phrase=PHRASE)
     assert slurm.sent() == [] and not (frozen_run.layout.root / G.AUTHORIZATION).exists()
@@ -282,9 +390,9 @@ def test_the_runner_needs_the_reservation_of_the_launcher(s: Study, slurm: Slurm
     token = re.search(r"-J sfbb-gpu-(\S+)", slurm.sent()[1])[1]
     slurm.set("queue", f"1002|sfbb-gpu-{token}|RUNNING")
     with pytest.raises(B.BudgetError, match="needs a Slurm allocation"):
-        B.authorize_runner(s.layout.budget, 14400, B.Scheduler(), {"SLURM_JOB_ID": "1002"}, 180)
+        B.authorize_runner(s.layout.budget, CAP, B.Scheduler(), {"SLURM_JOB_ID": "1002"}, 180)
     with pytest.raises(B.BudgetError, match="no budget reservation"):
-        B.authorize_runner(s.layout.budget, 14400, B.Scheduler(), {"SLURM_JOB_ID": "1002", B.TOKEN: "ffffffff"}, 180)
+        B.authorize_runner(s.layout.budget, CAP, B.Scheduler(), {"SLURM_JOB_ID": "1002", B.TOKEN: "ffffffff"}, 180)
 
 
 def test_both_runs_share_the_ledger_of_round_b(s: Study) -> None:

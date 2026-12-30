@@ -572,51 +572,80 @@ eval "$(python -m bragg_spotiflow.roundb make-smoke <empty folder> --config conf
 Results: `<runs>/<experiment_id>/report.md` and `decisions/<stage>.json`. Beside the decisions the report lists all groups of
 sites per view and angle with their numbers, at the threshold of the angle and at the one of the whole view.
 
-## Rotated study: which detector for zone and free views (`sf-bragg-rotated-v1`)
+## Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-v2`)
 
-Compares five systems on simulated zone (Z) and free (F) views only: the released FCU-Net, a continued Spotiflow, an ordinary
-set detector (DETR), the same with denoising (after DiffuDETR), and that with contrastive training (after DiffuDINO). Brief:
-`prompts/Rotated_Bragg_Detector_Study.md`, revision 2. Settings: `configs/rotated.yaml`; code: `src/bragg_spotiflow/rotated/`.
+Compares five systems on simulated zone (Z) and free (F) views only. Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3
+(revision 2, `sf-bragg-rotated-v1`, never ran). Settings: `configs/rotated.yaml`; code: `src/bragg_spotiflow/rotated/`.
+
+| System | Finds the center with | Final position |
+|---|---|---|
+| `spotiflow` | the heatmap of Spotiflow | flow |
+| `ordinary` | a set of queries on an even grid (DETR) | flow |
+| `diffusion` | queries that start at random and are denoised (after DiffuDETR) | flow |
+| `advanced` | the same, with a contrastive training task (after DiffuDINO) | flow |
+| `fcunet` | the released FCU-Net, not trained here | its own subpixel step |
 
 | Run | What it does | Data | Jobs |
 |---|---|---|---|
-| `compare` (Run 1) | trains all systems from random weights with two seeds, scores them, freezes everything | 214 training parents, 37 validation families | CPU, GPU, CPU |
+| `compare` (Run 1) | trains the four systems with two seeds, scores all five, freezes everything | 214 training parents, 37 validation families | CPU, GPU, CPU |
 | `confirm` (Run 2) | scores the frozen systems once; trains nothing | historical test families, closed until the PI gives the phrase | CPU, GPU, CPU |
 
 ```bash
 bash slurm/launch_rotated.sh status                   # finished jobs, schedule, GPU balance; changes nothing
-bash slurm/launch_rotated.sh compare --preflight      # all checks and `sbatch --test-only`; creates no job
+bash slurm/launch_rotated.sh compare --preflight      # all checks and Slurm's --test-only; creates no job
 bash slurm/launch_rotated.sh compare --dry-run        # the Slurm commands
-bash slurm/launch_rotated.sh compare                  # Run 1: runs three jobs
+bash slurm/launch_rotated.sh compare                  # Run 1
 bash slurm/launch_rotated.sh confirm --authorize "<confirmation.phrase of configs/rotated.yaml>"      # Run 2
 ```
 
 - **No waiting in the batch queue.** The jobs run one after another in the interactive QOS, so the terminal must stay open: start
-  the command inside `tmux`. `GPU_QOS=shared CPU_QOS=regular` in front of it submits an unattended chain instead.
-- **One design per seed.** All four trained systems of a seed share their first passes. Then the state is copied and each
-  continues on the same frames in the same order. The three set detectors start from the same U-Net of that Spotiflow.
-- **Schedule.** The GPU job first times throwaway models. It then takes the first of 4+4, 2+4 and 2+3 passes that fits the
-  balance together with the projected Run 2, otherwise the first that completes Run 1. If none fits, it stops before any fit
-  (exit 76). A seed or a system is never dropped.
-- **Budget.** 4 GPU-hours in total on the ledger of Round B, `<runs>/sf-bragg-roundb-budget/`, for both runs together.
+  the command inside `tmux`. One allocation lasts at most four hours there. If the training needs more, the same command
+  opens the next GPU session by itself and goes on from the saved state. `GPU_QOS=shared CPU_QOS=regular` in front of the
+  command submits an unattended chain with one GPU job instead.
+- **One design per seed.** All four trained systems of a seed share their first passes as a normal Spotiflow. Then the whole
+  state is copied. The center detectors lose only the heatmap head; they keep the U-Net, the angle input and the **flow head**.
+  All four then train independently on the same frames in the same order.
+- **Two positions from one prediction.** `rotated/predict.py` stores every candidate at its raw position `q` and at its
+  refined position `rint(q) + offset`. Score, order and the 2 px suppression come from the raw list, so the pair shows what the flow
+  does at inference. Decisions use the refined position. If the flow is unusable at a candidate, the raw position stays, with the reason.
+- **Common flow loss.** After the copy all four systems weight the flow loss by the target heatmap, `1 + 10·[Y >= 0.01]`. The native
+  Spotiflow loss also weights it by the predicted heatmap, which a center detector does not have. The heatmap loss of `spotiflow` is unchanged.
+- **Schedule.** The GPU job first times throwaway models on training frames. It then takes the first of 4+8, 4+7, 4+6, 4+5, 4+4, 2+4 and
+  2+3 passes (shared + further) that fits the balance together with the projected Run 2, otherwise the first that completes
+  Run 1. If none fits, it stops before any fit (exit 76). A seed or a system is never dropped.
+- **Budget.** 8 GPU-hours in total on the ledger of Round B, `<runs>/sf-bragg-roundb-budget/`, for both runs and everything charged
+  before. `--gpu-hours` sets a smaller limit. A CPU step gets at most 60 minutes on one node.
 - **Resuming.** The same command continues. Finished units are skipped by their receipts; a finished run asks for no GPU time.
-  A changed configuration, data file or source is refused once results exist.
+  A changed configuration, data file or source is refused once results exist. Nothing of revision 2 is accepted.
 - **Only rotated views.** `rotated/guard.py` opens nothing but listed Z and F stacks of the open roles below the rotated
   archive. A list with one wrong row is refused as a whole. Every access is logged in `accounting/access/`.
 - **Main number.** Recall of all A8 sites at 50 counted false positives per frame, within 2 px. Z and F count equally, then
-  the seeds. A useful gain needs 2 points, both seeds above zero, a lower bound above zero and all safeguards.
-- **FCU-Net needs its input contract for a verdict.** The preparation repeats the Round 3 input and port checks on 36
+  the seeds. A useful gain needs 2 points, both seeds above zero, a lower bound above zero and all guardrails. Everything is
+  also matched within 1 and 0.5 px. `dataPots` gives the strength of a site, `dataMeas` its brightness and visibility.
+- **FCU-Net needs its input checks for a verdict.** The preparation repeats the Round 3 input and port checks on 36
   training frames. If one fails, comparisons with FCU-Net are reported as numbers with the decision `unresolved`; all other
-  results stand. `fcunet.probe_angles` names the semiangles that decide whether maps profit from the frame's own probe.
+  results stay as they are. `fcunet.probe_angles: [1, 2]` names the angles that decide whether maps profit from the frame's own
+  probe. The result at 4 mrad is shown and decides nothing. Every scored frame gets its own probe at every angle.
 - **Numerics.** Strict deterministic mode, so a repeated fit gives the same weights on the same GPU type and software. On a
-  GPU the query attention runs in bfloat16 and the convolutions may use TF32, as in all earlier rounds; the rest is in 32 bits.
-  Evidence: `reports/sf-bragg-rotated-preflight/attention_precision.md`.
+  GPU the query attention runs in bfloat16 and convolutions use TF32, as in all earlier rounds; the rest is in 32 bits.
 - **Recount.** A second implementation recomputes the numbers behind the decisions from the saved lists. Nothing is frozen
   or reported if it disagrees.
 - **Run 2.** The launcher compares every weight, scale, cutoff, setting and source file with the manifest of Run 1, then
-  locks the systems and comparisons by cost alone, and only then opens the test families.
+  locks the systems and comparisons by cost alone, and only then opens the test families. It uses the FCU-Net recipe of Run 1.
 
-Results: `reports/sf-bragg-rotated-v1/report.md` with `tables/` and `figures/`; Run 2 in `reports/sf-bragg-rotated-v1-confirmation/`.
+Results: `reports/sf-bragg-rotated-v2/report.md` with `tables/` and `figures/`; Run 2 in `reports/sf-bragg-rotated-v2-confirmation/`.
+Checks before the launch: `reports/sf-bragg-rotated-preflight.md`.
+
+**Sources of the design.** Implemented are only the features named above; the center detectors predict points and no boxes.
+
+| Part | Source |
+|---|---|
+| Heatmap, stereographic flow and its loss | [Spotiflow](https://github.com/weigertlab/spotiflow) |
+| Denoising of random starts | [DiffuDETR and DiffuDINO](https://mbadran2000.github.io/DiffuDETR/) |
+| Contrastive pairs of a near and a far noisy point | [DINO](https://arxiv.org/abs/2203.03605) |
+| Prediction of a set with one-to-one matching | [DETR](https://arxiv.org/abs/2005.12872) |
+| Attention that samples a few points per feature level | [Deformable DETR](https://arxiv.org/abs/2010.04159) |
+| FCU-Net | [Munshi et al.](https://doi.org/10.1038/s41524-022-00939-9), weights of the py4DSTEM release of 2022-04-11 |
 
 ```bash
 python -m pytest tests/test_rotated_*.py -m "not slow"     # CPU, some minutes; one process per file is faster

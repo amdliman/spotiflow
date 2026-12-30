@@ -1,5 +1,8 @@
 # Attention in bfloat16: what changed and what it does to the numbers
 
+> **Written for revision 2,** whose center detectors had no flow head. The code now records the real number formats with every fit. The same
+> comparison with the flow head, at full size: `revision3/precision.md`.
+
 **Result.** The query attention of the three center detectors runs in 16 bits on a GPU. The format is **bfloat16, not FP16**. At equal weights
 this moves the predicted centers by less than 0.001 px, the loss by about one part in a million, and the gradient of the decoder by
 0.03% to 0.12% (0.55% in one of nine batches). After 120 updates the losses agree as well as those of two 32-bit runs whose

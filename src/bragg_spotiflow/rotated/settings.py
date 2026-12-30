@@ -8,13 +8,14 @@ families, in an output tree of its own).
 .. code-block:: python
 
     s = load_study()
-    s.layout.root.name, sorted(s.r7["data"]["roots"])        # ('sf-bragg-rotated-v1', ['rotated_main'])
+    s.layout.root.name, sorted(s.r7["data"]["roots"])        # ('sf-bragg-rotated-v2', ['rotated_main'])
 """
 
 from __future__ import annotations
 
 import copy
 import functools
+import math
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, fields, replace
@@ -37,6 +38,9 @@ ARCHIVE = "rotated_main"                               # the only archive whose 
 FITTED = ("spotiflow", "ordinary", "diffusion", "advanced")           # from simple to complex
 CENTERS = FITTED[1:]
 SHARED = "shared"                                      # the rotated-only Spotiflow from which all four continue
+RAW = {k: f"{k}-raw" for k in FITTED}                  # name of the same list before the flow moves its positions
+GPU_HOURS = 8.0                                        # cumulative limit of this study on the ledger of Round B
+CPU_MINUTES = 60                                       # largest request for one CPU stage
 
 _CENSUS = ("rotated/settings.py", "rotated/guard.py", "rotated/census.py", "round7/census.py", "round7/guard.py",
            "data.py")
@@ -45,16 +49,19 @@ _PREPARE = ("rotated/integrity.py", "rotated/arrays.py", "rotated/calibration.py
             "round7/arrays.py", "round7/panels.py", "round7/calibration.py", "round7/sampler.py",
             "round7/references.py", "round5/measure.py", "a7.py", "a8/rule.py", "a8/training_cache.py", "labels.py",
             "inputs.py", *_CENSUS)
-_CENTERS = ("rotated/arms.py", "rotated/contrastive.py", "roundb/arms.py", "roundb/setmodel.py", "roundb/setloss.py",
-            "roundb/diffusion.py")
+_CENTERS = ("rotated/arms.py", "rotated/detector.py", "rotated/positions.py", "rotated/contrastive.py",
+            "roundb/arms.py", "roundb/setmodel.py", "roundb/setloss.py", "roundb/diffusion.py")
 _TRAINING = ("rotated/training.py", "rotated/sampler.py", *_CENTERS, *S7.CODE["training"])
-_INFERENCE = ("rotated/predict.py", "roundb/infer.py", *_CENTERS, *S7.CODE["inference"])
+_INFERENCE = ("rotated/predict.py", *_CENTERS, *S7.CODE["inference"])
 _FCUNET = ("rotated/fcunet.py", "round3/fcunet_port.py", "round3/fcunet_tf.py", "round3/fcunet_checks.py",
            "round3/maxima.py", "round3/predict.py")
+_SCHEDULE = ("rotated/plan.py", "rotated/timing.py")
 _SCORING = ("rotated/tables.py", "rotated/scorecard.py", "rotated/decide.py", "rotated/evaluate.py", "metrics.py",
+            "rotated/positions.py",
             *S7.CODE["evaluation"])
 # Source files that decide the result of a step. A change makes only the outputs of that step stale.
-CODE = {"census": _CENSUS, "prepare": _PREPARE, "training": _TRAINING, "inference": _INFERENCE, "fcunet": _FCUNET,
+CODE = {"census": _CENSUS, "prepare": _PREPARE, "schedule": _SCHEDULE, "training": _TRAINING,
+        "inference": _INFERENCE, "job": ("rotated/gpu.py",), "fcunet": _FCUNET,
         "evaluation": _SCORING, "recount": ("rotated/recount.py", "rotated/frozen.py", "round7/reference.py"),
         "export": ("rotated/report.py", "rotated/figures.py")}
 
@@ -135,13 +142,43 @@ def _in_mode(s: Study, mode: str) -> Study:
     return replace(s, mode=mode, r7=r7, package=package, layout=replace(s.layout, root=s.layout.root.parent / name))
 
 
+def gpu_limit(hours: float) -> float:
+    """A GPU limit in hours that the study allows: the whole 8 h of the ledger or less.
+
+    Raises
+    ------
+    ValueError
+        If it is not a number, not positive or above :data:`GPU_HOURS`.
+
+    .. code-block:: python
+
+        gpu_limit(6.5)        # 6.5
+    """
+    hours = float(hours)
+    if not (math.isfinite(hours) and 0 < hours <= GPU_HOURS):
+        raise ValueError(f"the GPU limit must be positive and at most {GPU_HOURS:g} GPU-hours, not {hours:g}")
+    return hours
+
+
+def minutes(walltime: str) -> float:
+    """Minutes of a Slurm time ``HH:MM:SS``.
+
+    .. code-block:: python
+
+        minutes("00:45:00")        # 45.0
+    """
+    h, m, sec = (int(x) for x in walltime.split(":"))
+    return 60 * h + m + sec / 60
+
+
 def check_config(cfg: Mapping[str, Any]) -> None:
     """Refuse a configuration that contradicts the brief.
 
     Raises
     ------
     ValueError
-        For another kind of view, a reserved role in the confirmation, a higher GPU limit or another clock length.
+        For another kind of view, a reserved role in the confirmation, a higher GPU or CPU limit, other matching radii,
+        other angles in the probe decision or another clock length.
 
     .. code-block:: python
 
@@ -150,13 +187,18 @@ def check_config(cfg: Mapping[str, Any]) -> None:
     problems = {
         "data.kinds must be Z and F": tuple(cfg["data"]["kinds"]) != KINDS,
         "the confirmation may only open the historical test role": cfg["confirmation"]["role"] != "test",
-        "the cumulative limit of Round B is 4 GPU-hours": not 0 < float(cfg["resources"]["gpu_hours_ceiling"]) <= 4,
+        f"a CPU stage may ask for at most {CPU_MINUTES} minutes": not 0 < minutes(cfg["resources"]["cpu_walltime"])
+        <= CPU_MINUTES,
+        "sites are matched within 2, 1 and 0.5 px": [float(v) for v in cfg["evaluation"]["radii_px"]] != [2.0, 1.0, 0.5]
+        or float(cfg["evaluation"]["match_px"]) != 2.0,
+        "the probe decision uses 1 and 2 mrad": [int(a) for a in cfg["fcunet"]["probe_angles"]] != [1, 2],
         "one time per decoder evaluation": len(cfg["set"]["diffusion"]["times"]) != int(cfg["set"]["evaluations"]),
         "systems and their order are fixed": tuple(cfg["systems"]) != (*FITTED, "fcunet"),
         "at least 2,000 resamples": not cfg.get("smoke") and int(cfg["evaluation"]["bootstrap"]["draws"]) < 2000}
     wrong = [text for text, bad in problems.items() if bad]
     if wrong:
         raise ValueError("; ".join(wrong))
+    gpu_limit(cfg["resources"]["gpu_hours_ceiling"])
 
 
 def load_study(path: str | Path | None = None, mode: str = "compare") -> Study:
@@ -176,7 +218,7 @@ def load_study(path: str | Path | None = None, mode: str = "compare") -> Study:
     own = cfg["evaluation"]
     # The earlier scorers read their constants from these places.
     r5["evaluation"] |= {k: own[k] for k in ("budget", "fp_marks", "bootstrap", "min_valid_fraction")} | {
-        "match_radius_px": own["match_px"], "sensitivity_match_px": own["strict_match_px"], "fp_band": own["band"],
+        "match_radius_px": own["match_px"], "sensitivity_match_px": own["radii_px"][1], "fp_band": own["band"],
         "pair_edges_px": own["pair_edges_px"], "pair_primary_px": own["pair_main_px"],
         "pair_max_px": own["pair_edges_px"][-1]}
     r4["evaluation"] |= r5["evaluation"]
@@ -290,6 +332,6 @@ def finished(s: Study, name: str, *, hashes: bool = False) -> dict[str, Any]:
     return rec
 
 
-__all__ = ["ARCHIVE", "CENTERS", "CODE", "DEFAULT", "FITTED", "KINDS", "MODES", "SHARED", "RotatedLayout", "Study",
-           "check_config", "code_digest", "finished", "load_study", "receipt", "science_sha256", "utc",
-           "write_receipt"]
+__all__ = ["ARCHIVE", "CENTERS", "CODE", "CPU_MINUTES", "DEFAULT", "FITTED", "GPU_HOURS", "KINDS", "MODES", "RAW",
+           "SHARED", "RotatedLayout", "Study", "check_config", "code_digest", "finished", "gpu_limit", "load_study",
+           "minutes", "receipt", "science_sha256", "utc", "write_receipt"]

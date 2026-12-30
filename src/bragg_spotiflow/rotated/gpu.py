@@ -2,8 +2,9 @@
 
 Nothing is matched, bootstrapped or drawn here. Finished units are skipped from their receipts, so the same command
 resumes and a completed run spends no more GPU time. The job ends itself at its deadline, on the signal before the
-limit, or if host memory runs out; the running fit is saved first (exit 75). If not even the leanest schedule fits the
-balance, no production fit is started (exit 76). Seeds and systems are never dropped.
+limit, or if host memory runs out; the running fit is saved first (exit 75). The balance may allow more than one
+allocation lasts: then the launcher starts another session, and the schedule is chosen for the balance. If not even the
+leanest schedule fits the balance, no production fit is started (exit 76). Seeds and systems are never dropped.
 
 .. code-block:: python
 
@@ -15,25 +16,23 @@ from __future__ import annotations
 import time
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 from typing import Any
 
 import numpy as np
 import pandas as pd
 import torch
 
-from bragg_spotiflow.config import sha256_file, write_json
+from bragg_spotiflow.config import write_json
 from bragg_spotiflow.rotated import fcunet as F
 from bragg_spotiflow.rotated import plan as P
 from bragg_spotiflow.rotated import predict as I
 from bragg_spotiflow.rotated import training as T
-from bragg_spotiflow.rotated.arms import make_arm
-from bragg_spotiflow.rotated.arrays import load_part, sites_per_frame
+from bragg_spotiflow.rotated.arrays import load_part
 from bragg_spotiflow.rotated.frozen import verify_frozen
 from bragg_spotiflow.rotated.prepare import altered, verify_protocol
-from bragg_spotiflow.rotated.settings import CENTERS, FITTED, SHARED, Study, receipt, write_receipt
-from bragg_spotiflow.round2.training import Stop, _rng_state, _set_rng_state, atomic_torch_save
-from bragg_spotiflow.round5.training import loader
+from bragg_spotiflow.rotated.settings import FITTED, SHARED, Study, receipt, write_receipt
+from bragg_spotiflow.rotated.timing import measure
+from bragg_spotiflow.round2.training import Stop
 from bragg_spotiflow.round7.arrays import Part
 from bragg_spotiflow.round7.gpu import INFEASIBLE, PAUSED, GpuJob, Infeasible, Paused
 from bragg_spotiflow.round7.settings import fit_name
@@ -102,9 +101,13 @@ class Job(GpuJob):
 
     # ------------------------------------------------------------------------------------------------- time and money
 
-    def left(self) -> float:
-        """Seconds from now to the last second that the balance and this job allow, exit reserve included."""
-        return min(self.balance_end(), self.deadline) + float(self.r["exit_reserve_seconds"]) - time.time()
+    def credit(self) -> float:
+        """Seconds from now to the last second that the cumulative balance allows, exit reserve included."""
+        return self.balance_end() + float(self.r["exit_reserve_seconds"]) - time.time()
+
+    def wall(self) -> float:
+        """Seconds from now to the end of this allocation, exit reserve included."""
+        return self.deadline + float(self.r["exit_reserve_seconds"]) - time.time()
 
     def settle(self) -> None:
         """Measure prices once with throwaway models, then fix the schedule for the whole study.
@@ -119,15 +122,15 @@ class Job(GpuJob):
             self.log("timing", "start")
             cost = self.measure()
             write_json(s.layout.root / "timing.json", cost)
-            write_receipt(s, "timing", "training", [s.layout.root / "timing.json"], {"job": self.grant["job"]})
+            write_receipt(s, "timing", "schedule", [s.layout.root / "timing.json"], {"job": self.grant["job"]})
             self.log("timing", "complete", **cost["update"], **{f"frame_{k}": v for k, v in cost["frame"].items()})
         if self.plan is None:
-            choice = P.choose_schedule(s, self.left())
+            choice = P.choose_schedule(s, self.credit(), self.wall())
             write_json(s.layout.accounting / "schedule_choice.json", choice)
             if choice["plan"] is None:
                 raise Infeasible(f"the leanest schedule needs {choice['shortfall_seconds'] / 3600:.2f} GPU-h more than "
-                                 f"the {self.left() / 3600:.2f} h that are left; no production fit was started")
-            write_receipt(s, "plan", "training", [s.layout.accounting / "schedule_choice.json"], choice,
+                                 f"the {self.credit() / 3600:.2f} h that are left; no production fit was started")
+            write_receipt(s, "plan", "schedule", [s.layout.accounting / "schedule_choice.json"], choice,
                           after=["timing", "schedule", "capacity"])
             self.plan = P.chosen_plan(s)
         self.affordable()
@@ -135,14 +138,14 @@ class Job(GpuJob):
     def affordable(self) -> None:
         """Compare the unfinished work with the balance before anything of it starts."""
         f = P.forecast(self.s, self.plan or (0, 0))
-        need = f["work"] * float(self.r["margin"]) + float(self.r["exit_reserve_seconds"])
+        need, sessions = P.with_sessions(self.s, f["work"], self.wall())
         # A resumed job only finishes what an earlier one began, so the margin does not stop its last updates.
         begun = receipt(self.s, "plan") is not None and any(self.s.layout.fits.glob("*/*/fit.json"))
-        if (f["work"] if begun else need) > self.left():
+        if (f["work"] if begun else need) > self.credit():
             raise Infeasible(f"the remaining work needs {need / 3600:.2f} GPU-h with its margin, but only "
-                             f"{self.left() / 3600:.2f} h are left")
-        self.log("forecast", "fits", plan=list(self.plan or ()), expected_seconds=round(f["work"]),
-                 left_seconds=round(self.left()))
+                             f"{self.credit() / 3600:.2f} h are left")
+        self.log("forecast", "fits", plan=list(self.plan or ()), expected_seconds=round(f["work"]), sessions=sessions,
+                 left_seconds=round(self.credit()), wall_seconds=round(self.wall()))
 
     def guard(self, name: str, left: int, pace: float) -> str | None:
         """Reason to pause the running fit, asked every hundred updates."""
@@ -175,83 +178,11 @@ class Job(GpuJob):
             self.parts[name] = load_part(self.s, name)
         return self.parts[name]
 
-    def crowded(self) -> np.ndarray:
-        """The training frames with the most sites, for the worst case of memory and assignment."""
-        n = int(self.s.cfg["panels"]["crowded"])
-        return np.argsort(-sum(sites_per_frame(self.data.part)), kind="stable")[:n]
-
     def measure(self) -> dict[str, Any]:
-        """Seconds per update, pass end and frame of every system, and peak memory, with throwaway models.
-
-        All states start from random weights and are discarded; the random state is restored. The first step is made
-        twice from the same start and must give the same loss. Repeated on the most crowded training frames, the step
-        shows the largest memory. Predictions are timed on training frames.
-        """
-        began, s, data, saved = time.time(), self.s, self.data, _rng_state()
-        size, warm = int(s.v2["train"]["effective_batch"]), int(self.r["warmup_updates"])
-        steps, cuda = max(1, int(self.r["timed_updates"]) // len(FITTED)), self.device.startswith("cuda")
-        order, crowded = np.resize(data.schedule.positions(s.seeds[0], 0), size * (steps + warm)), self.crowded()
-        names = data.part.frames["frame_id"].to_numpy(object)
-        n = min(256, len(data.part.frames))
-        few = replace(data.part, frames=data.part.frames.iloc[:n])
-        out: dict[str, Any] = {"source": f"measured in job {self.grant['job']}", "updates": steps, "systems": {},
-                               "update": {}, "frame": {}, "device": torch.cuda.get_device_name() if cuda else "cpu"}
-        random = make_arm(s, SHARED, s.seeds[0], 1, "cpu").model.state_dict()
-        scratch, table, ends = s.layout.root / "timing.pt", s.layout.root / "timing.parquet", []
-        for system in FITTED:
-            if cuda:
-                torch.cuda.empty_cache()
-                torch.cuda.reset_peak_memory_stats()
-            examples, losses = data.examples(system), []
-            for updates in (1, warm + steps):
-                arm = make_arm(s, system, s.seeds[0], 1000, self.device, T.queries(s) if system in CENTERS else None,
-                               random, names)
-                batches = iter(loader(s, examples, order[:size * updates].tolist(), self.device))
-                for k in range(updates):
-                    if k == warm:
-                        start = self.sync()
-                    group = [next(batches) for _ in range(size // int(s.v2["train"]["microbatch"]))]
-                    logs = arm.step(group, k)
-                    if k == 0:
-                        losses.append(logs["loss"])
-            seconds = (self.sync() - start) / steps
-            start = self.sync()
-            batches = iter(loader(s, examples, np.resize(crowded, 2 * size).tolist(), self.device))
-            for k in range(2):
-                arm.step([next(batches) for _ in range(size // int(s.v2["train"]["microbatch"]))], k)
-            worst = (self.sync() - start) / 2
-            # What ends a pass: the panel, two files with their hashes, and the start of a loader.
-            start = self.sync()
-            self.progress.start(arm, {"pass": 0})
-            for _ in range(2):
-                atomic_torch_save({"model": arm.model.state_dict(), "optimizer": arm.optimizer.state_dict()}, scratch)
-                sha256_file(scratch)
-            ends.append(1.5 * (self.sync() - start))
-            self.progress.finish()
-            kind = "centers" if system in CENTERS else "maps"
-            if kind not in out["frame"]:
-                for _ in range(2):                                     # the first pass starts the workers
-                    start = self.sync()
-                    I.write_predictions(s, arm, few, self.device, self.pool, table)
-                out["frame"][kind] = (self.sync() - start) / n
-            out["update"][system] = seconds
-            out["systems"][system] = {
-                "update_seconds": seconds, "crowded_update_seconds": worst, "pass_end_seconds": ends[-1],
-                "repeated_first_step_identical": losses[0] == losses[1],
-                "peak_allocated_bytes": int(torch.cuda.max_memory_allocated()) if cuda else None,
-                "peak_reserved_bytes": int(torch.cuda.max_memory_reserved()) if cuda else None}
-            if losses[0] != losses[1]:
-                raise RuntimeError(f"{system}: the same first step gave the losses {losses}")
-            del arm
-        for path in (scratch, table):
-            path.unlink(missing_ok=True)
-        if P.uses_fcunet(s):
-            F.port_maps(s, self.device, F.BATCH)
-            out["frame"]["fcunet"] = F.port_maps(s, self.device, 4 * F.BATCH)["seconds_per_frame"]
-        else:
-            out["frame"]["fcunet"] = 0.0
-        _set_rng_state(saved)
-        return out | {"pass_end": max(ends), "setup": began - float(self.grant["start"])}
+        """The prices of this allocation (:func:`bragg_spotiflow.rotated.timing.measure`), from training frames."""
+        began = time.time()
+        return measure(self.s, self.data, self.device, self.pool, setup=began - float(self.grant["start"]),
+                       source=f"measured in job {self.grant['job']}")
 
     # ---------------------------------------------------------------------------------------------------------- units
 
@@ -321,6 +252,10 @@ def run_gpu(s: Study, device: str, grant: Mapping[str, Any]) -> int:
     try:
         Job(s, device, grant).run()
     except Paused as pause:
+        # Only the end of the allocation calls for another session at once; every other reason needs a look first.
+        session = not Stop.flag and any(x in str(pause) for x in ("deadline", "not enough job time"))
+        write_json(s.layout.accounting / P.LAST_PAUSE, {"job": str(grant["job"]), "reason": str(pause),
+                                                      "next_session": session})
         print(f"paused: {pause}. The launch command resumes from here within the remaining balance", flush=True)
         return PAUSED
     except Infeasible as blocked:

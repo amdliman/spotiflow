@@ -20,7 +20,7 @@ import pytest
 from bragg_spotiflow.config import load_config
 
 sys.path.insert(0, str(Path(__file__).parent / "guard"))
-import write_guard  # noqa: E402
+import write_guard
 
 
 @pytest.hookimpl(trylast=True)

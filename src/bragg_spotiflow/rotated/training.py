@@ -34,26 +34,29 @@ from bragg_spotiflow.model import state_sha256
 from bragg_spotiflow.rotated.arms import CenterArm, make_arm
 from bragg_spotiflow.rotated.arrays import load_part
 from bragg_spotiflow.rotated.capacity import make_schedule
+from bragg_spotiflow.rotated.detector import flow_loss
+from bragg_spotiflow.rotated.positions import RAW, REFINED, map_tables, query_tables, view
 from bragg_spotiflow.rotated.sampler import SiblingSchedule
 from bragg_spotiflow.rotated.settings import CENTERS, KINDS, SHARED, Study, code_digest, finished, science_sha256, utc
 from bragg_spotiflow.round2.training import Stop, _rng_state, _set_rng_state, atomic_parquet, atomic_torch_save
+from bragg_spotiflow.round3.frames import Labels
 from bragg_spotiflow.round3.maxima import concat_frames
 from bragg_spotiflow.round4 import scoring as SC
 from bragg_spotiflow.round5.data import DetectorExamples
 from bragg_spotiflow.round5.settings import detector_spec
-from bragg_spotiflow.round5.training import _decode, loader
+from bragg_spotiflow.round5.training import loader
 from bragg_spotiflow.round6.network import LEVELS
 from bragg_spotiflow.round6.training import GridArm
 from bragg_spotiflow.round7.arrays import Part
 from bragg_spotiflow.round7.sampler import stream_sha256
 from bragg_spotiflow.round7.settings import fit_name
 from bragg_spotiflow.round7.training import keep_state, masked_ranking
-from bragg_spotiflow.roundb.arms import center_tables, site_examples
+from bragg_spotiflow.roundb.arms import site_examples
 from bragg_spotiflow.roundb.setloss import finish_assignment, set_loss, start_assignment
 from bragg_spotiflow.train import configure_determinism, lr_at
 
 Arm = GridArm | CenterArm
-HEADS = ("net._post", "net._flow")                     # what the center detectors lose at the fork
+HEADS = {"net._post": "heatmap", "net._flow": "flow"}   # the center detectors lose the first and keep the second
 
 
 def configure(s: Study) -> dict[str, Any]:
@@ -63,14 +66,19 @@ def configure(s: Study) -> dict[str, Any]:
     strict mode only. PyTorch fills uninitialized memory in deterministic mode to expose programs that read it. That
     costs about a twentieth of an update and changes no result of a program that does not.
 
+    The record says which numbers a GPU really uses: 16-bit floats in the attention between queries, and TF32 (inputs
+    with 11 significant bits, 32-bit sums) in convolutions and matrix products where the two flags are on.
+
     .. code-block:: python
 
-        configure(s)["deterministic"]
+        configure(s)["cudnn_allow_tf32"]
     """
     numerics = configure_determinism(s.v2)
     torch.use_deterministic_algorithms(numerics["deterministic"])
     torch.utils.deterministic.fill_uninitialized_memory = False
-    return numerics | {"strict": numerics["deterministic"], "attention": "bfloat16 on a GPU, all else in 32 bits"}
+    return numerics | {"strict": numerics["deterministic"], "autocast": torch.is_autocast_enabled("cuda"),
+                       "weights": "float32", "query_attention_gpu": "bfloat16",
+                       "matmul_precision": torch.get_float32_matmul_precision()}
 
 
 @dataclass
@@ -126,8 +134,9 @@ def queries(s: Study) -> int:
 class Progress:
     """The fixed learning panel of validation frames: losses and deployed predictions now, ranking in the background.
 
-    Its curves describe the training. They choose no checkpoint, start or recipe. For the center detectors it also
-    ranks the output of the first decoder evaluation (``_step1``).
+    Its curves describe the training. They choose no checkpoint, start or recipe. Every system is ranked with the
+    refined positions and with the raw ones (``_raw``), the center detectors also after their first decoder evaluation
+    (``_step1``, raw).
 
     .. code-block:: python
 
@@ -136,12 +145,14 @@ class Progress:
     """
 
     def __init__(self, s: Study, device: str, pool: Executor | None, part: Part | None = None,
-                 positions: np.ndarray | None = None) -> None:
+                 positions: np.ndarray | None = None, labels: Labels | None = None) -> None:
+        # ``labels`` holds the site tables of ``positions`` if the part was loaded without tables.
         part = load_part(s, "primary") if part is None else part
         if positions is None:
             positions = pd.read_parquet(s.layout.manifest / "progress.parquet")["frame"].to_numpy(np.int64)
         self.s, self.device, self.pool = s, device, pool
-        self.ctx = SC.build_context(s, "validation", positions, part.labels)
+        self.ctx = SC.build_context(s, "validation", positions, part.labels) if labels is None else \
+            SC.build_context(s, "validation", None, labels)
         self.kind, self.names = self.ctx.frames["kind"].to_numpy(), self.ctx.frames["frame_id"].to_numpy(object)
         examples, size = site_examples(s.centers, part, positions), int(s.v2["train"]["microbatch"])
         # Batches hold one kind only, so that its losses can be told apart. Site lists stay on the CPU.
@@ -160,37 +171,38 @@ class Progress:
         arm.model.eval()
         totals: dict[tuple[str, str], float] = {}
         jobs: list[tuple[str, np.ndarray, Any]] = []
+        limits = float(self.s.v2["loss"]["sigma_px"]), float(self.s.v2["decode"]["max_offset_px"])
         for kind, frames, batch in self.batches:
             losses, outputs = self._centers(arm, frames, batch, draw) if isinstance(arm, CenterArm) \
                 else self._maps(arm, batch)
             for name, v in losses.items():
                 totals[name, kind] = totals.get((name, kind), 0.0) + float(v) * len(frames)
-            jobs += [(step, frames, self.pool.submit(work, job) if self.pool else work(job))
-                     for step, work, job in outputs]
+            angle = batch["angle"].cpu().numpy()
+            jobs += [(step, frames, self.pool.submit(work, (*job, angle, *limits)) if self.pool
+                      else work((*job, angle, *limits))) for step, work, job in outputs]
         arm.model.train()
         row |= {f"val_{name}_{kind}": v / int((self.kind == kind).sum()) for (name, kind), v in totals.items()}
         self.waiting.append(self.thread.submit(self._score, jobs, row))
 
     def _maps(self, arm: GridArm, batch: Mapping[str, torch.Tensor]) -> tuple[dict[str, Any], list[Any]]:
-        s = self.s
         out = arm.forward(batch)
-        job = (batch["angle"].cpu().numpy(), batch["img"][:, 0].cpu().numpy(),
-               out["heatmaps"][0][:, 0].float().cpu().numpy(), out["flow"].float().cpu().numpy(),
-               float(s.v2["loss"]["sigma_px"]), float(s.v2["decode"]["max_offset_px"]), "", {})
+        maps = torch.cat([out["heatmaps"][0], out["flow"]], dim=1).float().cpu().numpy()
         losses = arm.losses(out, batch, denominators(batch, LEVELS))
-        return {k: losses[k] for k in ("loss", "heatmap", "flow")}, [("", _decode, job)]
+        return {k: losses[k] for k in ("loss", "heatmap", "flow")}, [("", map_tables, (maps,))]
 
     def _centers(self, arm: CenterArm, frames: np.ndarray, batch: Mapping[str, torch.Tensor], draw: int
                  ) -> tuple[dict[str, Any], list[Any]]:
-        sites, kept = [g.to(arm.device) for g in arm.sites(batch)], []
-        arm.predict(batch["img"], batch["angle"], self.names[frames].tolist(), draw, kept)
+        sites, kept = [g.to(arm.device) for g in arm.sites(batch)], {}
+        *_, vectors = arm.predict(batch["img"], batch["angle"], self.names[frames].tolist(), draw, kept)
+        steps = kept["steps"]
         parts = [set_loss(z, c, sites, batch["valid_lv0"], finish_assignment(start_assignment(
-            z, c, sites, arm.cfg, arm.threads), arm.device), arm.cfg) for z, c in kept]
+            z, c, sites, arm.cfg, arm.threads), arm.device), arm.cfg) for z, c in steps]
         losses = {k: sum(p[k] for p in parts) / len(parts) for k in ("loss", "confidence", "center")}
-        losses |= {f"loss_step{k + 1}": p["loss"] for k, p in enumerate(parts)}
-        angle = batch["angle"].cpu().numpy()
-        return losses, [(step, center_tables, (z.float().cpu().numpy(), c.float().cpu().numpy(), angle))
-                        for step, (z, c) in (("_step1", kept[0]), ("", kept[-1]))]
+        flow = flow_loss(kept["flow"], batch, denominators(batch, LEVELS)["flow"], self.s.v2["loss"])
+        losses |= {"set": losses["loss"], "flow": flow, "loss": losses["loss"] + flow}
+        losses |= {f"set_step{k + 1}": p["loss"] for k, p in enumerate(parts)}
+        return losses, [(name, query_tables, tuple(v.float().cpu().numpy() for v in (*steps[k], vectors)))
+                        for name, k in (("_step1", 0), ("", -1))]
 
     def _score(self, jobs: Sequence[tuple[str, np.ndarray, Any]], row: dict[str, Any]) -> dict[str, Any]:
         budget = float(self.s.cfg["evaluation"]["budget"])
@@ -200,14 +212,17 @@ class Progress:
                 if name == step:
                     tables |= dict(zip(frames.tolist(), job.result() if isinstance(job, Future) else job, strict=True))
             order = sorted(tables)
-            maxima = concat_frames([tables[i] for i in order], order)
-            ev, one = SC.match_events(self.s, self.ctx, maxima, pool=None), np.ones((1, self.ctx.n_families))
-            for kind in KINDS:
-                ranking = masked_ranking(self.ctx, ev, self.kind == kind)
-                row |= {f"val_{g}50{step}_{kind}": float(ranking.froc(one, budget, g)["y"][0]) for g in ("all", "weak")}
-            row |= {f"val_{g}50{step}": float(np.mean([row[f"val_{g}50{step}_{k}"] for k in KINDS]))
-                    for g in ("all", "weak")}
+            maxima, one = concat_frames([tables[i] for i in order], order), np.ones((1, self.ctx.n_families))
             row[f"val_kept_per_frame{step}"] = float((maxima["suppressor_2"] < 0).sum() / len(self.kind))
+            # The flow belongs to the last evaluation, so the first one is shown at its raw positions only.
+            for label, name in ((step, RAW),) if step else (("_raw", RAW), ("", REFINED)):
+                ev = SC.match_events(self.s, self.ctx, view(maxima, name), pool=None)
+                for kind in KINDS:
+                    ranking = masked_ranking(self.ctx, ev, self.kind == kind)
+                    row |= {f"val_{g}50{label}_{kind}": float(ranking.froc(one, budget, g)["y"][0])
+                            for g in ("all", "weak")}
+                row |= {f"val_{g}50{label}": float(np.mean([row[f"val_{g}50{label}_{k}"] for k in KINDS]))
+                        for g in ("all", "weak")}
         return row
 
     def finish(self) -> list[dict[str, Any]]:
@@ -223,7 +238,7 @@ class Progress:
 
 
 def digests(model: torch.nn.Module) -> dict[str, str]:
-    """Hash of the U-Net with its angle conditioning, of the Spotiflow heads and of the center decoder, where present.
+    """Hashes of the U-Net with its angle conditioning, the heatmap head, the flow head and the center decoder.
 
     The names inside the U-Net are the same in all systems, so equal weights have equal hashes.
 
@@ -236,7 +251,8 @@ def digests(model: torch.nn.Module) -> dict[str, str]:
     centers = any(k.startswith("image.") for k in state)
     for name, v in state.items():
         own = name.removeprefix("image.")
-        group = "decoder" if centers and own == name else "heads" if own.startswith(HEADS) else "encoder"
+        head = next((v for k, v in HEADS.items() if own.startswith(k)), "encoder")
+        group = "decoder" if centers and own == name else head
         groups.setdefault(group, {})[own] = v
     return {k: state_sha256(v) for k, v in groups.items()}
 
@@ -319,7 +335,9 @@ def run_fit(s: Study, system: str, seed: int, plan: Sequence[int], data: FitData
     arm = make_arm(s, system, seed, horizon, device, queries(s) if system in CENTERS else None,
                    None if start is None else start["model"], data.part.frames["frame_id"].to_numpy(object))
     state: dict[str, Any] = {"update": 0, "history": [], "trace": [], "wall": 0.0, "delivered": [], "streams": {}}
+    trained = {id(p) for g in arm.optimizer.param_groups for p in g["params"]}
     fork = {"start": digests(arm.model), "optimizer_states": len(arm.optimizer.state),
+            "flow_trained": all(id(p) in trained for n, p in arm.model.named_parameters() if "net._flow." in n),
             "optimizer": {k: t[k] for k in ("lr", "min_lr", "weight_decay", "betas")}}
     resume = fit_dir / "resume.pt"
     if resume.is_file():
@@ -338,7 +356,8 @@ def run_fit(s: Study, system: str, seed: int, plan: Sequence[int], data: FitData
             "first_pass": first, "passes": count, "updates_per_pass": per_pass, "horizon": horizon, "fork": fork,
             "effective_batch": eff, "data": data.signature, "queries": getattr(arm, "queries", None),
             "times": getattr(arm, "times", None), "input_noise_px": getattr(arm, "input_noise_px", None),
-            "parameters": sum(p.numel() for p in arm.model.parameters())})
+            "parameters": sum(p.numel() for p in arm.model.parameters()),
+            "parameters_flow": sum(p.numel() for n, p in arm.model.named_parameters() if "net._flow." in n)})
     del start
     with open(fit_dir / "starts.jsonl", "a") as fh:
         fh.write(json.dumps({"utc": utc(), "update": state["update"], "host": socket.gethostname(),
@@ -435,8 +454,9 @@ def run_fit(s: Study, system: str, seed: int, plan: Sequence[int], data: FitData
 def check_forks(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
     """What breaks the paired design of a seed, from the ``done.json`` records of its five fits; empty if nothing does.
 
-    All four copies must start from the final weights of the shared fit, with an empty optimizer, the same schedule,
-    number of updates and frames. The center detectors must share their first decoder weights.
+    All four copies must start from the final U-Net and flow head of the shared fit and train both, with an empty
+    optimizer, the same schedule, number of updates and frames. Only Spotiflow keeps the heatmap head. The center
+    detectors must share their first decoder weights.
 
     .. code-block:: python
 
@@ -447,18 +467,20 @@ def check_forks(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
     wrong = []
     for k, r in others.items():
         begin = r["fork"]["start"]
-        if begin["encoder"] != shared["final"]["encoder"]:
-            wrong.append(f"{k} did not start from the shared encoder")
-        if k not in CENTERS and begin["heads"] != shared["final"]["heads"]:
-            wrong.append(f"{k} did not start from the shared heads")
-        if k in CENTERS and ("heads" in begin or begin["decoder"] != others[CENTERS[0]]["fork"]["start"]["decoder"]):
-            wrong.append(f"{k} has another decoder at the start")
+        for part in ("encoder", "flow", *(() if k in CENTERS else ("heatmap",))):
+            if begin.get(part) != shared["final"][part]:
+                wrong.append(f"{k} did not start from the shared {part}")
+        if k in CENTERS and ("heatmap" in begin or
+                             begin["decoder"] != others[CENTERS[0]]["fork"]["start"]["decoder"]):
+            wrong.append(f"{k} has a heatmap head or another decoder at the start")
+        if not r["fork"]["flow_trained"] or r["final"]["flow"] == begin.get("flow"):
+            wrong.append(f"the flow head of {k} was not trained")
         if r["fork"]["optimizer_states"] or r["fork"]["optimizer"] != one["fork"]["optimizer"]:
             wrong.append(f"{k} did not start with the common new optimizer")
         if (r["horizon"], r["update"], r["streams"]) != (one["horizon"], one["horizon"], one["streams"]):
             wrong.append(f"{k} differs in updates or frames")
     ends = {json_sha256(r["final"]) for r in records.values()}
-    if len(ends) != len(records):
+    if len(ends) != len(records) or len({r["final"]["flow"] for r in records.values()}) != len(records):
         wrong.append("two fits ended with identical weights, so they were not independent")
     return wrong
 

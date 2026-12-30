@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
-from rotated_helpers import tiny_data, tiny_study
+from rotated_helpers import precision_gaps, tiny_data, tiny_study
 
 from bragg_spotiflow.config import read_json, sha256_file
 from bragg_spotiflow.rotated import arms as A
@@ -117,8 +117,7 @@ def strict(s: Study) -> Iterator[None]:
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="compares GPU kernels")
-def test_a_gpu_step_repeats_exactly_and_agrees_with_plain_attention(s: Study, strict: None,
-                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_gpu_step_repeats_exactly(s: Study, strict: None) -> None:
     data = tiny_data(s)
     names = data.part.frames["frame_id"].to_numpy(object)
     start, batch = start_of(s), next(iter(loader(s, data.examples("advanced"), [3, 7], "cuda")))
@@ -130,24 +129,24 @@ def test_a_gpu_step_repeats_exactly_and_agrees_with_plain_attention(s: Study, st
         ends.append(copy.deepcopy(arm.model.state_dict()))
     assert all(torch.equal(v, ends[1][k]) for k, v in ends[0].items())
 
-    def gradients() -> tuple[float, torch.Tensor]:
-        arm.optimizer.zero_grad(set_to_none=True)
-        terms, _ = arm.terms(batch, 9)
-        (terms["loss"] + terms["auxiliary"]).backward()
-        return float(terms["loss"].detach()), torch.cat([p.grad.flatten() for p in arm.model.parameters()])
+    arm.optimizer.zero_grad(set_to_none=True)
+    terms, _ = arm.terms(batch, 9)
+    (terms["loss"] + terms["auxiliary"]).backward()
+    assert {n for n, p in arm.model.named_parameters() if p.grad is None} == set()
 
-    def plain(self: M.QueryAttention, h: torch.Tensor, position: torch.Tensor) -> torch.Tensor:
-        q, k, v = (f(z).unflatten(2, (self.heads, -1)).transpose(1, 2)
-                   for f, z in ((self.query, h + position), (self.key, h + position), (self.value, h)))
-        weight = (q @ k.transpose(2, 3) / q.shape[-1] ** 0.5).softmax(dim=-1)
-        return self.output((weight @ v).transpose(1, 2).flatten(2))
 
-    loss, own = gradients()
-    monkeypatch.setattr(M.QueryAttention, "forward", plain)
-    monkeypatch.setattr(A, "assign_beside", A.start_assignment)
-    reference, other = gradients()
-    assert loss == pytest.approx(reference, rel=1e-3)
-    assert float(torch.nn.functional.cosine_similarity(own, other, dim=0)) > 0.999
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="compares GPU kernels")
+@pytest.mark.parametrize("system", ["spotiflow", "ordinary", "diffusion", "advanced"])
+def test_the_number_formats_of_a_gpu_job_agree_with_32_bit_floats(s: Study, strict: None, system: str) -> None:
+    data = tiny_data(s)
+    names = data.part.frames["frame_id"].to_numpy(object)
+    batch = next(iter(loader(s, data.examples(system), [3, 7], "cpu")))
+    gaps = precision_gaps(s, system, start_of(s), batch, names, 60, 40)
+    print(system, {k: f"{v:.1e}" for k, v in gaps.items()})
+    assert gaps["logit (max)"] < 0.05 and gaps["raw (max)"] < 0.05 and gaps["flow (max)"] < 0.1
+    assert gaps["refined px (p99)"] < 0.05 and gaps["other flow status"] < 0.01
+    assert all(v < 1e-3 for k, v in gaps.items() if k.endswith(" loss"))
+    assert gaps["flow head gradient"] < 0.05 and gaps["cosine"] > 0.999 and gaps["changed weights"] < 0.2
 
 
 def test_all_center_detectors_start_with_the_same_weights_and_clock(s: Study) -> None:
@@ -158,9 +157,10 @@ def test_all_center_detectors_start_with_the_same_weights_and_clock(s: Study) ->
     assert all(a.times == [1.0, 0.5, 0.0] for a in arms.values())
     assert arms["diffusion"].input_noise_px == pytest.approx([64.0, 8.0, 1.0]) == arms["advanced"].input_noise_px
     assert arms["ordinary"].input_noise_px is None
-    one = {k: v for k, v in start.items() if not k.startswith(("_post", "_flow", "net._post", "net._flow"))}
-    kept = [v for v in states[0].values()]
-    assert any(torch.equal(v, x) for v in one.values() for x in kept if v.shape == x.shape)
+    # Everything of the shared fit is there under its own name, but not the heatmap head.
+    kept = {k.removeprefix("image."): v for k, v in states[0].items() if k.startswith("image.")}
+    assert kept.keys() == {k for k in start if not k.startswith("net._post")}
+    assert all(torch.equal(v, start[k]) for k, v in kept.items()) and any(k.startswith("net._flow") for k in kept)
 
 
 def test_noise_and_starts_belong_to_the_frame_and_not_to_the_batch(s: Study) -> None:
@@ -184,9 +184,9 @@ def test_inference_takes_no_label_and_repeats_exactly(s: Study) -> None:
     x, angle = torch.rand(2, 1, 256, 256), torch.tensor([1.0, 4.0])
     both, alone = arm.predict(x, angle, ["f1", "f2"]), arm.predict(x[1:], angle[1:], ["f2"])
     assert torch.allclose(both[1][1], alone[1][0], atol=1e-4) and torch.allclose(both[0][1], alone[0][0], atol=1e-5)
-    steps: list = []
-    again = arm.predict(x, angle, ["f1", "f2"], keep=steps)
-    assert torch.equal(both[0], again[0]) and len(steps) == 3
+    kept: dict = {}
+    again = arm.predict(x, angle, ["f1", "f2"], keep=kept)
+    assert torch.equal(both[0], again[0]) and len(kept["steps"]) == 3 and kept["flow"].shape == (2, 3, 256, 256)
 
 
 @pytest.mark.parametrize("system", ["spotiflow", "ordinary"])
@@ -274,7 +274,7 @@ def test_the_auxiliary_loss_reaches_the_shared_weights_after_the_first_update(s:
     data = tiny_data(s)
     arm = arm_of(s, "advanced", data, start_of(s))
     logs = [arm.step([batch_of(s, data)], k) for k in range(3)]
-    assert all(x["gradient_main"] > 0 and x["gradient_auxiliary"] > 0 for x in logs)
+    assert all(x["gradient_set"] > 0 and x["gradient_flow"] > 0 and x["gradient_auxiliary"] > 0 for x in logs)
     terms, _ = arm.terms(batch_of(s, data), 3)
     encoder = [p for n, p in arm.model.named_parameters() if n.startswith("image") and p.requires_grad]
     found = torch.autograd.grad(terms["auxiliary"], encoder, allow_unused=True)
@@ -310,6 +310,10 @@ def test_the_four_copies_share_start_frames_and_updates(fitted: tuple) -> None:
     s, data, _ = fitted
     records = {k: read_json(s.layout.fit_dir(k, 0) / "done.json") for k in (SHARED, *FITTED)}
     assert T.check_forks(records) == []
+    assert all(r["fork"]["flow_trained"] for r in records.values())
+    parts = {k: set(records[k]["fork"]["start"]) for k in records}
+    assert parts[SHARED] == parts["spotiflow"] == {"encoder", "heatmap", "flow"}
+    assert all(parts[k] == {"encoder", "flow", "decoder"} for k in CENTERS)
     assert records["ordinary"]["streams"] == {"1": data.schedule.digest(0, 1)}
     assert records[SHARED]["streams"] == {"0": data.schedule.digest(0, 0)}
     bad = copy.deepcopy(records)
@@ -317,6 +321,15 @@ def test_the_four_copies_share_start_frames_and_updates(fitted: tuple) -> None:
     bad["diffusion"]["update"] = 2
     bad["advanced"]["final"] = bad["diffusion"]["final"]
     assert len(T.check_forks(bad)) == 3
+    for system, part in (("spotiflow", "heatmap"), ("ordinary", "flow"), ("advanced", "encoder")):
+        bad = copy.deepcopy(records)
+        bad[system]["fork"]["start"][part] = "other"
+        assert T.check_forks(bad) == [f"{system} did not start from the shared {part}"]
+    bad = copy.deepcopy(records)
+    bad["diffusion"]["fork"]["start"]["heatmap"] = records[SHARED]["final"]["heatmap"]
+    bad["ordinary"]["fork"]["flow_trained"] = False
+    assert T.check_forks(bad) == ["the flow head of ordinary was not trained",
+                                  "diffusion has a heatmap head or another decoder at the start"]
 
 
 @pytest.mark.parametrize("system", FITTED)

@@ -100,6 +100,7 @@ def mixed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> RoundB:
 def slurm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Slurm:
     fake = Slurm(tmp_path / "slurm")
     monkeypatch.setenv("PATH", f"{fake.bin}:{os.environ['PATH']}")
+    monkeypatch.setenv("BRAGG_SPOTIFLOW_RUNS", str(tmp_path / "runs"))
     return fake
 
 

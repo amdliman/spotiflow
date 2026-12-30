@@ -36,6 +36,7 @@ from bragg_spotiflow.train import decode_pool
 
 WORSE = {"weak@50": "weak-site recall", "strength@50": "strength-weighted recall", "irap": "IR-AP",
          "bright_fp@recall": "bright FP per frame at equal recall"}
+FLOW_SHOWN = ("all@50", "all@50_1px", "all@50_0.5px", "weak@50", "visible@50", "pair_primary@50")
 OPEN = {"verdict": "unresolved", "passed": False, "target_size_excluded": False, "primary": None, "guards": {},
         "failed_guards": [], "unresolved_guards": []}
 
@@ -51,7 +52,7 @@ def systems_of(s: Study) -> list[str]:
 
 
 def results_of(s: Study, blocked: bool) -> list[tuple[str, int]]:
-    """Every ranked list of this run; FCU-Net counts once, as seed 0.
+    """Every deployed list of this run; FCU-Net counts once, as seed 0. Their raw lists: :func:`.scorecard.lists_of`.
 
     .. code-block:: python
 
@@ -68,6 +69,9 @@ def results_of(s: Study, blocked: bool) -> list[tuple[str, int]]:
 def fcunet_list(s: Study, workers: int) -> dict[str, Any]:
     """Accept the route, extract the maxima and write the list of the chosen recipe beside the other proposals.
 
+    Run 1 scores all six recipes and chooses one. Run 2 computes only that one, and nothing if Run 1 could not judge
+    FCU-Net.
+
     .. code-block:: python
 
         fcunet_list(s, 128)["recipe"]["score"]
@@ -77,20 +81,23 @@ def fcunet_list(s: Study, workers: int) -> dict[str, Any]:
         return done["record"]
     with decode_pool(workers) as pool:
         route = F.accept(s, pool)["route"]
-        maxima = F.detections(s, workers, pool)
+        maxima = F.detections(s, workers, pool) if s.mode == "compare" or F.eligible(s) else None
         if maxima is None:
             write_receipt(s, "fcunet-list", "evaluation", [], {"route": route, "recipe": None})
             return {"route": route, "recipe": None}
         t, outputs = T.load_tables(s), []
-        maxima = T.measured(s, t, maxima, pool)
-        rows = SC.recipe_rows(s, t, maxima, pool)
-        outputs.append(write_table(s.layout.scored / "fcunet_recipes.parquet", rows))
-    # Run 2 shows all six recipes too, but uses the one that Run 1 chose.
-    recipe = SC.choose_recipe(s, rows) if s.mode == "compare" else choices_of(s)["recipe"]
+        if s.mode == "compare":
+            maxima = T.measured(s, t, maxima, pool)
+            rows = SC.recipe_rows(s, t, maxima, pool)
+            outputs.append(write_table(s.layout.scored / "fcunet_recipes.parquet", rows))
+            recipe = SC.choose_recipe(s, rows)
+        else:
+            recipe = choices_of(s)["recipe"]
     path = SC.paths(s, D.FCUNET, 0)["proposals"]
     path.parent.mkdir(parents=True, exist_ok=True)
     # Without the measured brightness, like the proposals of the other systems; the scoring measures it for all.
-    atomic_parquet(T.recipe_table(maxima, recipe["score"], recipe["radius_px"]).drop(columns=T.MEASURED), path)
+    atomic_parquet(T.recipe_table(maxima, recipe["score"], recipe["radius_px"]).drop(columns=T.MEASURED,
+                                                                                      errors="ignore"), path)
     # One frame at a time on one core, like the decoders of the other systems.
     maps = np.load(s.layout.fcunet / ("maps.npy" if route == "gpu" else "maps_cpu.npy"), mmap_mode="r")
     alphas, times = t.alphas, []
@@ -122,18 +129,18 @@ def _score_task(job: tuple[Study, str, int, int, dict[str, float] | None]) -> di
         raise RuntimeError(f"{name} was predicted for other frames")
     with decode_pool(workers) as pool:
         record = SC.score_result(s, system, seed, table, pool, cutoffs)
-    p = SC.paths(s, system, seed)
-    write_receipt(s, unit, "evaluation", [p["events"], p["events_1px"], p["sites"]], record,
-                  after=[source, "references"])
+    outputs = [v for k in SC.lists_of([(system, seed)]) for n, v in SC.paths(s, *k).items()
+               if n.startswith("events") or n == "sites"]
+    write_receipt(s, unit, "evaluation", outputs, record, after=[source, "references"])
     return record
 
 
 def score_all(s: Study, results: Sequence[tuple[str, int]], workers: int) -> dict[str, dict[str, Any]]:
-    """Score all lists side by side; Run 2 applies the cutoffs of Run 1.
+    """Score all results side by side, each with its raw list; Run 2 applies the cutoffs of Run 1.
 
     .. code-block:: python
 
-        score_all(s, results_of(s, False), 128)["ordinary-s0"]["cutoffs"]
+        score_all(s, results_of(s, False), 128)["ordinary-s0"]["lists"]["ordinary"]["cutoffs"]
     """
     frozen = None if s.mode == "compare" else choices_of(s)["cutoffs"]
     jobs = [(s, k, seed, max(1, workers // len(results)), frozen and frozen[fit_name(k, seed)]) for k, seed in results]
@@ -144,7 +151,7 @@ def score_all(s: Study, results: Sequence[tuple[str, int]], workers: int) -> dic
 def freeze_choices(s: Study, scored: Mapping[str, Mapping[str, Any]], fcunet: Mapping[str, Any]) -> dict[str, Any]:
     """Cutoffs of every list, the common recall of each view and the FCU-Net recipe, all from validation.
 
-    The common recall is the lower of the two Spotiflow recalls at 50 counted false positives per frame.
+    The common recall is the lower of the two refined Spotiflow recalls at 50 counted false positives per frame.
 
     .. code-block:: python
 
@@ -153,9 +160,10 @@ def freeze_choices(s: Study, scored: Mapping[str, Mapping[str, Any]], fcunet: Ma
     done = receipt(s, "choices")
     if done is not None:
         return done["record"]
-    base = [scored[fit_name(D.BASE, k)]["recall_at_budget"] for k in s.seeds]
+    own = {name: next(iter(r["lists"].values())) for name, r in scored.items()}            # the deployed list is first
+    base = [own[fit_name(D.BASE, k)]["recall_at_budget"] for k in s.seeds]
     targets = {k: min(b[k] for b in base) if all(math.isfinite(b[k]) for b in base) else math.nan for k in KINDS}
-    record = {"cutoffs": {k: r["cutoffs"] for k, r in scored.items()}, "targets": targets, "recipe": fcunet["recipe"],
+    record = {"cutoffs": {k: r["cutoffs"] for k, r in own.items()}, "targets": targets, "recipe": fcunet["recipe"],
               "route": fcunet["route"], "source": "validation families of Run 1"}
     write_json(s.layout.scored / "choices.json", record)
     write_receipt(s, "choices", "evaluation", [s.layout.scored / "choices.json"], record,
@@ -182,7 +190,8 @@ def judge(s: Study, draws: Mapping[str, Any], contrasts: Sequence[tuple[str, str
           ) -> dict[tuple[str, str], dict[str, Any]]:
     """The verdict on every contrast. ``reason`` tells why those with FCU-Net get none; their numbers stay.
 
-    Run 1 uses pointwise intervals, Run 2 simultaneous ones for the primary differences of its locked list.
+    Run 1 uses pointwise intervals, Run 2 simultaneous ones for the primary differences of its locked list. Contrasts
+    without a verdict take no part in these, so an unusable FCU-Net changes nothing for the learned systems.
 
     .. code-block:: python
 
@@ -192,7 +201,9 @@ def judge(s: Study, draws: Mapping[str, Any], contrasts: Sequence[tuple[str, str
     primary = f"all@{s.cfg['evaluation']['budget']:g}|ZF"
     known = [c for c in contrasts if c[0] in draws and c[1] in draws]
     arrays = {c: SC.seed_effects(draws, *c, primary) for c in known}
-    effects = D.simultaneous(arrays, least) if s.mode == "confirm" else {c: D.effect(v) for c, v in arrays.items()}
+    effects = {c: D.effect(v) for c, v in arrays.items()}
+    if s.mode == "confirm":
+        effects |= D.simultaneous({c: v for c, v in arrays.items() if not (reason and D.FCUNET in c)}, least)
     out = {}
     for c in contrasts:
         if c not in effects:
@@ -222,9 +233,22 @@ def backwards(s: Study, v: Mapping[str, Any]) -> dict[str, Any]:
     """
     if v["verdict"] == "unresolved":
         return dict(v)
-    counts = {k: v["primary"][k] for k in ("valid", "draws")}
-    return D.verdict(D.reverse(v["primary"]), {g: D.reverse(e | counts) for g, e in v["guards"].items()},
+    return D.verdict(D.reverse(v["primary"]), {g: D.reverse(e) for g, e in v["guards"].items()},
                      s.cfg["rules"], float(s.cfg["evaluation"]["min_valid_fraction"]))
+
+
+def fcunet_reason(s: Study) -> str:
+    """Why the comparisons with FCU-Net get no verdict; empty if its input contract holds.
+
+    .. code-block:: python
+
+        fcunet_reason(s)        # ''
+    """
+    accepted = finished(s.first, "fcunet-acceptance")["record"]
+    if accepted["contract_passed"] and not F.eligible(s):
+        return "FCU-Net would get wrong probes on the scored frames"
+    return "" if accepted["contract_passed"] else "FCU-Net failed " + ", ".join(
+        k for k in accepted["failed"] if k not in F.PORT_CHECKS) + " of its input contract on rotated training frames"
 
 
 def conclude(s: Study, results: Sequence[tuple[str, int]], fcunet: Mapping[str, Any]) -> dict[str, Any]:
@@ -238,12 +262,11 @@ def conclude(s: Study, results: Sequence[tuple[str, int]], fcunet: Mapping[str, 
     if done is not None:
         return read_json(s.layout.root / "decisions.json")
     systems = list(dict.fromkeys(k for k, _ in results))
-    draws = {k: SC.load_draws(s, k, s.seeds) for k in systems}
+    raw = [D.RAW[k] for k in systems if k in D.RAW]
+    draws = {k: SC.load_draws(s, k, s.seeds) for k in (*systems, *raw)}
     contrasts = list(D.CONTRASTS) if s.mode == "compare" else [tuple(c) for c in authorized(s)["locked"]["contrasts"]]
     present = [c for c in contrasts if set(c) <= set(systems)]
-    accepted = finished(s.first, "fcunet-acceptance")["record"]
-    reason = "" if accepted["contract_passed"] else "FCU-Net failed " + ", ".join(
-        k for k in accepted["failed"] if k not in F.PORT_CHECKS) + " of its input contract on rotated training frames"
+    reason, flow = fcunet_reason(s), [c for c in D.FLOW if c[0] in systems]
     verdicts, folder = judge(s, draws, contrasts, reason), s.layout.scored
     scores = {k: float(np.mean([d["all@50|ZF"][0] for d in v])) for k, v in draws.items()}
     source = "latency" if s.mode == "compare" else None
@@ -258,11 +281,14 @@ def conclude(s: Study, results: Sequence[tuple[str, int]], fcunet: Mapping[str, 
         "endpoint": "all-site recall at 50 counted false positives per frame, 2 px; views and then seeds equal",
         "intervals": "paired percentile 95%" if s.mode == "compare" else
         "simultaneous 95% for the primary differences, pointwise for everything else",
-        "comparisons": {names[c]: v for c, v in verdicts.items()}}
+        "positions": "after the flow for the learned systems and native for FCU-Net; names ending in -raw are the same "
+                     "candidates before the flow",
+        "fcunet_reason": reason, "comparisons": {names[c]: v for c, v in verdicts.items()},
+        "flow": {a: {q: D.effect(SC.seed_effects(draws, a, b, f"{q}|ZF")) for q in FLOW_SHOWN} for a, b in flow}}
     if s.mode == "compare":
         choice = D.select(verdicts, scores)
         record |= {"selection": choice, "selected": choice["selected"],
-                   "confirmation": D.confirmation_sets(choice["selected"], scores, verdicts)}
+                   "confirmation": D.confirmation_sets(choice["selected"], scores, verdicts, not reason)}
     else:
         first = read_json(s.first.layout.root / "decisions.json")
         claims = {tuple(k.split(" - ")): v["verdict"] for k, v in first["comparisons"].items()}
@@ -273,14 +299,18 @@ def conclude(s: Study, results: Sequence[tuple[str, int]], fcunet: Mapping[str, 
         record["selected_against_fcunet"] = {"forward": verdicts[own, D.FCUNET]["verdict"],
                                              "backward": backwards(s, verdicts[own, D.FCUNET])}
     t = T.load_tables(s)
-    scored = [finished(s, f"scored-{fit_name(*r)}")["record"] for r in results]
+    records = [finished(s, f"scored-{fit_name(*r)}")["record"] for r in results]
+    scored = [x for r in records for x in r["lists"].values()]
+    pairs = [(k, seed, base) for k, seed in results if k != D.BASE for base in ([seed] if k != D.FCUNET else s.seeds)]
     tables = {
-        "scorecard": card, "effects": SC.effect_table(draws, present),
-        "points": pd.concat([pd.read_parquet(SC.paths(s, *r)["points"]) for r in results], ignore_index=True),
+        "scorecard": card, "effects": SC.effect_table(draws, [*present, *flow]), "flow_scorecard": SC.flow_card(draws),
+        "flow": pd.DataFrame([x for r in records for x in r["flow"]]),
+        "points": pd.concat([pd.read_parquet(SC.paths(s, *r)["points"]) for r in SC.lists_of(results)],
+                            ignore_index=True),
         "counts": pd.DataFrame([x for r in scored for x in r["counts"]]),
         "center_errors": pd.DataFrame([x for r in scored for x in r["errors"]]),
-        "rescues": pd.DataFrame([x for k, seed in results if k != D.BASE for base in (
-            [seed] if k != D.FCUNET else s.seeds) for x in SC.rescue_rows(s, t, k, seed, base)])}
+        "rescues": pd.DataFrame([x for p in pairs for x in SC.rescue_rows(s, t, *p)]),
+        "pair_rescues": pd.DataFrame([x for p in pairs for x in SC.pair_rescue_rows(s, t, *p)])}
     outputs = [write_table(folder / f"{k}.parquet", v) for k, v in tables.items()]
     write_json(s.layout.root / "decisions.json", record)
     write_receipt(s, "decisions", "evaluation", [*outputs, s.layout.root / "decisions.json"],
@@ -323,7 +353,7 @@ def run_post(s: Study, workers: int) -> dict[str, Any]:
 
     def draws() -> None:
         if receipt(s, "draws") is None:
-            written = SC.draw_all(s, results, choices["cutoffs"], choices["targets"], workers)
+            written = SC.draw_all(s, SC.lists_of(results), choices["cutoffs"], choices["targets"], workers)
             write_receipt(s, "draws", "evaluation", written, {"rows": int(s.cfg["evaluation"]["bootstrap"]["draws"])},
                           after=[f"scored-{fit_name(*r)}" for r in results])
 
@@ -336,5 +366,5 @@ def run_post(s: Study, workers: int) -> dict[str, Any]:
     return record
 
 
-__all__ = ["choices_of", "conclude", "fcunet_list", "freeze_choices", "judge", "results_of", "run_post", "score_all",
-           "systems_of"]
+__all__ = ["FLOW_SHOWN", "backwards", "choices_of", "conclude", "fcunet_list", "fcunet_reason", "freeze_choices",
+           "judge", "results_of", "run_post", "score_all", "systems_of"]

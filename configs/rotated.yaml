@@ -1,11 +1,11 @@
-# Which detector should we use for rotated CBED patterns? Brief: prompts/Rotated_Bragg_Detector_Study.md, revision 2.
+# Which detector should we use for rotated CBED patterns? Brief: prompts/Rotated_Bragg_Detector_Study.md, revision 3.
 #
-# Run 1 (`compare`) fits Spotiflow and three center detectors on native zone (Z) and free (F) simulations and compares
-# them with the released FCU-Net on validation families. Run 2 (`confirm`) scores the frozen systems once on historical
-# test families. A8 rule, input window, network, targets, optimizer and brightness rules come unchanged from
-# configs/round7.yaml through its own chain; this file holds what the study adds or replaces. Everything except
-# `resources` is part of the identity of every result.
-experiment_id: sf-bragg-rotated-v1
+# Run 1 (`compare`) fits Spotiflow and three center detectors, all with the flow head of Spotiflow, on native zone (Z)
+# and free (F) simulations and compares them with the released FCU-Net on validation families. Run 2 (`confirm`) scores
+# the frozen systems once on historical test families. A8 rule, input window, network, targets, optimizer and brightness
+# rules come unchanged from configs/round7.yaml through its own chain; this file holds what the study adds or replaces.
+# Everything except `resources` is part of the identity of every result.
+experiment_id: sf-bragg-rotated-v2
 round7: configs/round7.yaml              # BRAGG_ROUND7_CONFIG overrides it (synthetic runs only)
 
 data:
@@ -27,7 +27,8 @@ systems:                                 # order of the report; also from simple
 
 training:
   seeds: [0, 1]
-  schedules: [[4, 4], [2, 4], [2, 3]]    # shared + further passes; the first that fits is taken, by time alone
+  schedules: [[4, 8], [4, 7], [4, 6], [4, 5], [4, 4], [2, 4], [2, 3]]       # shared + further passes, see `resources`
+  gradient_every: 250                    # updates between measurements of the gradient norm of every loss term
 
 set:                                     # the decoder of configs/roundb.yaml; clock and random streams are ours
   queries: [300, 500, 900, 1300, 1500, 2000, 2400]
@@ -55,14 +56,14 @@ set:                                     # the decoder of configs/roundb.yaml; c
     clear_px: 2.0                        # no competing site this close to the positive, no site this close to the negative
     attempts: 8
     weight: 0.5
-    gradient_every: 250                  # updates between measurements of its share of the gradient
   start_check: {frames_per_group: 100, cells: 8, edge_px: 8.0, cell: 0.10, edge: 0.10, spacing: 0.05}
 
 fcunet:                                  # archive, passes, scores and tolerances: `fcunet` of configs/round3.yaml
   zip_sha256: 4ae62aaf212c032958329053f007d292182f985ec30545480beb56325da242c1
   panel: {text: rotated-fcunet-panel-v1, per_cell: 2,        # detector-training frames, 12 per angle, 18 per kind
           thicknesses_A: {Z: [20, 140, 380], F: [60, 260, 500]}}
-  probe_angles: [1, 2, 4]                # mrad; panel frames that decide whether maps profit from their own probe
+  probe_angles: [1, 2]                   # mrad; panel frames that decide whether maps profit from their own probe. All
+                                         # three angles are computed and shown, and every frame gets its own probe
   scores: [height, relative, contrast]   # also the order that breaks ties
   radii_px: [2, 3]
   previous: {score: contrast, radius_px: 3}                  # recipe of the earlier rounds, shown beside the choice
@@ -72,7 +73,7 @@ evaluation:
   fp_marks: [10, 25, 50]
   band: [45.0, 55.0]
   match_px: 2.0
-  strict_match_px: 1.0
+  radii_px: [2.0, 1.0, 0.5]              # accepted sites; an unresolved site always absorbs within 2 px
   pair_edges_px: [0.0, 1.0, 2.0, 2.5, 4.0, 5.0]
   pair_main_px: [2.5, 4.0]
   bootstrap: {draws: 2000, seed: 0}
@@ -95,11 +96,12 @@ confirmation:
   parents: 60                            # catalog count, for planning only
 
 resources:                               # not part of the identity
-  gpu_hours_ceiling: 4.0                 # cumulative, on the Round B ledger, for every mode and experiment
+  gpu_hours_ceiling: 8.0                 # cumulative, on the Round B ledger, for every mode and experiment
   gpu_cpus: 32
   decode_workers: 8
   matcher_threads: 16
-  timed_updates: 40
+  session_hours: 4.0                     # longest request in an interactive QOS; a run may take several sessions
+  timed_updates: 20                      # per system, after the warm-up
   warmup_updates: 5
   margin: 1.20
   exit_reserve_seconds: 180
@@ -107,7 +109,7 @@ resources:                               # not part of the identity
   checkpoint_every_updates: 500
   pace_check_updates: 100
   min_free_disk_gb: 60
-  cpu_walltime: "00:30:00"               # one whole CPU node; a repeated launch resumes
-  assumed:                               # GPU seconds before the first timing; center detectors estimated on a shared GPU
-    {spotiflow: 0.117, ordinary: 0.35, diffusion: 0.35, advanced: 0.40, frame_maps: 0.0028, frame_centers: 0.007,
-     frame_fcunet: 0.0102, pass_end: 6.0, setup: 122, timing: 150, finish: 30, latency: 60}
+  cpu_walltime: "01:00:00"               # largest request for a CPU stage on one whole node; a repeated launch resumes
+  assumed:                               # GPU seconds, provisional: estimated before the center detectors had a flow head
+    {shared: 0.113, spotiflow: 0.113, ordinary: 0.35, diffusion: 0.35, advanced: 0.40, frame_maps: 0.0028,
+     frame_centers: 0.007, frame_fcunet: 0.0102, pass_end: 12.0, setup: 122, timing: 300, finish: 30, latency: 60}

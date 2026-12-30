@@ -43,7 +43,8 @@ def tiny_settings(cfg: dict[str, Any], root: Path) -> Settings:
 def write_split(s: Settings, split: str, n: int, seed: int, peaks: int = 14) -> tuple[Labels, np.ndarray]:
     """``n`` synthetic frames written as a new label cache; a few unresolved sites with their 2 px ignore mask.
 
-    The folder must not exist and must be temporary, whatever the settings say (:func:`write_guard.fresh_folder`).
+    The folder must be temporary, whatever the settings say, and hold nothing from elsewhere
+    (:func:`write_guard.fresh_folder`).
     """
     from bragg_spotiflow.round3.frames import load_labels
 

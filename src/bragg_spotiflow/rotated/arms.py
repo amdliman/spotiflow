@@ -1,8 +1,10 @@
 """The four further-trained systems of a seed: one training step each, all from the same shared Spotiflow state.
 
-``spotiflow`` is the unchanged training step of Round 7. The three center detectors are the Round B decoder on the
-whole trainable U-Net of the shared fit. They differ from Round B in their clock, in the random streams, which follow
-the stable ID of a frame instead of its place in a batch, and, for ``advanced``, in the auxiliary task.
+``spotiflow`` keeps both heads and the training step of Round 7. The three center detectors are the Round B decoder on
+the whole trainable U-Net and the flow head of the shared fit. They differ from Round B in this flow head, in their
+clock, in the random streams, which follow the stable ID of a frame instead of its place in a batch, and, for
+``advanced``, in the auxiliary task. All four add the same flow term once to the loss of their detections
+(:func:`bragg_spotiflow.rotated.detector.flow_loss`). The shared fit uses the native loss of Round 7.
 
 .. code-block:: python
 
@@ -22,9 +24,13 @@ import numpy as np
 import torch
 from scipy.optimize import linear_sum_assignment
 
+from bragg_spotiflow.loss import denominators
 from bragg_spotiflow.model import state_sha256, stream_seed
 from bragg_spotiflow.rotated.contrastive import auxiliary_loss, decode_pairs, draw_pairs
+from bragg_spotiflow.rotated.detector import CenterDetector, flow_loss
+from bragg_spotiflow.rotated.positions import at_queries
 from bragg_spotiflow.rotated.settings import CENTERS, SHARED, Study
+from bragg_spotiflow.round6.network import LEVELS
 from bragg_spotiflow.round6.training import GridArm
 from bragg_spotiflow.round7.training import SYSTEM
 from bragg_spotiflow.roundb import diffusion as D
@@ -74,8 +80,52 @@ def assign_beside(logit: torch.Tensor, center: torch.Tensor, sites: Sequence[tor
     return [pool.submit(solve, int(e), len(g)) for e, g in zip(ends, sites, strict=True)]
 
 
+def gradient_norms(terms: Mapping[str, torch.Tensor], model: torch.nn.Module) -> dict[str, float]:
+    """Norm of the gradient of every term over all trained weights. The training step is not changed.
+
+    .. code-block:: python
+
+        gradient_norms({"flow": terms["flow"]}, arm.model)        # {'gradient_flow': 0.02}
+    """
+    weights, out = [p for p in model.parameters() if p.requires_grad], {}
+    for name, loss in terms.items():
+        found = torch.autograd.grad(loss, weights, retain_graph=True, allow_unused=True)
+        out[f"gradient_{name}"] = float(torch.stack([g.pow(2).sum() for g in found if g is not None]).sum().sqrt())
+    return out
+
+
+class MapArm(GridArm):
+    """Spotiflow after the fork: the native heatmap loss with its weights, and the common flow term.
+
+    .. code-block:: python
+
+        MapArm(s, SYSTEM, 0, 4008, "cuda").step([batch], 0)["flow"]
+    """
+
+    def __init__(self, s: Study, seed: int, horizon: int, device: str) -> None:
+        super().__init__(s, SYSTEM, seed, horizon, device)
+        self.every, self.shares, self.measure = int(s.cfg["training"]["gradient_every"]), {}, False
+
+    def losses(self, out: Mapping[str, Any], batch: Mapping[str, torch.Tensor], den: Mapping[str, Any],
+               extra: Mapping[int, tuple[torch.Tensor, torch.Tensor]] | None = None) -> dict[str, torch.Tensor]:
+        """The native terms with the flow term replaced once, in ``flow``, ``loss`` and ``reference``."""
+        terms = super().losses(out, batch, den, extra)
+        flow = flow_loss(out["flow"], batch, den["flow"], self.s.v2["loss"])
+        if self.measure:
+            self.shares = gradient_norms({"heatmap": terms["heatmap"], "flow": flow}, self.model)
+        return terms | {"flow": flow, "loss": terms["heatmap"] + flow,
+                        "reference": terms["reference"] - terms["flow"].detach() + flow.detach()}
+
+    def step(self, microbatches: Sequence[Mapping[str, torch.Tensor]], update: int) -> dict[str, float]:
+        """One effective batch as in Round 7, with the gradient norms of both terms now and then."""
+        self.measure = update % self.every == 0 and len(microbatches) == 1
+        values = super().step(microbatches, update)
+        found, self.shares, self.measure = self.shares, {}, False
+        return values | found
+
+
 class CenterArm(SetArm):
-    """A center detector with the clock, the streams and the auxiliary task of this study.
+    """A center detector with the flow head, the clock, the streams and the auxiliary task of this study.
 
     ``names`` are the frame IDs behind the positions in the training cache; inference passes its own.
 
@@ -87,6 +137,14 @@ class CenterArm(SetArm):
     def __init__(self, s: Study, arm: str, seed: int, horizon: int, device: str, queries: int,
                  encoder_state: Mapping[str, torch.Tensor], names: Sequence[str] = ()) -> None:
         super().__init__(s.centers, arm, seed, horizon, device, queries, encoder_state)
+        # Round B builds a detector without flow head, so the model and its optimizer are made again.
+        self.model = CenterDetector(s.centers, arm, seed, encoder_state)
+        self.init = {"detector": state_sha256(self.model)}
+        self.model.to(device).train()
+        t = s.v2["train"]
+        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=t["lr"], betas=tuple(t["betas"]),
+                                           weight_decay=t["weight_decay"])
+        self.every = int(s.cfg["training"]["gradient_every"])
         self.names, self.text = np.asarray(names, object), s.cfg["experiment_id"]
         self.contrastive = self.cfg["contrastive"] if self.model.spec["contrastive"] else None
         self.system = arm
@@ -119,8 +177,8 @@ class CenterArm(SetArm):
             g["lr"] = lr_at(self.s.v2, update, self.horizon)
         self.optimizer.zero_grad(set_to_none=True)
         terms, extra = self.terms(batch, update)
-        if self.contrastive and update % int(self.contrastive["gradient_every"]) == 0:
-            extra |= self.gradient_share(terms)
+        if update % self.every == 0:
+            extra |= gradient_norms({k: terms[k] for k in ("set", "flow", "auxiliary") if k in terms}, self.model)
         (terms["loss"] if "auxiliary" not in terms else terms["loss"] + terms["auxiliary"]).backward()
         values = dict(zip(terms, torch.stack([v.detach().float() for v in terms.values()]).tolist(), strict=True))
         if not all(map(math.isfinite, values.values())):
@@ -130,13 +188,17 @@ class CenterArm(SetArm):
 
     def terms(self, batch: Mapping[str, torch.Tensor], update: int
               ) -> tuple[dict[str, torch.Tensor], dict[str, float]]:
-        """Main loss (mean over the three evaluations), its parts, the auxiliary loss and the counts of the pairs."""
+        """Loss of the base detector with its parts, the auxiliary loss and the counts of the pairs.
+
+        ``loss`` is the mean set loss of the three evaluations (``set``) plus the flow term, which is added once.
+        """
         sites, names = self.sites(batch), self.names[batch["index"].numpy()]
         x, angle, valid = (batch[k].to(self.device, non_blocking=True) for k in ("img", "angle", "valid_lv0"))
+        target = {k: batch[k].to(self.device, non_blocking=True) for k in ("heatmap_lv0", "flow")}
         here = [g.to(self.device) for g in sites]
         assign = assign_beside if x.is_cuda else start_assignment
         drawn = self.threads.submit(self.pairs, batch, sites, names, update) if self.contrastive else None
-        features = self.model.features(x, angle)
+        features, field = self.model.encode(x, angle)
         if self.denoise:
             noisy, times = self.noise(sites, names, update)
         else:
@@ -155,6 +217,8 @@ class CenterArm(SetArm):
             added, extra = self.auxiliary(batch, drawn.result(), features)
         parts = [set_loss(z, c, here, valid, finish_assignment(w, self.device), self.cfg) for z, c, w in results]
         out = {k: torch.stack([p[k] for p in parts]).mean() for k in parts[0]}
+        flow = flow_loss(field, target | {"valid_lv0": valid}, denominators(batch, LEVELS)["flow"], self.s.v2["loss"])
+        out |= {"set": out["loss"], "flow": flow, "loss": out["loss"] + flow}
         out |= {f"{k}_{i}": p[k].detach() for i, p in enumerate(parts) for k in ("confidence", "center")}
         return out | added, extra
 
@@ -178,37 +242,32 @@ class CenterArm(SetArm):
                        f"pairs_used_{a}": float(got[angle == a].sum())}
         return auxiliary_loss(logit, center, pairs, self.cfg), counts
 
-    def gradient_share(self, terms: Mapping[str, torch.Tensor]) -> dict[str, float]:
-        """Norms of the gradients of both losses over all shared weights. Neither changes the training step."""
-        weights = [p for p in self.model.parameters() if p.requires_grad]
-
-        def norm(loss: torch.Tensor) -> float:
-            found = torch.autograd.grad(loss, weights, retain_graph=True, allow_unused=True)
-            return float(torch.stack([g.pow(2).sum() for g in found if g is not None]).sum().sqrt())
-
-        return {"gradient_main": norm(terms["loss"]), "gradient_auxiliary": norm(terms["auxiliary"])}
-
     @torch.no_grad()
     def predict(self, x: torch.Tensor, angle: torch.Tensor, frames: Sequence[str], draw: int = 0,
-                keep: list[tuple[torch.Tensor, torch.Tensor]] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
-        """Final logits and centers of a batch; ``keep`` receives the output of every evaluation.
+                keep: dict[str, Any] | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Final logits, continuous centers and the flow at the pixel of each.
+
+        ``keep`` receives the output of every evaluation (``steps``) and the dense flow (``flow``).
 
         ``frames`` are frame IDs. They select the starting centers of the diffusion detectors, which therefore do not
-        depend on the batch. No label is read.
+        depend on the batch. No label is read. The flow moves no query here: see
+        :mod:`bragg_spotiflow.rotated.positions`.
         """
-        features = self.model.features(x, angle)
+        features, field = self.model.encode(x, angle)
+        steps: list[tuple[torch.Tensor, torch.Tensor]] = []
         if self.denoise:
             centers = start_centers(self.queries, frames, self.text, self.seed, draw).to(self.device)
         else:
             centers = self.even.expand(len(x), -1, -1)
         for k, now in enumerate(self.times):
             logit, clean = self.model.decode(features, centers, x.new_full((len(x),), now))
-            if keep is not None:
-                keep.append((logit, clean))
+            steps.append((logit, clean))
             if k + 1 < len(self.times):
                 centers = self.process.step(centers, clean, now, self.times[k + 1]) if self.denoise \
                     else clean.clamp(0.0, D.LAST)
-        return logit, clean
+        if keep is not None:
+            keep |= {"steps": steps, "flow": field}
+        return logit, clean, at_queries(field, clean.float())
 
 
 def make_arm(s: Study, system: str, seed: int, horizon: int, device: str, queries: int | None = None,
@@ -216,8 +275,8 @@ def make_arm(s: Study, system: str, seed: int, horizon: int, device: str, querie
     """A system at its declared starting point with a new AdamW state and its own cosine horizon.
 
     The shared fit starts from the random weights of its seed. Every other system starts from ``start``, the final
-    weights of the shared fit; ``spotiflow`` keeps the heatmap and flow heads, the center detectors get a decoder
-    whose random weights depend on the seed and the name of the part, not on the system.
+    weights of the shared fit; ``spotiflow`` keeps the heatmap and flow heads. The center detectors keep the flow head
+    and get a decoder whose random weights depend on the seed and the name of the part, not on the system.
 
     .. code-block:: python
 
@@ -227,11 +286,12 @@ def make_arm(s: Study, system: str, seed: int, horizon: int, device: str, querie
         raise ValueError(f"{system}: only the shared fit starts from random weights")
     if system in CENTERS:
         return CenterArm(s, system, seed, horizon, device, int(queries), start, names)
-    arm = GridArm(s, SYSTEM, seed, horizon, device)
-    if start is not None:
-        arm.model.load_state_dict(start)
-        arm.init = {"detector": state_sha256(arm.model)}
+    if start is None:
+        return GridArm(s, SYSTEM, seed, horizon, device)
+    arm = MapArm(s, seed, horizon, device)
+    arm.model.load_state_dict(start)
+    arm.init = {"detector": state_sha256(arm.model)}
     return arm
 
 
-__all__ = ["CenterArm", "assign_beside", "make_arm", "start_centers"]
+__all__ = ["CenterArm", "MapArm", "assign_beside", "gradient_norms", "make_arm", "start_centers"]

@@ -1,8 +1,9 @@
 """Independent recount of a finished run from its saved lists and references, on the CPU.
 
 Matching, matched rates, resamples and intervals come from :mod:`~bragg_spotiflow.round7.reference`, a second
-implementation that shares no code with the scoring. Strength, AP, IR-AP, cutoffs, simultaneous intervals and the
-decision rules are written here a second time. Any difference raises, so nothing is frozen or reported.
+implementation that shares no code with the scoring. The refined positions, the suppression, strength, AP, IR-AP,
+cutoffs, simultaneous intervals and the decision rules are written here a second time. All nine lists are recounted, at
+the three matching radii. Any difference raises, so nothing is frozen or reported.
 
 .. code-block:: python
 
@@ -24,12 +25,16 @@ import numpy as np
 import pandas as pd
 
 from bragg_spotiflow.config import read_json, write_json
-from bragg_spotiflow.rotated.settings import KINDS, Study, receipt, write_receipt
+from bragg_spotiflow.rotated.settings import FITTED, KINDS, RAW, Study, receipt, write_receipt
 from bragg_spotiflow.round7 import reference as R
 from bragg_spotiflow.round7.settings import fit_name
 
 COUNTED = ("all", "weak", "visible", "bright_ref", "bright_fp")
 QUANTITIES = (*(f"{k}@50" for k in COUNTED), "strength@50", "bright_fp@recall")
+RADII = {"": 2.0, "_1px": 1.0, "_0.5px": 0.5}                   # ending of the saved names and radius in pixels
+PUBLISHED = {"": QUANTITIES} | {end: tuple(f"{k}@50{end}" for k in ("all", "weak")) for end in RADII if end}
+COLUMN = {q: (end, i) for end, names in PUBLISHED.items() for i, q in enumerate(names)}
+SYSTEM_OF = {v: k for k, v in RAW.items()}
 TOLERANCE = 1e-9
 ROWS = 48                                                       # bootstrap rows per task
 PORT = ("port_relative_l2", "repeat_distance_ratio", "spread_ratio", "map_mean_z", "map_max_z", "peak_ap_difference")
@@ -40,34 +45,55 @@ PORT = ("port_relative_l2", "repeat_distance_ratio", "spread_ratio", "map_mean_z
 # ---------------------------------------------------------------------------------------------------------------------
 
 
+def read_list(root: Path, system: str, seed: int, first: int, last: int) -> pd.DataFrame:
+    """Surviving detections of a list; a raw list is read from the proposals of its system with the raw positions.
+
+    .. code-block:: python
+
+        read_list(root, "ordinary-raw", 0, 0, 100)[["row", "col"]]
+    """
+    if system not in SYSTEM_OF:
+        return R.read_fit(root, system, seed, first, last)
+    t = R.read_range(root / "proposals" / f"{SYSTEM_OF[system]}-s{seed}_primary.parquet", first, last)
+    return R.read_fit(root, system, seed, first, last, raw=t.assign(row=t["raw_row"], col=t["raw_col"]))
+
+
 def _match_task(job: tuple[Path, str, int, int, int, Path]) -> int:
-    """Match some frames again, save their rankings, and count outcomes that differ from the saved events."""
+    """Match some frames again at every radius, save their rankings, and count outcomes that differ from the saved
+    events."""
     root, system, seed, first, last, out = job
     data = R.read_sites(root, first, last)
     frames = data["frames"]
     strength = R.read_range(root / "references" / "primary_sites.parquet", first, last)["I_G"].to_numpy(np.float64)
     chosen = np.arange(first, min(last, len(frames)))
-    own = R.read_fit(root, system, seed, first, last)
-    matched, pairs = R.match_all(own, data, 2.0, chosen), R.close_pairs(data, 2.5, 4.0)
+    own, pairs = read_list(root, system, seed, first, last), R.close_pairs(data, 2.5, 4.0)
     mask = np.zeros(len(frames), bool)
     mask[chosen] = True
-    kind, status = frames["kind"].to_numpy()[matched["frame"].to_numpy()], matched["status"].to_numpy()
-    site = matched["site"].to_numpy()
     share = strength / np.maximum(np.bincount(data["sites"]["frame"], weights=strength, minlength=len(frames)),
                                   1e-300)[data["sites"]["frame"].to_numpy()]
-    for k in KINDS:
-        r = R.replay(own, matched, data, pairs, k, 2.0, mask)
-        counted = (status != R.IGNORED) & (kind == k)
-        gain = np.where(status[counted] == R.TRUE, share[site[counted]] if len(share) else 0.0, 0.0)
-        order = np.argsort(-own["score"].to_numpy(np.float64)[matched["detection"].to_numpy()[counted]],
-                           kind="stable")
-        np.savez(out / f"{k}-{first:06d}.npz", score=r.score, family=r.family, frames=r.frames, strength=gain[order],
-                 **{f"gain_{g}": v for g, v in r.gains.items()}, **{f"total_{g}": v for g, v in r.totals.items()})
-    saved = R.read_range(root / "matches" / f"{system}-s{seed}_primary.parquet", first, last)
-    both = matched.assign(number=own["site"].to_numpy()[matched["detection"].to_numpy()]).merge(
-        saved[["frame", "site", "status"]].rename(columns={"site": "number", "status": "old"}),
-        on=["frame", "number"], how="outer")
-    return int((both["status"] != both["old"]).sum())
+    different = 0
+    for end, radius in RADII.items():
+        matched = R.match_all(own, data, radius, chosen)
+        kind, status = frames["kind"].to_numpy()[matched["frame"].to_numpy()], matched["status"].to_numpy()
+        site = matched["site"].to_numpy()
+        for k in KINDS:
+            r = R.replay(own, matched, data, pairs, k, radius, mask)
+            counted = (status != R.IGNORED) & (kind == k)
+            gain = np.where(status[counted] == R.TRUE, share[site[counted]] if len(share) else 0.0, 0.0)
+            order = np.argsort(-own["score"].to_numpy(np.float64)[matched["detection"].to_numpy()[counted]],
+                               kind="stable")
+            _save(out / f"{k}{end}-{first:06d}.npz", r, gain[order])
+        saved = R.read_range(root / "matches" / f"{system}-s{seed}_primary{end}.parquet", first, last)
+        both = matched.assign(number=own["site"].to_numpy()[matched["detection"].to_numpy()]).merge(
+            saved[["frame", "site", "status"]].rename(columns={"site": "number", "status": "old"}),
+            on=["frame", "number"], how="outer")
+        different += int((both["status"] != both["old"]).sum())
+    return different
+
+
+def _save(path: Path, r: R.Replay, strength: np.ndarray) -> None:
+    np.savez(path, score=r.score, family=r.family, frames=r.frames, strength=strength,
+             **{f"gain_{g}": v for g, v in r.gains.items()}, **{f"total_{g}": v for g, v in r.totals.items()})
 
 
 def _load(folder: Path, kind: str) -> tuple[R.Replay, np.ndarray]:
@@ -81,6 +107,49 @@ def _load(folder: Path, kind: str) -> tuple[R.Replay, np.ndarray]:
             strength.append(z["strength"])
     order = np.argsort(-np.concatenate([p.score for p in parts]), kind="stable")
     return R.join(parts), np.concatenate(strength)[order]
+
+
+def needed(r: R.Replay, budget: float, target: float = math.nan) -> int:
+    """How many detections of a ranking decide its values at a budget and at a recall, however the families are drawn.
+
+    Once every family has more than ``budget`` false positives per frame and found more than ``target`` of its sites,
+    so has every weighted mean of the families. Of several lists with the same false positives the longest counts, so
+    one more false positive of every family is kept as well. All detections count if a family never gets there.
+
+    .. code-block:: python
+
+        needed(r, 50.0, 0.41) <= len(r.score)
+    """
+    last = 0
+    for f in range(len(r.frames)):
+        own, goals = np.flatnonzero(r.family == f), []
+        if r.frames[f]:
+            goals.append((r.gains["fp"], budget * r.frames[f]))
+        if math.isfinite(target) and r.totals["all"][f]:
+            goals.append((r.gains["all"], target * r.totals["all"][f]))
+        for gain, goal in goals:
+            beyond = np.flatnonzero(np.cumsum(gain[own]) > goal)
+            if not len(beyond):
+                return len(r.score)
+            last = max(last, int(own[beyond[0]]))
+    if not len(r.ends):
+        return 0
+    crossed = after = int(r.ends[np.searchsorted(r.ends, last)])
+    for f in np.flatnonzero(r.frames):
+        more = np.flatnonzero((r.family[crossed + 1:] == f) & (r.gains["fp"][crossed + 1:] > 0))
+        if not len(more):
+            return len(r.score)
+        after = max(after, crossed + 1 + int(more[0]))
+    return int(r.ends[np.searchsorted(r.ends, after)]) + 1
+
+
+def _rank_task(job: tuple[Path, str, str, float]) -> None:
+    """Join the pieces of a view and keep what :func:`needed` says: the draws repeat only this part."""
+    folder, kind, end, target = job
+    r, strength = _load(folder, f"{kind}{end}")
+    n = needed(r, 50.0, math.nan if end else target)
+    _save(folder / f"ranked-{kind}{end}-all.npz", R.Replay(r.score[:n], r.family[:n], {
+        k: v[:n] for k, v in r.gains.items()}, r.ends[r.ends < n], r.frames, r.totals), strength[:n])
 
 
 def positive_frames(root: Path, kind: str) -> np.ndarray:
@@ -144,14 +213,16 @@ def best_cutoff(r: R.Replay, budget: float) -> dict[str, float]:
 _RANKING: dict[str, tuple[R.Replay, np.ndarray, np.ndarray]] = {}
 
 
-def _value_task(job: tuple[Path, Path, str, np.ndarray, float]) -> np.ndarray:
-    """:data:`QUANTITIES` of one list and view for some bootstrap rows."""
-    root, folder, kind, rows, target = job
-    key = f"{folder}/{kind}"
+def _value_task(job: tuple[Path, Path, str, str, np.ndarray, float]) -> np.ndarray:
+    """The :data:`PUBLISHED` quantities of one list, view and radius for some bootstrap rows."""
+    root, folder, kind, end, rows, target = job
+    key = f"{folder}/{kind}{end}"
     if key not in _RANKING:
         _RANKING.clear()                                        # one ranking at a time keeps the memory small
-        _RANKING[key] = *_load(folder, kind), positive_frames(root, kind)
+        _RANKING[key] = *_load(folder, f"ranked-{kind}{end}"), positive_frames(root, kind)
     r, strength, positive = _RANKING[key]
+    if end:
+        return np.array([R.values(r, m, [q.split("@")[0] for q in PUBLISHED[end]], budget=50.0) for m in rows])
     out = []
     for m in rows:
         false = R.prefix_counts(r, "fp", m[r.family])
@@ -230,6 +301,17 @@ def word(primary: Mapping[str, Any], visible: Mapping[str, Any], bright: Mapping
     return "useful gain excluded" if primary["high"] < rules["gain"] else "uncertain"
 
 
+def negated(e: Mapping[str, Any]) -> dict[str, Any]:
+    """The same effect seen from the other side; the number of valid draws stays its own.
+
+    .. code-block:: python
+
+        negated({"delta": 0.02, "low": 0.01, "high": 0.03, "seeds": [0.02], "valid": 9, "draws": 9})["high"]    # -0.01
+    """
+    return {"delta": -e["delta"], "low": -e["high"], "high": -e["low"], "seeds": [-x for x in e["seeds"]],
+            "valid": e["valid"], "draws": e["draws"]}
+
+
 def choice(words: Mapping[str, str]) -> str:
     """The selected pipeline from the verdict of every ``new - reference``.
 
@@ -249,15 +331,25 @@ def choice(words: Mapping[str, str]) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def replay_run(s: Study, results: Sequence[tuple[str, int]], targets: Mapping[str, float], workers: int
+def frozen_cutoff(choices: Mapping[str, Any], system: str, seed: int, kind: str) -> float:
+    """The cutoff of a list; that of a raw list belongs to its refined positions.
+
+    .. code-block:: python
+
+        frozen_cutoff(choices, "ordinary-raw", 0, "Z")
+    """
+    return float(choices["cutoffs"][fit_name(SYSTEM_OF.get(system, system), seed)][kind])
+
+
+def replay_run(s: Study, results: Sequence[tuple[str, int]], choices: Mapping[str, Any], workers: int
                ) -> dict[str, Any]:
     """Recount every list: values over the bootstrap rows, areas, cutoffs and differing outcomes.
 
     .. code-block:: python
 
-        replay_run(s, results, targets, 128)["values"]["ordinary-s0", "Z"].shape        # (2001, 7)
+        replay_run(s, lists, choices, 128)["values"]["ordinary-s0", "Z", "_1px"].shape        # (2001, 2)
     """
-    root, work = s.layout.root, s.layout.root / "recount"
+    root, work, targets = s.layout.root, s.layout.root / "recount", choices["targets"]
     frames = pd.read_parquet(root / "references" / "primary_frames.parquet", columns=["family"])
     families, n = int(frames["family"].max()) + 1, len(frames)
     b = s.cfg["evaluation"]["bootstrap"]
@@ -271,23 +363,83 @@ def replay_run(s: Study, results: Sequence[tuple[str, int]], targets: Mapping[st
                 (work / name).mkdir(parents=True)
             different = sum(pool.map(_match_task, [(root, *r, a, z, work / fit_name(*r)) for r in results
                                                    for a, z in itertools.pairwise(cuts)]))
-            keys = [(name, k) for name in names for k in KINDS]
-            tasks = [(root, work / name, k, m[i:i + ROWS], targets[k]) for name, k in keys
+            keys = [(name, k, end) for name in names for k in KINDS for end in RADII]
+            list(pool.map(_rank_task, [(work / name, k, end, targets[k]) for name, k, end in keys]))
+            tasks = [(root, work / name, k, end, m[i:i + ROWS], targets[k]) for name, k, end in keys
                      for i in range(0, len(m), ROWS)]
             done = list(pool.map(_value_task, tasks))
-            single = dict(zip(keys, pool.map(_single_task, [(root, work / name, k, m[[0, 1, len(m) // 2, -1]])
-                                                            for name, k in keys]), strict=True))
+            views = [(r, k) for r in results for k in KINDS]
+            single = {(fit_name(*r), k): v for (r, k), v in zip(views, pool.map(_single_task, [
+                (root, work / fit_name(*r), k, m[[0, 1, len(m) // 2, -1]], frozen_cutoff(choices, *r, k))
+                for r, k in views]), strict=True)}
+            decoded = [x for part in pool.map(_decode_task, [
+                (root, *r, a, z, float(s.v2["loss"]["sigma_px"]), float(s.v2["decode"]["max_offset_px"]))
+                for r in results if r[0] in FITTED for a, z in itertools.pairwise(cuts)]) for x in part]
     finally:
         shutil.rmtree(work, ignore_errors=True)
     step = math.ceil(len(m) / ROWS)
     return {"values": {key: np.concatenate(done[i * step:(i + 1) * step]) for i, key in enumerate(keys)},
-            "single": single, "different": different}
+            "single": single, "different": different, "decoded": decoded}
 
 
-def _single_task(job: tuple[Path, Path, str, np.ndarray]) -> dict[str, Any]:
-    root, folder, kind, rows = job
+def _single_task(job: tuple[Path, Path, str, np.ndarray, float]) -> dict[str, Any]:
+    root, folder, kind, rows, cutoff = job
     (r, strength), positive = _load(folder, kind), positive_frames(root, kind)
-    return {"areas": [areas(r, strength, m, positive) for m in rows], "cutoff": best_cutoff(r, 50.0)}
+    listed = r.score >= cutoff
+    return {"areas": [areas(r, strength, m, positive) for m in rows], "cutoff": best_cutoff(r, 50.0),
+            "at_cutoff": (int(r.gains["all"][listed].sum()), int(r.gains["fp"][listed].sum()))}
+
+
+def refined_again(t: pd.DataFrame, alpha: np.ndarray, sigma: float, limit: float) -> tuple[np.ndarray, np.ndarray]:
+    """Refined positions and whether the flow is used, from the saved anchors and flow vectors with plain formulas.
+
+    The offset is ``sigma (y', x') / (1 + z')``. It is used if it is finite and not longer than ``limit``, and if the
+    new position lies on the detector, at least 2 px from its border and outside the direct beam.
+
+    .. code-block:: python
+
+        refined_again(table, np.full(len(table), 2.0), 1.0, 2**0.5)[0]
+    """
+    volts = 3e5
+    wavelength = 12.2643 / math.sqrt(volts * (1 + 0.978476e-6 * volts))                      # electrons, in angstrom
+    z, y, x = (t[k].to_numpy(np.float64) for k in ("flow_z", "flow_y", "flow_x"))
+    with np.errstate(all="ignore"):
+        step = np.column_stack([y, x]) * (sigma / (1.0 + z))[:, None]
+        moved = t[["anchor_row", "anchor_col"]].to_numpy(np.float64) + step
+        short = np.isfinite(step).all(axis=1) & (np.sqrt((step**2).sum(axis=1)) <= limit)
+        inside = ((moved >= 0) & (moved <= 255)).all(axis=1)
+        pixel = np.rint(np.where(np.isfinite(moved), moved, -1e6))
+        border = np.minimum(pixel, 255 - pixel).min(axis=1) >= 2
+        beam = np.sqrt(((pixel - 128) ** 2).sum(axis=1)) > alpha * 1e-3 / (wavelength * 0.02) + 1
+    used = short & inside & border & beam
+    return np.where(used[:, None], moved, t[["raw_row", "raw_col"]].to_numpy(np.float64)), used
+
+
+def _decode_task(job: tuple[Path, str, int, int, int, float, float]) -> list[str]:
+    """Repeat the refinement of all candidates of some frames, and the ranking and suppression of the first of them."""
+    root, system, seed, first, last, sigma, limit = job
+    t, name = R.read_range(root / "proposals" / f"{system}-s{seed}_primary.parquet", first, last), f"{system}-s{seed}"
+    frames = pd.read_parquet(root / "references" / "primary_frames.parquet", columns=["alpha_mrad"])
+    alpha, out = frames["alpha_mrad"].to_numpy(np.float64)[t["frame"].to_numpy()], []
+    moved, used = refined_again(t, alpha, sigma, limit)
+    if not np.array_equal(used, t["status"].to_numpy() == 0):
+        out.append(f"{name}: {int((used != (t['status'].to_numpy() == 0)).sum())} candidates have another status")
+    if len(t) and not np.abs(moved - t[["row", "col"]].to_numpy(np.float64)).max() <= 1e-4:
+        out.append(f"{name}: refined positions differ")
+    raw = t[["raw_row", "raw_col"]].to_numpy(np.float64)
+    if not np.array_equal(np.rint(raw), t[["anchor_row", "anchor_col"]].to_numpy(np.float64)):
+        out.append(f"{name}: an anchor is not the nearest pixel")
+    if len(t):
+        own = np.flatnonzero(t["frame"].to_numpy() == t["frame"].iloc[0])
+        score, points, kept = t["score"].to_numpy(np.float64)[own], raw[own], []
+        if not np.array_equal(np.lexsort((points[:, 1], points[:, 0], -score)), np.arange(len(own))):
+            out.append(f"{name}: a list is not in rank order")
+        for i, p in enumerate(points):
+            if not kept or (((points[kept] - p) ** 2).sum(axis=1) >= 4.0).all():
+                kept.append(i)
+        if not np.array_equal(np.flatnonzero(t["suppressor_2"].to_numpy()[own] < 0), kept):
+            out.append(f"{name}: another suppression in frame {int(t['frame'].iloc[0])}")
+    return out
 
 
 def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, Any], choices: Mapping[str, Any]
@@ -296,9 +448,10 @@ def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, 
 
     .. code-block:: python
 
-        problems_of(s, results, replay_run(s, results, targets, 64), choices)        # []
+        problems_of(s, lists, replay_run(s, lists, choices, 64), choices)        # []
     """
     out = [f"{run['different']} detections have another outcome"] if run["different"] else []
+    out += sorted(set(run["decoded"]))
     folder, decisions = s.layout.scored, read_json(s.layout.root / "decisions.json")
     counts = pd.read_parquet(folder / "counts.parquet").set_index(["system", "seed", "scope"])
 
@@ -310,23 +463,26 @@ def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, 
         name = fit_name(system, seed)
         with np.load(folder / "draws" / f"{name}_primary.npz") as z:
             for k in KINDS:
-                for i, q in enumerate(QUANTITIES):
+                for q, (end, i) in COLUMN.items():
                     if f"{q}|{k}" not in z.files:
-                        if np.isfinite(run["values"][name, k][:, i]).any():
+                        if np.isfinite(run["values"][name, k, end][:, i]).any():
                             out.append(f"{name} {k}: {q} was not published")
-                    elif differ(run["values"][name, k][:, i], z[f"{q}|{k}"]):
+                    elif differ(run["values"][name, k, end][:, i], z[f"{q}|{k}"]):
                         out.append(f"{name} {k}: {q} differs")
                 rows = [0, 1, len(z[f"ap|{k}"]) // 2, -1]
                 for i, q in enumerate(("ap", "irap")):
                     if differ([a[i] for a in run["single"][name, k]["areas"]], z[f"{q}|{k}"][rows]):
                         out.append(f"{name} {k}: {q} differs")
-        for k in KINDS if s.mode == "compare" else ():
-            best, own = run["single"][name, k]["cutoff"], counts.loc[(system, seed, k)]
-            if best["cutoff"] != choices["cutoffs"][name][k] or (best["tp"], best["fp"]) != (own["tp"], own["fp"]):
-                out.append(f"{name} {k}: another cutoff or other counts")
+        for k in KINDS:
+            own, one = counts.loc[(system, seed, k)], run["single"][name, k]
+            if one["at_cutoff"] != (own["tp"], own["fp"]):
+                out.append(f"{name} {k}: other counts at the cutoff")
+            if s.mode == "compare" and system not in SYSTEM_OF and \
+                    one["cutoff"]["cutoff"] != frozen_cutoff(choices, system, seed, k):
+                out.append(f"{name} {k}: another cutoff")
     if s.mode == "compare":
         for k in KINDS:
-            low = np.min([run["values"][fit_name("spotiflow", x), k][0, 0] for x in s.seeds])
+            low = np.min([run["values"][fit_name("spotiflow", x), k, ""][0, 0] for x in s.seeds])
             if differ(low, choices["targets"][k]):
                 out.append(f"another recall target for {k}")
     return out + decision_problems(s, dict(results), run, decisions)
@@ -334,7 +490,7 @@ def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, 
 
 def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, Any], decisions: Mapping[str, Any]
                       ) -> list[str]:
-    """Differences in the primary effects, guardrails, intervals, verdicts and the selection.
+    """Differences in the primary effects, guardrails, intervals, verdicts, the selection and the effects of the flow.
 
     .. code-block:: python
 
@@ -343,13 +499,19 @@ def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, An
     out, words, contrasts = [], {}, []
     checks = read_json(s.first.layout.fcunet / "acceptance.json")["checks"]
     # Every check of the released model and its input must hold; those of the port only decide the device.
-    contract = all(v["passed"] for k, v in checks.items() if k not in PORT)
+    contract = all(v["passed"] for k, v in checks.items() if k not in PORT) and \
+        not read_json(s.layout.stages / "fcunet-planes.json")["record"]["probe_problems"]
 
     def paired(new: str, reference: str, q: str) -> list[np.ndarray]:
-        i = QUANTITIES.index(q)
-        side = [[np.mean([run["values"][fit_name(x, k if x != "fcunet" else 0), v][:, i] for v in KINDS], axis=0)
+        end, i = COLUMN[q]
+        side = [[np.mean([run["values"][fit_name(x, k if x != "fcunet" else 0), v, end][:, i] for v in KINDS], axis=0)
                  for k in s.seeds] for x in (new, reference)]
         return [a - b for a, b in zip(*side, strict=True)]
+
+    def compare(what: str, e: Mapping[str, Any], old: Mapping[str, Any]) -> None:
+        for k in ("delta", "low", "high", "valid", "draws"):
+            if not np.isclose(e[k], old[k], rtol=0, atol=1e-8, equal_nan=True):
+                out.append(f"{what}: {k} is {e[k]} instead of {old[k]}")
 
     for text in decisions["comparisons"]:
         new, reference = text.split(" - ")
@@ -358,19 +520,26 @@ def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, An
         else:
             words[text] = "unresolved"
     primary = {c: interval(paired(*c.split(" - "), "all@50")) for c in contrasts}
-    if s.mode == "confirm" and contrasts:
-        arrays = [paired(*c.split(" - "), "all@50") for c in contrasts]
+    sound = [c for c in contrasts if contract or "fcunet" not in c]
+    if s.mode == "confirm" and sound:
+        arrays = [paired(*c.split(" - "), "all@50") for c in sound]
         both = int(np.isfinite(np.array([np.mean(a, axis=0)[1:] for a in arrays])).all(axis=0).sum())
-        for c, (low, high) in zip(contrasts, joint_intervals(arrays), strict=True):
+        for c, (low, high) in zip(sound, joint_intervals(arrays), strict=True):
             primary[c] |= {"low": low, "high": high, "valid": both}
     for c in contrasts:
         guards = {g: interval(paired(*c.split(" - "), f"{g}@50")) for g in ("visible", "bright_ref", "bright_fp")}
-        words[c] = word(primary[c], *guards.values(), s.cfg["rules"]) if contract or "fcunet" not in c else "unresolved"
+        words[c] = word(primary[c], *guards.values(), s.cfg["rules"]) if c in sound else "unresolved"
         published = decisions["comparisons"][c]
         for e, old in ((primary[c], published["primary"]), *((guards[g], published["guards"][g]) for g in guards)):
-            for k in ("delta", "low", "high"):
-                if not np.isclose(e[k], old[k], rtol=0, atol=1e-8, equal_nan=True):
-                    out.append(f"{c}: {k} is {e[k]} instead of {old[k]}")
+            compare(c, e, old)
+        if c == f"{decisions['selected']} - fcunet" and words[c] != "unresolved":
+            back = word(negated(primary[c]), *(negated(g) for g in guards.values()), s.cfg["rules"])
+            if back != decisions["selected_against_fcunet"]["backward"]["verdict"]:
+                out.append(f"{c}: {back} in the other direction")
+    for system, shown in decisions["flow"].items():
+        for q, old in shown.items():
+            if q in COLUMN:
+                compare(f"{system} after - before the flow, {q}", interval(paired(system, RAW[system], q)), old)
     out += [f"{c}: {w} instead of {decisions['comparisons'][c]['verdict']}" for c, w in words.items()
             if w != decisions["comparisons"][c]["verdict"]]
     if s.mode == "compare" and choice(words) != decisions["selected"]:
@@ -406,7 +575,7 @@ def brightness_problems(s: Study, results: Sequence[tuple[str, int]], frames: in
 
 
 def verify_run(s: Study, results: Sequence[tuple[str, int]], workers: int) -> dict[str, Any]:
-    """Recount the run and fail on any difference.
+    """Recount the run, the raw list of every learned system included, and fail on any difference.
 
     Raises
     ------
@@ -421,10 +590,11 @@ def verify_run(s: Study, results: Sequence[tuple[str, int]], workers: int) -> di
     if done is not None:
         return done["record"]
     choices = receipt(s.first, "choices")["record"]
-    run = replay_run(s, results, choices["targets"], workers)
-    problems = problems_of(s, results, run, choices) + brightness_problems(s, results)
-    record = {"problems": problems, "lists": [fit_name(*r) for r in results], "tolerance": TOLERANCE,
-              "quantities": [*QUANTITIES, "ap", "irap"], "rows": int(s.cfg["evaluation"]["bootstrap"]["draws"]) + 1}
+    lists = [*results, *((RAW[k], seed) for k, seed in results if k in RAW)]
+    run = replay_run(s, lists, choices, workers)
+    problems = problems_of(s, lists, run, choices) + brightness_problems(s, lists)
+    record = {"problems": problems, "lists": [fit_name(*r) for r in lists], "tolerance": TOLERANCE,
+              "quantities": [*COLUMN, "ap", "irap"], "rows": int(s.cfg["evaluation"]["bootstrap"]["draws"]) + 1}
     write_json(s.layout.root / "recount.json", record)
     if problems:
         raise RuntimeError(f"the recount disagrees in {len(problems)} places: " + "; ".join(problems[:8]))
@@ -432,5 +602,6 @@ def verify_run(s: Study, results: Sequence[tuple[str, int]], workers: int) -> di
     return record
 
 
-__all__ = ["QUANTITIES", "areas", "best_cutoff", "brightness_problems", "choice", "interval", "joint_intervals",
-           "problems_of", "replay_run", "strength_curve", "verify_run", "word"]
+__all__ = ["PUBLISHED", "QUANTITIES", "RADII", "areas", "best_cutoff", "brightness_problems", "choice", "interval",
+           "joint_intervals", "negated", "problems_of", "read_list", "refined_again", "replay_run", "strength_curve",
+           "verify_run", "word"]

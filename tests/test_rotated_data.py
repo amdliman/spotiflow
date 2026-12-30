@@ -7,17 +7,17 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import h5py
 import numpy as np
 import pandas as pd
 import pytest
-from rotated_helpers import stand_in
+from rotated_helpers import copy_runs, stand_in
 
 from bragg_spotiflow.a8.rule import PEAK, UNRESOLVED, eligible_sites, frame_masks, label_mean, mean_plane
 from bragg_spotiflow.config import sha256_file
@@ -27,7 +27,7 @@ from bragg_spotiflow.rotated import guard as G
 from bragg_spotiflow.rotated.census import run_census
 from bragg_spotiflow.rotated.integrity import run_integrity
 from bragg_spotiflow.rotated.prepare import altered
-from bragg_spotiflow.rotated.settings import ARCHIVE, Study, load_study, receipt
+from bragg_spotiflow.rotated.settings import ARCHIVE, Study, load_study, receipt, write_receipt
 from bragg_spotiflow.rotated.smoke import CLOSED, make_smoke
 from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.round7.smoke import identifier
@@ -54,7 +54,7 @@ def home(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[Path, dict[
 def s(home: tuple[Path, dict[str, str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Study:
     """The study on its own copy of the prepared run; the archive itself is shared and never changed."""
     root, env = home
-    shutil.copytree(root / "runs", tmp_path / "runs", symlinks=True)
+    copy_runs(root, tmp_path / "runs")
     for k, v in (env | {"BRAGG_SPOTIFLOW_RUNS": str(tmp_path / "runs")}).items():
         monkeypatch.setenv(k, v)
     return replace(load_study(), package=tmp_path / "package")
@@ -275,17 +275,98 @@ def test_a_changed_zip_or_weight_file_is_refused(s: Study, monkeypatch: pytest.M
     assert receipt(s, "fcunet-reference", hashes=True) is None
 
 
-@pytest.mark.parametrize(("gain_4", "wrong_axes", "angles", "verdict", "usable"), [
-    (0.1, False, [1, 2, 4], True, True), (-0.1, False, [1, 2, 4], False, True), (-0.1, False, [1, 2], True, True),
-    (0.1, True, [1, 2, 4], False, False), (-0.1, True, [1, 2], False, False)])
-def test_what_follows_from_the_checks_of_the_released_model(s: Study, gain_4: float, wrong_axes: bool,
-                                                            angles: list[int], verdict: bool, usable: bool) -> None:
-    names = ("orientation_fraction", *F.PROBE_CHECKS, *F.PORT_CHECKS)
-    checks = {k: {"value": None, "limit": None, "passed": True} for k in names}
-    checks["orientation_fraction"]["passed"] = not wrong_axes
-    checks["port_relative_l2"]["passed"] = False
-    table = pd.DataFrame({"alpha_mrad": [1, 2, 4] * 12, "probe_gain": [0.1, 0.1, gain_4] * 12})
-    own = replace(s, cfg=s.cfg | {"fcunet": s.cfg["fcunet"] | {"probe_angles": angles}})
-    r = F.judged(own, {"checks": checks}, table)
+def panel_of(gains: dict[int, list[float]]) -> pd.DataFrame:
+    """The contract table of a panel with these gains of the own probe at every angle."""
+    rows = [{"alpha_mrad": a, "probe_gain": g, "kind": "ZF"[i % 2], "thickness_A": (100, 260, 420)[i % 3],
+             "crowded": i % 4 > 1} for a, own in gains.items() for i, g in enumerate(own)]
+    return pd.DataFrame(rows)
+
+
+def checks_of(probe: bool = True, axes: bool = True) -> dict[str, dict[str, Any]]:
+    """The checks of the release; the port failed, which must not touch the verdict on the input."""
+    checks = {k: {"value": None, "limit": None, "passed": True} for k in (
+        "orientation_fraction", *F.PROBE_CHECKS, *F.PORT_CHECKS)}
+    checks["orientation_fraction"]["passed"], checks["port_relative_l2"]["passed"] = axes, False
+    for k in F.PROBE_CHECKS:
+        checks[k]["passed"] = probe
+    return checks
+
+
+GOOD, BAD = [0.1] * 12, [-0.1] * 12
+MEDIAN = [0.1] * 7 + [-5.0] * 5                             # 58% positive, positive median, large negative values
+HALF = [0.1] * 6 + [-0.1] * 6                               # not more than half
+SKEW = [0.1] * 9 + [np.nan] * 3                             # three frames without a value
+
+
+@pytest.mark.parametrize(("gains", "axes", "problems", "verdict", "usable"), [
+    ({1: GOOD, 2: GOOD, 4: GOOD}, True, [], True, True),
+    ({1: GOOD, 2: GOOD, 4: BAD}, True, [], True, True),                 # 4 mrad is reported, it does not decide
+    ({1: GOOD, 2: BAD, 4: GOOD}, True, [], False, True),
+    ({1: GOOD, 2: HALF, 4: GOOD}, True, [], False, True),               # 75% together, but not more than half at 2 mrad
+    ({1: GOOD, 2: MEDIAN, 4: BAD}, True, [], True, True),
+    ({1: MEDIAN, 2: MEDIAN, 4: GOOD}, True, [], False, True),           # 58% together
+    ({1: GOOD, 2: SKEW, 4: GOOD}, True, [], False, True),               # a missing value is not a passed frame
+    ({1: GOOD, 2: GOOD[:9], 4: GOOD}, True, [], False, True),           # nor is a missing frame
+    ({1: GOOD, 4: GOOD}, True, [], False, True),
+    ({1: GOOD, 2: GOOD, 4: GOOD}, True, ["swapped"], False, False),     # a wrong probe is never excused
+    ({1: GOOD, 2: GOOD, 4: GOOD}, False, [], False, False)])
+def test_the_probe_decision_uses_1_and_2_mrad_and_reports_4(
+        s: Study, gains: dict[int, list[float]], axes: bool, problems: list[str], verdict: bool, usable: bool) -> None:
+    assert s.cfg["fcunet"]["probe_angles"] == [1, 2]
+    # The panel of the production run: twelve frames per angle.
+    whole = {"per_cell": 2, "thicknesses_A": {"Z": [20, 140, 380], "F": [60, 260, 500]}}
+    s = replace(s, cfg=s.cfg | {"fcunet": s.cfg["fcunet"] | {"panel": s.cfg["fcunet"]["panel"] | whole}})
+    checks = checks_of(probe=gains.get(4) != BAD, axes=axes)
+    r = F.judged(s, {"checks": checks}, panel_of(gains), problems)
     assert (r["contract_passed"], r["usable"], r["port_passed"]) == (verdict, usable, False)
-    assert checks["correct_probe_each_angle"]["passed"]                  # the record of the checks is not changed
+    assert checks["correct_probe_each_angle"]["value"] is None            # the record of the checks is not changed
+    assert r["probe"]["original"] == {"passed": gains.get(4) != BAD, "angles": [1, 2, 4]}
+    four = r["probe"]["angles"]["4"]
+    assert four["frames"] == 12 and four["positive_fraction"] == (0.0 if gains[4] == BAD else 1.0)
+    cells = r["probe"]["at_4_mrad"]
+    assert {len(cells[k]) for k in ("thickness", "crowding", "thickness_and_crowding")} == {6, 4, 12}
+    assert all(sum(c["frames"] for c in own) == 12 for own in cells.values())
+
+
+def test_every_frame_must_get_the_probe_of_its_own_file_and_angle(s: Study) -> None:
+    primary = frames(s, "primary")
+    # Two stacks of every angle are enough to exchange probes within and between angles.
+    chosen = primary[primary["rel_path"].isin(primary.drop_duplicates("rel_path").groupby("alpha_mrad").head(2)[
+        "rel_path"])].reset_index(drop=True)
+    good = F.read_planes(s, chosen, ("dataMeas",), 2, "fcunet")
+    assert F.probe_problems(s, chosen, good) == []
+    angle = chosen.drop_duplicates("rel_path")["alpha_mrad"].to_numpy()
+    one, two = np.flatnonzero(angle == 1)[0], np.flatnonzero(angle == 2)[0]
+    swap = np.arange(len(angle))
+    swap[[one, two]] = two, one
+
+    def problems(**changed: np.ndarray) -> str:
+        return " ".join(F.probe_problems(s, chosen, good | changed))
+
+    assert "another digest" in (text := problems(probe=good["probe"][swap])) and "size of another angle" in text
+    # Frames that point to the stack of another angle.
+    text = problems(stack=swap[good["stack"]])
+    assert all(x in text for x in ("another file", "another digest", "size of another angle"))
+    wrong = chosen.assign(alpha_mrad=chosen["alpha_mrad"].where(chosen["alpha_mrad"] != 1, 2))
+    assert "another angle in the integrity scan" in " ".join(F.probe_problems(s, wrong, good))
+    moved = good["probe"].copy()
+    moved[one] = np.roll(moved[one], 7, axis=1)
+    assert "no centred disk" in (text := problems(probe=moved)) and "another digest" in text
+    n = int((good["stack"] == one).sum())
+    assert f"{n} of {len(chosen)} probes" in text and chosen["frame_id"][good["stack"] == one].iloc[0] in text
+    empty = good["probe"].copy()
+    empty[two] = 0
+    assert "size of another angle" in problems(probe=empty) and "another file" in problems(
+        source=np.roll(good["source"], 1))
+
+
+def test_wrong_probes_of_the_scored_frames_block_the_comparison(s: Study, monkeypatch: pytest.MonkeyPatch) -> None:
+    stand_in(monkeypatch)
+    F.prepare(s, 2)
+    assert F.contract(s)
+    done = receipt(s, "fcunet-planes")
+    write_receipt(s, "fcunet-planes", "fcunet", [s.layout.fcunet / "meas.npy", s.layout.fcunet / "probes.npz"],
+                  done["record"] | {"probe_problems": ["3 of 9 probes have the size of another angle"]})
+    F.port_maps(s, "cpu")
+    record = F.accept(s, None)
+    assert record["route"] == "blocked" and not record["contract_passed"] and not F.eligible(s)

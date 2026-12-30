@@ -83,13 +83,27 @@ def call(arguments: Sequence[str], test: bool = False) -> list[str]:
             *arguments[script:]]
 
 
+class JobFailed(Refused):
+    """A job in this terminal ended with the exit code ``code``.
+
+    .. code-block:: python
+
+        JobFailed("sfbb-gpu ended with exit code 75", 75).code        # 75
+    """
+
+    def __init__(self, text: str, code: int) -> None:
+        super().__init__(text)
+        self.code = code
+
+
 def send(arguments: Sequence[str], *, test: bool) -> str:
     """Validate a request, submit it, or run it to its end in this terminal; returns the job id.
 
     Raises
     ------
     Refused
-        If Slurm rejects the request or a job in the foreground does not succeed. Later jobs are then not started.
+        If Slurm rejects the request or a job in the foreground does not succeed (:class:`JobFailed`). Later jobs are
+        then not started.
 
     .. code-block:: python
 
@@ -108,8 +122,8 @@ def send(arguments: Sequence[str], *, test: bool) -> str:
     print(f"running {name}; output: {log.parent}/{name}-<job id>.out", flush=True)
     code = subprocess.run(line, stdin=subprocess.DEVNULL).returncode
     if code:
-        raise Refused(f"{name} ended with exit code {code}; see its output. Later jobs were not started; the same "
-                      "command resumes")
+        raise JobFailed(f"{name} ended with exit code {code}; see its output. Later jobs were not started; the same "
+                        "command resumes", code)
     # srun does not return the job id; the newest output file of this name carries it.
     return max(log.parent.glob(f"{name}-*.out"), key=lambda p: p.stat().st_mtime).stem.rsplit("-", 1)[1]
 

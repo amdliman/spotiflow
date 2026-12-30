@@ -1,11 +1,31 @@
 # Damaged A8 training cache
 
+> **Repaired and verified on 2026-12-29**, after the PI's approval. Outcome in the next section. The sections after it are the report of the
+> incident as it was written before the repair.
+
+## Outcome
+
+- **State before.** It agreed with this report: the 11 recorded hashes of the damaged arrays, 36 frames, no process writing there.
+- **Rebuild.** `scripts/repair_a8_training_cache.py`, on one login node CPU in 15 s, outside the study, its launcher and its tests. It read only
+  the A8 label tables and masks of training frames, in manifest order. No image, validation, test or withheld file was opened.
+- **Checks before the switch, all passed.** The 11 array hashes against both historical records, frame order, shapes, data types, 52,350 frames,
+  31,145,433 accepted peaks, 7,485,952 unresolved sites, and the cache verifier of Round 3.
+- **Switch.** The damaged folder was kept under a unique name, the verified one took its place, and all checks passed again there. The
+  private maintenance log names the backup.
+- **`cache.json`** was written new, because its old hash was never recorded. SHA-256: `de6a263b54d115affc6be4f65370292e6f3984dcab67df93c1b7cba4ec3e7bde`.
+- **Prevention.** `tests/guard/write_guard.py` stops every write of a test, also in child processes, that would land outside the temporary
+  folder of the session. Synthetic caches refuse a folder that holds anything of another origin. The tests cannot reach the real
+  scheduler either. `tests/test_write_guard.py` repeats the incident with a sentinel in place of the A8 run.
+- **Open, for the PI.** The damaged backup (0.3 MB) can be deleted. Write permission of finished runs is unchanged.
+
+## The incident
+
 **What happened.** On 2026-12-29 between 15:20 and 15:25 PST, test runs of this study overwrote the A8 label cache of the training
 split, `<runs>/sf-bragg-a8-v1/training_cache/train`, with 36 synthetic frames. The coding agent caused it with a faulty test helper
 and noticed it at 15:26. The original arrays are lost. The labels they were built from are intact. The damaged cache has not
 been rebuilt or replaced.
 
-`<runs>` is `/pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_runs`.
+`<runs>` is the folder `20_spotiflow_runs` beside the checkout.
 
 ## Root cause
 
@@ -60,20 +80,20 @@ times of 2026-12-24.
   the labels. The synthetic record carries the real value, so the damaged cache looks finished. Running
   `python -m bragg_spotiflow.a8` again would keep it and copy its counts and hashes into a new package.
 
-## Prevention
+## Prevention (as written before the repair)
 
 Done:
 
 - `tiny_study` now replaces `a8_root` as well, with a comment that says why (`tests/rotated_helpers.py:120`).
 - All tests of the study ran again after the fix. The time stamps in `sf-bragg-a8-v1` did not change.
 
-Proposed, not implemented, for the PI to decide:
+Proposed; 2 and 3 are done since, in a stricter form:
 
 1. Remove write permission from the folders of finished runs (`chmod -R a-w`). This also protects against errors of other programs.
 2. Add a fixture in `tests/conftest.py` that stops every test whose settings name a folder below the real `<runs>`.
 3. Let `write_split` refuse a folder that already exists.
 
-## Proposed recovery (needs approval, not started)
+## Proposed recovery (approved and done, see the outcome)
 
 The builder `bragg_spotiflow.a8.training_cache.build_split` recreates the arrays from the intact site and mask files. The whole
 cache stage took 19 s in the A8 run. It reads A8 labels of unrotated training views, which this study must not touch, so it is a

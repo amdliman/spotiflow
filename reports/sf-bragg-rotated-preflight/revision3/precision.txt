@@ -1,0 +1,62 @@
+40 updates of 16 frames, then 2 batches of 8 frames, 1500 queries; job format | input changed by 1e-6, both against 32-bit floats
+
+spotiflow
+    logit, largest               1.2e-02 |   4.3e-05
+    raw, largest                 0.0e+00 |   0.0e+00
+    flow, largest                2.7e-02 |   1.0e-04
+    refined px, median           0.0e+00 |   0.0e+00
+    refined px, 99%              0.0e+00 |   0.0e+00
+    refined px, largest          4.7e-03 |   2.5e-05
+    other flow status            0.0e+00 |   0.0e+00
+    heatmap loss                 3.3e-06 |   0.0e+00
+    flow loss                    2.3e-06 |   6.7e-08
+    auxiliary loss               3.6e-06 |   0.0e+00
+    flow head gradient           9.9e-03 |   2.5e-04
+    image network gradient       4.9e-02 |   3.2e-03
+    weight change                3.2e-02 |   1.7e-03
+
+ordinary
+    logit, largest               8.8e-04 |   2.3e-06
+    raw, largest                 5.1e-03 |   4.6e-05
+    flow, largest                5.0e-01 |   1.5e-04
+    refined px, median           4.7e-04 |   0.0e+00
+    refined px, 99%              2.4e-03 |   1.7e-05
+    refined px, largest          6.3e-03 |   4.7e-05
+    other flow status            8.3e-05 |   0.0e+00
+    set loss                     7.9e-06 |   1.2e-07
+    flow loss                    5.8e-06 |   0.0e+00
+    flow head gradient           1.6e-02 |   4.8e-04
+    image network gradient       1.2e-01 |   7.1e-03
+    center decoder gradient      5.6e-03 |   2.7e-06
+    weight change                2.4e-02 |   1.3e-03
+
+diffusion
+    logit, largest               3.9e-04 |   1.2e-06
+    raw, largest                 3.1e-03 |   4.6e-05
+    flow, largest                6.8e-01 |   3.2e-05
+    refined px, median           2.1e-04 |   0.0e+00
+    refined px, 99%              1.2e-03 |   1.5e-05
+    refined px, largest          1.0e-02 |   4.6e-05
+    other flow status            0.0e+00 |   0.0e+00
+    set loss                     3.5e-06 |   0.0e+00
+    flow loss                    2.3e-06 |   0.0e+00
+    flow head gradient           1.7e-02 |   3.2e-04
+    image network gradient       1.2e-01 |   7.6e-03
+    center decoder gradient      1.5e-03 |   9.7e-07
+    weight change                1.9e-02 |   9.9e-04
+
+advanced
+    logit, largest               3.3e-04 |   1.7e-06
+    raw, largest                 1.2e-03 |   4.6e-05
+    flow, largest                1.9e-01 |   2.1e-05
+    refined px, median           1.1e-04 |   0.0e+00
+    refined px, 99%              5.5e-04 |   1.5e-05
+    refined px, largest          1.1e-02 |   4.6e-05
+    other flow status            0.0e+00 |   0.0e+00
+    set loss                     2.3e-07 |   0.0e+00
+    flow loss                    1.3e-06 |   0.0e+00
+    auxiliary loss               4.3e-07 |   0.0e+00
+    flow head gradient           1.3e-02 |   1.2e-03
+    image network gradient       1.2e-01 |   8.2e-03
+    center decoder gradient      1.7e-03 |   3.6e-06
+    weight change                2.3e-02 |   1.4e-03

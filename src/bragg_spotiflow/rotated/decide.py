@@ -18,12 +18,13 @@ from typing import Any
 
 import numpy as np
 
-from bragg_spotiflow.rotated.settings import FITTED
+from bragg_spotiflow.rotated.settings import FITTED, RAW
 
 FCUNET, BASE = "fcunet", FITTED[0]
 CONTRASTS = (("ordinary", "spotiflow"), ("diffusion", "ordinary"), ("advanced", "diffusion"),
              ("diffusion", "spotiflow"), ("advanced", "spotiflow"), ("advanced", "ordinary"),
              *((k, FCUNET) for k in FITTED))
+FLOW = tuple((k, RAW[k]) for k in FITTED)        # what the flow changes at inference; secondary, decides nothing
 CONTROLS = {"spotiflow": (), "ordinary": (), "diffusion": ("ordinary",), "advanced": ("ordinary", "diffusion")}
 GUARDS = {"visible": "visible-site recall", "bright_ref": "bright true-site recall", "bright_fp": "bright FP per frame"}
 
@@ -121,7 +122,8 @@ def verdict(primary: Mapping[str, Any], guards: Mapping[str, Mapping[str, Any]],
         rate = name == "bright_fp"
         known = usable(e, min_valid) if not rate else all(math.isfinite(v) for v in (e["delta"], *e["seeds"]))
         kept = e["delta"] <= float(rules["bright_fp"]) if rate else e["low"] >= -float(rules["guard"])
-        checks[name] = {"kept": bool(kept) if known else None, **{k: e[k] for k in ("delta", "low", "high", "seeds")}}
+        checks[name] = {"kept": bool(kept) if known else None,
+                        **{k: e[k] for k in ("delta", "low", "high", "seeds", "valid", "draws")}}
     supported = usable(primary, min_valid)
     useful = supported and primary["delta"] >= gain and min(primary["seeds"]) > 0 and primary["low"] > 0
     broken = [k for k, c in checks.items() if c["kept"] is False]
@@ -162,12 +164,14 @@ def select(verdicts: Mapping[tuple[str, str], Mapping[str, Any]], scores: Mappin
     return {"selected": current, "steps": steps, "numerical_leader": max(finite, key=finite.get) if finite else None}
 
 
-def confirmation_sets(selected: str, scores: Mapping[str, float], verdicts: Mapping[tuple[str, str], Mapping[str, Any]]
-                      ) -> dict[str, dict[str, Any]]:
+def confirmation_sets(selected: str, scores: Mapping[str, float], verdicts: Mapping[tuple[str, str], Mapping[str, Any]],
+                      fcunet: bool = True) -> dict[str, dict[str, Any]]:
     """The full confirmation and the smallest one that still supports the claims of Run 1.
 
     The smallest holds Spotiflow, FCU-Net, the selected pipeline and its direct simpler controls. If Spotiflow stays,
-    the challenger with the best primary score among the resolved comparisons takes that place.
+    the challenger with the best primary score among the resolved comparisons takes that place. Without ``fcunet``,
+    because its input failed in Run 1, no contrast with it is locked: an unusable list must not widen the simultaneous
+    intervals of the others.
 
     .. code-block:: python
 
@@ -180,9 +184,9 @@ def confirmation_sets(selected: str, scores: Mapping[str, float], verdicts: Mapp
     few = [k for k in FITTED if k in {BASE, focus, *CONTROLS[focus]}]
 
     def described(systems: Sequence[str]) -> dict[str, Any]:
-        known = {*systems, FCUNET}
+        known = {*systems, FCUNET} if fcunet else set(systems)
         inside = [list(c) for c in CONTRASTS if known >= set(c)]
-        return {"systems": list(systems), "contrasts": inside, "omitted": [list(c) for c in CONTRASTS
+        return {"systems": list(systems), "fcunet": fcunet, "contrasts": inside, "omitted": [list(c) for c in CONTRASTS
                                                                            if list(c) not in inside]}
 
     return {"full": described(FITTED), "minimum": described(few) | {"focus": focus}}
@@ -205,5 +209,5 @@ def confirmed(claims: Mapping[tuple[str, str], str], verdicts: Mapping[tuple[str
     return out
 
 
-__all__ = ["BASE", "CONTRASTS", "CONTROLS", "FCUNET", "GUARDS", "confirmation_sets", "confirmed", "effect", "reverse",
-           "select", "simultaneous", "usable", "verdict"]
+__all__ = ["BASE", "CONTRASTS", "CONTROLS", "FCUNET", "FLOW", "GUARDS", "confirmation_sets", "confirmed", "effect",
+           "reverse", "select", "simultaneous", "usable", "verdict"]

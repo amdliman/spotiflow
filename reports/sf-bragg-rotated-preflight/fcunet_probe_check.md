@@ -1,5 +1,10 @@
 # FCU-Net probe check: measurements and the chance of passing
 
+> **Decided.** Revision 3 of the brief sets `fcunet.probe_angles: [1, 2]`, before any validation result. All three angles are still measured
+> and shown with the verdict of the old rule. The technical input checks still cover 1, 2 and 4 mrad, and every scored frame gets its own
+> probe. A failed probe check at 1 or 2 mrad leaves the comparisons with FCU-Net without a verdict and changes nothing for the learned
+> systems. The page below was written before this decision.
+
 **Result.** With the declared settings, `fcunet.probe_angles: [1, 2, 4]`, the released FCU-Net passes the probe check with a
 probability of about 0.20. The uncertainty is large: 0.04 to 0.50 (95%). If the check fails, Run 1 still scores FCU-Net and prints
 its numbers and intervals, but every comparison with FCU-Net gets the decision `unresolved`. All other comparisons are unaffected.

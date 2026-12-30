@@ -91,9 +91,11 @@ def test_a_hard_link_to_a_finished_run_is_refused_and_reading_is_not(places: tup
 
 def test_a_fresh_folder_is_new_and_temporary(places: tuple[Path, Path]) -> None:
     free, closed = places
-    assert G.fresh_folder(free / "a8" / "train").is_dir()
+    made = G.fresh_folder(free / "a8" / "train")
+    assert made.is_dir() and G.fresh_folder(made) == made               # its own folder may be written again
+    (free / "a8" / "other").mkdir()
     with pytest.raises(FileExistsError, match="never replace"):
-        G.fresh_folder(free / "a8" / "train")
+        G.fresh_folder(free / "a8" / "other")
     (free / "link").symlink_to(closed)
     (free / "dangling").symlink_to(free / "nothing")
     for bad in (closed / "new", free / "link" / "new", free / "a8" / ".." / "new", free / ".." / "closed" / "new"):
@@ -112,8 +114,11 @@ def test_a_forgotten_path_of_the_settings_cannot_replace_a_cache(places: tuple[P
         write_split(replace(s, a8_root=closed), "train", n=3, seed=0)
     assert untouched(closed)
     write_split(s, "train", n=3, seed=0)
+    kept = cache_directory(s, "validation")
+    kept.mkdir(parents=True)                                             # a cache that no helper of the tests wrote
     with pytest.raises(FileExistsError):
-        write_split(s, "train", n=3, seed=0)
+        write_split(s, "validation", n=3, seed=0)
+    assert not list(kept.iterdir())
 
 
 def test_the_small_studies_name_no_real_run_for_writing(tmp_path: Path) -> None:
@@ -151,3 +156,14 @@ def test_a_child_with_the_code_of_this_project_needs_a_temporary_runs_folder(
             subprocess.run([sys.executable, "-m", "bragg_spotiflow.rotated", "status"], env=env, check=False)
     env = dict(os.environ) | {G.RUNS: str(free)}
     assert subprocess.run([sys.executable, "-c", "import bragg_spotiflow"], env=env, check=False).returncode == 0
+
+
+def test_no_test_reaches_the_real_scheduler(places: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    free, closed = places
+    (free / "sbatch").write_text("#!/bin/sh\necho 7\n")
+    (free / "sbatch").chmod(0o700)
+    monkeypatch.setenv("PATH", f"{free}:{os.environ['PATH']}")
+    assert subprocess.run(["sbatch", "job"], capture_output=True, text=True, check=True).stdout == "7\n"
+    monkeypatch.setenv(G.ROOTS, str(closed))                            # now the same program counts as a real one
+    with pytest.raises(G.OutsideTemporary, match="real scheduler"):
+        subprocess.run(["sbatch", "job"], check=False)

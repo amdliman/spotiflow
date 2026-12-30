@@ -1,0 +1,20 @@
+Test runs on 2026-12-29, Perlmutter login node, from a copy of the committed source and tests.
+
+== CPU (CUDA_VISIBLE_DEVICES='')
+rotated rules:                                                      58 passed in 19 s
+rotated launcher, data and flow; write guard:                      126 passed in 222 s
+rotated models:                                                     22 passed, 5 skipped (need a GPU, see below) in 413 s
+A8, data guards, scoring, targets, training, Rounds 2 and 3:       239 passed, 12 deselected (marked slow or gpu) in 653 s
+Rounds 4 and 5:                                                    224 passed in 286 s
+Round 6 and Round B:                                               341 passed in 514 s
+Round 7 without the miniature:                                     184 passed in 190 s
+
+== Shared login GPU
+rotated study end to end, part 1 (Run 1, reports, recount, Run 2):   7 passed in 932 s
+
+== Pending when this file was committed
+rotated study end to end, part 2 (failed evaluations, changed files and code): 8 tests, running
+rotated models on the GPU (repeatability, number formats):           5 tests, running
+Round 7 miniature in a checkout with another name:                   3 tests, running; 3 passed in 993 s earlier the same day
+
+One earlier attempt of four groups was killed because too many ran at once on the login node (30 GiB limit). It gave no result and was repeated.

@@ -1,17 +1,22 @@
 """GPU units of both runs, their prices, and the choice of the schedule from timing alone.
 
-Prices are assumed until the GPU job has measured them with throwaway models in its own allocation. The longest
-schedule is preferred that leaves room for the projected confirmation; if none does, the longest that lets Run 1
-finish; if not even the leanest does, nothing is trained. No result of a model takes part in this choice.
+Prices are assumed until the GPU job has measured them with throwaway models in its own allocation. The first schedule
+in the order of the configuration is taken that leaves room for the projected confirmation; if none does, the first
+that lets Run 1 finish; if not even the leanest does, nothing is trained. No result of a model takes part in this.
+
+Two limits are kept apart. The *credit* is what the cumulative ledger still allows; it decides the schedule. The *wall
+time* of one allocation may be shorter: then the run goes on in further sessions, whose setup and exit reserve are paid
+from the credit.
 
 .. code-block:: python
 
     forecast(s, (4, 4))["with_margin"] / 3600
-    choose_schedule(s, seconds_left=11000)["plan"]        # [2, 3]
+    choose_schedule(s, credit=25800, wall=13900)["sessions"]        # 2
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from typing import Any
 
@@ -22,6 +27,7 @@ from bragg_spotiflow.rotated.settings import CENTERS, FITTED, SHARED, Study, rec
 from bragg_spotiflow.round7.settings import fit_name
 
 Plan = tuple[int, int]
+LAST_PAUSE = "last_pause.json"                   # from a paused GPU job; tells the launcher if a session may follow
 
 
 def schedules(s: Study) -> list[Plan]:
@@ -29,9 +35,19 @@ def schedules(s: Study) -> list[Plan]:
 
     .. code-block:: python
 
-        schedules(s)        # [(4, 4), (2, 4), (2, 3)]
+        schedules(s)        # [(4, 8), (4, 7), (4, 6), (4, 5), (4, 4), (2, 4), (2, 3)]
     """
     return [(int(a), int(b)) for a, b in s.cfg["training"]["schedules"]]
+
+
+def limited(s: Study, plan: Plan) -> bool:
+    """Whether a schedule is one of the two shortest, which give only limited evidence about trained models.
+
+    .. code-block:: python
+
+        limited(s, (2, 4))        # True
+    """
+    return tuple(plan) in schedules(s)[-2:]
 
 
 def counts(s: Study) -> dict[str, int]:
@@ -59,9 +75,11 @@ def prices(s: Study) -> dict[str, Any]:
         prices(s)["update"]["advanced"], prices(s)["source"]
     """
     a, path = s.cfg["resources"]["assumed"], s.first.layout.root / "timing.json"
-    out = {"source": "assumed", "update": {k: float(a[k]) for k in FITTED},
-           "frame": {k: float(a[f"frame_{k}"]) for k in ("maps", "centers", "fcunet")},
-           **{k: float(a[k]) for k in ("pass_end", "setup", "timing", "finish", "latency")}}
+    out = {"source": "assumed", "update": {k: float(a[k]) for k in (SHARED, *FITTED)},
+           "frame": {**{k: float(a["frame_centers" if k in CENTERS else "frame_maps"]) for k in FITTED},
+                     "fcunet": float(a["frame_fcunet"])},
+           "pass_end": dict.fromkeys((SHARED, *FITTED), float(a["pass_end"])),
+           **{k: float(a[k]) for k in ("setup", "timing", "finish", "latency")}}
     if receipt(s.first, "timing") is not None:
         seen = read_json(path)
         out |= {k: seen[k] for k in ("source", "update", "frame", "pass_end", "setup")} | {"timing": 0.0}
@@ -91,7 +109,8 @@ def confirmed_systems(s: Study) -> list[str]:
 
 
 def uses_fcunet(s: Study) -> bool:
-    """Whether the GPU makes FCU-Net maps: not if its input is wrong, nor if Run 1 had to use the CPU route.
+    """Whether the GPU makes FCU-Net maps: not if its input is wrong, nor if Run 1 had to use the CPU route. A
+    confirmation leaves it out if Run 1 could not judge it.
 
     .. code-block:: python
 
@@ -100,7 +119,8 @@ def uses_fcunet(s: Study) -> bool:
     reference, accepted = receipt(s.first, "fcunet-reference"), receipt(s.first, "fcunet-acceptance")
     if reference is not None and not reference["record"]["usable"]:
         return False
-    return s.mode == "compare" or accepted is None or accepted["record"]["route"] == "gpu"
+    return s.mode == "compare" or accepted is None or (
+        accepted["record"]["route"] == "gpu" and accepted["record"]["contract_passed"])
 
 
 def units(s: Study, plan: Plan, mode: str | None = None) -> list[dict[str, Any]]:
@@ -118,20 +138,18 @@ def units(s: Study, plan: Plan, mode: str | None = None) -> list[dict[str, Any]]
         out.append({"unit": "fcunet-maps", "seconds": frames * cost["frame"]["fcunet"] + 15.0})
 
     def predictions(system: str, seed: int) -> dict[str, Any]:
-        kind = "centers" if system in CENTERS else "maps"
-        extra = 3 * cost["pass_end"] if system in ("diffusion", "advanced") and mode == "compare" else 0.0
+        extra = 3 * cost["pass_end"][system] if system in ("diffusion", "advanced") and mode == "compare" else 0.0
         return {"unit": f"proposals-{fit_name(system, seed)}", "system": system, "seed": seed,
-                "seconds": frames * cost["frame"][kind] + 3.0 + extra}
+                "seconds": frames * cost["frame"][system] + 3.0 + extra}
 
     if mode == "confirm":
         return out + [predictions(k, seed) for seed in s.seeds for k in confirmed_systems(s)]
     for seed in s.seeds:
         for system in (SHARED, *FITTED):
             passes = plan[0] if system == SHARED else plan[1]
-            price = cost["update"]["spotiflow" if system == SHARED else system]
             updates = passes * n["updates_per_pass"]
             out.append({"unit": f"fit-{fit_name(system, seed)}", "system": system, "seed": seed, "updates": updates,
-                        "seconds": updates * price + (passes + 1) * cost["pass_end"]})
+                        "seconds": updates * cost["update"][system] + (passes + 1) * cost["pass_end"][system]})
             if system != SHARED:
                 out.append(predictions(system, seed))
     return [*out, {"unit": "latency", "seconds": cost["latency"]}]
@@ -159,36 +177,71 @@ def forecast(s: Study, plan: Plan, mode: str | None = None) -> dict[str, Any]:
             "with_margin": expected * float(r["margin"]) + float(r["exit_reserve_seconds"]) if rows else 0.0}
 
 
-def choose_schedule(s: Study, seconds_left: float) -> dict[str, Any]:
-    """The schedule for the seconds that the GPU balance still holds, with the cost of every alternative.
+def further_sessions(s: Study, need: float, wall: float) -> int:
+    """Allocations after the present one for ``need`` seconds, of which ``wall`` still fit into the present one.
 
-    ``seconds_left`` counts from now, inside the allocation: setup and timing have passed. ``plan`` is ``None`` if not
-    even the leanest schedule fits with its margin and the exit reserve.
+    Each further one lasts at most ``resources.session_hours`` and loses its setup and exit reserve.
 
     .. code-block:: python
 
-        choose_schedule(s, 11500.0)["covers_confirmation"]
+        further_sessions(s, 24000.0, 13900.0)        # 1
+    """
+    if need <= wall:
+        return 0
+    r = s.cfg["resources"]
+    usable = 3600 * float(r["session_hours"]) - prices(s)["setup"] - float(r["exit_reserve_seconds"])
+    return math.ceil((need - wall) / usable)
+
+
+def with_sessions(s: Study, work: float, wall: float) -> tuple[float, int]:
+    """Credit for ``work`` seconds with the margin and the exit reserve, and the number of allocations it takes.
+
+    .. code-block:: python
+
+        with_sessions(s, 18000.0, 13900.0)
     """
     r = s.cfg["resources"]
-    later = forecast(s, (0, 0), "confirm")["with_margin"]
-    rows = []
+    need = work * float(r["margin"]) + float(r["exit_reserve_seconds"])
+    more = further_sessions(s, need, wall)
+    return need + more * (prices(s)["setup"] + float(r["exit_reserve_seconds"])), 1 + more
+
+
+def choose_schedule(s: Study, credit: float, wall: float = math.inf) -> dict[str, Any]:
+    """The schedule for the seconds that the ledger still allows, with the cost of every alternative.
+
+    ``credit`` and ``wall`` count from now, inside the allocation: setup and timing have passed. ``wall`` is what this
+    allocation still lasts. ``plan`` is ``None`` if not even the leanest schedule fits with its margin and reserves.
+
+    .. code-block:: python
+
+        choose_schedule(s, 25800.0, 13900.0)["covers_confirmation"]
+    """
+    cost, n = prices(s), counts(s)["updates_per_pass"]
+    later, rows = forecast(s, (0, 0), "confirm")["with_margin"], []
     for plan in schedules(s):
         work = forecast(s, plan, "compare")["work"]
-        need = (work + prices(s)["finish"]) * float(r["margin"]) + float(r["exit_reserve_seconds"])
-        rows.append({"plan": list(plan), "work": work, "needed": need, "fits": need <= seconds_left,
-                     "fits_with_confirmation": need + later <= seconds_left})
+        need, sessions = with_sessions(s, work + cost["finish"], wall)
+        rows.append({"plan": list(plan), "work": work, "needed": need, "sessions": sessions, "fits": need <= credit,
+                     "fits_with_confirmation": need + later <= credit, "limited_evidence": limited(s, plan)})
     best = next((x for x in rows if x["fits_with_confirmation"]), None) or next((x for x in rows if x["fits"]), None)
-    out = {"plan": best["plan"] if best else None, "seconds_left": seconds_left, "confirmation_seconds": later,
-           "covers_confirmation": bool(best and best["fits_with_confirmation"]), "schedules": rows}
+    out = {"plan": best["plan"] if best else None, "seconds_left": credit, "wall_left": min(wall, credit),
+           "confirmation_seconds": later, "covers_confirmation": bool(best and best["fits_with_confirmation"]),
+           "prices": cost["source"], "schedules": rows}
     if best is None:
-        out["shortfall_seconds"] = rows[-1]["needed"] - seconds_left
-    elif not best["fits_with_confirmation"]:
-        out["confirmation_shortfall_seconds"] = best["needed"] + later - seconds_left
-    return out
+        return out | {"shortfall_seconds": rows[-1]["needed"] - credit,
+                      "reason": "not even the leanest schedule fits the balance"}
+    shared, further = best["plan"]
+    out |= {"sessions": best["sessions"], "limited_evidence": best["limited_evidence"],
+            "horizons": {"shared": shared * n, "further": further * n},
+            "updates": len(s.seeds) * n * (shared + len(FITTED) * further)}
+    if best["fits_with_confirmation"]:
+        return out | {"reason": "the first schedule in the fixed order that fits together with the full confirmation"}
+    return out | {"confirmation_shortfall_seconds": best["needed"] + later - credit, "reason":
+                  "no schedule fits together with the full confirmation; the first one that fits Run 1 alone"}
 
 
 def grid(s: Study, scale: Sequence[float] = (1.0,)) -> list[dict[str, Any]]:
-    """Expected GPU-hours of every schedule, also if the center detectors cost ``scale`` times their price.
+    """Expected GPU-hours of every schedule, also if the updates of the center detectors cost ``scale`` times as much.
 
     .. code-block:: python
 
@@ -206,5 +259,5 @@ def grid(s: Study, scale: Sequence[float] = (1.0,)) -> list[dict[str, Any]]:
     return out
 
 
-__all__ = ["Plan", "choose_schedule", "chosen_plan", "confirmed_systems", "counts", "forecast", "grid", "prices",
-           "schedules", "units", "uses_fcunet"]
+__all__ = ["LAST_PAUSE", "Plan", "choose_schedule", "chosen_plan", "confirmed_systems", "counts", "forecast",
+           "further_sessions", "grid", "limited", "prices", "schedules", "units", "uses_fcunet", "with_sessions"]

@@ -14,10 +14,14 @@ from rotated_helpers import tiny_study
 from round7_helpers import NOTHING, World, frames_table, sites_table, table_of
 
 from bragg_spotiflow.rotated import decide as D
+from bragg_spotiflow.rotated import evaluate as E
 from bragg_spotiflow.rotated import recount as RC
+from bragg_spotiflow.rotated import scorecard as SC
 from bragg_spotiflow.rotated import tables as TB
-from bragg_spotiflow.rotated.settings import FITTED, Study
+from bragg_spotiflow.rotated.positions import view
+from bragg_spotiflow.rotated.settings import FITTED, RAW, Study
 from bragg_spotiflow.round4.froc import FP, IGNORED, TP
+from bragg_spotiflow.round7 import reference as R
 
 RULES = {"gain": 0.02, "guard": 0.01, "bright_fp": 0.0}
 ONE = np.ones((1, 1))
@@ -53,6 +57,15 @@ def test_areas_of_the_worked_example(s: Study) -> None:
     assert ap[0] == pytest.approx(5 / 6) and irap[0] == pytest.approx(29 / 30)
 
 
+def test_after_two_detections_strength_and_count_recall_differ(s: Study) -> None:
+    w = world(SITES, [9, 1], [(0, 50, 50, 0.9), (*FAR, 0.8), (0, 100, 100, 0.7)])
+    r = ranked(s, w)
+    at = r.at_cutoff(ONE, float(r.c.scores[1]))
+    assert (at["precision"][0], at["all"][0], at["strength"][0]) == pytest.approx((0.5, 0.5, 0.9))
+    both = r.at_budget(ONE, 1.0)                                  # the third detection costs no false positive
+    assert (both["all"][0], both["strength"][0]) == pytest.approx((1.0, 1.0))
+
+
 def test_tied_scores_form_one_block(s: Study) -> None:
     w = world(SITES, [9, 1], [(0, 50, 50, 0.9), (*FAR, 0.9), (0, 100, 100, 0.7)])
     ap, irap = ranked(s, w).areas(ONE)
@@ -80,6 +93,21 @@ def test_a_second_detection_of_a_site_is_false_and_the_radius_is_closed(s: Study
     assert ev["status"].tolist() == [TP, FP, FP]                  # exactly 2 px still matches, a little more does not
     strict = TB.match_list(s, w.context(), w.proposals, 1.0).sort_values("logit", ascending=False)
     assert strict["status"].tolist() == [FP, TP, FP]
+
+
+@pytest.mark.parametrize("radius", [0.5, 1.0, 2.0])
+def test_every_matching_radius_is_closed_and_leaves_unresolved_sites_at_2_px(s: Study, radius: float) -> None:
+    unresolved = pd.DataFrame({"frame": [0], "row": [150.0], "col": [150.0]})
+    w = world(SITES, [1, 1], [(0, 50, 50 + radius, 0.9), (0, 100, 100 + radius + 1e-3, 0.8), (0, 150, 152, 0.7)],
+              unresolved=unresolved)
+    ev = TB.match_list(s, w.context(), w.proposals, radius).sort_values("logit", ascending=False)
+    assert ev["status"].tolist() == [TP, FP, IGNORED]
+
+
+def test_an_empty_frame_adds_to_the_denominator_of_the_rates(s: Study) -> None:
+    r = ranked(s, world([(0, 50.0, 50.0)], [1], [(0, *FAR[1:], 0.9), (0, 50, 50, 0.8)], families=(0, 0)))
+    out = r.at_cutoff(ONE, 0.0)
+    assert out["fp"][0] == 0.5 and out["all"][0] == 1.0 and out["precision"][0] == 0.5
 
 
 def test_families_count_equally_in_strength_recall(s: Study) -> None:
@@ -186,6 +214,96 @@ def test_the_independent_replay_agrees_on_random_lists(s: Study) -> None:
         assert RC.best_cutoff(replay, 2.0)["tp"] / len(sites) == pytest.approx(r.real_cutoff(2.0)["recall"])
 
 
+# ------------------------------------------------------------------------------------------------ before and after flow
+
+
+def moved(found: Sequence[tuple], raw: Sequence[tuple[float, float]], status: Sequence[int]) -> pd.DataFrame:
+    """A list with refined positions ``found`` and the raw positions of the same candidates."""
+    table = table_of(found)
+    order = np.lexsort((-np.array([f[3] for f in found]), [f[0] for f in found]))
+    at = np.array(raw, np.float32)[order]
+    return table.assign(raw_row=at[:, 0], raw_col=at[:, 1], status=np.array(status, np.int8)[order])
+
+
+def test_gains_losses_switches_and_unchanged_positions_of_the_flow(s: Study) -> None:
+    # Candidates 1: improves, 2: gained, 3: lost, 4: moves from site 4 to site 5, 5: kept its raw position (fallback).
+    sites = [(0, 50.0, 50.0), (0, 80.0, 80.0), (0, 110.0, 110.0), (0, 140.0, 140.0), (0, 140.0, 142.0),
+             (0, 170.0, 170.0)]
+    refined = [(0, 50.0, 50.25, 0.9), (0, 80.0, 80.5, 0.8), (0, 110.0, 111.25, 0.7), (0, 140.0, 141.9, 0.6),
+               (0, 170.0, 170.0, 0.5), (0, 200.0, 60.0, 0.1)]
+    raw = [(50.0, 51.0), (80.0, 81.5), (110.0, 111.0), (140.0, 140.8), (170.0, 170.0), (200.0, 60.0)]
+    table = moved(refined, raw, [0, 0, 0, 0, 2, 1])
+    w = world(sites, [1] * 6, refined)
+    t = w.context()
+    events = [TB.match_list(s, t, view(table, name), 1.0) for name in ("raw", "refined")]
+    cut = float(np.sort(events[0]["logit"].to_numpy())[1])
+    row = TB.flow_rows(t, *events, {"Z": cut, "F": cut}, 1.0, (0.0, 5.0), system="ordinary")[0]
+    assert (row["eligible"], row["found_raw"], row["found_refined"]) == (6, 4, 4)
+    assert (row["gained"], row["lost"], row["retained"], row["switched"]) == (2, 2, 2, 1)
+    assert (row["candidates"], row["fallback_flow_not_finite"], row["fallback_offset_too_long"]) == (5, 1, 0)
+    # The same candidate finds sites 1 and 6 before and after: errors 1 -> 0.25 px and 0 -> 0 px.
+    assert row["same_matches"] == row["retained_same_candidate"] == 2
+    assert row["mean_change_px"] == pytest.approx(-0.375) and row["nearer_fraction"] == 0.5
+    assert (row["raw_mae_px"], row["refined_mae_px"]) == pytest.approx((0.5, 0.125))
+    with pytest.raises(RuntimeError, match="different candidates"):
+        TB.flow_rows(t, events[0].iloc[1:], events[1], {"Z": cut, "F": cut}, 1.0, (0.0, 5.0))
+
+
+def test_a_close_pair_needs_both_sites_within_half_their_separation(s: Study) -> None:
+    t = world([(0, 50.0, 50.0), (0, 50.0, 53.0)], [1, 1], [(0, 50, 50, 0.9)]).context()
+    assert t.ctx.pairs["separation_px"].tolist() == [3.0]
+    for errors, radius, found in (((1.5, 1.5), 2.0, True), ((1.5, 1.6), 2.0, False), ((1.0, 1.2), 1.0, False),
+                                  ((0.2, np.nan), 2.0, False)):
+        assert TB.pair_found(t, np.array(errors), radius).tolist() == [found]
+
+
+def test_the_recount_may_leave_out_what_no_draw_can_reach() -> None:
+    rng, cut = np.random.default_rng(0), 0
+    for _ in range(40):
+        n, frames = 400, np.array([3, 2, 4, 0])
+        kind, family = rng.choice(3, n, p=[0.5, 0.3, 0.2]), rng.integers(0, 3, n)          # false, found, neither
+        gains = {"fp": (kind == 0).astype(int), "all": (kind == 1).astype(int),
+                 "bright_fp": ((kind == 0) & (rng.random(n) < 0.3)).astype(int)}
+        totals = {"all": np.bincount(family[kind == 1], minlength=4) + rng.integers(1, 9, 4) * (frames > 0)}
+        # Rounded scores make blocks of equal scores.
+        r = R.build(rng.random(n).round(2), family, gains, frames, totals)
+        budget, target, strength = rng.uniform(1, 12), rng.uniform(0.1, 0.5), rng.random(n)
+        k = RC.needed(r, budget, target)
+        short = R.Replay(r.score[:k], r.family[:k], {g: v[:k] for g, v in r.gains.items()}, r.ends[r.ends < k],
+                         r.frames, r.totals)
+        assert k == n or r.ends[r.ends < k][-1] == k - 1                 # whole blocks only
+        cut += k < n
+        for m in (np.ones(4, int), *rng.multinomial(4, [0.25] * 4, 20)):
+            if not m @ frames:
+                continue
+            for ask in ({"budget": budget}, {"target": target}):
+                a, b = (R.values(x, m, ["all", "bright_fp"], **ask) for x in (r, short))
+                assert np.array_equal(a, b, equal_nan=True)
+            a, b = (R.at_budget(R.prefix_counts(x, "fp", m[x.family]), float(m @ frames),
+                                RC.strength_curve(x, strength[:len(x.score)], m, frames), budget) for x in (r, short))
+            assert a == b or (math.isnan(a) and math.isnan(b))
+    assert cut > 20
+    assert RC.needed(r, 1e6) == n                                        # never reached: everything stays
+
+
+def test_the_recount_moves_a_candidate_by_its_own_formula() -> None:
+    from bragg_spotiflow.rotated.positions import refine
+
+    rng = np.random.default_rng(3)
+    for alpha in (1.0, 2.0, 4.0):
+        raw = np.r_[rng.uniform(0, 255, (3000, 2)), rng.uniform(118, 138, (3000, 2))].astype(np.float32)
+        flow = rng.normal(0, 0.8, (6000, 3)).astype(np.float32)
+        flow[::50, 1], flow[1::50, 0] = np.nan, -1.0
+        anchor = np.rint(raw)
+        with np.errstate(all="ignore"):
+            moved_to, status = refine(raw.astype(np.float64), anchor, flow, alpha, 1.0, 2**0.5)
+        table = pd.DataFrame({"anchor_row": anchor[:, 0], "anchor_col": anchor[:, 1], "raw_row": raw[:, 0],
+                              "raw_col": raw[:, 1], "flow_z": flow[:, 0], "flow_y": flow[:, 1], "flow_x": flow[:, 2]})
+        again, used = RC.refined_again(table, np.full(len(raw), alpha), 1.0, 2**0.5)
+        assert np.array_equal(used, status == 0) and set(np.unique(status)) == {0, 1, 2, 3, 4}
+        assert np.allclose(again, moved_to, rtol=0, atol=1e-9)
+
+
 # ---------------------------------------------------------------------------------------------------------- statistics
 
 
@@ -218,6 +336,43 @@ def test_simultaneous_intervals_of_identical_and_of_degenerate_pairs() -> None:
     assert out["stuck"]["degenerate"] and math.isnan(out["stuck"]["low"])
     alone = D.simultaneous({"moving": moving}, 0.99)["moving"]
     assert alone["low"] == out["moving"]["low"]                   # neither changes the interval of the others
+
+
+def test_each_guardrail_keeps_its_own_valid_draws_in_both_directions(s: Study) -> None:
+    full = [np.r_[0.03, 0.03 + np.random.default_rng(k).normal(0, 0.004, 200)] for k in range(2)]
+    holes = [np.where(np.arange(201) % 20 == 7, np.nan, v) for v in full]        # 5% of the draws have no value
+    good = D.effect([v * 0 + 0.001 for v in full])
+    v = D.verdict(D.effect(full), {"visible": D.effect(holes), "bright_ref": good, "bright_fp": good | {"delta": -0.1}},
+                  RULES, 0.99)
+    assert v["guards"]["visible"]["valid"] == 190 and v["guards"]["bright_ref"]["valid"] == 200
+    assert v["verdict"] == "unresolved" and v["unresolved_guards"] == ["visible"]
+    # A clear verdict seen from the other side reads the same counts, not those of the primary difference.
+    back = E.backwards(s, v | {"verdict": "useful gain"})
+    assert back["guards"]["visible"]["valid"] == 190 and back["guards"]["visible"]["kept"] is None
+    assert back["verdict"] == "worse"
+    assert RC.negated(D.effect(holes))["valid"] == 190
+
+
+def paired_draws(rng: np.random.Generator, lift: float = 0.0) -> list[dict[str, np.ndarray]]:
+    keys = ("all@50", "visible@50", "bright_ref@50", "bright_fp@50", "weak@50", "strength@50", "irap",
+            "bright_fp@recall")
+    return [{f"{k}|ZF": np.r_[0.4 + lift, 0.4 + lift + rng.normal(0, 0.01, 200)] for k in keys} for _ in range(2)]
+
+
+@pytest.mark.parametrize("mode", ["compare", "confirm"])
+def test_an_unusable_fcunet_changes_nothing_for_the_learned_systems(s: Study, mode: str) -> None:
+    rng = np.random.default_rng(5)
+    draws = {k: paired_draws(rng, 0.02 * i) for i, k in enumerate(FITTED)}
+    alone = E.judge(s if mode == "compare" else s.confirmation, draws, [c for c in D.CONTRASTS if D.FCUNET not in c])
+    wild = [{k: np.where(np.arange(201) % 3 == 1, np.nan, v * 5) for k, v in d.items()} for d in paired_draws(rng)]
+    beside = E.judge(s if mode == "compare" else s.confirmation, draws | {D.FCUNET: wild}, D.CONTRASTS, "wrong probes")
+    assert all(beside[c] == v for c, v in alone.items())
+    against = [v for c, v in beside.items() if D.FCUNET in c]
+    assert len(against) == 4 and all(v["verdict"] == "unresolved" and v["reason"] == "wrong probes" for v in against)
+    counted = E.judge(s if mode == "compare" else s.confirmation, draws | {D.FCUNET: wild}, D.CONTRASTS)
+    # Without the reason a confirmation would lose the joint support of every contrast: it must be excluded before.
+    changed = any(counted[c]["verdict"] != v["verdict"] for c, v in alone.items())
+    assert changed == (mode == "confirm")
 
 
 # ----------------------------------------------------------------------------------------------------------- decisions
@@ -294,6 +449,10 @@ def test_the_smallest_confirmation_keeps_the_claims_of_the_choice() -> None:
     assert sets["minimum"]["systems"] == list(FITTED)
     ordinary = D.confirmation_sets("ordinary", scores, verdicts)["minimum"]
     assert ordinary["systems"] == [BASE, "ordinary"] and len(ordinary["contrasts"]) == 3
+    without = D.confirmation_sets("diffusion", scores, verdicts, fcunet=False)
+    assert all("fcunet" not in c for kind in without.values() for c in kind["contrasts"])
+    assert without["minimum"]["systems"] == [BASE, "ordinary", "diffusion"] and not without["full"]["fcunet"]
+    assert len(without["full"]["contrasts"]) == 6 and ["ordinary", "fcunet"] in without["full"]["omitted"]
     kept = D.confirmation_sets(BASE, scores, verdicts)["minimum"]
     assert kept["focus"] == "diffusion" and kept["systems"] == [BASE, "ordinary", "diffusion"]
     assert ["advanced", BASE] in kept["omitted"]
@@ -305,3 +464,13 @@ def test_only_a_repeated_useful_gain_is_confirmed() -> None:
     out = D.confirmed(claims, {("ordinary", BASE): GAIN, ("diffusion", "ordinary"): NONE,
                                ("advanced", "diffusion"): GAIN})
     assert [x["status"] for x in out] == ["confirmed", "unconfirmed", "no claim", "exploratory only"]
+
+
+def test_a_raw_list_shares_the_proposals_and_the_cutoff_of_its_system(s: Study) -> None:
+    lists = SC.lists_of([("spotiflow", 0), ("advanced", 1), ("fcunet", 0)])
+    assert lists == [("spotiflow", 0), ("advanced", 1), ("fcunet", 0), ("spotiflow-raw", 0), ("advanced-raw", 1)]
+    own, raw = SC.paths(s, "advanced", 1), SC.paths(s, RAW["advanced"], 1)
+    assert own["proposals"] == raw["proposals"] and all(own[k] != raw[k] for k in own if k != "proposals")
+    assert {k for k in own if k.startswith("events")} == {"events", "events_1px", "events_0.5px"}
+    cutoffs = {"advanced-s1": {"Z": 0.25, "F": 0.5}}
+    assert SC._cutoff(cutoffs, "advanced-raw", 1, "F") == RC.frozen_cutoff({"cutoffs": cutoffs}, "advanced-raw", 1, "F")

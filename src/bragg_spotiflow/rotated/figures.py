@@ -95,8 +95,37 @@ def differences(path: Path, comparisons: Mapping[str, Mapping[str, Any]], rules:
         save(fig, path)
 
 
+def flow_effects(path: Path, card: pd.DataFrame, names: Mapping[str, str]) -> None:
+    """Recall of each learned system before (open) and after (filled) the flow at three matching radii.
+
+    .. code-block:: python
+
+        flow_effects(path, tables["flow_scorecard"], names)
+    """
+    shown = (("recall_0.5px", "0.5 px"), ("recall_1px", "1 px"), ("recall", "2 px"))
+    systems = [k for k in COLOR if k in set(card["system"])]
+    value = card.set_index(["system", "quantity"])
+    with plt.rc_context(STYLE):
+        fig, ax = plt.subplots(figsize=(11.0, 4.2))
+        for i, system in enumerate(systems):
+            for x, (key, _) in enumerate(shown):
+                at, r = x + (i - (len(systems) - 1) / 2) * 0.17, value.loc[(system, key)]
+                raw, refined = 100 * r["raw"], 100 * r["refined"]
+                ax.plot([at, at], [raw, refined], color=COLOR[system], linewidth=2.0, zorder=2)
+                ax.scatter(at, raw, marker=MARK[system], s=46, facecolors="white", edgecolors=COLOR[system],
+                           linewidths=1.4, zorder=3)
+                ax.scatter(at, refined, marker=MARK[system], s=50, color=COLOR[system], zorder=4,
+                           label=names[system] if x == 0 else None)
+        ax.set_xticks(range(len(shown)), [f"within {text}" for _, text in shown])
+        ax.set_ylabel("recall at 50 FP per frame (%)")
+        ax.set_ylim(0, top_of(100 * card[card["quantity"].isin([k for k, _ in shown])][["raw", "refined"]]))
+        legend_below(fig, ax, "open: raw position; filled: after the flow")
+        save(fig, path)
+
+
 def learning_curves(path: Path, table: pd.DataFrame, names: Mapping[str, str]) -> None:
-    """Recall on the small fixed validation panel after every pass, and the first and last step of the center decoders.
+    """Recall on the small fixed validation panel after every pass. The third panel adds the raw positions (dotted) and,
+    for the center decoders, their first evaluation (thin).
 
     .. code-block:: python
 
@@ -105,19 +134,20 @@ def learning_curves(path: Path, table: pd.DataFrame, names: Mapping[str, str]) -
     with plt.rc_context(STYLE):
         fig, axes = plt.subplots(1, 3, figsize=(12.4, 4.0), sharey=True)
         for ax, (key, title) in zip(axes, (("val_all50_Z", VIEW["Z"]), ("val_all50_F", VIEW["F"]),
-                                           ("val_all50", "both views: step 1 (thin) and step 3")), strict=True):
+                                           ("val_all50", "both views, with raw and first evaluation")), strict=True):
             for system, own in table[table["system"] != "shared"].groupby("system", sort=False):
                 for k, (_, one) in enumerate(own.groupby("seed")):
                     ax.plot(one["pass"], 100 * one[key], color=COLOR[system], linestyle=LINE[system], linewidth=1.6,
                             marker=MARK[system], markersize=4.5, label=names[system] if k == 0 else None)
-                    if key == "val_all50" and one["val_all50_step1"].notna().any():
-                        ax.plot(one["pass"], 100 * one["val_all50_step1"], color=COLOR[system], linewidth=0.8)
+                    for extra, style in (("val_all50_raw", ":"), ("val_all50_step1", "-")):
+                        if key == "val_all50" and extra in one and one[extra].notna().any():
+                            ax.plot(one["pass"], 100 * one[extra], color=COLOR[system], linewidth=0.8, linestyle=style)
             ax.set_title(title)
             ax.set_xlabel("passes over the training frames")
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         axes[0].set_ylabel("panel recall at 50 FP per frame (%)")
         axes[0].set_ylim(0, top_of(100 * table[["val_all50_Z", "val_all50_F", "val_all50"]]))
-        legend_below(fig, axes[0], "one line per seed")
+        legend_below(fig, axes[0], "one line per seed; dotted: before the flow; thin: first evaluation")
         save(fig, path)
 
 
@@ -193,4 +223,4 @@ def overlay(path: Path, plane: np.ndarray, title: str, lists: Sequence[tuple[str
         save(fig, path)
 
 
-__all__ = ["COLOR", "by_angle", "differences", "learning_curves", "overlay", "recall_curves"]
+__all__ = ["COLOR", "by_angle", "differences", "flow_effects", "learning_curves", "overlay", "recall_curves"]

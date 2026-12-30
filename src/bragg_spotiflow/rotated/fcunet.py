@@ -27,7 +27,7 @@ import torch
 
 from bragg_spotiflow import a7
 from bragg_spotiflow.config import json_sha256, read_json, sha256_file, write_json
-from bragg_spotiflow.data import _plane_digest, reduced_composition
+from bragg_spotiflow.data import _plane_digest, disk_radius_px, reduced_composition
 from bragg_spotiflow.rotated.arrays import load_part, sites_per_frame
 from bragg_spotiflow.rotated.guard import RotatedGuard
 from bragg_spotiflow.rotated.settings import KINDS, Study, finished, receipt, write_receipt
@@ -37,11 +37,13 @@ from bragg_spotiflow.round3.fcunet_checks import acceptance
 from bragg_spotiflow.round3.fcunet_port import FCUNet, average_passes, pass_seed
 from bragg_spotiflow.round3.frames import WRONG_ALPHA, Labels, cell_panel
 from bragg_spotiflow.round3.predict import maxima_of_maps
+from bragg_spotiflow.round4.data import check_probe
 from bragg_spotiflow.round7.arrays import Part
 from bragg_spotiflow.round7.census import ANGLES, Blocked, write_table
 
 BATCH = 32
 PROBE_CHECKS = ("correct_probe_fraction", "correct_probe_each_angle")
+IDENTITY = "probe_identity"                              # every probe is that of its own file, stack and angle
 PORT_CHECKS = ("port_relative_l2", "repeat_distance_ratio", "spread_ratio", "map_mean_z", "map_max_z",
                "peak_ap_difference")
 
@@ -129,7 +131,8 @@ def read_planes(s: Study, frames: pd.DataFrame, keys: Sequence[str], threads: in
                 ) -> dict[str, np.ndarray]:
     """Original linear planes of allowed frames, checked against their digests of the integrity scan, and the probes.
 
-    Nothing is clipped, scaled or transposed. ``probe`` holds one plane per stack and ``stack`` its number per frame.
+    Nothing is clipped, scaled or transposed. ``probe`` holds one plane per stack, ``source`` the file it was read
+    from and ``stack`` the number of the stack of each frame.
 
     .. code-block:: python
 
@@ -154,13 +157,78 @@ def read_planes(s: Study, frames: pd.DataFrame, keys: Sequence[str], threads: in
 
     with ThreadPoolExecutor(threads) as pool:
         list(pool.map(work, range(len(groups))))
-    return out | {"probe": probe, "stack": stack}
+    return out | {"probe": probe, "stack": stack, "source": np.array([rel for (_, rel), _ in groups])}
 
 
-def judged(s: Study, record: Mapping[str, Any], table: pd.DataFrame) -> dict[str, Any]:
+def probe_problems(s: Study, frames: pd.DataFrame, planes: Mapping[str, np.ndarray]) -> list[str]:
+    """What is wrong with the probe that each frame would get; empty if every probe is its own.
+
+    For every frame the source file, the digest of the probe in the integrity scan and the angle recorded there must
+    be those of the frame. The size of the disk must belong to the angle and its centroid to the beam position; both
+    are measured on the plane itself, so they do not depend on any record.
+
+    .. code-block:: python
+
+        probe_problems(s, frames, read_planes(s, frames, ("dataMeas",), 8, "fcunet"))        # []
+    """
+    known = pd.read_parquet(s.layout.manifest / "stack_checks.parquet").set_index("rel_path")
+    probe, stack, source = (planes[k] for k in ("probe", "stack", "source"))
+    digest, size, centred = [], [], []
+    rows, cols = np.indices(a7.SHAPE)
+    for plane in probe:
+        digest.append(_plane_digest(np.ascontiguousarray(plane)))
+        inside = plane > 0.5 * plane.max()
+        radius = float(np.hypot(rows - 128, cols - 128)[inside].max()) if inside.any() else np.nan
+        size.append(min(ANGLES, key=lambda a: abs(disk_radius_px(a) - radius)) if np.isfinite(radius) else 0)
+        try:
+            check_probe(plane, float(s.r7["integrity"]["probe_centroid_px"]))
+            centred.append(True)
+        except ValueError:
+            centred.append(False)
+    out, scan = [], known.reindex(frames["rel_path"])
+    alpha, number = frames["alpha_mrad"].to_numpy(int), np.asarray(stack)
+    for text, wrong in (
+            ("another file", source[number] != frames["rel_path"].to_numpy(str)),
+            ("another digest than the integrity scan", np.array(digest)[number] != scan["probe_digest"].to_numpy(str)),
+            ("another angle in the integrity scan", scan["alpha_mrad"].to_numpy() != alpha),
+            ("the size of another angle", np.array(size)[number] != alpha),
+            ("no centred disk", ~np.array(centred)[number])):
+        if wrong.any():
+            first = frames["frame_id"].to_numpy(str)[np.flatnonzero(wrong)[0]]
+            out.append(f"{int(wrong.sum())} of {len(frames)} probes have {text}, first {first}")
+    return out
+
+
+def probe_report(table: pd.DataFrame, decided: Sequence[int]) -> dict[str, Any]:
+    """Gains of the own over the mismatched probe on the whole panel; only the angles in ``decided`` decide.
+
+    ``original`` is the verdict of the rule before its revision, which used all three angles. At 4 mrad the gains are
+    also given by thickness and crowding, because their sign follows these and not the correctness of the input.
+
+    .. code-block:: python
+
+        probe_report(table, [1, 2])["angles"]["4"]        # {'frames': 12, 'positive': 5, 'median_gain': -0.01, ...}
+    """
+    def of(part: pd.DataFrame) -> dict[str, Any]:
+        gain = part["probe_gain"]
+        return {"frames": len(part), "positive": int((gain > 0).sum()), "positive_fraction": float((gain > 0).mean()),
+                "median_gain": float(gain.median())}
+
+    four = table[table["alpha_mrad"] == 4]
+    return {"decided_by": [int(a) for a in decided], "angles": {str(int(a)): of(g) for a, g in table.groupby(
+        "alpha_mrad")}, "all": of(table), "at_4_mrad": {name: [dict(zip(keys, k, strict=True)) | of(g)
+                                                               for k, g in four.groupby(keys)] for name, keys in {
+            "thickness": ["kind", "thickness_A"], "crowding": ["kind", "crowded"],
+            "thickness_and_crowding": ["kind", "thickness_A", "crowded"]}.items()}}
+
+
+def judged(s: Study, record: Mapping[str, Any], table: pd.DataFrame, problems: Sequence[str] = ()) -> dict[str, Any]:
     """The acceptance record with the two probe checks on ``fcunet.probe_angles`` and what follows from all checks.
 
-    ``contract_passed``: every check of the release and its input holds; only then a comparison gets a verdict.
+    The probe decision needs all panel frames of these angles, more than half of the gains positive and a positive
+    median at each of them, and at least 75% positive gains together. ``problems`` are those of
+    :func:`probe_problems`. ``contract_passed``: every check of the release and its input holds; only then a
+    comparison gets a verdict.
     ``usable``: at most the :data:`PROBE_CHECKS` failed. Then inputs, axes and model are right, but the maps agree no
     better with the target than those made with the probe of another angle; the numbers are shown without a verdict.
 
@@ -169,15 +237,21 @@ def judged(s: Study, record: Mapping[str, Any], table: pd.DataFrame) -> dict[str
         judged(s, *acceptance(s, panel, reference, None, labels, records))["usable"]
     """
     a, checks = s.r3["fcunet"]["accept"], {k: dict(v) for k, v in record["checks"].items()}
-    own = table[table["alpha_mrad"].isin(s.cfg["fcunet"]["probe_angles"])]
-    better, median = (own["probe_gain"] > 0).groupby(own["alpha_mrad"]).mean(), own.groupby("alpha_mrad")["probe_gain"]
-    share = float((own["probe_gain"] > 0).mean())
-    checks["correct_probe_fraction"] |= {"value": share, "passed": bool(share >= a["correct_probe_fraction"])}
-    checks["correct_probe_each_angle"]["passed"] = bool(
-        (better > a["correct_probe_each_angle"]).all() and (median.median() > 0).all())
+    c, angles = s.cfg["fcunet"]["panel"], list(s.cfg["fcunet"]["probe_angles"])
+    expected = int(c["per_cell"]) * sum(len(v) for v in c["thicknesses_A"].values())
+    own = table[table["alpha_mrad"].isin(angles) & np.isfinite(table["probe_gain"])]
+    positive, gains = (own["probe_gain"] > 0).groupby(own["alpha_mrad"]).mean(), own.groupby("alpha_mrad")["probe_gain"]
+    complete = gains.size().reindex(angles, fill_value=0).eq(expected).all()
+    share, report = float((own["probe_gain"] > 0).mean()), probe_report(table, angles)
+    report["original"] = {"passed": all(checks[k]["passed"] for k in PROBE_CHECKS), "angles": list(ANGLES)}
+    checks["correct_probe_fraction"] |= {"value": share, "passed": bool(
+        complete and share >= a["correct_probe_fraction"])}
+    checks["correct_probe_each_angle"] |= {"value": {str(k): float(v) for k, v in positive.items()}, "passed": bool(
+        complete and (positive > a["correct_probe_each_angle"]).all() and (gains.median() > 0).all())}
+    checks[IDENTITY] = {"value": list(problems), "limit": [], "passed": not problems}
     failed = [k for k, v in checks.items() if k not in PORT_CHECKS and not v["passed"]]
     return dict(record) | {
-        "checks": checks, "probe_angles": list(s.cfg["fcunet"]["probe_angles"]), "contract_passed": not failed,
+        "checks": checks, "probe_angles": angles, "probe": report, "contract_passed": not failed,
         "usable": set(failed) <= set(PROBE_CHECKS), "port_passed": all(checks[k]["passed"] for k in PORT_CHECKS
                                                                        if k in checks)}
 
@@ -214,9 +288,12 @@ def prepare(s: Study, workers: int, pool: Executor | None = None) -> dict[str, A
     merged, records = _reference(s, panel, workers)
     np.savez(root / "reference.npz", frame_id=ids, **merged)
     checks, table = acceptance(s, panel, merged, None, labels, records, pool)
+    table = described(table, labels)
     table.to_csv(root / "contract_panel.csv", index=False)
-    checks = judged(s, checks, table)
-    record = {"archive": archive, **{k: checks[k] for k in ("contract_passed", "usable", "probe_angles", "checks")},
+    problems = probe_problems(s, labels.frames, raw)
+    checks = judged(s, checks, table, problems)
+    record = {"archive": archive, **{k: checks[k] for k in ("contract_passed", "usable", "probe_angles", "probe",
+                                                            "checks")},
               "registration": checks["registration"], "tensorflow": records,
               "panel": {"frames": len(ids), "source": "detector training",
                         "frame_ids_sha256": json_sha256(ids.tolist()),
@@ -228,6 +305,22 @@ def prepare(s: Study, workers: int, pool: Executor | None = None) -> dict[str, A
         "weights.npz", "panel.npz", "reference.npz", "overlap.json", "contract_panel.csv")], record,
         after=["labels", "inputs"])
     return record
+
+
+def described(table: pd.DataFrame, labels: Labels) -> pd.DataFrame:
+    """The contract table with the kind, the accepted sites and the crowding of every panel frame.
+
+    A cell of kind, angle and thickness holds as many frames from its most crowded quarter as from the rest, so the
+    crowded ones are its upper half.
+
+    .. code-block:: python
+
+        described(table, labels)[["kind", "accepted", "crowded"]]
+    """
+    count = np.bincount(labels.references["frame"].to_numpy(), minlength=len(labels.frames))
+    table = table.assign(kind=labels.frames["kind"].to_numpy(str), accepted=count)
+    cell = table.groupby(["kind", "alpha_mrad", "thickness_A"])["accepted"]
+    return table.assign(crowded=(cell.rank(method="first") > cell.transform("size") / 2).to_numpy())
 
 
 def _reference(s: Study, panel: Mapping[str, np.ndarray], workers: int
@@ -267,8 +360,8 @@ def prepare_planes(s: Study, workers: int) -> dict[str, Any]:
     root.mkdir(parents=True, exist_ok=True)
     raw = read_planes(s, frames, ("dataMeas",), workers, "fcunet")
     np.save(root / "meas.npy", raw["dataMeas"])
-    np.savez(root / "probes.npz", probe=raw["probe"], stack=raw["stack"])
-    record = {"frames": len(frames), "stacks": len(raw["probe"])}
+    np.savez(root / "probes.npz", probe=raw["probe"], stack=raw["stack"], source=raw["source"])
+    record = {"frames": len(frames), "stacks": len(raw["probe"]), "probe_problems": probe_problems(s, frames, raw)}
     write_receipt(s, "fcunet-planes", "fcunet", [root / "meas.npy", root / "probes.npz"], record, after=["labels"])
     return record
 
@@ -288,17 +381,37 @@ def contract(s: Study) -> bool:
     return bool(finished(s.first, "fcunet-reference")["record"]["contract_passed"])
 
 
-def port_maps(s: Study, device: str, count: int | None = None) -> dict[str, Any]:
-    """Five-pass averages of the port on all scored frames, and in Run 1 its maps on the acceptance panel.
+def panel_seconds(s: Study, device: str, batches: int = 4) -> float:
+    """Seconds per frame of the port on the detector-training panel, from host memory to averaged maps in host memory.
 
-    ``count`` times the first frames and writes nothing.
+    The panel is repeated until the batches are full. Nothing is written.
+
+    .. code-block:: python
+
+        panel_seconds(s, "cuda")
+    """
+    root = s.first.layout.fcunet
+    net, times = FCUNet.from_weights(root / "weights.npz").to(device), []
+    with np.load(root / "panel.npz") as z:
+        rows = np.resize(np.arange(len(z["frame_id"])), BATCH)
+        meas, probe, ids = z["meas"][rows], z["probe"][rows], z["frame_id"][rows].tolist()
+    for _ in range(batches):
+        start = time.perf_counter()
+        average_passes(net, *(torch.from_numpy(v).to(device) for v in (meas, probe)), ids,
+                       int(s.r3["fcunet"]["passes"]))[0].cpu().numpy()
+        times.append((time.perf_counter() - start) / BATCH)
+    return max(times[1:])
+
+
+def port_maps(s: Study, device: str) -> dict[str, Any]:
+    """Five-pass averages of the port on all scored frames, and in Run 1 its maps on the acceptance panel.
 
     .. code-block:: python
 
         port_maps(s, "cuda")["seconds_per_frame"]
     """
     root, first = s.layout.fcunet, s.first.layout.fcunet
-    done = receipt(s, "fcunet-maps") if count is None else None
+    done = receipt(s, "fcunet-maps")
     if done is not None:
         return done["record"]
     finished(s, "fcunet-planes")
@@ -306,7 +419,7 @@ def port_maps(s: Study, device: str, count: int | None = None) -> dict[str, Any]
     net = FCUNet.from_weights(first / "weights.npz").to(device)
     before = json_sha256(F3._state(net))
     outputs = []
-    if s.mode == "compare" and count is None:
+    if s.mode == "compare":
         with np.load(root / "panel.npz") as z:
             panel = {k: z[k] for k in z.files}
         port = F3.port_on_panel(s, net, panel, device)
@@ -316,7 +429,7 @@ def port_maps(s: Study, device: str, count: int | None = None) -> dict[str, Any]
     with np.load(root / "probes.npz") as z:
         probes, stack = torch.from_numpy(z["probe"]).to(device), z["stack"]
     ids = pd.read_parquet(s.layout.manifest / "primary.parquet", columns=["frame_id"])["frame_id"].tolist()
-    n, passes = len(ids) if count is None else min(count, len(ids)), int(s.r3["fcunet"]["passes"])
+    n, passes = len(ids), int(s.r3["fcunet"]["passes"])
     maps, spread = np.empty((n, *a7.SHAPE), np.float32), np.empty((n, 3))
     starts = list(range(0, n, BATCH))
     started = time.time()
@@ -329,8 +442,6 @@ def port_maps(s: Study, device: str, count: int | None = None) -> dict[str, Any]
             spread[a:a + len(x)] = torch.stack([v.double().square().mean(dim=(1, 2)).sqrt() for v in (mean, std)] + [
                 mean.double().amax(dim=(1, 2))], dim=1).cpu().numpy()
     seconds = (time.time() - started) / max(n, 1)
-    if count is not None:
-        return {"seconds_per_frame": seconds}
     if json_sha256(F3._state(net)) != before:
         raise RuntimeError("inference changed the FCU-Net weights")
     record = _save_maps(s, "maps", maps, spread, {
@@ -400,9 +511,14 @@ def accept(s: Study, pool: Executor | None) -> dict[str, Any]:
     if done is not None:
         return done["record"]
     root, reference = s.layout.fcunet, finished(s, "fcunet-reference", hashes=True)["record"]
-    after = ["fcunet-reference"]
-    if not reference["usable"]:
-        record: dict[str, Any] = {"route": "blocked", **{k: reference[k] for k in ("contract_passed", "checks")}}
+    scored = finished(s, "fcunet-planes")["record"]["probe_problems"]
+    after = ["fcunet-reference", "fcunet-planes"]
+    if not reference["usable"] or scored:
+        checks = {k: dict(v) for k, v in reference["checks"].items()}
+        checks[IDENTITY] = {"value": [*checks[IDENTITY]["value"], *scored], "limit": [],
+                            "passed": checks[IDENTITY]["passed"] and not scored}
+        record: dict[str, Any] = {"route": "blocked", "checks": checks, "probe": reference["probe"],
+                                  "contract_passed": reference["contract_passed"] and not scored}
     else:
         finished(s, "fcunet-maps", hashes=True)
         after.append("fcunet-maps")
@@ -411,12 +527,24 @@ def accept(s: Study, pool: Executor | None) -> dict[str, Any]:
         labels = labels_at(load_part(s, "train", tables=False), panel["position"].tolist())
         if labels.frames["frame_id"].tolist() != panel["frame_id"].tolist():
             raise RuntimeError("the FCU-Net panel belongs to other frames")
-        record = judged(s, *acceptance(s, panel, ref, port, labels, reference["tensorflow"], pool))
+        found, table = acceptance(s, panel, ref, port, labels, reference["tensorflow"], pool)
+        record = judged(s, found, described(table, labels), reference["checks"][IDENTITY]["value"])
         record["route"] = "blocked" if not record["usable"] else "gpu" if record["port_passed"] else "cpu"
     record["failed"] = [k for k, v in record["checks"].items() if not v["passed"]]
     write_json(root / "acceptance.json", record)
     write_receipt(s, "fcunet-acceptance", "fcunet", [root / "acceptance.json"], record, after=after)
     return record
+
+
+def eligible(s: Study) -> bool:
+    """Whether comparisons with FCU-Net may get a verdict: every check of Run 1 holds, also on the present frames.
+
+    .. code-block:: python
+
+        eligible(s)
+    """
+    return finished(s.first, "fcunet-acceptance")["record"]["contract_passed"] and \
+        not finished(s, "fcunet-planes")["record"]["probe_problems"]
 
 
 def cpu_maps(s: Study, workers: int) -> str:
@@ -490,5 +618,6 @@ def detections(s: Study, workers: int, pool: Executor | None) -> pd.DataFrame | 
     return table
 
 
-__all__ = ["accept", "contract", "cpu_maps", "detections", "labels_at", "latency", "overlap", "panel_positions",
-           "port_maps", "prepare", "prepare_planes", "read_planes"]
+__all__ = ["accept", "contract", "cpu_maps", "described", "detections", "eligible", "judged", "labels_at", "latency",
+           "overlap", "panel_positions", "panel_seconds", "port_maps", "prepare", "prepare_planes", "probe_problems",
+           "probe_report", "read_planes"]

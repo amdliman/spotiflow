@@ -26,6 +26,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 
 from bragg_spotiflow.rotated.arrays import load_part
+from bragg_spotiflow.rotated.positions import STATUS
 from bragg_spotiflow.rotated.settings import KINDS, Study
 from bragg_spotiflow.round3.frames import Labels
 from bragg_spotiflow.round4 import scoring as SC4
@@ -292,9 +293,11 @@ class Ranked:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def ranked_rows(r: Ranked, marks: Sequence[float], target: float | None, rules: Mapping[str, Any], **labels: Any
-                ) -> list[dict[str, Any]]:
+def ranked_rows(r: Ranked, marks: Sequence[float], target: float | None, rules: Mapping[str, Any],
+                names: Sequence[str] | None = None, **labels: Any) -> list[dict[str, Any]]:
     """Value and support of every group at matched rates and at the common recall, and both areas.
+
+    With ``names`` only these groups at the matched rates, as for the stricter matching radii.
 
     ``sparse`` marks a group with too few sites or families for a statement, by the limits of Round 7.
 
@@ -315,7 +318,10 @@ def ranked_rows(r: Ranked, marks: Sequence[float], target: float | None, rules: 
                          "families": families, "supported": bool(np.isfinite(v[0])), "sparse": not enough})
 
     for mark in marks:
-        add(f"{mark:g}", r.at_budget(one, float(mark)))
+        values = r.at_budget(one, float(mark), names)
+        add(f"{mark:g}", values if names is None else {k: values[k] for k in names})
+    if names is not None:
+        return rows
     if target is not None:
         add("recall", r.at_recall(one, target))
     add("list", dict(zip(("ap", "irap"), r.areas(one), strict=True)))
@@ -391,5 +397,87 @@ def site_table(t: SplitTables, ev: pd.DataFrame, cutoffs: Mapping[str, float], r
     return pd.DataFrame({"found": np.isfinite(distance), "distance": distance, "candidate": candidate})
 
 
-__all__ = ["KINDS", "RATES", "SITES", "Ranked", "count_rows", "error_rows", "load_tables", "match_list", "measured",
-           "ranked_rows", "recipe_table", "scopes", "site_table", "strength_weights"]
+# ---------------------------------------------------------------------------------------------------------------------
+# What the flow changes
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def pair_found(t: SplitTables, distance: np.ndarray, radius: float) -> np.ndarray:
+    """Close pairs of which both sites were found within the smaller of ``radius`` and half their separation.
+
+    ``distance`` is the center error of every reference, NaN where it was not found.
+
+    .. code-block:: python
+
+        pair_found(t, sites["distance"].to_numpy(), 2.0).mean()
+    """
+    p = t.ctx.pairs
+    reach = np.minimum(radius, p["separation_px"].to_numpy() / 2)
+    d = np.where(np.isfinite(distance), distance, np.inf)
+    return (d[p["a"].to_numpy()] <= reach) & (d[p["b"].to_numpy()] <= reach)
+
+
+def flow_rows(t: SplitTables, raw: pd.DataFrame, refined: pd.DataFrame, cutoffs: Mapping[str, float], radius: float,
+              pair_px: Sequence[float], **labels: Any) -> list[dict[str, Any]]:
+    """Before and after the flow at the same real cutoffs, for every view and view and angle.
+
+    ``gained``, ``lost`` and ``retained`` count sites. A retained site can be found by the same or by another
+    candidate; ``switched`` counts candidates that moved to another site. Changes of the center error cover only sites
+    that the same candidate finds before and after, so lost sites cannot look like better positions: their number and
+    the number of eligible sites stand beside them. Fallbacks are candidates of the list that kept the raw position.
+
+    Raises
+    ------
+    RuntimeError
+        If the two lists do not hold the same candidates with the same scores.
+
+    .. code-block:: python
+
+        flow_rows(t, raw_events, refined_events, {"Z": 0.3, "F": 0.2}, 1.0, (2.5, 4.0), system="ordinary")[0]["gained"]
+    """
+    kind, refs, p = t.ctx.frames["kind"].to_numpy(), t.ctx.refs, t.ctx.pairs
+    limit = np.array([cutoffs[k] for k in kind])
+    lists = []
+    for ev in (raw, refined):
+        own = ev[ev["logit"].to_numpy(np.float64) >= limit[ev["frame"].to_numpy()]]
+        lists.append(own.sort_values(["frame", "site"], kind="stable"))
+    before, after = lists
+    if any(not np.array_equal(before[k].to_numpy(), after[k].to_numpy()) for k in ("frame", "site", "logit")):
+        raise RuntimeError("the raw and the refined list hold different candidates")
+    frame, status = after["frame"].to_numpy(), after["refinement"].to_numpy()
+    site, error, by = [], [], []
+    for own in lists:
+        hit = own["status"].to_numpy() == TP
+        site.append(np.where(hit, own["ref"].to_numpy(), -1))
+        distance, candidate = np.full(len(refs), np.nan), np.full(len(refs), -1)
+        distance[site[-1][hit]], candidate[site[-1][hit]] = own["dist"].to_numpy()[hit], np.flatnonzero(hit)
+        error.append(distance)
+        by.append(candidate)
+    found, same = [np.isfinite(d) for d in error], (by[0] == by[1]) & (by[0] >= 0)
+    change, pairs = error[1] - error[0], [pair_found(t, d, radius) for d in error]
+    close = (p["separation_px"].to_numpy() >= pair_px[0]) & (p["separation_px"].to_numpy() < pair_px[1])
+    switched, rows = (site[0] >= 0) & (site[1] >= 0) & (site[0] != site[1]), []
+    for scope, use in scopes(t).items():
+        here, own, near = use[refs["frame"].to_numpy()], use[frame], use[p["frame"].to_numpy()] & close
+        kept, moved = here & found[0] & found[1], change[here & same]
+        row = {**labels, "scope": scope, "radius_px": float(radius), "eligible": int(here.sum()),
+               "found_raw": int((here & found[0]).sum()), "found_refined": int((here & found[1]).sum()),
+               "gained": int((here & ~found[0] & found[1]).sum()), "lost": int((here & found[0] & ~found[1]).sum()),
+               "retained": int(kept.sum()), "retained_same_candidate": int((kept & same).sum()),
+               "candidates": int(own.sum()), "switched": int((own & switched).sum()),
+               **{f"fallback_{name}": int((own & (status == k)).sum()) for k, name in STATUS.items() if k},
+               "pairs": int(near.sum()), "pairs_raw": int((near & pairs[0]).sum()),
+               "pairs_refined": int((near & pairs[1]).sum()),
+               "pairs_gained": int((near & ~pairs[0] & pairs[1]).sum()),
+               "pairs_lost": int((near & pairs[0] & ~pairs[1]).sum()), "same_matches": len(moved)}
+        shown = {"raw_mae_px": error[0][here & same], "refined_mae_px": error[1][here & same], "mean_change_px": moved,
+                 "nearer_fraction": moved < 0}
+        row |= {k: float(np.mean(v)) if len(moved) else math.nan for k, v in shown.items()}
+        row |= {f"{k}_change_px": float(np.quantile(moved, q)) if len(moved) else math.nan
+                for k, q in (("p10", 0.1), ("median", 0.5), ("p90", 0.9))}
+        rows.append(row)
+    return rows
+
+
+__all__ = ["KINDS", "RATES", "SITES", "Ranked", "count_rows", "error_rows", "flow_rows", "load_tables", "match_list",
+           "measured", "pair_found", "ranked_rows", "recipe_table", "scopes", "site_table", "strength_weights"]

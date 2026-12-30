@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import signal
 import time
 from collections.abc import Callable, Iterator
@@ -19,7 +18,7 @@ from typing import Any
 import pandas as pd
 import pytest
 import torch
-from rotated_helpers import stand_in
+from rotated_helpers import copy_runs, stand_in
 
 from bragg_spotiflow.config import read_json, sha256_file, write_json
 from bragg_spotiflow.rotated import evaluate as E
@@ -66,7 +65,8 @@ def hashes(folder: Path) -> dict[str, str]:
 
 @pytest.fixture(scope="module")
 def done(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Finished]:
-    """Run 1 with a balance that is too small, then a signal in the middle of a fit, then the rest."""
+    """Run 1 with a balance that is too small, then a signal in the middle of a fit, then the end of an allocation in
+    another fit, then the rest."""
     home = tmp_path_factory.mktemp("study") / "mini"
     if DEVICE == "cuda":
         torch.cuda.set_per_process_memory_fraction(0.2)                  # the GPU of a login node is shared
@@ -91,10 +91,16 @@ def done(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Finished]:
             return original(self, name, left, pace)
 
         with pytest.MonkeyPatch.context() as short:
-            short.setattr(Job, "left", lambda self: enough)
+            short.setattr(Job, "credit", lambda self: enough)
             short.setattr(Job, "guard", interrupted)
             seen |= {"signal": job(s), "after_signal": {p.stem for p in s.layout.stages.glob("*.json")}}
         seen["half"] = read_json(s.layout.fit_dir("ordinary", 0) / "resume.json")
+        seen["pause_signal"] = read_json(s.layout.accounting / P.LAST_PAUSE)
+        with pytest.MonkeyPatch.context() as short:
+            short.setattr(Job, "guard", lambda self, name, left, pace: "deadline" if name == "diffusion-s1"
+                          and left <= 5 else original(self, name, left, pace))
+            seen["session"] = job(s)
+        seen["pause_session"] = read_json(s.layout.accounting / P.LAST_PAUSE)
         seen["resumed"] = job(s)
         E.run_post(s, WORKERS)
         yield Finished(home, s, seen)
@@ -103,7 +109,7 @@ def done(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Finished]:
 @pytest.fixture
 def copy(done: Finished, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Study:
     """Run 1 on its own copy of all results, for tests that change or continue it."""
-    shutil.copytree(done.home / "runs", tmp_path / "runs", symlinks=True)
+    copy_runs(done.home, tmp_path / "runs")
     monkeypatch.setenv("BRAGG_SPOTIFLOW_RUNS", str(tmp_path / "runs"))
     return replace(load_study(), package=tmp_path / "package")
 
@@ -134,13 +140,17 @@ def test_a_middle_balance_takes_the_leaner_schedule_and_keeps_it(done: Finished)
 
 def test_a_signal_pauses_the_fit_and_the_next_job_goes_on_from_there(done: Finished) -> None:
     seen = done.seen
-    assert seen["signal"] == PAUSED and seen["resumed"] == 0
+    assert (seen["signal"], seen["session"], seen["resumed"]) == (PAUSED, PAUSED, 0)
+    # Only the end of an allocation lets the launcher start another session by itself.
+    assert not seen["pause_signal"]["next_session"] and seen["pause_session"]["next_session"]
+    assert "diffusion-s1" in seen["pause_session"]["reason"]
     assert {"fit-shared-s0", "fit-spotiflow-s0", "proposals-spotiflow-s0"} <= seen["after_signal"]
     assert not {"fit-ordinary-s0", "fit-shared-s1"} & seen["after_signal"]
     assert 0 < seen["half"]["update"] < 9
     rows = [json.loads(x) for x in (done.study.layout.accounting / "gpu_units.jsonl").read_text().splitlines()]
     starts = [r["unit"] for r in rows if r["state"] == "start"]
-    assert starts.count("fit-ordinary-s0") == 2 and starts.count("fit-spotiflow-s0") == starts.count("timing") == 1
+    assert starts.count("fit-ordinary-s0") == starts.count("fit-diffusion-s1") == 2
+    assert starts.count("fit-spotiflow-s0") == starts.count("timing") == 1
 
 
 def test_a_finished_run_spends_no_gpu_time_and_changes_nothing(done: Finished, monkeypatch: pytest.MonkeyPatch
@@ -159,13 +169,29 @@ def test_a_finished_run_spends_no_gpu_time_and_changes_nothing(done: Finished, m
 def test_the_reports_hold_every_part_of_the_brief(done: Finished) -> None:
     s = done.study
     text, tables = (s.package / "report.md").read_text(), s.package / "tables"
-    for title in ("Scorecard", "Paired differences", "Views and angles", "Close pairs", "Training cost", "Answers",
-                  "Strength of the evidence"):
-        assert f"## {title}" in text
+    titles = ("Decision and scorecard", "Before and after the flow", "Direct contrasts", "Views and angles",
+              "Close pairs", "Sites gained and lost against Spotiflow", "Training cost", "Figures", "Answers",
+              "Provenance", "Strength of the evidence")
+    places = [text.index(f"## {title}") for title in titles]
+    assert places == sorted(places)                                      # the decision comes first
     card = pd.read_csv(tables / "scorecard.csv")
     assert set(card["system"]) == {"spotiflow", "ordinary", "diffusion", "advanced", "fcunet"}
-    assert len(list((s.package / "figures").glob("*.png"))) >= 5
+    # Four systems before and after the flow, and FCU-Net once.
+    learned = {"spotiflow", "ordinary", "diffusion", "advanced"}
+    points = pd.read_parquet(tables / "points.parquet")
+    assert set(points["system"]) == {"fcunet"} | learned | {f"{k}-raw" for k in learned}
+    assert set(points["radius_px"]) == {0.5, 1.0, 2.0}
+    flow = pd.read_csv(tables / "flow.csv")
+    assert set(flow["system"]) == learned and set(flow["radius_px"]) == {0.5, 1.0, 2.0}
+    assert (flow["found_refined"] - flow["found_raw"] == flow["gained"] - flow["lost"]).all()
+    shown = {p.stem for p in (s.package / "figures").glob("*.png")}
+    assert {"recall_curves", "flow", "differences", "by_angle", "learning_curves"} <= shown
+    assert any(k.startswith("example_") and k.endswith("4mrad") for k in shown)
+    exported = " ".join(p.name for p in s.package.rglob("*")) + text + " ".join(points.columns) + " ".join(card)
+    assert "munshi" not in exported.lower() and "adapted" not in exported.lower()
+    assert not list(s.package.rglob("*.html")) and not list(s.package.rglob("*.ipynb"))
     decisions = read_json(s.layout.root / "decisions.json")
+    assert set(decisions["flow"]) == learned
     assert len(decisions["comparisons"]) == 10 and read_json(s.layout.root / "recount.json")["problems"] == []
     rows = [json.loads(x) for p in (s.layout.accounting / "access").glob("*.jsonl") for x in p.read_text().splitlines()]
     assert {r["role"] for r in rows} == {"detector", "validation"}
@@ -187,32 +213,44 @@ def test_the_recount_stops_the_run_if_a_number_is_wrong(copy: Study) -> None:
 
 
 @pytest.mark.parametrize(("failure", "route"), [("port_relative_l2", "cpu"), ("registration_px", "blocked"),
-                                                ("probe", "gpu")])
+                                                ("probe at 1 mrad", "gpu"), ("probe at 4 mrad", "gpu")])
 def test_the_evaluation_if_the_port_the_input_or_the_probe_check_failed(
         copy: Study, monkeypatch: pytest.MonkeyPatch, failure: str, route: str) -> None:
     original = F.acceptance
 
     def failed(*args: Any) -> tuple[dict[str, Any], pd.DataFrame]:
         record, table = original(*args)
-        if failure == "probe":
-            return record, table.assign(probe_gain=table["probe_gain"].where(table["alpha_mrad"] != 4, -1.0))
+        if failure.startswith("probe"):
+            angle = int(failure.split()[2])
+            return record, table.assign(probe_gain=table["probe_gain"].where(table["alpha_mrad"] != angle, -1.0))
         record["checks"][failure]["passed"] = False
         return record, table
 
     monkeypatch.setattr(F, "acceptance", failed)
+    before = read_json(copy.layout.root / "decisions.json")
     forget(copy, "fcunet-acceptance", "fcunet-maxima", "fcunet-list", "scored-fcunet*", "choices", "draws", "decisions",
            "recount", "report")
     (copy.layout.root / G.MANIFEST).unlink()
     (copy.layout.scored / "fcunet_recipes.parquet").unlink()
     E.run_post(copy, WORKERS)
     assert receipt(copy, "fcunet-acceptance")["record"]["route"] == route
-    comparisons = read_json(copy.layout.root / "decisions.json")["comparisons"]
+    after = read_json(copy.layout.root / "decisions.json")
+    comparisons = after["comparisons"]
     against = [v for k, v in comparisons.items() if "fcunet" in k]
+    usable = failure in ("port_relative_l2", "probe at 4 mrad")          # 4 mrad is shown and decides nothing
     assert len(comparisons) == 10 and len(against) == 4
-    assert all((v["verdict"] == "unresolved") == (route != "cpu") for v in against)
+    assert all((v["verdict"] == "unresolved") == (not usable) for v in against)
     assert all((v["primary"] is None) == (route == "blocked") for v in against)       # numbers without a verdict stay
-    assert ("describe and decide nothing" in (copy.package / "report.md").read_text()) == (failure == "probe")
-    assert Z.unchanged(copy)["confirmation"]["full"]["systems"] == ["spotiflow", "ordinary", "diffusion", "advanced"]
+    text = (copy.package / "report.md").read_text()
+    assert ("describe and decide nothing" in text) == (failure == "probe at 1 mrad")
+    # Whatever happens to FCU-Net, the learned systems keep their numbers, verdicts and selection.
+    assert {k: v for k, v in comparisons.items() if "fcunet" not in k} == {
+        k: v for k, v in before["comparisons"].items() if "fcunet" not in k}
+    assert (after["selected"], after["flow"]) == (before["selected"], before["flow"])
+    full = Z.unchanged(copy)["confirmation"]["full"]
+    assert full["systems"] == ["spotiflow", "ordinary", "diffusion", "advanced"] and full["fcunet"] == usable
+    assert len(full["contrasts"]) == (10 if usable else 6)
+    assert P.uses_fcunet(copy.confirmation) == (usable and route == "gpu")
 
 
 # ------------------------------------------------------------------------------------------------------------- Run 2
@@ -267,7 +305,11 @@ def test_the_confirmation_opens_the_test_families_once_after_permission(done: Fi
     G.authorize(c, PHRASE, locked)
     run_prepare(c, WORKERS)
     assert job(c) == 0
-    E.run_post(c, WORKERS)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(E.SC, "recipe_rows", lambda *a: pytest.fail("the confirmation compared FCU-Net recipes"))
+        E.run_post(c, WORKERS)
+    assert not list(c.layout.scored.glob("*recipes*"))
+    assert receipt(c, "fcunet-list")["record"]["recipe"] == receipt(done.study, "choices")["record"]["recipe"]
     rows = [json.loads(x) for p in (c.layout.accounting / "access").glob("*.jsonl") for x in p.read_text().splitlines()]
     assert rows and {r["role"] for r in rows} == {"test"}
     assert hashes(done.study.layout.fits) == before and not any(c.layout.fits.glob("*/*"))     # nothing was trained
