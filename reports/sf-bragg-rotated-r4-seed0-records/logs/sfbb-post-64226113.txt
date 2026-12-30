@@ -1,6 +1,13 @@
-# Rotated Bragg detector study: Run 1, PROVISIONAL, exploratory: validation families
-
-> **Provisional.** The run stopped at its last check, so this is not the official report. `README.md` says what is missing.
+job 64226113 on nid200019 at 2026-12-30T10:03:51-08:00; commit c48e2f9a6098e55325c36af4fc22b1480ddff54a
+[2026-12-30T18:04:29Z] fcunet: 0.1 s
+[2026-12-30T18:04:46Z] scores: 16.7 s
+[2026-12-30T18:04:46Z] choices: 0.2 s
+[2026-12-30T18:04:46Z] resamples: 0.2 s
+[2026-12-30T18:04:47Z] decisions: 0.2 s
+[2026-12-30T18:15:44Z] recount: 657.6 s
+[2026-12-30T18:15:48Z] manifest: 3.6 s
+[2026-12-30T18:15:57Z] report: 9.6 s
+# Rotated Bragg detector study: Run 1, exploratory: validation families
 
 37 material families, one zone (Z) and one free (F) view each, 25 depths, 1, 2 and 4 mrad. Main number: recall of all A8 sites at 50 counted false positives per frame, matched within 2 px. Z and F count equally. Learned systems are read at their refined positions, FCU-Net at its own.
 
@@ -172,7 +179,7 @@ Experiment `sf-bragg-rotated-r4-seed0`, protocol `a05ec5d34e40badd`, code `5c3dd
 
 Weights are 32-bit floats. On the GPU convolutions use TF32, which rounds their inputs to about three decimal digits; the attention between queries uses 16-bit floats (bfloat16), and losses, matching and positions 32-bit floats.
 
-The independent recount found no difference in any recounted number, but its check of raw brightness failed, so the recount as a whole has **not passed** yet; see `README.md`.
+An independent recount from the saved lists agreed with every number behind the decisions.
 
 ## Strength of the evidence
 
@@ -186,3 +193,5 @@ The independent recount found no difference in any recounted number, but its che
 - 74 of 74 scored views are in the simulation library behind the released FCU-Net. Whether it was trained on them is not published; that could only help it.
 - One training run per system, see the top. Views, angles, passes, random starts of the diffusion and family resamples are no further training runs and are not counted as such.
 - Simulated patterns only; nothing here was measured on an experiment.
+
+done 2026-12-30T10:15:59-08:00

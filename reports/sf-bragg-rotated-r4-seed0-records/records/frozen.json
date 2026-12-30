@@ -1,0 +1,319 @@
+{
+  "contents": {
+    "calibration_sha256": "7ce4a477b4e9f24faf4ccbecdfe5e35678b653d42fd11199272e8d69ff953f2b",
+    "choices": {
+      "cutoffs": {
+        "advanced-s0": {
+          "F": 0.226468026638031,
+          "Z": 1.1555137634277344
+        },
+        "diffusion-s0": {
+          "F": 2.179450750350952,
+          "Z": 2.440452814102173
+        },
+        "fcunet-s0": {
+          "F": 3.9472835063934326,
+          "Z": 4.055008888244629
+        },
+        "ordinary-s0": {
+          "F": 0.9122647643089294,
+          "Z": 1.0072470903396606
+        },
+        "spotiflow-s0": {
+          "F": -0.3061847388744354,
+          "Z": 0.09398451447486877
+        }
+      },
+      "recipe": {
+        "all": [
+          {
+            "primary": 0.08610197085807501,
+            "radius_px": 2,
+            "score": "height"
+          },
+          {
+            "primary": 0.09279638249665106,
+            "radius_px": 3,
+            "score": "height"
+          },
+          {
+            "primary": 0.06295918255770766,
+            "radius_px": 2,
+            "score": "relative"
+          },
+          {
+            "primary": 0.0727985024633912,
+            "radius_px": 3,
+            "score": "relative"
+          },
+          {
+            "primary": 0.1914630547580819,
+            "radius_px": 2,
+            "score": "contrast"
+          },
+          {
+            "primary": 0.1937707401900849,
+            "radius_px": 3,
+            "score": "contrast"
+          }
+        ],
+        "primary": 0.1937707401900849,
+        "radius_px": 3,
+        "score": "contrast",
+        "supported": true
+      },
+      "route": "gpu",
+      "source": "validation families of Run 1",
+      "targets": {
+        "F": 0.18282493174757986,
+        "Z": 0.28578184521851596
+      }
+    },
+    "code": {
+      "census": "cf26c2f92dabbaa251ff60a2f3b13f95d30157031965c7c7ff510820b1a6e006",
+      "evaluation": "718607109035048d9ea7d947336638f175325f2980dfdb00d77dbd25fac462f9",
+      "fcunet": "fcedc8fce112cad72a3fab2140498c11207ad371c54ee3902d56cedf2aac419d",
+      "inference": "3144ee1f99ca0afe94489d1b8b69c39b4a30e452e94382b8a4a2c3958e31c588",
+      "job": "005112976527e9943b38d6e6be15a29831068d978b1e51aa7baa5414428a50a7",
+      "prepare": "8bb29e33fa87f45619bf3fadb7c0d84e2b83e3a1eef1488a6d932ba6b617925c",
+      "recount": "feea62e09eed54acdbb4d3c81affbc72780ff7f5efbeadeddb66f3f09c66aba2",
+      "schedule": "836a6bcc8289304358857e7b59a57872a395fd23d0bd24a0530548eb56a45c5c",
+      "support": "6861c04546b6e71b99a43475088fab19b9153733c44b89793cac0a60f8871e4c",
+      "training": "da0cd22221aaba96eeace3011905c1520f33f09737b362c6af6ac29f92b0cb47"
+    },
+    "confirmation_science_sha256": "ab8aa3738d86a624a29e03e4dcb3650ec995fc3b3a5633aea1220042733e2ed3",
+    "decision": {
+      "claims": {
+        "advanced - diffusion": "useful gain excluded",
+        "advanced - fcunet": "uncertain",
+        "advanced - ordinary": "smaller gain",
+        "advanced - spotiflow": "worse",
+        "diffusion - fcunet": "uncertain",
+        "diffusion - ordinary": "smaller gain",
+        "diffusion - spotiflow": "worse",
+        "ordinary - fcunet": "uncertain",
+        "ordinary - spotiflow": "worse",
+        "spotiflow - fcunet": "trade-off"
+      },
+      "confirmation": {
+        "full": {
+          "contrasts": [
+            [
+              "ordinary",
+              "spotiflow"
+            ],
+            [
+              "diffusion",
+              "ordinary"
+            ],
+            [
+              "advanced",
+              "diffusion"
+            ],
+            [
+              "diffusion",
+              "spotiflow"
+            ],
+            [
+              "advanced",
+              "spotiflow"
+            ],
+            [
+              "advanced",
+              "ordinary"
+            ],
+            [
+              "spotiflow",
+              "fcunet"
+            ],
+            [
+              "ordinary",
+              "fcunet"
+            ],
+            [
+              "diffusion",
+              "fcunet"
+            ],
+            [
+              "advanced",
+              "fcunet"
+            ]
+          ],
+          "fcunet": true,
+          "omitted": [],
+          "systems": [
+            "spotiflow",
+            "ordinary",
+            "diffusion",
+            "advanced"
+          ]
+        },
+        "minimum": {
+          "contrasts": [
+            [
+              "ordinary",
+              "spotiflow"
+            ],
+            [
+              "diffusion",
+              "ordinary"
+            ],
+            [
+              "diffusion",
+              "spotiflow"
+            ],
+            [
+              "spotiflow",
+              "fcunet"
+            ],
+            [
+              "ordinary",
+              "fcunet"
+            ],
+            [
+              "diffusion",
+              "fcunet"
+            ]
+          ],
+          "fcunet": true,
+          "focus": "diffusion",
+          "omitted": [
+            [
+              "advanced",
+              "diffusion"
+            ],
+            [
+              "advanced",
+              "spotiflow"
+            ],
+            [
+              "advanced",
+              "ordinary"
+            ],
+            [
+              "advanced",
+              "fcunet"
+            ]
+          ],
+          "systems": [
+            "spotiflow",
+            "ordinary",
+            "diffusion"
+          ]
+        }
+      },
+      "contrasts": [
+        [
+          "ordinary",
+          "spotiflow"
+        ],
+        [
+          "diffusion",
+          "ordinary"
+        ],
+        [
+          "advanced",
+          "diffusion"
+        ],
+        [
+          "diffusion",
+          "spotiflow"
+        ],
+        [
+          "advanced",
+          "spotiflow"
+        ],
+        [
+          "advanced",
+          "ordinary"
+        ],
+        [
+          "spotiflow",
+          "fcunet"
+        ],
+        [
+          "ordinary",
+          "fcunet"
+        ],
+        [
+          "diffusion",
+          "fcunet"
+        ],
+        [
+          "advanced",
+          "fcunet"
+        ]
+      ],
+      "controls": {
+        "advanced": [
+          "ordinary",
+          "diffusion"
+        ],
+        "diffusion": [
+          "ordinary"
+        ],
+        "ordinary": [],
+        "spotiflow": []
+      },
+      "fcunet": {
+        "eligible": true,
+        "reason": ""
+      },
+      "rule": "the full confirmation if its forecast fits the GPU balance, otherwise the minimum",
+      "selected": "spotiflow"
+    },
+    "experiment_id": "sf-bragg-rotated-r4-seed0",
+    "fcunet_weights_sha256": "e88aa28a1e02b62b37e147738e10c12271931d1aa7e99d8b05d7cc60d8e0bb3d",
+    "fits": {
+      "advanced-s0": "c76bd8c08c921e54bdac23133cb41d20cd5d2a220d09e8540d3a829b0fda3f04",
+      "diffusion-s0": "c51cd7f9b4bffbc6edad0a34121a470f03b05e6db32b6ea9294f81a05243249b",
+      "ordinary-s0": "54a6635417bad5286fb36405daa24f07af0f61ef7b5a39eb35e67587e856c7f6",
+      "shared-s0": "d60b89cbce50c772c08a50eaac34db978082f229e2a23289f412ced7a0bc1724",
+      "spotiflow-s0": "5b8dce496b6a9f00fd57b574ad4a6716278c81c1f7f750c63bed993dd238fb31"
+    },
+    "plan": [
+      4,
+      18
+    ],
+    "queries": 1500,
+    "science_sha256": "cbc5bb9f4acdf7d8fb6f7b96ba1189f2d3cecaa0cfd0f1fbe08cfd4bba726db5",
+    "seeds": [
+      0
+    ],
+    "units": {
+      "calibration": "72a660ca0dbc22addcf0826c5651b3c80058cda9a2b9273dd49a8ec0d89273df",
+      "capacity": "2ae0cd2b4d0fdeb9736510eecdf00c8eb7e0174c4335041c9565985311fc7487",
+      "census": "5b0fa8663d1adbaaa868364f75ceb91c9715e4e804ab2ff32b6c9b9855b6997a",
+      "choices": "2f2c1c478be7e0a0c874fb742505628917a92208bf95044176481adb1ccb9f5d",
+      "decisions": "87c7ac86c411f6e62c8b49780353a2eb82e10420961dca9d98c7511aff9bb592",
+      "fcunet-acceptance": "510aa3cd3fa9582267785f337f322f43086b0ed4a081be548f2d9ef2b00e80c5",
+      "fcunet-list": "b7e48961205a7148f09ebae4bf16d8d2347327384977f3b789b4219ae2a7328c",
+      "fcunet-reference": "00e80b7676ee320e7c416ae3b3f7d10a4acb60bb5f4d90dab7e5f66f98f62dfd",
+      "integrity": "44b574f8529d59a192ca5f3a6e295cf55abaea089d4d18364cb1dc766363c992",
+      "plan": "f1fd2a7ef3dec051b5a211ced4844486cbde5d0d147f36bd12dc94b45d55bd9a",
+      "protocol": "7a779521943cd42ddcdd9593b694cd0a1e54cd62c27940af54a155ddd84c1fda",
+      "recount": "70d4b64bd076fe8b1c1d4282e11a9256457a2667aead81af22c0eb6f18423225",
+      "references": "ca3ed2b085d8a6eb71582875eca065c5dfc65986d5dccd579432a64313134e05",
+      "schedule": "f2c289018bb729610ff02e6d3fbb572cb12d4912ab65f09815c2d8a608744123"
+    },
+    "versions": {
+      "csbdeep": "0.8.2",
+      "h5py": "3.16.0",
+      "lightning": "2.6.6",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "py4DSTEM": "0.14.16",
+      "pyarrow": "26.0.1",
+      "pyyaml": "6.0.3",
+      "scikit-image": "0.26.0",
+      "scikit-learn": "1.4.2",
+      "scipy": "1.18.1",
+      "spotiflow": "0.6.5",
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130"
+    }
+  },
+  "contents_sha256": "9b8c7b2c33e89a987669303de9c703c0a8510a22ed4bb5c88d2784a8a287fff9",
+  "created_utc": "2026-12-30T18:15:48Z"
+}

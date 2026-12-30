@@ -1,5 +1,0 @@
-{"cpu_seconds_so_far":9367.3,"job":"64224094","largest_process_bytes":9678209024,"seconds":409.8,"step":"fcunet","utc":"2026-12-30T17:20:14Z"}
-{"cpu_seconds_so_far":14718.1,"job":"64224094","largest_process_bytes":9678209024,"seconds":151.0,"step":"scores","utc":"2026-12-30T17:22:45Z"}
-{"cpu_seconds_so_far":14718.3,"job":"64224094","largest_process_bytes":9678209024,"seconds":0.2,"step":"choices","utc":"2026-12-30T17:22:46Z"}
-{"cpu_seconds_so_far":19508.1,"job":"64224094","largest_process_bytes":9678209024,"seconds":132.1,"step":"resamples","utc":"2026-12-30T17:24:58Z"}
-{"cpu_seconds_so_far":19516.4,"job":"64224094","largest_process_bytes":9678209024,"seconds":8.2,"step":"decisions","utc":"2026-12-30T17:25:06Z"}

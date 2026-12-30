@@ -10,9 +10,7 @@
     "diffusion-raw-s0",
     "advanced-raw-s0"
   ],
-  "problems": [
-    "sites: a saved intensity differs from the raw plane by 2.7e-04 of its maximum"
-  ],
+  "problems": [],
   "quantities": [
     "all@50",
     "weak@50",

@@ -1,33 +1,31 @@
-# Project record — Rotated study, Run 1 (`sf-bragg-rotated-r4-seed0`, revision 4): scored, not frozen
+# Project record — Rotated study, Run 1 (`sf-bragg-rotated-r4-seed0`, revision 4): complete and frozen
 
-Stage: **all fits, predictions and scores of Run 1 are finished (2026-12-30). The last CPU step stopped at one check of the recount, which was itself wrong
-and is corrected. The recount must run once more before Run 1 is frozen. Provisional results: `reports/sf-bragg-rotated-r4-seed0-provisional/`.**
+Stage: **Run 1 is complete (2026-12-30). The recount passed, the manifest is frozen, and the results are ready for review. Run 2 is closed until the PI
+decides.** Report: `reports/sf-bragg-rotated-r4-seed0/report.md`. Guide and run records: `reports/sf-bragg-rotated-r4-seed0-records/README.md`.
 
 - **Result by the fixed rules: keep Spotiflow.** Recall of all sites within 2 px at 50 false positives per frame: Spotiflow 23.4%, DiffuDETR-inspired 20.9%,
   DiffuDINO-inspired 20.8%, FCU-Net 19.4%, ordinary DETR 19.1%. Against Spotiflow the center detectors lose 2.5 [1.8, 3.2], 2.6 [1.9, 3.4] and 4.3 [3.3, 5.3]
   points. One training run per system, validation families, exploratory.
-- **The stop.** The recount agreed with every number and decision. Its check of saved intensities against the raw patterns rounded a site at column
-  226.5 up; the measurement rounds halves to the even pixel. With the right rule none of the 3,184,116 sites differs.
-- **Cost.** 6.61 of 8.00 GPU-hours are charged on the Round B ledger, 5.97 of them for Run 1. 1.39 are left. CPU: 0.6 node-hours.
+- **One stop on the way.** The first CPU step ended at a check of the recount that was itself wrong: it rounded a site at column 226.5 up, while the
+  measurement rounds halves to the even pixel. Commit `2b772eb` corrects it. With the right rule none of the 3,184,116 sites differs, and no result changed.
+- **Cost.** 6.61 of 8.00 GPU-hours are charged on the Round B ledger, 5.97 of them for Run 1. 1.39 are left. CPU: 0.8 node-hours, 0.2 of them for the repeated step.
 - **Schedule.** 4 + 18 passes, chosen from measured prices (0.309 / 0.305 / 0.319 s per center update), in two GPU sessions. The first ended with exit
   code 75 as planned, and the second resumed the diffusion fit at update 15,400.
 
 ## Handoff
 
-- **Implementation.** Branch `round-b`, commit "Round exact half pixels in the recount as the measurement does", on top of `5c3dda7`: one line in
-  `rotated/recount.py` and one test. Nothing that the frozen protocol covers has changed. The results commit follows it.
-- **Static validation.** `ruff check` passes. `compare --dry-run` shows one remaining job, the CPU step, and no GPU request. The protocol accepts the run, and no
-  finished step is stale.
-- **Runtime testing.** On this code 34 recount, 71 rules and 75 launcher tests passed; the new test fails without the correction. The end-to-end tests of recount, report and
-  manifest were still running at this commit. On the real run, the corrected check passes for the sites and all nine lists in 300 frames.
-  Manifest contents and report were built at full size in a scratch folder in 4 and 12 s. Not run: the complete repeated recount.
-- **Scientific validation.** Provisional. The verdicts follow the fixed rules on validation families. Interpretation by the reviewer is pending, and no confirmation on
-  test families exists.
+- **Implementation.** Branch `round-b`. Data preparation, training, inference and scoring ran at `5c3dda7`; recount, manifest and report at `c48e2f9`, with the corrected
+  check of `2b772eb` (one line in `rotated/recount.py`, one test). Nothing that the frozen protocol covers has changed.
+- **Static validation.** `ruff check` passes. `launch_rotated.sh status` shows all three stages of Run 1 finished, no job in the queue and no reservation.
+- **Runtime testing.** On the corrected code 34 recount, 71 rules and 75 launcher tests passed. The miniature end-to-end tests of recount, report and
+  manifest were still running at this commit; the real run has passed through the same three steps at full size.
+  The repeated CPU step, job 64226113, finished in 12:16 with exit code 0.
+- **Scientific validation.** The independent recount agrees in all nine lists, three radii, tables, 2,001 bootstrap rows, intervals and decisions
+  (`records/recount.json`). The manifest agrees with the files of the run, the 29 files of the package match their receipt, and a separate count from the saved
+  outcome of every site gives the same recall at the cutoffs for all five systems. Pending: interpretation by the reviewer. Not done: any confirmation on test families.
 - **PI approval.** Approved: Run 1, which the PI started on 2026-12-30, and publishing its results for review. Not approved: Run 2, any submission by the
   agent, a merge into `main`.
-- **Next authorized action.** The PI repeats the launch command, which runs only the CPU step (about 12 minutes, no GPU):
-  `cd /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb && bash slurm/launch_rotated.sh compare`. Then the agent verifies the official package and replaces the
-  provisional one. Run 2 stays closed until the PI gives its phrase.
+- **Next authorized action.** The reviewer interprets Run 1 from the report. Then the PI decides whether Run 2 takes place. None for the agent until then.
 
 # Project record — Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-r4-seed0`, revision 4)
 
