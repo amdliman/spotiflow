@@ -20,7 +20,17 @@ from bragg_spotiflow.config import read_json, sha256_file, write_json
 from bragg_spotiflow.rotated import figures as G
 from bragg_spotiflow.rotated.decide import BASE, CONTRASTS, FCUNET
 from bragg_spotiflow.rotated.scorecard import paths
-from bragg_spotiflow.rotated.settings import FITTED, KINDS, SHARED, Study, finished, receipt, write_receipt
+from bragg_spotiflow.rotated.settings import (
+    FITTED,
+    KINDS,
+    ONE_SEED,
+    SAME_WEIGHTS,
+    SHARED,
+    Study,
+    finished,
+    receipt,
+    write_receipt,
+)
 from bragg_spotiflow.round4.froc import FP, TP
 from bragg_spotiflow.round7.settings import fit_name
 
@@ -28,6 +38,9 @@ READING = {"useful gain": "a demonstrated useful gain", "trade-off": "a gain tha
            "smaller gain": "a demonstrated gain, but smaller than the useful size", "worse": "a demonstrated loss",
            "useful gain excluded": "a useful gain is excluded", "uncertain": "insufficient evidence either way",
            "unresolved": "no supported answer"}
+LEARNING_PASSES = (7, 8)                 # further passes shown beside the last one; training used to end there
+MOVED = 0.01                             # change of panel recall that is worth a flag
+LOSS_ROSE = 0.05                         # the same for the train loss, relative to its value two passes earlier
 
 
 def pct(v: float | None, digits: int = 1) -> str:
@@ -102,8 +115,45 @@ def learning_table(s: Study) -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)
 
 
+def learning_summary(learning: pd.DataFrame) -> pd.DataFrame:
+    """Panel recall and train loss of every system after some further passes and the last, with the last two changes.
+
+    ``state`` reads the panel recall: ``unstable`` if the last two changes have opposite signs and both exceed one
+    point, ``still improving`` if the last one or both together gain more than a point, ``deteriorating`` if they lose
+    that much or the end lies that far below pass 8, else ``steady``. It describes; nothing is chosen from it.
+
+    .. code-block:: python
+
+        learning_summary(tables["learning"])[["system", "recall_pass8", "recall_final", "state"]]
+    """
+    rows = []
+    for system, own in learning[learning["system"] != SHARED].groupby("system", sort=False):
+        h = own.set_index(own["pass"] - own["pass"].min())             # further passes; 0 is the end of the shared fit
+        last, row = int(h.index.max()), {"system": system}
+        for name, column in (("recall", "val_all50"), ("train_loss", "train_loss")):
+            v = {k: float(x) for k, x in h[column].items()}
+            shown = {f"pass{k}": k for k in LEARNING_PASSES} | {"final": last}
+            row |= {f"{name}_{text}": v.get(k, math.nan) for text, k in shown.items()}
+            row |= {f"{name}_change_{text}": v[k] - v.get(k - 1, math.nan) if k in v else math.nan
+                    for text, k in (("before_last", last - 1), ("last", last))}
+        before, now = row["recall_change_before_last"], row["recall_change_last"]
+        late = row["recall_final"] - row["recall_pass8"]                # undefined if training ended before pass 8
+        if not math.isfinite(before + now):
+            state = "undefined"
+        elif before * now < 0 and min(abs(before), abs(now)) > MOVED:
+            state = "unstable"
+        elif max(now, before + now) > MOVED:
+            state = "still improving"
+        elif min(now, before + now) < -MOVED or late < -MOVED:
+            state = "deteriorating"
+        else:
+            state = "steady"
+        rows.append(row | {"further_passes": last, "state": state})
+    return pd.DataFrame(rows)
+
+
 def cost_table(s: Study) -> pd.DataFrame:
-    """Seconds, updates and peak GPU memory of every fit; the shared fit is a cost of all four systems of its seed.
+    """Seconds, updates and peak GPU memory of every fit; the shared fit is a cost of all four systems.
 
     .. code-block:: python
 
@@ -122,18 +172,28 @@ def cost_table(s: Study) -> pd.DataFrame:
 
 
 def warnings_of(s: Study, learning: pd.DataFrame, scored: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """Signs of trouble in the fits that limit a conclusion: still improving, collapsed, overflow, unstable starts.
+    """Signs of trouble in the fits that limit a conclusion: a panel recall that still moves, a rising or undefined
+    loss, too few queries, dependence on the random start, empty frames.
 
     .. code-block:: python
 
         warnings_of(s, learning, scored)        # []
     """
-    out = []
+    out, meaning = [], {"still improving": "so it may be undertrained", "unstable": "so its end is partly chance",
+                        "deteriorating": "and the final weights are used all the same"}
+    seen = learning_summary(learning).set_index("system")
     for (system, seed), h in learning[learning["system"] != SHARED].groupby(["system", "seed"], sort=False):
-        name, v = fit_name(system, seed), h["val_all50"].to_numpy(float)
-        if len(v) > 1 and v[-1] - v[-2] > 0.01:
-            out.append(f"{name} still gained {100 * (v[-1] - v[-2]):.1f} points of panel recall in its last pass, so "
-                       "it may be undertrained")
+        name, own = fit_name(system, seed), seen.loc[system]
+        if own["state"] in meaning:
+            steps, late = [points_of(own[f"recall_change_{k}"]) for k in ("before_last", "last")], ""
+            if own["further_passes"] > 8:
+                late = f" and by {points_of(own['recall_final'] - own['recall_pass8'])} since further pass 8"
+            out.append(f"{name} was {own['state']}: panel recall changed by {steps[0]} and {steps[1]} points in its "
+                       f"last two passes{late}, {meaning[own['state']]}")
+        rise = own["train_loss_change_before_last"] + own["train_loss_change_last"]
+        if rise > LOSS_ROSE * (own["train_loss_final"] - rise):
+            out.append(f"{name}: the train loss rose by {rise:.3f} to {own['train_loss_final']:.3f} in its last two "
+                       "passes")
         if not np.isfinite(h["train_loss"].to_numpy(float)[1:]).all():
             out.append(f"{name} had a non-finite training loss")
         if "train_overflow" in h and h["train_overflow"].iloc[-1] > 0:
@@ -162,7 +222,8 @@ def export_tables(s: Study, results: Sequence[tuple[str, int]], folder: Path) ->
     names += ["fcunet_recipes"] if (s.layout.scored / "fcunet_recipes.parquet").is_file() else []
     out = {k: pd.read_parquet(s.layout.scored / f"{k}.parquet") for k in names}
     out["curves"] = pd.concat([pd.read_parquet(paths(s, *r)["curves"]) for r in results], ignore_index=True)
-    out |= {"learning": learning_table(s), "training_cost": cost_table(s),
+    learning = learning_table(s)
+    out |= {"learning": learning, "learning_summary": learning_summary(learning), "training_cost": cost_table(s),
             "fcunet_probe": pd.read_csv(s.first.layout.fcunet / "contract_panel.csv")}
     if receipt(s, "latency") is not None:
         out["latency"] = pd.read_parquet(s.layout.accounting / "latency.parquet")
@@ -173,7 +234,7 @@ def export_tables(s: Study, results: Sequence[tuple[str, int]], folder: Path) ->
 
 
 def draw_overlays(s: Study, results: Sequence[tuple[str, int]], folder: Path, names: Mapping[str, str]) -> list[str]:
-    """The preselected frames with the outcome of every system; learned systems show their first seed.
+    """The preselected frames with the outcome of every system.
 
     .. code-block:: python
 
@@ -187,7 +248,7 @@ def draw_overlays(s: Study, results: Sequence[tuple[str, int]], folder: Path, na
     cutoffs = finished(s.first, "choices")["record"]["cutoffs"]
     own = {k: (pd.read_parquet(paths(s, k, seed)["events"], columns=["frame", "row", "col", "logit", "status"]),
                pd.read_parquet(paths(s, k, seed)["sites"], columns=["found"])["found"].to_numpy(bool), cutoffs[
-                   fit_name(k, seed)]) for k, seed in results if seed == 0}
+                   fit_name(k, seed)]) for k, seed in results}
     written = []
     for r in pd.read_parquet(path).sort_values(["kind", "alpha_mrad"]).to_dict("records"):
         here, lists = (sites["frame"] == r["frame"]).to_numpy(), []
@@ -215,11 +276,7 @@ def sentence(v: Mapping[str, Any], new: str, reference: str) -> str:
     """
     if v["primary"] is None:
         return f"{new} against {reference}: {READING['unresolved']} ({v.get('reason', '')})."
-    e, reading = v["primary"], READING[v["verdict"]]
-    if v["verdict"] == "worse" and max(e["seeds"]) > 0:
-        reading = "a loss on average, but the seeds disagree"
-    text = (f"{new} against {reference}: {reading}, {signed(e)} points of recall, seeds "
-            + " and ".join(points_of(x) for x in e["seeds"]))
+    text = f"{new} against {reference}: {READING[v['verdict']]}, {signed(v['primary'])} points of recall"
     if v.get("reason"):
         return f"{text}. These numbers describe and decide nothing: {v['reason']}."
     if v["failed_guards"]:
@@ -241,8 +298,7 @@ def flow_sentence(system: str, d: Mapping[str, Any], flow: pd.DataFrame, names: 
     e = d["flow"][system]
     one, half = e["all@50_1px"], e["all@50_0.5px"]
     text = {1: "helps", 0: "has no clear effect on", -1: "hurts"}
-    sign = [int(np.sign(x["low"])) if np.sign(x["low"]) == np.sign(x["high"]) and all(
-        np.sign(v) == np.sign(x["low"]) for v in x["seeds"]) else 0 for x in (one, half)]
+    sign = [int(np.sign(x["low"])) if np.sign(x["low"]) == np.sign(x["high"]) else 0 for x in (one, half)]
     own = flow[(flow["system"] == system) & flow["scope"].isin(KINDS) & (flow["radius_px"] == 1.0)]
     n, moved = own[["gained", "lost", "same_matches"]].sum(), own["mean_change_px"] * own["same_matches"]
     change = float(moved.sum() / n["same_matches"]) if n["same_matches"] else math.nan
@@ -252,7 +308,7 @@ def flow_sentence(system: str, d: Mapping[str, Any], flow: pd.DataFrame, names: 
 
 
 def agreement(effects: pd.DataFrame, new: str, reference: str) -> str:
-    """In how many seeds and cells of view and angle the all-site recall changes in the direction of the mean.
+    """In how many cells of view and angle the all-site recall changes in the direction of the mean.
 
     .. code-block:: python
 
@@ -261,12 +317,10 @@ def agreement(effects: pd.DataFrame, new: str, reference: str) -> str:
     own = effects[(effects["new"] == new) & (effects["reference"] == reference) & (effects["quantity"] == "all@50")]
     if own.empty:
         return ""
-    whole = own[own["scope"] == "ZF"].iloc[0]
-    seeds = [whole[k] for k in whole.index if k.startswith("effect_seed")]
+    whole = float(own[own["scope"] == "ZF"]["delta"].iloc[0])
     cells = own[own["scope"].isin([f"{k}_{a}" for k in KINDS for a in (1, 2, 4)])]["delta"]
-    same = [int((np.sign(np.asarray(v, float)) == np.sign(whole["delta"])).sum()) for v in (seeds, cells)]
-    return (f" The sign of the mean holds in {same[0]} of {len(seeds)} seeds and {same[1]} of {len(cells)} cells of "
-            "view and angle.")
+    same = int((np.sign(cells) == np.sign(whole)).sum())
+    return f" The sign of the mean holds in {same} of {len(cells)} cells of view and angle."
 
 
 def answers(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]
@@ -307,8 +361,8 @@ def answers(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], 
                 text += f" and {peak[own] / 1e9:.2f} against {peak[FCUNET] / 1e9:.2f} GB of GPU memory"
         cost = tables["training_cost"]
         hours = cost[cost["system"].isin((SHARED, own))]["train_seconds"].sum() / 3600
-        text += (f". Training both seeds of {names[own]} took {hours:.2f} GPU-hours with the shared start; FCU-Net is "
-                 "used as released, and the cost of its training is not published.")
+        text += (f". Training {names[own]} took {hours:.2f} GPU-hours with the shared start; FCU-Net is used as "
+                 "released, and the cost of its training is not published.")
     return [*out, text]
 
 
@@ -328,10 +382,11 @@ def decision_text(s: Study, d: Mapping[str, Any], names: Mapping[str, str]) -> s
     leader = d["selection"]["numerical_leader"]
     text = "**Keep Spotiflow.**" if own == BASE else f"**Switch to {names[own]}.**"
     text += " No center detector passed the rule for a useful gain over it." if own == BASE else \
-        " It passed the rule for a useful gain, both seeds and all guardrails."
+        " It passed the rule for a useful gain and all guardrails."
     if leader != own:
         text += f" The highest recall belongs to {names[leader]}, which did not pass the rule."
-    return text + " This choice is exploratory: it was made on validation families."
+    return text + (" This choice is exploratory: it was made on validation families, and it holds for these fitted "
+                   "weights.")
 
 
 def flow_tables(d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
@@ -345,8 +400,7 @@ def flow_tables(d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names:
     for k in [x for x in FITTED if x in d["flow"]]:
         for quantity, title in (("recall", "2 px"), ("recall_1px", "1 px"), ("recall_0.5px", "0.5 px")):
             r = card.loc[(k, quantity)]
-            rows.append([names[k], title, pct(r["raw"]), pct(r["refined"]), signed(r), " / ".join(
-                points_of(r[x]) for x in r.index if str(x).startswith("effect_seed") and pd.notna(r[x]))])
+            rows.append([names[k], title, pct(r["raw"]), pct(r["refined"]), signed(r)])
     flow, lines = tables["flow"], []
     flow = flow[flow["scope"].isin(KINDS)]
     for (k, radius), own in flow.groupby(["system", "radius_px"], sort=False):
@@ -361,12 +415,39 @@ def flow_tables(d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names:
     return ["## Before and after the flow", "",
             ("The same candidates with the same scores at their raw and at their refined position. Recall of all sites "
              "at 50 false positives per frame, in percent:"), "",
-            grid(["System", "Matched within", "Raw", "Refined", "Change, points [95%]", "Seeds"], rows), "",
-            ("At the real cutoffs, both seeds and views together. Centers are compared only where the same candidate "
+            grid(["System", "Matched within", "Raw", "Refined", "Change, points [95%]"], rows), "",
+            ("At the real cutoffs, both views together. Centers are compared only where the same candidate "
              "finds the same site before and after:"), "",
             grid(["System", "Radius", "Sites", "Gained", "Lost", "Kept", "Moved to another site", "Kept raw position",
                   "Close pairs resolved", "Raw error, px", "Refined error, px"], lines), "",
             "`tables/flow` splits this by view and angle and holds the distribution of the changes.", ""]
+
+
+def learning_text(table: pd.DataFrame, frames: int, names: Mapping[str, str]) -> list[str]:
+    """Panel recall and train loss late in the training of every system, with what they do not show.
+
+    .. code-block:: python
+
+        learning_text(tables["learning_summary"], 384, names)
+    """
+    passes = ", ".join(map(str, LEARNING_PASSES))
+    rows = [[names[r["system"]], *(pct(r[f"recall_{k}"]) for k in ("pass7", "pass8", "final")),
+             " / ".join(points_of(r[k]) if math.isfinite(r[k]) else "n/a" for k in (
+                 "recall_change_before_last", "recall_change_last")),
+             *(number(r[f"train_loss_{k}"], 3) for k in ("pass7", "pass8", "final")),
+             " / ".join(f"{r[k]:+.3f}" if math.isfinite(r[k]) else "n/a" for k in (
+                 "train_loss_change_before_last", "train_loss_change_last")), r["state"]]
+            for r in table.to_dict("records")]
+    last = int(table["further_passes"].iloc[0])
+    return ["## Learning curves", "",
+            (f"All-site recall in percent at 50 false positives per frame on {frames} fixed validation frames, and the "
+             f"mean train loss of the pass, after further passes {passes} and the last one, {last}:"), "",
+            grid(["System", "Recall, pass 7", "pass 8", f"last ({last})", "Last two changes, points",
+                  "Train loss, pass 7", "pass 8", f"last ({last})", "Last two changes", "Panel recall is"], rows), "",
+            ("This only describes the training. A longer cosine schedule also has higher learning rates in its early "
+             "passes, so pass 8 here is not the end of a training of 8 passes. Every system is used with its last "
+             "scheduled weights: no earlier checkpoint was selected and no training was extended. The train losses of "
+             "different systems are different quantities, so they are only comparable within a row."), ""]
 
 
 def compose(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], figures: Sequence[str],
@@ -387,34 +468,31 @@ def compose(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], 
                                               "recall_at_cutoff", "f1")),
              number(r["count_ap"], 3), pct(r["strength_recall"]), number(r["ir_ap"], 3), number(r["bright_fp"], 2),
              *(number(r[c]) for c in fast)] for r in card.to_dict("records")]
-    seeds = [[r["name"], *(" / ".join(pct(r.get(f"{k}_seed{i}")) for i in range(len(s.seeds))) for k in (
-        "recall", "weak_recall", "visible_recall", "strength_recall"))] for r in card.to_dict("records")
-        if r["system"] != FCUNET]
-    protocol = read_json(s.layout.root / "protocol.json")
     kind = "Run 1, exploratory: validation families" if s.mode == "compare" else \
         "Run 2, frozen confirmation: historical test families"
     out = [f"# Rotated Bragg detector study: {kind}", "",
            (f"{d['families']} material families, one zone (Z) and one free (F) view each, 25 depths, 1, 2 and 4 mrad. "
             "Main number: recall of all A8 sites at 50 counted false positives per frame, matched within 2 px. Z and F "
-            "count equally, then the two seeds. Learned systems are read at their refined positions, FCU-Net at its "
-            "own."), "", "## Decision and scorecard", "", decision_text(s, d, names), "", grid(head, rows), "",
+            "count equally. Learned systems are read at their refined positions, FCU-Net at its own."), "",
+           f"> **One training run per system.** {ONE_SEED}" + ("" if s.mode == "compare" else f" {SAME_WEIGHTS}"), "",
+           "## Decision and scorecard", "", decision_text(s, d, names), "", grid(head, rows), "",
            ("Recalls, precision and F1 in percent. The three columns from *Cutoff* on belong to the real cutoffs, "
-            "count AP and IR-AP to the whole list, everything else to 50 false positives per frame. Seeds 0 / 1:"), "",
-           grid(["System", "Recall @50", "Weak recall", "Visible recall", "Strength recall"], seeds), ""]
+            "count AP and IR-AP to the whole list, everything else to 50 false positives per frame."), ""]
     out += flow_tables(d, tables, names)
     body = []
     for k, v in d["comparisons"].items():
         new, reference = (names[x] for x in k.split(" - "))
         if v["primary"] is None:
-            body.append([f"{new} − {reference}", "n/a", "n/a", "n/a", "n/a", "n/a", v["verdict"]])
+            body.append([f"{new} − {reference}", "n/a", "n/a", "n/a", "n/a", v["verdict"]])
             continue
         g = v["guards"]
-        body.append([f"{new} − {reference}", signed(v["primary"]), " / ".join(points_of(x) for x in v["primary"][
-            "seeds"]), signed(g["visible"]), signed(g["bright_ref"]), f"{g['bright_fp']['delta']:+.2f}", v["verdict"]])
-    out += ["## Direct contrasts", "", grid(["Comparison", "Recall @50, points [95%]", "Seeds", "Visible recall",
+        body.append([f"{new} − {reference}", signed(v["primary"]), signed(g["visible"]), signed(g["bright_ref"]),
+                     f"{g['bright_fp']['delta']:+.2f}", v["verdict"]])
+    out += ["## Direct contrasts", "", grid(["Comparison", "Recall @50, points [95%]", "Visible recall",
                                              "Bright true sites", "Bright FP/frame", "Verdict"], body), "",
             (f"Intervals: {d['intervals']}, from {s.cfg['evaluation']['bootstrap']['draws']:,} resamples of whole "
-             "families. A useful gain needs at least 2 points, both seeds above zero and a lower bound above zero. "
+             "families for one training run per system. A useful gain needs at least 2 points and a lower bound above "
+             "zero. "
              "Guardrails: lower bounds of visible and bright true-site recall at least −1 point, no more bright false "
              "positives. A missing gain does not show that two systems are equal."), ""]
     if d.get("fcunet_reason"):
@@ -424,7 +502,7 @@ def compose(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], 
     lines = []
     for system, seed in at[["system", "seed"]].drop_duplicates().itertuples(index=False):
         own = at[(at["system"] == system) & (at["seed"] == seed)].set_index("scope")["value"]
-        lines.append([f"{names[system]}" + ("" if system == FCUNET else f", seed {seed}"),
+        lines.append([names[system],
                       *(f"{pct(own.get(x))} / {pct(real.loc[(system, seed, x), 'recall'])}" for x in scopes)])
     cells = grid(["System", *(x.replace("_", " ") + " mrad" for x in scopes)], lines)
     out += ["## Views and angles", "", ("Recall in percent at 50 false positives per frame within the cell / at the "
@@ -463,31 +541,35 @@ def compose(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], 
             "chosen on validation; the earlier rounds used contrast, 3 px.", ""]
     r, p = tables["rescues"], tables["pair_rescues"]
     p, lines = p[p["scope"].isin(KINDS) & (p["group"] == "pair_primary")] if len(p) else p, []
-    for (system, seed), own in r[(r["seed"] == r["base_seed"]) | (r["system"] == FCUNET)].groupby(
-            ["system", "base_seed"], sort=False):
-        lost, near = own["spotiflow_candidate"].astype(bool), p[(p["system"] == system) & (p["base_seed"] == seed)]
-        lines.append([f"{names[system]}, against seed {seed}", *(f"{int(v):,}" for v in (
+    for system, own in r.groupby("system", sort=False):
+        lost, near = own["spotiflow_candidate"].astype(bool), p[p["system"] == system]
+        lines.append([names[system], *(f"{int(v):,}" for v in (
             own["rescues"].sum(), own["rescues"][~lost].sum(), own["rescues"][lost].sum(), own["losses"].sum(),
             near["rescues"].sum(), near["losses"].sum()))])
     out += ["## Sites gained and lost against Spotiflow", "", "Counts at the real cutoffs, over all scored frames:", "",
             grid(["System", "Gained", "without a Spotiflow candidate within 2 px", "with a candidate ranked too low",
                   "Lost", "Close pairs gained", "Close pairs lost"], lines), "",
             "`tables/rescues` splits the sites by view, angle and visibility, `tables/pair_rescues` the pairs.", ""]
-    cost = tables["training_cost"].groupby("system", sort=False).agg(
-        {"train_seconds": "sum", "updates": "sum", "peak_gpu_gb": "max"})
-    out += ["## Training cost", "", grid(["Fit", "Updates, both seeds", "GPU hours, both seeds",
-                                          "Peak GPU memory, GB"], [
-        ["Shared start of all four" if k == SHARED else names[k], f"{int(v['updates']):,}",
-         f"{v['train_seconds'] / 3600:.2f}", number(v["peak_gpu_gb"])] for k, v in cost.iterrows()]), ""]
+    plan, protocol = finished(s.first, "plan")["record"], read_json(s.layout.root / "protocol.json")
+    stream = finished(s.first, "schedule")["record"]["plans"]["+".join(map(str, plan["plan"]))]
+    if s.mode == "compare":
+        out += learning_text(tables["learning_summary"], len(pd.read_parquet(s.layout.manifest / "progress.parquet")),
+                             names)
+    out += ["## Training cost", "", grid(["Fit", "Updates", "GPU hours", "Peak GPU memory, GB"], [
+        ["Shared start of all four, counted once" if v["system"] == SHARED else names[v["system"]],
+         f"{int(v['updates']):,}", f"{v['train_seconds'] / 3600:.2f}", number(v["peak_gpu_gb"])]
+        for v in tables["training_cost"].to_dict("records")]), "",
+            (f"With the shared start every system saw {stream['frames_shown']:,} training frames in the same order: "
+             f"{stream['distinct_frames']:,} distinct ones and {stream['repeats']:,} repeats."), ""]
     captions = {"recall_curves.png": "Recall against false positives", "differences.png": "Direct contrasts",
                 "flow.png": "Before and after the flow", "by_angle.png": "Views and angles",
                 "learning_curves.png": "Learning curves on a small fixed panel"}
     out += ["## Figures", "", *(f"![{captions.get(f, 'Measured pattern with all outcomes')}](figures/{f})"
                                for f in figures), "", "## Answers", "",
             *(f"{i}. {a}" for i, a in enumerate(answers(s, d, tables, names), 1)), ""]
-    plan, revision = finished(s.first, "plan")["record"], protocol["revision"]
+    revision = protocol["revision"]
     commit = revision.get("commit", "unknown") if isinstance(revision, dict) else revision
-    n = read_json(s.first.layout.fit_dir(BASE, s.seeds[0]) / "done.json")["numerics"]
+    n = read_json(s.first.layout.fit_dir(BASE, s.seed) / "done.json")["numerics"]
     tf32 = [x for x, on in (("convolutions", n["cudnn_allow_tf32"]), ("matrix products", n["matmul_allow_tf32"])) if on]
     out += ["## Provenance", "",
             (f"Experiment `{s.cfg['experiment_id']}`, protocol `{protocol['identity_sha256'][:16]}`, code `{commit}`. "
@@ -499,7 +581,8 @@ def compose(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], 
              + "; the attention between queries uses 16-bit floats (bfloat16), and losses, matching and positions "
                "32-bit floats."), "",
             "An independent recount from the saved lists agreed with every number behind the decisions.", ""]
-    limits = [f"- {x}." for x in flags] + [f"- {x[0].upper()}{x[1:].rstrip('.')}." for x in protocol["statements"]]
+    limits = [f"- {x}." for x in flags] + [f"- {x[0].upper()}{x[1:].rstrip('.')}." for x in protocol["statements"]
+                                               if x != ONE_SEED]
     if plan.get("limited_evidence"):
         limits.insert(0, "- The schedule is one of the two shortest fallbacks, so all fits are limited evidence about "
                          "trained models.")
@@ -518,7 +601,8 @@ def compose(s: Study, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], 
     if s.mode == "confirm":
         limits.append("- The test families were used in earlier rounds, so this confirmation holds for this archive "
                       "and this frozen protocol only.")
-    limits += ["- Intervals describe the choice of families. Two seeds show little about training variation.",
+    limits += [("- One training run per system, see the top. Views, angles, passes, random starts of the diffusion and "
+                "family resamples are no further training runs and are not counted as such."),
                "- Simulated patterns only; nothing here was measured on an experiment."]
     return "\n".join([*out, "## Strength of the evidence", "", *limits, ""])
 
@@ -562,4 +646,5 @@ def write_report(s: Study, results: Sequence[tuple[str, int]]) -> dict[str, Any]
     return record
 
 
-__all__ = ["answers", "compose", "decision_text", "flow_tables", "sentence", "warnings_of", "write_report"]
+__all__ = ["answers", "compose", "decision_text", "flow_tables", "learning_summary", "learning_text", "sentence",
+           "warnings_of", "write_report"]

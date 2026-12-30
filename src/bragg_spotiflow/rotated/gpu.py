@@ -4,7 +4,7 @@ Nothing is matched, bootstrapped or drawn here. Finished units are skipped from 
 resumes and a completed run spends no more GPU time. The job ends itself at its deadline, on the signal before the
 limit, or if host memory runs out; the running fit is saved first (exit 75). The balance may allow more than one
 allocation lasts: then the launcher starts another session, and the schedule is chosen for the balance. If not even the
-leanest schedule fits the balance, no production fit is started (exit 76). Seeds and systems are never dropped.
+leanest schedule fits the balance, no production fit is started (exit 76). Systems are never dropped.
 
 .. code-block:: python
 
@@ -255,7 +255,7 @@ class Job(GpuJob):
         positions = np.linspace(0, len(self.part("primary").frames) - 1, max(batches)).astype(int)
         rows = []
         for system in FITTED:
-            arm = I.load_arm(s, system, s.seeds[0], self.device)
+            arm = I.load_arm(s, system, s.seed, self.device)
             rows += [{"system": system, **x} for x in I.fitted_latency(s, arm, self.part("primary"), self.device,
                                                                        positions, batches, rounds)]
         if P.uses_fcunet(s):

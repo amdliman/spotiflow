@@ -1,127 +1,109 @@
-# Rotated study, revision 3: checks before the first launch (2026-12-30)
+# Rotated study, revision 4: checks before the first launch (2026-12-30)
 
-For the PI and the reviewers of branch `round-b`. Both runs are implemented and tested. **Nothing was submitted, no production fit exists,
-and no validation, head, test or withheld stack was opened.** This page shows that the code works. It says nothing about which detector is better.
+For the PI and the reviewers of branch `round-b`. The study now trains every system once, with seed 0, and spends the saved GPU time on longer
+training. Both runs are implemented and tested on synthetic data. **Nothing was submitted, no production fit exists, and no validation, head, test
+or withheld stack was opened.** This page shows that the code works. It says nothing about which detector is better.
 
-Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3 (commit `e4ab519`). Experiment: `sf-bragg-rotated-v2`. Status and next step: first
-section of `STATUS.md`. The page of revision 2 is kept as [history](sf-bragg-rotated-preflight/revision2.md).
+**Assessment: READY for Run 1.** Run 2 stays closed until the PI gives its phrase.
+
+Brief: `prompts/Rotated_Bragg_Detector_Study.md`, amended by `prompts/Rotated_Bragg_Revision_4_Single_Seed.md` (commit `cc75b61`). Experiment:
+`sf-bragg-rotated-r4-seed0`. Status and next step: first section of `STATUS.md`. History: [revision 3](sf-bragg-rotated-preflight/revision3.md),
+[revision 2](sf-bragg-rotated-preflight/revision2.md).
 
 ## Known limits, most important first
 
-1. **The GPU price is an estimate.** The center detectors were never timed on a free production GPU. Expected are 5 to 6 GPU-hours for Run 1, of
-   7.36 left. The job measures every system first and takes the longest schedule that fits. [Timing, budget, schedule](sf-bragg-rotated-preflight/revision3/timing.md)
-2. **Run 1 probably needs two GPU sessions.** The interactive QOS allows four hours. The launcher starts the second session by itself. This was
-   tested with the real job scripts and a simulated scheduler, never with real Slurm jobs of this study.
-3. **Reduced number formats.** The attention between queries uses bfloat16 and the convolutions TF32. Short comparisons with 32-bit floats show
-   small differences. They cannot prove that a full training ends the same. [Numbers](sf-bragg-rotated-preflight/revision3/precision.md)
-4. **FCU-Net may still get no verdict.** Its input checks run again in the preparation of Run 1. The probe check is now decided by 1 and 2 mrad, where
-   91% and 93% of 96 training frames each gain from their own probe; 75% are needed. A failure leaves only the comparisons with FCU-Net open.
-5. **The lock covers the code that makes numbers.** Launcher, ledger, report text and figures are outside of it on purpose. They can be repaired
-   without a new Run 1.
+1. **One training run per system.** The intervals describe the choice of families for these fitted weights. How much another training run would
+   differ is unknown, and Run 2 cannot show it, because it scores the same weights. A difference near 2 points may be chance of the training.
+2. **The GPU price is an estimate.** The center detectors were never timed on a free production GPU. The job measures every system first and takes
+   the longest schedule that fits. [Timing, budget, schedule](sf-bragg-rotated-preflight/revision4/timing.md)
+3. **Longer training repeats frames.** After 10 passes every training view was used once. With 4 + 17 passes each frame is shown two or three times. So the
+   end of the training may bring little, or overfit. The report shows it, and nothing is selected from it.
+4. **Run 1 needs two GPU sessions.** The launcher starts the second one by itself. This was tested with the real job scripts and a simulated
+   scheduler, never with real Slurm jobs of this study.
+5. **Reduced number formats** (bfloat16 in the query attention, TF32 in the convolutions). Their effect on a full training is unknown, and a longer training
+   does not make it smaller. [Numbers](sf-bragg-rotated-preflight/revision3/precision.md)
+6. **FCU-Net may still get no verdict.** Its input checks run again in the preparation of Run 1. A failure leaves only the comparisons with it open.
 
-## Corrections before the launch
-
-Request: `prompts/Rotated_Bragg_Revision_3_Prelaunch_Corrections.md`. Design, architectures, metrics, rules and budget are unchanged.
-
-| Finding | Now | Evidence |
-|---|---|---|
-| Two damaged rows in Section 4 of the brief | Repaired. They say what the code already did | `prompts/Rotated_Bragg_Detector_Study.md` |
-| The job counted 300 s more credit than the launcher | One function, `usable_credit`, for launch, timing, choice, pace, resume, Run 2 and replay. 0.46 / 0.43 / 0.49 s now gives 4 + 5, before 4 + 6 | `test_rotated_budget.py`; [before and after](sf-bragg-rotated-preflight/revision3/timing.md) |
-| The manifest did not bind the whole decision | Winner, claims, full and minimum system lists, controls, FCU-Net status, ordered contrasts, omissions and rule are computed again from the saved scores and compared. Preparation and schedule code are covered. The authorization has its own digest | One item changed at a time: refused before the first test array is read. The untouched full and minimum runs and a resumed one work |
-| Run 2 could search cutoffs or a recipe | It only reads the choices of Run 1. A missing one stops it. The search runs on validation alone | The tests replace every search function by one that fails. Changed scores change results, not cutoffs |
-| The recount did not cover the detailed tables | It also rebuilds matches, distances, counts, center errors, flow, rescued sites, close pairs and all summaries. A difference stops the report | Single values changed in every exported table; `test_rotated_recount.py` |
-| An interactive job got no signal before its limit | `srun` does not read `#SBATCH` lines, so the launcher passes `--signal=USR1@150`. A signal long before the limit does not start another session | Real scripts with a simulated scheduler, see *Slurm* |
-
-**Tolerances of the recount.** Counts, matches, flags and identities must be equal. Distances and shares may differ by 1e-9, summaries over families by
-1e-8. It runs on the CPU, inside the evaluation step.
-
-**Scoring against recount at full density.** Eight random sets of 12 frames with 600 sites and about 1,300 detections per frame, two of them with
-many equal scores: no difference in any match or table. If the recount should ever disagree on real lists, the report waits, but no GPU work is lost.
-
-## What changed against revision 2
+## What changed against revision 3
 
 | Topic | Now | Where |
 |---|---|---|
-| Center detectors | keep and train the flow head of the shared Spotiflow; only the heatmap head is dropped | `rotated/detector.py`, `arms.py` |
-| Flow loss after the fork | the same term for all four systems, weighted by the target heatmap alone | `flow_loss` in `rotated/detector.py` |
-| Positions | raw `q` and refined `rint(q) + offset`, one ranking, one suppression, a reason for every fallback | `rotated/positions.py`, `predict.py` |
-| Evidence of the fork | separate hashes of U-Net, angle input, flow and heatmap head; gradient norms per loss term | `rotated/training.py` |
-| Scores | nine lists, radii 2, 1 and 0.5 px, before/after tables, close pairs gained and lost against Spotiflow | `rotated/tables.py`, `scorecard.py` |
-| FCU-Net | probe check decided by 1 and 2 mrad, 4 mrad shown; one recipe in Run 2; an unusable FCU-Net changes nothing for the others | `rotated/fcunet.py`, `evaluate.py`, `decide.py` |
-| Budget | 8 GPU-hours, seven schedules, 60 minutes per CPU step, several sessions | `rotated/plan.py`, `timing.py`, `launch.py` |
-| Timing | every system for itself, on training frames only, before any validation prediction | `rotated/timing.py` |
-| Recount | second implementation also for raw lists, all radii, flow tables and pair rescues | `rotated/recount.py` |
-| Test safety | no test can write outside its temporary folder or reach the real scheduler | `tests/guard/write_guard.py` |
+| Identity | new experiment name, so new outputs; plans, fits, receipts, manifests and permissions of earlier versions are refused. The ledger of Round B goes on | `configs/rotated.yaml`, `rotated/settings.py`, `frozen.py` |
+| Random streams | the name enters most streams, so frame order, new decoder weights and noise differ from revision 3; the U-Net keeps its old random start. `protocol.json` lists every stream with its resolved seed | `random_streams` in `rotated/prepare.py` |
+| Work | five fits (one shared, four further ones) and nine final lists; any other seed is refused | `rotated/settings.py` |
+| Schedules | 4 + 20 down to 4 + 4, then 2 + 4 and 2 + 3; all other rules of the choice as before | `rotated/plan.py` (unchanged logic) |
+| Frames | digests of all 24 possible passes; distinct frames and repeats in the record and in the report | `rotated/sampler.py` |
+| Useful gain | at least 2 points, lower bound above zero, all guardrails. The condition on the second seed is gone | `rotated/decide.py`, and again in `recount.py` |
+| Common recall for the FP comparison | recall of the refined Spotiflow at 50 false positives per frame, per view | `rotated/evaluate.py` |
+| Reports | the limit of one training run stands before the decision in both reports; no columns, points or statements about seeds | `rotated/report.py`, `figures.py` |
+| Learning curves | panel recall and train loss after further passes 7, 8 and the last, the last two changes, and a word for the trend | `learning_summary` in `rotated/report.py` |
 
-Files of earlier rounds that changed: `round7/smoke.py` (fixture of the miniature, in no receipt) and `roundb/launch.py` (interactive QOS, and an own
-error for a job that ended with a code). Models, losses and results of the earlier rounds are untouched.
+**Trend of the panel recall.** *Still improving* or *deteriorating*: more than one point up or down in the last pass or the last two together, or an end more than one
+point below pass 8. *Unstable*: the last two changes both exceed one point and have opposite signs. The report also flags a train loss that rose by more
+than 5% in the last two passes. The limits were chosen before any result. They describe and decide nothing.
+
+**Unchanged.** Data, angles, A8 labels, number-of-queries rule, networks, losses, optimizer, effective batch 16, shared start, last scheduled weights, metrics,
+2,000 family resamples, budget, CPU limits, session handling, the lock of Run 1 and the gate of Run 2.
+
+## Schedule from measured prices
+
+The three fixed cases of the brief, with the code that the job uses:
+
+| Prices of ordinary / diffusion / advanced | Chosen | Further updates per system | All updates | Full Run 2 |
+|---|---|---|---|---|
+| 0.32 / 0.30 / 0.34 s | 4 + 17 | 17,034 | 72,144 | covered, 780 s |
+| 0.35 / 0.35 / 0.40 s | 4 + 15 | 15,030 | 64,128 | covered, 780 s |
+| 0.46 / 0.43 / 0.49 s | 4 + 12 | 12,024 | 52,104 | covered, 780 s |
+
+Expected are about 5.7 GPU-hours for Run 1 and 0.13 for Run 2, of 7.36 left.
 
 ## Tests
 
-**On the corrected code: 303 passed, none failed, 5 skipped.** All on the CPU of a login node, with synthetic data in guarded folders.
+**On this code: 323 passed, none failed, 5 skipped.** All on the CPU of a login node, with synthetic data in guarded folders.
 
 | Group | Result |
 |---|---|
-| Rules 58, launcher 67, usable credit 13, detailed recount 33 | 171 passed |
-| Data, flow, write guard | 76 passed |
-| Rotated models | 22 passed, 5 skipped because they need a GPU |
-| Both runs end to end: Run 1, sessions, reports, altered files, full and minimum confirmation | 31 passed |
-| Round 7 miniature in a checkout with another name | 3 passed |
+| Rules 71, launcher 75, usable credit 13, detailed recount 33 | 192 passed |
+| Data 33, flow 20, write guard 23 | 76 passed |
+| Rotated models, with the frame stream through 24 passes | 23 passed, 5 skipped because they need a GPU |
+| Both runs end to end: interruptions during seed 0, sessions, reports, altered files, full and minimum confirmation | 32 passed |
 
-**Previous results, not repeated.** 993 tests on code that has not changed since: the 5 GPU tests above (passed on 2026-12-29), Round B and Round 6 (341), Round 7
-without the miniature (184), A8 and Rounds 1 to 5 (463). 12 slow or GPU tests of the early rounds were left out then and now.
+What the amendment asked for, and where it is tested:
 
-The 16 tests that were pending at `b064c4f` are settled: the 8 end-to-end and 3 miniature tests are in the first table, the 5 GPU tests are the previous result.
+| Request | Test |
+|---|---|
+| Three timing cases, one-second boundaries, lower user cap, stop without a fit | `test_rotated_budget.py`, `test_rotated_launcher.py` |
+| Long cycling of the views, equal updates and streams for all systems | `test_rotated_models.py` |
+| Interruption during seed 0, exact recovery, repeated command without a new charge | `test_rotated_study.py`, also with the real job scripts |
+| One-seed tables, intervals, guardrails, raw and refined matches, altered cells found by the recount | `test_rotated_rules.py`, `test_rotated_recount.py`, `test_rotated_study.py` |
+| A failed FCU-Net check changes nothing for the other systems | `test_rotated_study.py` |
+| Full and minimum confirmation, locked cutoffs; extra seeds, other plans and older versions refused | `test_rotated_study.py`, `test_rotated_launcher.py` |
 
-**Coverage of the lock.** A complete synthetic Run 1 was traced. Outside the locked code only the launcher, the ledger and the figures executed anything.
+**Not repeated.** The 5 GPU tests (passed on 2026-12-29; the login GPU was full) and the tests of earlier rounds, whose code did not change.
 
-Times and groups: `sf-bragg-rotated-preflight/revision3/tests.txt`.
-
-## Rehearsal on real training parents
-
-Done on 2026-12-29, before the corrections above. The networks, losses and predictions have not changed since. The extended recount was not run on it.
-
-Six detector-training parents; three of them play the validation families in scratch tables only. 2,250 + 450 frames, networks at full size, 1,500
-queries, one shared and one further pass. Everything went to a scratch folder. Script: `sf-bragg-rotated-preflight/revision3/rehearsal.py`.
-
-- **Complete chain.** Preparation, timing, ten fits (12 updates each), prediction, evaluation, decisions, recount, manifest and report ran through:
-  GPU job 1,156 s on the shared login GPU, evaluation 563 s with 8 processes.
-- **Recount.** 17 lists (four learned systems with two seeds, raw and refined, and FCU-Net) agree with the report within 1e-9, no difference.
-- **FCU-Net.** All input checks passed; the GPU port differs from the release by 9 parts in a million. The old rule over three angles would have
-  failed (4 mrad: 1 of 2 frames positive). The record keeps that verdict as `original` and in the unused Round 3 field `gpu_passed`.
-- **Changed afterwards.** Wording and figures of the report, the account of the CPU requests, one docstring, and the recount, which became faster.
-  The final recount was run again on the rehearsal tables: 17 lists, no difference. Everything else is the code that ran.
+Times, groups and failures on the way: `sf-bragg-rotated-preflight/revision4/tests.txt`.
 
 ## Slurm
 
-**Checked at the site, nothing submitted.** `compare --preflight` on 2026-12-30 at 00:07 PST: Slurm accepts all three requests with `--test-only`, in both forms.
+**Checked at the site, nothing submitted.** `compare --preflight` on 2026-12-30 at 01:40 PST: Slurm accepts all three requests with `--test-only`.
 
 | Form | GPU | Estimated start | CPU | Estimated start |
 |---|---|---|---|---|
 | Interactive, the default | `shared_interactive`, 4 h | at once | `interactive`, 1 h | at once |
 | Batch, `GPU_QOS=shared CPU_QOS=regular` | `shared`, 7:16 h | after about 19 h | `regular`, 1 h | after about 36 h |
 
-- **How a job is started.** The launcher calls `srun` once per job. That creates the allocation and runs the job script in it, as the NERSC guide describes.
-  Other jobs were running this way in the same QOS, and earlier jobs of this account ended normally with a direct `srun`.
-- **What reaches the job.** The job ID comes from Slurm, the end of the allocation from `squeue`, the ledger entry from the environment. The exit code of
-  `srun` goes back to the launcher: 0 is done, 75 means saved and unfinished, 76 means nothing fits, anything else stops the chain.
-- **Signal.** The interactive form passes `--signal=USR1@150`; the batch form keeps `B:USR1@150` in the script. The job does not depend on it: it
-  saves its state by its own clock 180 s before the end.
-
-**Simulated.** The real launcher and job scripts ran on synthetic data with a fake `srun`, `sbatch`, `squeue` and `sacct` and a clock that jumps: a first
-session up to its deadline, a second one ended by an early signal to all its processes, late accounting, a crash that starts nothing further, the
-repeated command, and the CPU evaluation. Weights, losses and delivered frames equal those of the uninterrupted fits, no saved update was repeated, and every session was
-charged once. The batch chain was tested in the same way.
-
-**Not seen at the site.** This launcher's own `srun` request, the delivery of its signal, and a real change of session. The first job is the CPU
-preparation, so a problem with `srun` shows before any GPU time is used.
+The ledger holds 0.64 h of 8.00 h and no reservation. The queue of the user is empty, and no folder of the study exists in the runs directory. How a job is
+started, what reaches it and how its signal works has not changed: [revision 3](sf-bragg-rotated-preflight/revision3.md#slurm).
 
 `confirm` is refused as long as Run 1 has no frozen manifest and the PI has not given the phrase.
 
-## A8 training cache
+## Not checked
 
-Rebuilt as separate maintenance and verified: 11 array hashes, 52,350 frames, 31,145,433 peaks, 7,485,952 unresolved sites, frame order. The damaged copy
-is kept. [Incident and outcome](sf-bragg-rotated-preflight/a8_cache_incident.md)
+- Any update on a free production GPU, a real Slurm limit, and a real change from one session to the next.
+- The full data size. CPU times and memory are projected from the rehearsal of revision 3 on six real training parents. It was not repeated: networks, losses
+  and predictions are the same code.
+- Whether the reduced number formats change the scores of a full training.
+- Any scientific hypothesis.
 
 ## Where to find what
 
@@ -141,10 +123,3 @@ is kept. [Incident and outcome](sf-bragg-rotated-preflight/a8_cache_incident.md)
 | Tests | `tests/test_rotated_{rules,launcher,budget,recount,data,flow,models,study}.py`, `tests/simulated_slurm.py`, `tests/rotated_helpers.py` |
 
 All modules lie below `src/bragg_spotiflow/`.
-
-## Not checked
-
-- Any update on a free production GPU, a real Slurm limit, and a real change from one session to the next.
-- The full data size. The CPU times are projected from the rehearsal.
-- Whether the reduced number formats change the scores of a full training.
-- Any scientific hypothesis.

@@ -91,8 +91,8 @@ class Export:
             rows["flow"] += [x for r in RADII.values() for x in TB.flow_rows(
                 t, before[r], after[r], cutoffs[system], r, CLOSE, system=system, seed=0)]
             self.lists |= {f"{system}-s0": table, f"{RAW[system]}-s0": view(table, "raw")}
-        rows["rescues"] = SC.rescue_rows(s, t, "ordinary", 0, 0)
-        rows["pair_rescues"] = SC.pair_rescue_rows(s, t, "ordinary", 0, 0)
+        rows["rescues"] = SC.rescue_rows(s, t, "ordinary", 0)
+        rows["pair_rescues"] = SC.pair_rescue_rows(s, t, "ordinary", 0)
         self.saved = {k: pd.DataFrame(v) for k, v in rows.items()}
 
     def matches(self) -> list[str]:
@@ -122,7 +122,7 @@ class Export:
         flow = [RT.flow_again(self.root, k, 0, r, self.cutoffs[f"{k}-s0"], CLOSE) for k in ("spotiflow", "ordinary")
                 for r in RADII.values()]
         tables = [*zip(*two, strict=True), flow, *([x] for x in RT.rescues_again(
-            self.root, "ordinary", 0, 0, self.cutoffs, EDGES, CLOSE))]
+            self.root, "ordinary", 0, self.cutoffs, EDGES, CLOSE))]
         return {k: pd.concat(v, ignore_index=True) for k, v in zip(self.saved, tables, strict=True)}
 
 

@@ -1,4 +1,4 @@
-"""One fit of the study: the shared Spotiflow of a seed, or one of its four further-trained copies.
+"""One fit of the study: the shared Spotiflow, or one of its four further-trained copies.
 
 All fits use the loop of Round 7: a frozen slot order, a cosine schedule over the passes of this fit, delivered frames
 hashed against the schedule, the complete state every 500 updates and at every pass end. The shared fit runs passes
@@ -291,7 +291,7 @@ def load_state(s: Study, system: str, seed: int) -> dict[str, Any]:
 
     .. code-block:: python
 
-        load_state(s, "advanced", 1)["model"]
+        load_state(s, "advanced", 0)["model"]
     """
     fit_dir, name = s.first.layout.fit_dir(system, seed), fit_name(system, seed)
     done = read_json(fit_dir / "done.json") if (fit_dir / "done.json").is_file() else None
@@ -315,7 +315,7 @@ def run_fit(s: Study, system: str, seed: int, plan: Sequence[int], data: FitData
 
     .. code-block:: python
 
-        run_fit(s, "diffusion", 1, (4, 4), data, "cuda")["update"]        # 4008
+        run_fit(s, "diffusion", 0, (4, 17), data, "cuda")["update"]        # 17034
     """
     name, fit_dir = fit_name(system, seed), s.layout.fit_dir(system, seed)
     fit_dir.mkdir(parents=True, exist_ok=True)
@@ -452,7 +452,7 @@ def run_fit(s: Study, system: str, seed: int, plan: Sequence[int], data: FitData
 
 
 def check_forks(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """What breaks the paired design of a seed, from the ``done.json`` records of its five fits; empty if nothing does.
+    """What breaks the paired design, from the ``done.json`` records of its five fits; empty if nothing does.
 
     All four copies must start from the final U-Net and flow head of the shared fit and train both, with an empty
     optimizer, the same schedule, number of updates and frames. Only Spotiflow keeps the heatmap head. The center

@@ -1,11 +1,97 @@
-# Project record — Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-v2`, revision 3)
+# Project record — Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-r4-seed0`, revision 4)
 
-Stage: **revision 3 is implemented, and the corrections of the independent review are in and tested (2026-12-30). Nothing was
-submitted, no production fit exists, and no validation, test or withheld array was opened. The PI launches Run 1 by hand.**
+Stage: **revision 4 (one training seed, longer training) is implemented and tested (2026-12-30). READY for Run 1. Nothing was submitted, no production fit
+exists, and no validation, test or withheld array was opened. The PI launches Run 1 by hand.**
+
+Brief: `prompts/Rotated_Bragg_Detector_Study.md`, amended by `prompts/Rotated_Bragg_Revision_4_Single_Seed.md` (commit `cc75b61`). Usage: README, *Rotated
+study*. Checks and evidence: `reports/sf-bragg-rotated-preflight.md`. Revisions 3 and 2 never ran; their records follow below.
+
+## Stage definition
+
+- **Hypotheses.** On zone (Z) and free (F) views a set of center queries finds more Bragg disks than the heatmap of a continued Spotiflow, if
+  both keep the same trainable flow head; diffusion adds to ordinary center refinement; contrastive training adds to diffusion; the
+  selected system beats the released FCU-Net. All of this for one training run per system.
+- **Physical assumptions and units.** 256 x 256 frames, beam at (128, 128), semiangles 1, 2 and 4 mrad, 25 thicknesses from 20
+  to 500 Å, A8 labels from the three `dataPots` planes, distances in detector pixels. No unrotated array is read.
+- **Baselines.** Spotiflow continued from the same shared fit, the ordinary set detector, and the released FCU-Net.
+- **Acceptance (validation, training seed 0, paired whole-family bootstrap, 2,000 draws).** Recall of all accepted sites after the
+  flow, within 2 px at 50 counted false positives per frame, Z and F equal: at least +2 points and a lower bound above zero; lower bounds of
+  visible and bright true-site recall not below -1 point; no more bright false positives per frame.
+- **Data.** 214 training parents in 210 families; 37 validation families with 2,775 Z and 2,775 F frames. Run 2 opens the
+  historical test families only after the PI's phrase. Withheld and head families stay closed.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`, as in Round B.
+
+## PI decisions (2026-12-30, revision 4)
+
+1. One training seed, 0. The GPU time of the second seed goes to longer training of all four systems. No other seed is added after a result was seen.
+2. Four shared passes with 20 to 4 further ones, then 2 + 4 and 2 + 3. Measured times alone choose the schedule.
+3. The condition "positive in both seeds" is gone. Both reports state the limit of one training run at the top.
+4. Everything else stays: design, data, metrics, 8 GPU-hours on the Round B ledger, up to 60 minutes per CPU step, Run 2 with its own permission.
+
+The decisions of revision 3 on flow head, probe check and A8 cache still hold.
+
+## Cost forecast
+
+Ceiling 8.0 GPU-hours on the Round B ledger; 0.64 used, 7.36 left. All prices and hours are estimates until the job has timed itself.
+
+| Shared + further passes | Center price per update | Run 1 expected | With 20% margin and reserve |
+|---|---|---|---|
+| **4 + 17** (likely) | 0.32 / 0.30 / 0.34 s | **5.7 h** | **6.9 h** |
+| **4 + 15** (likely) | 0.35 / 0.35 / 0.40 s | **5.6 h** | **6.9 h** |
+| 4 + 12 | 0.46 / 0.43 / 0.49 s | 5.5 h | 6.8 h |
+| 4 + 9 | 0.60 / 0.64 / 0.66 s | 5.5 h | 6.8 h |
+| Run 2, afterwards | | 0.13 h | 0.22 h |
+
+- **Both runs.** About 6.5 h on the ledger with everything charged before. A full Run 2 fits in every row.
+- **If the estimate is wrong.** Up to about 2.2 s per center update a schedule still fits. Above that the job stops after its timing with exit code 76.
+- **CPU.** One node for 10 to 20 min before and 8 to 18 min after the GPU work, projected. Limit 60 min each.
+- **Sessions.** Two GPU sessions of at most four hours. Calculation: `reports/sf-bragg-rotated-preflight/revision4/timing.md`.
+
+## Concerns
+
+1. **One training run per system.** The intervals cover the choice of families, not the chance of a training. A small difference between two systems can
+   vanish with another seed, and Run 2 cannot show that. If a decision hangs on 2 or 3 points, only new training runs can settle it.
+2. **Repeated frames.** After 10 passes every training view was used once. 4 + 17 passes show each frame two or three times: more updates, not more specimens.
+3. **GPU price.** An estimate until the job has timed itself. It decides the length of training, not the design.
+4. **Change of session.** Tested with the real job scripts and a simulated scheduler, not with real Slurm jobs. The terminal must stay open
+   (`tmux`). If it closes, the same command goes on from the saved state.
+5. **Learning curves.** A longer cosine schedule also changes the early learning rates, so pass 8 of this run is not the end of a training of 8 passes.
+6. **Common flow loss.** The matched Spotiflow differs from that of earlier rounds: its flow loss is weighted by the target heatmap alone. Its
+   numbers are not a repetition of Round 7.
+7. **Reduced number formats.** bfloat16 in the query attention and TF32 in the convolutions change single updates by 2 to 3%. The effect on
+   a full training is not known. `reports/sf-bragg-rotated-preflight/revision3/precision.md`
+8. **FCU-Net.** If one of its input checks fails in the preparation, comparisons with it stay unresolved. All other results are untouched.
+9. **Run 2 evidence.** The historical test families were scored in earlier rounds with other models. They are new to these systems but not
+   untouched.
+10. **What the lock leaves out.** Launcher, ledger, report text and figures are not part of the manifest. They cannot change a number.
+
+## Handoff
+
+- **Implementation.** Branch `round-b`, the commit "Implement revision 4 of the rotated study: one training seed, longer training", on top of
+  `cc75b61`. It contains this record. New: identity, 19 schedules, one-seed effects and rules in the decision and in the recount, stated limit, learning curves,
+  frame counts, list of random streams. Networks, losses, data, metrics and budget are unchanged.
+- **Static validation.** `ruff check` and `bash -n` pass. `compare --dry-run` shows the accounts `m5483` and `m5483_g`. `compare --preflight`: Slurm accepts the three
+  requests without creating a job. `confirm` is refused, because Run 1 has no frozen manifest.
+- **Runtime testing.** 323 tests passed on this code, none failed, 5 were skipped because the login GPU was full; those 5 passed on 2026-12-29 on code that
+  has changed only in wording since. Both runs ran end to end on synthetic patterns, Run 1 also through the real job scripts with a simulated scheduler
+  and interruptions during seed 0. Evidence: `reports/sf-bragg-rotated-preflight/revision4/tests.txt`. Not run: any update on a free production GPU, the full
+  data size, a real Slurm limit or change of session.
+- **Scientific validation.** Pending. No hypothesis has been tested.
+- **PI approval.** Approved: revision 4 with one seed and longer training, its implementation, commit and push to `round-b` (2026-12-30); 8 GPU-hours and 60
+  minutes per CPU step as before. Not approved: any submission by the agent, access to validation, test or withheld arrays outside the launched runs, Run 2,
+  a merge into `main`.
+- **Next authorized action.** The PI starts Run 1 by hand, inside `tmux`:
+  `cd /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb && bash slurm/launch_rotated.sh compare`. If it stops, the same command continues it. None for the
+  agent until the PI has decided. Run 2 stays closed until the PI gives its phrase.
+
+# Project record — Rotated study, revision 3 (`sf-bragg-rotated-v2`): superseded, never ran
+
+Stage: **history. Revision 4 above replaces its two seeds, its schedules and its next step. No job of revision 3 was submitted and no production fit
+exists.** The text below is the record of commit `e17b7c8`.
 
 Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3 (commit `e4ab519`; two damaged table rows repaired on 2026-12-30). Corrections:
 `prompts/Rotated_Bragg_Revision_3_Prelaunch_Corrections.md`. Usage: README, *Rotated study*. Checks and evidence:
-`reports/sf-bragg-rotated-preflight.md`. Revision 2 (`sf-bragg-rotated-v1`) never ran; its record follows below.
+`reports/sf-bragg-rotated-preflight/revision3.md`. Revision 2 (`sf-bragg-rotated-v1`) never ran; its record follows below.
 
 ## Stage definition
 
@@ -78,12 +164,12 @@ All prices and hours are estimates. The credit is the balance minus 300 s that a
   form, without creating a job. `confirm` is refused, because Run 1 has no frozen manifest.
 - **Runtime testing.** 303 tests passed on the corrected code, none failed, 5 were skipped because the login GPU was full; those 5 passed on 2026-12-29 before
   the corrections. Both runs ran end to end on synthetic patterns, Run 1 also through the real job scripts with a simulated scheduler. Evidence:
-  `reports/sf-bragg-rotated-preflight.md`. Not run: any update on a free production GPU, the full data size, a real Slurm limit or change of session.
+  `reports/sf-bragg-rotated-preflight/revision3.md`. Not run: any update on a free production GPU, the full data size, a real Slurm limit or change of session.
 - **Scientific validation.** Pending. No hypothesis has been tested.
 - **PI approval.** Approved: revision 3 with its corrections, the A8 cache repair, 8 GPU-hours and 60 minutes per CPU step (2026-12-29); the
   corrections before the launch, commit and push to `round-b`. Not approved: any submission by the agent, access to test or withheld arrays, Run 2, a merge into
   `main`.
-- **Next authorized action.** The PI starts Run 1 by hand, inside `tmux`:
+- **Next authorized action at that time; superseded by revision 4.** The PI starts Run 1 by hand, inside `tmux`:
   `cd /pscratch/sd/i/iman/5_4DSTEM/20_spotiflow_roundb && bash slurm/launch_rotated.sh compare`. If it stops, the same command continues it. None for the
   agent until the PI has decided. Run 2 stays closed until the PI gives its phrase.
 

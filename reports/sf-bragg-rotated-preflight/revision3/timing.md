@@ -1,5 +1,9 @@
 # Revision 3: GPU time, budget and schedule
 
+> **Historical.** Two training seeds, at most 4 + 8 passes; superseded by `../revision4/timing.md`. The prices per update, the measurements and
+> the CPU rehearsal below are still the basis of the present forecast. `budget.txt` is the output at commit `e17b7c8`; today `budget.py`
+> reads the settings of revision 4.
+
 **Result.** The likely schedule is **4 shared + 8 further passes** or **4 + 7**: 5 to 6 GPU-hours expected, about 7 with margin and reserve, in two
 sessions of at most 4 hours. **All numbers for a production GPU are estimates.** The center detectors were never timed on a free one. The
 job therefore times every system before its first fit and chooses the schedule from these times alone.

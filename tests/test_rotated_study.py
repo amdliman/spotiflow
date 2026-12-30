@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -18,6 +19,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 import torch
@@ -36,13 +38,16 @@ from bragg_spotiflow.rotated import plan as P
 from bragg_spotiflow.rotated import recount as RC
 from bragg_spotiflow.rotated import scorecard as SC
 from bragg_spotiflow.rotated import tables as TB
+from bragg_spotiflow.rotated.arms import start_centers
 from bragg_spotiflow.rotated.gpu import INFEASIBLE, PAUSED, Job, run_gpu
 from bragg_spotiflow.rotated.prepare import run_prepare
 from bragg_spotiflow.rotated.recount import verify_run
-from bragg_spotiflow.rotated.settings import Study, load_study, receipt, write_receipt
+from bragg_spotiflow.rotated.settings import ONE_SEED, SAME_WEIGHTS, Study, load_study, receipt, write_receipt
 from bragg_spotiflow.rotated.smoke import make_smoke, open_test_families
 from bragg_spotiflow.round2.training import Stop
+from bragg_spotiflow.round5.predict import detector_model
 from bragg_spotiflow.round7.census import Blocked
+from bragg_spotiflow.round7.sampler import slot_order
 
 pytestmark = pytest.mark.slow
 DEVICE, WORKERS, PHRASE = "cuda" if torch.cuda.is_available() else "cpu", 8, "confirm-rotated-test-families"
@@ -90,7 +95,8 @@ def done(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Finished]:
                                 "choice_after_small": read_json(s.layout.accounting / "schedule_choice.json")}
         # Exactly the balance that the leanest schedule and the projected confirmation need.
         needs = P.choose_schedule(s, 0.0)
-        enough = needs["schedules"][-1]["needed"] + needs["confirmation_seconds"] + 0.01
+        leanest, = (x["needed"] for x in needs["schedules"] if x["plan"] == [2, 3])
+        enough = leanest + needs["confirmation_seconds"] + 0.01
         original = Job.guard
 
         def interrupted(self: Job, name: str, left: int, pace: float) -> str | None:
@@ -106,7 +112,7 @@ def done(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Finished]:
         seen["half"] = read_json(s.layout.fit_dir("ordinary", 0) / "resume.json")
         seen["pause_signal"] = read_json(s.layout.accounting / P.LAST_PAUSE)
         with pytest.MonkeyPatch.context() as short:
-            short.setattr(Job, "guard", lambda self, name, left, pace: "deadline" if name == "diffusion-s1"
+            short.setattr(Job, "guard", lambda self, name, left, pace: "deadline" if name == "diffusion-s0"
                           and left <= 5 else original(self, name, left, pace))
             seen["session"] = job(s)
         seen["pause_session"] = read_json(s.layout.accounting / P.LAST_PAUSE)
@@ -155,8 +161,11 @@ def test_a_middle_balance_takes_the_leaner_schedule_and_keeps_it(done: Finished)
     assert choice["plan"] == [2, 3] and choice["covers_confirmation"]    # the resumed job had time for more
     assert P.chosen_plan(done.study) == (2, 3)
     for system, passes in (("shared", 2), ("spotiflow", 3), ("ordinary", 3), ("diffusion", 3), ("advanced", 3)):
-        for seed in done.study.seeds:
-            assert receipt(done.study, f"fit-{system}-s{seed}")["record"]["updates"] == 3 * passes
+        assert receipt(done.study, f"fit-{system}-s0")["record"]["updates"] == 3 * passes
+    # Five fits of the one seed; the shared one is a single unit and is counted once.
+    fits = {f"fit-{k}-s0" for k in ("shared", "spotiflow", "ordinary", "diffusion", "advanced")}
+    assert {p.stem for p in done.study.layout.stages.glob("fit-*.json")} == fits
+    assert choice["updates"] == 3 * (2 + 4 * 3) and choice["horizons"] == {"shared": 6, "further": 9}
 
 
 def test_a_signal_pauses_the_fit_and_the_next_job_goes_on_from_there(done: Finished) -> None:
@@ -164,13 +173,13 @@ def test_a_signal_pauses_the_fit_and_the_next_job_goes_on_from_there(done: Finis
     assert (seen["signal"], seen["session"], seen["resumed"]) == (PAUSED, PAUSED, 0)
     # Only the end of an allocation lets the launcher start another session by itself.
     assert not seen["pause_signal"]["next_session"] and seen["pause_session"]["next_session"]
-    assert "diffusion-s1" in seen["pause_session"]["reason"]
+    assert "diffusion-s0" in seen["pause_session"]["reason"]
     assert {"fit-shared-s0", "fit-spotiflow-s0", "proposals-spotiflow-s0"} <= seen["after_signal"]
-    assert not {"fit-ordinary-s0", "fit-shared-s1"} & seen["after_signal"]
+    assert not {"fit-ordinary-s0", "fit-diffusion-s0"} & seen["after_signal"]
     assert 0 < seen["half"]["update"] < 9
     rows = [json.loads(x) for x in (done.study.layout.accounting / "gpu_units.jsonl").read_text().splitlines()]
     starts = [r["unit"] for r in rows if r["state"] == "start"]
-    assert starts.count("fit-ordinary-s0") == starts.count("fit-diffusion-s1") == 2
+    assert starts.count("fit-ordinary-s0") == starts.count("fit-diffusion-s0") == 2
     assert starts.count("fit-spotiflow-s0") == starts.count("timing") == 1
 
 
@@ -191,7 +200,8 @@ def test_the_reports_hold_every_part_of_the_brief(done: Finished) -> None:
     s = done.study
     text, tables = (s.package / "report.md").read_text(), s.package / "tables"
     titles = ("Decision and scorecard", "Before and after the flow", "Direct contrasts", "Views and angles",
-              "Close pairs", "Sites gained and lost against Spotiflow", "Training cost", "Figures", "Answers",
+              "Close pairs", "Sites gained and lost against Spotiflow", "Learning curves", "Training cost", "Figures",
+              "Answers",
               "Provenance", "Strength of the evidence")
     places = [text.index(f"## {title}") for title in titles]
     assert places == sorted(places)                                      # the decision comes first
@@ -212,10 +222,54 @@ def test_the_reports_hold_every_part_of_the_brief(done: Finished) -> None:
     assert "munshi" not in exported.lower() and "adapted" not in exported.lower()
     assert not list(s.package.rglob("*.html")) and not list(s.package.rglob("*.ipynb"))
     decisions = read_json(s.layout.root / "decisions.json")
-    assert set(decisions["flow"]) == learned
+    assert set(decisions["flow"]) == learned and ONE_SEED == decisions["scope"]
+    # Nine final lists, and nothing that belongs to another seed or repeats the only one.
+    assert len(read_json(s.layout.root / "recount.json")["lists"]) == 9
+    one_seed(s)
+    assert ONE_SEED in text[:places[1]] and SAME_WEIGHTS not in text
+    learning = pd.read_csv(tables / "learning_summary.csv").set_index("system")
+    assert set(learning.index) == learned and set(learning["further_passes"]) == {3}
+    assert learning["recall_pass7"].isna().all() and learning["train_loss_final"].notna().all()
+    for system in learned:
+        h = pd.read_csv(s.layout.fit_dir(system, 0) / "history.csv").set_index("pass")
+        assert learning.loc[system, "recall_final"] == pytest.approx(h.loc[5, "val_all50"])
+        assert learning.loc[system, "train_loss_change_last"] == pytest.approx(
+            h.loc[5, "train_loss"] - h.loc[4, "train_loss"])
+    plan = receipt(s, "schedule")["record"]["plans"]["2+3"]
+    assert f"{plan['distinct_frames']} distinct ones and {plan['repeats']} repeats" in text
     assert len(decisions["comparisons"]) == 10 and read_json(s.layout.root / "recount.json")["problems"] == []
     rows = [json.loads(x) for p in (s.layout.accounting / "access").glob("*.jsonl") for x in p.read_text().splitlines()]
     assert {r["role"] for r in rows} == {"detector", "validation"}
+
+
+def one_seed(s: Study) -> None:
+    """No table, column, point or sentence of a report speaks of a second training seed."""
+    for p in sorted((s.package / "tables").iterdir()):
+        t = pd.read_parquet(p) if p.suffix == ".parquet" else pd.read_csv(p)
+        assert not [c for c in t if re.search(r"seed_?\d|base_seed", c)], p.name
+        assert "seed" not in t or set(t["seed"]) == {0}, p.name
+    text = (s.package / "report.md").read_text()
+    assert not re.search(r"seeds 0|seed 1|both seeds|two seeds|each seed|the seeds|-s1\b", text, re.I)
+    assert "seeds" not in json.dumps(read_json(s.package / "decisions.json")["comparisons"])
+
+
+def test_the_protocol_names_the_random_streams_that_are_really_used(done: Finished) -> None:
+    s = done.study
+    record = read_json(s.layout.root / "protocol.json")
+    streams = {r["stream"]: r for r in record["random_streams"]}
+    assert ONE_SEED in record["statements"] and list(record["initial_state_sha256"]) == ["0"]
+    assert {r["seed"] for r in streams.values()} == {0} and len(streams) == 7
+    own = {k for k, r in streams.items() if r["experiment_id"] == s.cfg["experiment_id"]}
+    assert own == {"set", "slot-order", "center-noise", "contrastive", "start-centers"}
+    order, schedule = streams["slot-order"], receipt(s, "schedule")["record"]
+    slots = slot_order(schedule["slots"], 0, 0, s.cfg["experiment_id"])
+    assert (np.random.default_rng(order["example_seed"]).permutation(schedule["slots"]) == slots).all()
+    name, draw = streams["start-centers"]["example_key"]
+    g = torch.Generator().manual_seed(streams["start-centers"]["example_seed"] % 2**63)
+    assert torch.equal(torch.rand((5, 2), generator=g) * 255,
+                       start_centers(5, [name], s.cfg["experiment_id"], 0, draw)[0])
+    assert detector_model(s, 0).info["init_seed"] == streams["init"]["example_seed"]
+    assert len(schedule["streams"]) == 24                                # every pass of the longest schedule
 
 
 @pytest.mark.parametrize(("table", "column"), [
@@ -306,7 +360,7 @@ def test_the_evaluation_if_the_port_the_input_or_the_probe_check_failed(
 
 
 @pytest.mark.parametrize(("spoil", "match"), [
-    (lambda s: s.layout.fit_dir("ordinary", 1).glob("*.pt"), "stale"),
+    (lambda s: s.layout.fit_dir("ordinary", 0).glob("*.pt"), "stale"),
     (lambda s: [s.layout.measure / "kernels.npz"], "stale"),
     (lambda s: [s.layout.root / "decisions.json"], "stale")])
 def test_changed_files_of_run_1_keep_run_2_closed(copy: Study, spoil: Callable[[Study], Any], match: str) -> None:
@@ -409,6 +463,16 @@ def test_nothing_of_the_decision_can_be_changed_before_the_confirmation(
             Z.lock(c, 1e6)
         manifest.write_bytes(good)
 
+    # A second seed, another schedule or an earlier version, each with a digest that fits.
+    for key, value in (("seeds", [0, 1]), ("plan", [4, 8]), ("experiment_id", "sf-bragg-rotated-v2"),
+                       ("science_sha256", "0")):
+        record = json.loads(good)
+        record["contents"][key] = value
+        write_json(manifest, record | {"contents_sha256": json_sha256(record["contents"])})
+        with pytest.raises(Blocked, match=f"changed in {key}"):
+            Z.lock(c, 1e6)
+        manifest.write_bytes(good)
+
     G.authorize(c, PHRASE, locked)
     given = permission.read_bytes()
     assert G.authorize(c, PHRASE, Z.lock(c, 1e6)) == json.loads(given)               # a repeated call keeps the first
@@ -444,7 +508,7 @@ def test_an_absent_choice_of_run_1_keeps_run_2_closed(copy: Study, absent: str) 
     path = copy.layout.stages / "choices.json"
     record = read_json(path)
     if absent == "cutoff":
-        record["record"]["cutoffs"]["ordinary-s1"].pop("F")
+        record["record"]["cutoffs"]["ordinary-s0"].pop("F")
     elif absent == "target":
         record["record"]["targets"].pop("Z")
     else:
@@ -480,10 +544,10 @@ def again(slurm: Simulation, environment: dict[str, str]) -> subprocess.Complete
 
 
 def unfinished(s: Study, systems: Sequence[str]) -> None:
-    """Undo these fits of seed 1 and everything after them."""
+    """Undo these fits and everything after them."""
     for system in systems:
-        shutil.rmtree(s.layout.fit_dir(system, 1))
-        forget(s, f"fit-{system}-s1", f"proposals-{system}-s1", f"scored-{system}-s1")
+        shutil.rmtree(s.layout.fit_dir(system, 0))
+        forget(s, f"fit-{system}-s0", f"proposals-{system}-s0", f"scored-{system}-s0")
     forget(s, "latency", "choices", "draws", "decisions", "recount", "report")
     (s.layout.root / G.MANIFEST).unlink()
 
@@ -491,9 +555,9 @@ def unfinished(s: Study, systems: Sequence[str]) -> None:
 def same_fits(s: Study, reference: Study, systems: Sequence[str]) -> None:
     """The continued fits equal those of the reference: weights, losses and delivered frames."""
     for system in systems:
-        a, b = (read_json(x.layout.fit_dir(system, 1) / "done.json") for x in (s, reference))
+        a, b = (read_json(x.layout.fit_dir(system, 0) / "done.json") for x in (s, reference))
         assert a["final"] == b["final"] and a["streams"] == b["streams"], system
-        a, b = (pd.read_parquet(x.layout.fit_dir(system, 1) / "trace.parquet")[["update", "loss"]]
+        a, b = (pd.read_parquet(x.layout.fit_dir(system, 0) / "trace.parquet")[["update", "loss"]]
                 for x in (s, reference))
         assert a.equals(b) and a["update"].tolist() == list(range(9))
 
@@ -507,8 +571,8 @@ def test_the_real_scripts_continue_over_sessions_and_stop_at_another_failure(don
     fits = ("ordinary", "diffusion", "advanced")
     unfinished(copy, fits)
     slurm, environment = simulated(copy, done.home, tmp_path, {
-        "1": {"event": "deadline", "fit": ["ordinary", 1]}, "2": {"event": "signal", "fit": ["diffusion", 1]},
-        "3": {"event": "crash", "fit": ["advanced", 1]}})
+        "1": {"event": "deadline", "fit": ["ordinary", 0]}, "2": {"event": "signal", "fit": ["diffusion", 0]},
+        "3": {"event": "crash", "fit": ["advanced", 0]}})
     first = slurm.launch("compare", environment)
     text, jobs = first.stdout + first.stderr, slurm.jobs()
     assert [(j["gpus"], j["code"]) for j in jobs] == [(1, 75), (1, 75), (1, 1)], text
@@ -524,7 +588,7 @@ def test_the_real_scripts_continue_over_sessions_and_stop_at_another_failure(don
     same_fits(copy, done.study, fits)
     # Finished updates are never repeated: every start is the last saved state.
     for system, updates in (("ordinary", [0, 8]), ("diffusion", [0, 3]), ("advanced", [0, 2])):
-        starts = [json.loads(x) for x in (copy.layout.fit_dir(system, 1) / "starts.jsonl").read_text().splitlines()]
+        starts = [json.loads(x) for x in (copy.layout.fit_dir(system, 0) / "starts.jsonl").read_text().splitlines()]
         assert starts[0]["update"] == updates[0] and starts[1]["update"] >= 2 and len(starts) == 2, (system, starts)
     # Every session is charged once, with its own reservation, and the last request still fits what they left.
     from bragg_spotiflow.roundb import budget as B
@@ -551,7 +615,7 @@ def test_the_real_scripts_continue_over_sessions_and_stop_at_another_failure(don
 def test_the_batch_chain_runs_the_same_scripts(done: Finished, copy: Study, tmp_path: Path) -> None:
     """One GPU job that Slurm stops early: the evaluation behind it never starts, and the same command finishes."""
     unfinished(copy, ["advanced"])
-    slurm, environment = simulated(copy, done.home, tmp_path, {"1": {"event": "signal", "fit": ["advanced", 1]}})
+    slurm, environment = simulated(copy, done.home, tmp_path, {"1": {"event": "signal", "fit": ["advanced", 0]}})
     environment |= {"GPU_QOS": "shared", "CPU_QOS": "regular"}
     first = slurm.launch("compare", environment)
     assert first.returncode == 0, first.stdout + first.stderr
@@ -599,6 +663,8 @@ def test_a_full_confirmation_keeps_every_threshold_whatever_the_scores_are(
     open_test_families(done.home)
     record = confirmed_run(c, monkeypatch)
     assert list(record["comparisons"]) == [" - ".join(x) for x in locked["contrasts"]]
+    assert record["intervals"].startswith("simultaneous") and record["scope"] == f"{ONE_SEED} {SAME_WEIGHTS}"
+    one_seed(c)
     frozen = E.choices_of(c)["cutoffs"]
 
     def counts() -> pd.DataFrame:
@@ -663,10 +729,12 @@ def test_the_confirmation_opens_the_test_families_once_after_permission(
     assert hashes(done.study.layout.fits) == before and not any(c.layout.fits.glob("*/*"))     # nothing was trained
     assert list(record["comparisons"]) == [" - ".join(x) for x in contrasts]
     assert {p.stem for p in c.layout.proposals.glob("*.parquet")} == {
-        f"{k}_primary" for k in ("ordinary-s0", "ordinary-s1", "spotiflow-s0", "spotiflow-s1", "fcunet-s0")}
+        f"{k}_primary" for k in ("ordinary-s0", "spotiflow-s0", "fcunet-s0")}
     assert read_json(c.layout.root / "recount.json")["problems"] == []
     assert receipt(c, "choices") is None                                 # recipes and cutoffs come from Run 1
-    assert "frozen confirmation" in (c.package / "report.md").read_text()
+    text = (c.package / "report.md").read_text()
+    assert "frozen confirmation" in text and f"{ONE_SEED} {SAME_WEIGHTS}" in text[:text.index("## Decision")]
+    one_seed(c)
     # With the test families open, Run 1 still cannot reach them, and a changed Run 1 closes them again.
     with pytest.raises(G.ClosedData, match="closed roles"):
         G.RotatedGuard(c.root("rotated_main"), pd.read_parquet(c.layout.manifest / "allowed_eligible.parquet"), None,

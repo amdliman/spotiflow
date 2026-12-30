@@ -27,7 +27,9 @@ from bragg_spotiflow.roundb import budget as B
 
 CHARGED, SETUP, TIMING, SESSION = 2288, 122, 300, 14400
 SLOW = (0.46, 0.43, 0.49)
-REPLAY = PROJECT_ROOT / "reports/sf-bragg-rotated-preflight/revision3/budget.py"
+REPLAY = PROJECT_ROOT / "reports/sf-bragg-rotated-preflight/revision4/budget.py"
+# Prices of the ordinary, diffusion and advanced detector, the schedule they lead to and its updates in total.
+CASES = [((0.32, 0.30, 0.34), (4, 17), 72144), ((0.35, 0.35, 0.40), (4, 15), 64128), (SLOW, (4, 12), 52104)]
 
 
 class Clock:
@@ -100,16 +102,20 @@ def launched(s: Study, **more: Any) -> list[str]:  # noqa: F811
     return L.launch(s, environment=HERE, **more)
 
 
-@pytest.mark.parametrize(("centers", "plan"), [((0.32, 0.30, 0.34), [4, 8]), ((0.35, 0.35, 0.40), [4, 7]),
-                                               (SLOW, [4, 5])])
+@pytest.mark.parametrize(("centers", "plan", "updates"), CASES)
 def test_the_running_job_leaves_the_same_buffer_as_the_launcher(
         used: Study, slurm: Slurm, clock: Clock, monkeypatch: pytest.MonkeyPatch, centers: tuple[float, ...],  # noqa: F811
-        plan: list[int]) -> None:
+        plan: tuple[int, int], updates: int) -> None:
     launched(used)
     job = begin(used, slurm, clock, monkeypatch, centers)
     job.settle()
     choice = receipt(used, "plan")["record"]
-    assert choice["plan"] == plan and choice["covers_confirmation"] and choice["sessions"] == 2
+    assert choice["plan"] == list(plan) and choice["covers_confirmation"] and choice["sessions"] == 2
+    assert choice["horizons"] == {"shared": 4008, "further": 1002 * plan[1]} and choice["updates"] == updates
+    assert choice["confirmation_seconds"] == 780
+    # It is the first in the order: the next longer one does not fit any more.
+    fits = [x["fits_with_confirmation"] for x in choice["schedules"]]
+    assert choice["schedules"][fits.index(True)]["plan"] == list(plan)
     assert choice["seconds_left"] == CAP - CHARGED - 300 - SETUP - TIMING == 25790
     assert choice["ledger"] == {"limit": CAP, "others_charged_or_reserved": CHARGED, "never_requested": 300,
                                 "elapsed": SETUP + TIMING}
@@ -126,8 +132,10 @@ def test_the_published_replay_gives_the_same_schedules(s: Study, capsys: pytest.
     replay.main()
     text = capsys.readouterr().out
     assert "= 25790 s" in text and "estimates" in text
-    for case, plan in (("replay, scaled", "4+8"), ("assumed", "4+7"), ("replay as it is", "4+5")):
-        assert re.search(rf"^{case} .* {re.escape(plan)}, 2, Run 2 covered$", text, re.M)
+    for case, old, (_, plan, updates) in zip(("replay, scaled", "assumed", "replay as it is"), ("4+8", "4+7", "4+5"),
+                                             CASES, strict=True):
+        cells = [old, f"{plan[0]}+{plan[1]}", f"{1002 * plan[1]:,}", f"{updates:,}"]
+        assert re.search(rf"^{case} .* {' +'.join(map(re.escape, cells))} .* 2, Run 2 covered$", text, re.M)
     assert (REPLAY.parent / "budget.txt").read_text() == text
 
 
@@ -140,12 +148,17 @@ def cost(s: Study, centers: Sequence[float] = SLOW) -> dict[str, Any]:  # noqa: 
         return P.choose_schedule(s, 1e9, SESSION - SETUP - TIMING)
 
 
-@pytest.mark.parametrize(("missing", "plan"), [(0, [4, 6]), (1, [4, 5])])
+def needed(choice: dict[str, Any], plan: tuple[int, int]) -> float:
+    """Seconds from now on that the choice asks for one named schedule."""
+    return next(x["needed"] for x in choice["schedules"] if tuple(x["plan"]) == plan)
+
+
+@pytest.mark.parametrize(("missing", "plan"), [(0, [4, 13]), (1, [4, 12])])
 def test_the_last_second_decides_and_later_requests_fit_after_rounding(
         used: Study, slurm: Slurm, clock: Clock, monkeypatch: pytest.MonkeyPatch, missing: int, plan: list[int]  # noqa: F811
         ) -> None:
     known = cost(used)
-    second = known["schedules"][2]["needed"] - (SESSION - SETUP - TIMING)                # of 4+6, in whole minutes
+    second = needed(known, (4, 13)) - (SESSION - SETUP - TIMING)                         # in whole minutes
     later = known["confirmation_seconds"]
     assert second % 60 == later % 60 == 0
     charged = CAP - 300 - SESSION - int(second) - later + missing
@@ -153,7 +166,7 @@ def test_the_last_second_decides_and_later_requests_fit_after_rounding(
     launched(used)
     begin(used, slurm, clock, monkeypatch).settle()
     assert receipt(used, "plan")["record"]["plan"] == plan
-    # If both sessions of 4+6 use all that was planned, the rest can be requested for Run 2 only in the first case.
+    # If both sessions of 4+13 use all that was planned, the rest can be requested for Run 2 only in the first case.
     token = re.search(r"sfbb-gpu-(\S+)", slurm.sent()[1])[1]
     charge(used, slurm, ("77", "0badcafe", charged), ("1002", token, SESSION + int(second)))
     rest = L.requestable(used, B.balance(used.layout.budget, CAP, B.Scheduler()))
@@ -167,7 +180,7 @@ def test_a_lower_limit_of_the_user_holds_in_the_launcher_and_in_the_job(
     job.settle()
     cap = math.floor(6.1234 * 3600)
     assert job.grant["cap"] == cap and job.credit() == cap - CHARGED - 300 - SETUP - TIMING
-    assert receipt(used, "plan")["record"]["plan"] == [4, 5]
+    assert receipt(used, "plan")["record"]["plan"] == [4, 12]
     for value in range(60, CAP + 1):                                 # no limit loses a second on its way into the job
         text = L.command(used, "gpu", 60, "t", value, ("a_g", None), {}, None)[-1] if value % 97 == 0 else None
         assert text is None or B.cap_seconds(text, 8.0) == value
@@ -180,7 +193,7 @@ def test_other_reservations_reduce_the_credit_and_the_own_grant_does_not(
     job = begin(used, slurm, clock, monkeypatch, (0.32, 0.30, 0.34))
     assert job.grant["charged_before"] == CHARGED + 3600
     job.settle()
-    assert job.credit() == 25790 - 3600 and receipt(used, "plan")["record"]["plan"] == [4, 6]
+    assert job.credit() == 25790 - 3600 and receipt(used, "plan")["record"]["plan"] == [4, 14]
     # Even a reservation that leaves less than the allocation ends the job in time. The first one never became a job
     # within two minutes, so the ledger has released it.
     B.reserve(used.layout.budget, "feedcafe", 12000, CAP)
@@ -192,21 +205,24 @@ def test_the_second_session_keeps_the_schedule_and_gets_the_unused_time_back(
         used: Study, slurm: Slurm, clock: Clock, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     launched(used)
     begin(used, slurm, clock, monkeypatch).settle()
-    units = P.units(used, (4, 5))
-    complete(used, [u["unit"] for u in units[:12]])
-    write_json(used.layout.fit_dir(units[12]["system"], units[12]["seed"]) / "resume.json",
-               {"update": units[12].get("updates", 0) // 2})
+    units = {u["unit"]: u for u in P.units(used, (4, 12))}
+    names = list(units)
+    # The first session ended in the middle of the diffusion fit.
+    complete(used, names[:names.index("fit-diffusion-s0")])
+    write_json(used.layout.fit_dir("diffusion", 0) / "resume.json", {
+        "update": units["fit-diffusion-s0"]["updates"] // 2})
     write_json(used.layout.root / "protocol.json", {"identity_sha256": "x"})
     token = re.search(r"sfbb-gpu-(\S+)", slurm.sent()[1])[1]
     charge(used, slurm, ("77", "0badcafe", CHARGED), ("1002", token, 14233))
     before = receipt(used, "plan")
     launched(used)
     line = [x for x in slurm.sent() if "sfbb-gpu" in x][-1]
-    f = P.forecast(used, (4, 5))
+    f = P.forecast(used, (4, 12))
+    assert [u["unit"] for u in f["units"]] == names[names.index("fit-diffusion-s0"):]
     assert walltime(line) == P.whole_minutes(f["with_margin"]) < SESSION        # only what the rest needs
     job = begin(used, slurm, clock, monkeypatch, timing=1e6)                    # the prices are not measured again
     job.settle()
-    assert receipt(used, "plan") == before and job.plan == (4, 5)
+    assert receipt(used, "plan") == before and job.plan == (4, 12)
     assert job.credit() == CAP - CHARGED - 14233 - 300 - SETUP
 
 
@@ -215,11 +231,12 @@ def test_a_locked_schedule_is_finished_without_the_margin_but_never_beyond_the_c
     launched(used)
     job = begin(used, slurm, clock, monkeypatch)
     job.settle()
-    complete(used, [u["unit"] for u in P.units(used, (4, 5))[:-3]])
-    rest = P.forecast(used, (4, 5))["work"] + P.prices(used)["finish"] + 180
+    names = [u["unit"] for u in P.units(used, (4, 12))]
+    complete(used, names[:names.index("fit-advanced-s0")])
+    rest = P.forecast(used, (4, 12))["work"] + P.prices(used)["finish"] + 180
     job.grant = job.grant | {"start": clock.now, "cap": math.ceil(rest) + 300, "charged_before": 0}
     job.affordable()                                                 # not enough with the margin of 20 percent
-    assert P.forecast(used, (4, 5))["with_margin"] > job.credit()
+    assert P.forecast(used, (4, 12))["with_margin"] > job.credit()
     clock.now += 2
     with pytest.raises(J.Infeasible, match="with its reserves"):
         job.affordable()
@@ -230,21 +247,22 @@ def test_the_pace_check_stops_at_the_same_credit(used: Study, slurm: Slurm, cloc
     launched(used)
     job = begin(used, slurm, clock, monkeypatch)
     job.settle()
-    units = P.units(used, (4, 5))
-    complete(used, [u["unit"] for u in units[:-3]])                  # the last fit, its proposals and the latency
-    fit = units[-3]
-    later = sum(u["seconds"] for u in units[-2:]) + P.prices(used)["finish"] + 180
+    units = {u["unit"]: u for u in P.units(used, (4, 12))}
+    left = ["fit-advanced-s0", "proposals-advanced-s0", "latency"]
+    assert list(units)[-3:] == left
+    complete(used, list(units)[:-3])
+    later = sum(units[k]["seconds"] for k in left[1:]) + P.prices(used)["finish"] + 180
     spare = job.credit() - later
     monkeypatch.setattr(J.Stop, "flag", False)
     job.deadline = clock.now + 1e9
-    assert job.guard(f"{fit['system']}-s{fit['seed']}", 5000, (spare - 1) / 5000) is None
-    assert "no longer fits" in job.guard(f"{fit['system']}-s{fit['seed']}", 5000, (spare + 1) / 5000)
+    assert job.guard("advanced-s0", 5000, (spare - 1) / 5000) is None
+    assert "no longer fits" in job.guard("advanced-s0", 5000, (spare + 1) / 5000)
 
 
 def test_a_schedule_that_covers_only_run_1_says_what_is_missing_and_nothing_starts_without_one(
         used: Study, slurm: Slurm, clock: Clock, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     known = cost(used)
-    lean = known["schedules"][-1]["needed"]
+    lean = needed(known, (2, 3))
     launched(used)
     job = begin(used, slurm, clock, monkeypatch, timing=0)
     job.grant = job.grant | {"charged_before": CAP - 300 - SETUP - math.ceil(lean) - 100}
@@ -262,6 +280,6 @@ def test_a_schedule_that_covers_only_run_1_says_what_is_missing_and_nothing_star
 
 def test_a_finished_run_asks_for_nothing(used: Study, slurm: Slurm) -> None:  # noqa: F811
     write_json(used.layout.root / "protocol.json", {"identity_sha256": "x"})
-    choose(used, (4, 5))
-    complete(used, [u["unit"] for u in P.units(used, (4, 5))] + ["report"])
+    choose(used, (4, 12))
+    complete(used, [u["unit"] for u in P.units(used, (4, 12))] + ["report"])
     assert launched(used) == [] and slurm.sent() == []

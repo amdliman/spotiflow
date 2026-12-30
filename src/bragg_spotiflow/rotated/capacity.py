@@ -134,7 +134,7 @@ def freeze_schedule(s: Study) -> dict[str, Any]:
 
     .. code-block:: python
 
-        freeze_schedule(s)["plans"]["4+4"]["updates"]        # 40080
+        freeze_schedule(s)["plans"]["4+20"]["updates"]        # 84168
     """
     done = receipt(s, "schedule", hashes=True)
     if done is not None:
@@ -145,7 +145,7 @@ def freeze_schedule(s: Study) -> dict[str, Any]:
     kept, dropped = make_triplets(train["parent_uuid"].drop_duplicates().tolist(), int(s.v2["data"]["n_depths"]),
                                   int(s.r7["training"]["triplet_multiple"]), s.r7["panels"])
     schedule = SiblingSchedule(kept, train, s.cfg["data"]["sibling_text"], s.cfg["experiment_id"])
-    record = schedule_record(schedule, train, dropped, batch, s.seeds, s.cfg["training"]["schedules"])
+    record = schedule_record(schedule, train, dropped, batch, s.seed, s.cfg["training"]["schedules"])
     check_expected({"triplets": len(kept), "dropped": len(dropped), "updates_per_pass": record["updates_per_pass"]},
                    s.cfg["data"]["expected"])
     record["siblings"] = {k: {str(n): int(m) for n, m in train[train["kind"] == k].groupby("parent_uuid")[

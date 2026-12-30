@@ -1,5 +1,8 @@
 """Schedule of Run 1 as a function of the measured prices, with the forecast code that the GPU job itself uses.
 
+Historical: ``budget.txt`` is its output at commit ``e17b7c8`` (two seeds, at most 4 + 8 passes). The script reads the
+present settings, so repeating it needs a checkout of that commit. The present forecast is ``../revision4/budget.py``.
+
 .. code-block:: bash
 
     PYTHONPATH=src python reports/sf-bragg-rotated-preflight/revision3/budget.py        # some seconds on a CPU

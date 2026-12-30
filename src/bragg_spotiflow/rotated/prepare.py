@@ -17,8 +17,10 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
+
 from bragg_spotiflow.config import PROJECT_ROOT, code_revision, json_sha256, read_json, sha256_file, write_json
-from bragg_spotiflow.model import state_sha256
+from bragg_spotiflow.model import state_sha256, stream_seed
 from bragg_spotiflow.prepare import environment_report
 from bragg_spotiflow.rotated import fcunet as F
 from bragg_spotiflow.rotated.arrays import prepare_inputs, prepare_labels
@@ -28,7 +30,7 @@ from bragg_spotiflow.rotated.census import run_census
 from bragg_spotiflow.rotated.frozen import verify_frozen
 from bragg_spotiflow.rotated.guard import authorized
 from bragg_spotiflow.rotated.integrity import run_integrity
-from bragg_spotiflow.rotated.settings import Study, code_digest, receipt, science_sha256, utc, write_receipt
+from bragg_spotiflow.rotated.settings import ONE_SEED, Study, code_digest, receipt, science_sha256, utc, write_receipt
 from bragg_spotiflow.round5.predict import detector_model
 from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.round7.prepare import architecture_file, log_step
@@ -41,7 +43,7 @@ FROZEN_CODE = ("census", "prepare", "schedule", "training", "inference", "fcunet
 LARGE = ("labels", "inputs", "fcunet-planes")                                # hashed again beside the GPU work
 DEVIATIONS = ("DiffuDETR and DiffuDINO predict boxes; these are point-detector adaptations of their main ideas",
               "the three center detectors start from a Spotiflow trained on this data, not from random weights",
-              "the four systems of a seed share their first passes, so they show what switching is worth then",
+              "the four systems share their first passes, so they show what switching is worth then",
               ("after the fork all four systems train the flow with one common loss that weights pixels by the "
                "target heatmap; the native Spotiflow loss also weights them by its predicted heatmap, so the matched "
                "Spotiflow differs from that of earlier rounds in this term"))
@@ -76,6 +78,31 @@ def source_files() -> list[Path]:
     """
     patterns = ("src/bragg_spotiflow/**/*.py", "configs/*.yaml", "slurm/*rotated*", "pyproject.toml")
     return sorted(p for pattern in patterns for p in PROJECT_ROOT.glob(pattern) if p.is_file())
+
+
+def random_streams(s: Study) -> list[dict[str, Any]]:
+    """Every named random stream of the training with its resolved identity and the 64-bit seed of one example key.
+
+    The name of an experiment enters most of them, so a new name also changes frame order, new decoder weights and
+    noise. The U-Net keeps the names of the earlier rounds and with them its old random start.
+
+    .. code-block:: python
+
+        random_streams(s)[0]["example_seed"]
+    """
+    train, primary = (pd.read_parquet(s.layout.manifest / f"{k}.parquet", columns=["frame_id"])["frame_id"].iloc[0]
+                      for k in ("train", "primary"))
+    own = s.cfg["experiment_id"]
+    rows = [("initial weights of the U-Net", s.v2["experiment_id"], "init", "name of the start", ("random",)),
+            ("initial weights of the angle input", s.r4["experiment_id"], "module", "name of the part", ("angle_mlp",)),
+            ("initial weights of the query decoders", own, "set", "name of the part, not of the system", ("enter",)),
+            ("order of the frames", own, "slot-order", "pass, counted from the first shared one", (0,)),
+            ("noise on the centers in training", own, "center-noise", "update of the fit, frame", (0, train)),
+            ("contrastive pairs", own, "contrastive", "update of the fit, frame", (0, train)),
+            ("random starts at inference", own, "start-centers", "frame, draw", (primary, 0))]
+    return [{"use": use, "experiment_id": name, "seed": s.seed, "stream": stream, "key": key,
+             "example_key": list(example), "example_seed": stream_seed(name, s.seed, stream, *example)}
+            for use, name, stream, key, example in rows]
 
 
 def freeze_protocol(s: Study) -> dict[str, Any]:
@@ -116,11 +143,12 @@ def freeze_protocol(s: Study) -> dict[str, Any]:
             "measurement": s.r5["measurement"], "evaluation": s.r5["evaluation"]},
         "cohort": {k: records["census"][k] for k in ("usable", "exclusion", "rejected_unrotated_folders")}
         | {"parts": records["labels"]["parts"]}, "environment": environment_report(s.v2),
-        "statements": [*DEVIATIONS,
+        "statements": [*DEVIATIONS, ONE_SEED,
                        "Validation families were seen in earlier rounds; Run 1 is exploratory.",
                        "The confidence is a ranking score, not a calibrated probability."]}
     if s.mode == "compare":
-        record |= {"initial_state_sha256": {str(k): state_sha256(detector_model(s, k)) for k in s.seeds},
+        record |= {"random_streams": random_streams(s),
+                   "initial_state_sha256": {str(k): state_sha256(detector_model(s, k)) for k in s.seeds},
                    "initialization": "random, generated from the seed; no earlier checkpoint is read"}
     write_json(path, record)
     write_receipt(s, "protocol", "prepare", [path, snapshot], {"identity_sha256": record["identity_sha256"]},
@@ -196,4 +224,4 @@ def run_prepare(s: Study, workers: int) -> dict[str, Any]:
 
 
 __all__ = ["DEVIATIONS", "FROZEN_CODE", "LARGE", "STEPS", "altered", "freeze_protocol", "protocol_identity",
-           "run_prepare", "source_files", "verify_protocol"]
+           "random_streams", "run_prepare", "source_files", "verify_protocol"]

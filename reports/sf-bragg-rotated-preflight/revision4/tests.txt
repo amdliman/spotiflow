@@ -1,0 +1,40 @@
+Tests of revision 4 (one training seed, longer training), 2026-12-30, Perlmutter login node, CPU only (CUDA_VISIBLE_DEVICES=''), all writes in
+guarded temporary folders. Source and tests are those of the commit that holds this file.
+
+== Run on this code
+rotated rules, with learning table and warnings (13 new):          71 passed in 10 s
+rotated launcher, with refusal of earlier versions:                 75 passed in 29 s
+usable credit and schedule, launcher to job:                        13 passed in 26 s
+recount of the detailed tables:                                     33 passed in 71 s
+rotated data / flow / write guard:                                  33 + 20 + 23 passed in 95 / 84 / 8 s
+rotated models, with the frame stream through 24 passes:            23 passed, 5 skipped (need a GPU) in 312 s
+rotated study end to end, 32 tests; the first group builds Run 1 with the test fixture, the others use private copies of that run:
+  small and middle budget, signal and end of an allocation during seed 0:   3 passed in 1,288 s
+  finished run unchanged, report of Run 1, random streams, wrong number:    4 passed in 54 s
+  one altered cell in each of nine exported tables:                         5 + 4 passed in 199 + 164 s
+  every part of the decision changed once, extra seed, other plan, older version: 1 passed in 107 s
+  changed files, code and versions, absent choices:                         7 passed in 39 s
+  a failed port, input or probe check of FCU-Net:                           4 passed in 429 s
+  full confirmation:                                                        1 passed in 347 s
+  minimum confirmation:                                                     1 passed in 214 s
+  batch chain with the real job scripts:                                    1 passed in 431 s
+  real job scripts over four simulated GPU sessions and the CPU step:       1 passed in 672 s
+
+== Not repeated
+Rounds 1 to 7, A8 and Round B (last run 2026-12-29, see ../revision3/tests.txt): this revision changes no file outside rotated/, its settings,
+its tests and its documents.
+The 5 GPU tests of the rotated models (passed on 2026-12-29): the login GPU was full (39.7 of 41 GB). In the modules that they cover only wording
+and the name of the seed changed since then.
+
+== Failures on the way
+Five expectations of the new tests were wrong (rounding in the last digit, a price at which the number of sessions decides, a request rounded to
+minutes, a hand-counted schedule, a hand-counted number of views). The source was right in all five cases.
+The two groups with the real job scripts failed at first because too many groups ran at once: the login node allows 30 GB per user, and its
+kernel ended two synthetic jobs (exit code 137). In a further attempt the memory guard of the job paused it at 29.3 of 32.2 GB, as intended.
+Both groups passed when run with enough memory. The search also showed that the simulated scheduler left the worker processes of a crashed job
+running. Like Slurm it now ends every process of a job.
+
+== Other checks
+ruff check src tests reports/sf-bragg-rotated-preflight/revision4: no finding. bash -n on the three Slurm scripts: no finding.
+launch_rotated.sh status, compare --dry-run, compare --preflight, confirm --dry-run at the site on 2026-12-30: nothing submitted or written.
+The synthetic reports and figures of both runs were read once by eye.

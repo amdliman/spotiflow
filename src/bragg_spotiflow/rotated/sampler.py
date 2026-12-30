@@ -1,4 +1,4 @@
-"""The training stream: alternating zone and free views, cycled siblings, one order for all systems of a seed.
+"""The training stream: alternating zone and free views, cycled siblings, one order for all systems.
 
 A *triplet* is one detector-training parent at one depth; it holds three *slots*, one per angle. In every pass each
 retained slot is shown once. Half of the triplets start with a zone view, half with a free view, and every pass switches
@@ -10,7 +10,7 @@ siblings that the shared passes have not used yet.
 
 .. code-block:: python
 
-    schedule = SiblingSchedule(triplets, train.frames, "rotated-sibling-v1", "sf-bragg-rotated-v1")
+    schedule = SiblingSchedule(triplets, train.frames, "rotated-sibling-v1", "sf-bragg-rotated-r4-seed0")
     schedule.positions(seed=0, index=4)          # cache positions of the first pass after four shared ones
 """
 
@@ -38,7 +38,7 @@ class SiblingSchedule:
 
     .. code-block:: python
 
-        SiblingSchedule(triplets, frames, text, experiment_id).digest(1, 0)[:12]
+        SiblingSchedule(triplets, frames, text, experiment_id).digest(0, 23)[:12]
     """
 
     def __init__(self, triplets: pd.DataFrame, frames: pd.DataFrame, text: str, experiment_id: str) -> None:
@@ -75,7 +75,7 @@ class SiblingSchedule:
         return np.stack([self.siblings[k][i][use % len(self.siblings[k][i])] for i, k in enumerate(kind)])
 
     def positions(self, seed: int, index: int) -> np.ndarray:
-        """Cache positions of one pass in training order, the same for every system of a seed.
+        """Cache positions of one pass in training order, the same for every system.
 
         .. code-block:: python
 
@@ -89,8 +89,11 @@ class SiblingSchedule:
 
 
 def schedule_record(schedule: SiblingSchedule, frames: pd.DataFrame, dropped: pd.DataFrame, batch: int,
-                    seeds: Sequence[int], plans: Sequence[Sequence[int]]) -> dict[str, Any]:
-    """Digests of every stream and what each allowed plan shows, with the checks that a pass must satisfy.
+                    seed: int, plans: Sequence[Sequence[int]]) -> dict[str, Any]:
+    """Digests of every pass up to the longest plan and what each plan shows, with the checks that a pass must satisfy.
+
+    A frame can only repeat after all sibling views of its parent and kind were used. ``distinct_frames`` and
+    ``repeats`` add up to the frames that one system sees from the first shared pass to its last.
 
     Raises
     ------
@@ -99,7 +102,7 @@ def schedule_record(schedule: SiblingSchedule, frames: pd.DataFrame, dropped: pd
 
     .. code-block:: python
 
-        schedule_record(schedule, frames, dropped, 16, [0, 1], [[4, 4]])["updates_per_pass"]
+        schedule_record(schedule, frames, dropped, 16, 0, [[4, 20]])["plans"]["4+20"]["repeats"]
     """
     if schedule.slots % batch:
         raise Blocked("a pass does not consist of full batches")
@@ -112,16 +115,17 @@ def schedule_record(schedule: SiblingSchedule, frames: pd.DataFrame, dropped: pd
         if len(np.unique(p)) != p.size or np.ptp(per.to_numpy()) > 1 or (child[p] != child[p[:, :1]]).any():
             raise Blocked(f"pass {j} repeats a frame, mixes views in a triplet or is not balanced: {per.to_dict()}")
         passes.append(p)
-        streams |= {f"s{seed}-p{j}": schedule.digest(seed, j) for seed in seeds}
+        streams[f"s{seed}-p{j}"] = schedule.digest(seed, j)
     shown = {}
     for shared, further in plans:
         used = np.concatenate(passes[:shared + further]).reshape(-1)
         unique, times = np.unique(used, return_counts=True)
         shown[f"{shared}+{further}"] = {
-            "exposures_per_fit": len(used), "distinct_frames": len(unique), "distinct_views": len(set(child[unique])),
+            "frames_shown": len(used), "distinct_frames": len(unique), "repeats": len(used) - len(unique),
+            "distinct_views": len(set(child[unique])),
             "times_shown": {str(k): int(n) for k, n in zip(*np.unique(times, return_counts=True), strict=True)},
-            "updates_per_seed": (shared + len(FITTED) * further) * schedule.slots // batch,
-            "updates": len(seeds) * (shared + len(FITTED) * further) * schedule.slots // batch}
+            "further_updates_per_system": further * schedule.slots // batch,
+            "updates": (shared + len(FITTED) * further) * schedule.slots // batch}
     names = schedule.triplets[["parent_uuid", "depth_index"]].itertuples(index=False)
     return {"triplets": len(schedule.triplets), "slots": schedule.slots, "updates_per_pass": schedule.slots // batch,
             "dropped": dropped.to_dict("records"), "dropped_slots": 3 * len(dropped),

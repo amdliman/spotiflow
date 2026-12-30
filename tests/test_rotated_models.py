@@ -21,7 +21,7 @@ from bragg_spotiflow.rotated import contrastive as C
 from bragg_spotiflow.rotated import predict as I
 from bragg_spotiflow.rotated import training as T
 from bragg_spotiflow.rotated.sampler import SiblingSchedule, schedule_record
-from bragg_spotiflow.rotated.settings import CENTERS, FITTED, SHARED, Study
+from bragg_spotiflow.rotated.settings import CENTERS, FITTED, KINDS, SCHEDULES, SHARED, Study
 from bragg_spotiflow.round5.training import loader
 from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.roundb import setmodel as M
@@ -65,11 +65,39 @@ def test_passes_alternate_the_views_and_cycle_the_siblings_across_the_fork() -> 
     assert all((np.sort(v) == ["F", "F", "Z", "Z"]).all() and (v != w).all() for v, w in itertools.pairwise(views))
     own = [seen[j][0] for j in range(8) if views[j][0] == "Z"]
     assert len(set(own[:3])) == 3 and own[3] == own[0]                 # three siblings in turn, then the first again
-    record = schedule_record(schedule, frames, triplets.iloc[:0], 4, [0, 1], [(2, 2), (4, 4)])
+    record = schedule_record(schedule, frames, triplets.iloc[:0], 4, 0, [(2, 2), (4, 4)])
     # A pass has one number in the whole study, so a fork continues the cycle where the shared fit stopped.
     assert T.passes_of(SHARED, (2, 4)) == (0, 2) and T.passes_of("diffusion", (2, 4)) == (2, 4)
-    assert len(record["streams"]) == 16 and record["streams"]["s0-p2"] != record["streams"]["s1-p2"]
+    assert list(record["streams"]) == [f"s0-p{j}" for j in range(8)] and len(set(record["streams"].values())) == 8
     assert record["updates_per_pass"] == 3
+
+
+def test_the_longest_plan_cycles_all_siblings_and_counts_distinct_frames_and_repeats() -> None:
+    """Every pass of 4 + 20 is checked and hashed; a view repeats only after all its siblings, also after the fork."""
+    views = {("p", "Z"): 1, ("p", "F"): 5, ("q", "Z"): 12, ("q", "F"): 15}
+    frames = frames_with(views, depths=2)
+    triplets = pd.DataFrame({"parent_uuid": ["p", "q", "p", "q"], "depth_index": [0, 0, 1, 1]})
+    schedule = SiblingSchedule(triplets, frames, "order", "test")
+    record = schedule_record(schedule, frames, triplets.iloc[:0], 4, 0, SCHEDULES)
+    assert T.passes_of(SHARED, SCHEDULES[0]) == (0, 4) and T.passes_of("advanced", SCHEDULES[0]) == (4, 20)
+    assert list(record["streams"]) == [f"s0-p{j}" for j in range(24)]
+    assert record["streams"]["s0-p23"] == schedule.digest(0, 23) and len(set(record["streams"].values())) == 24
+    child, kind = frames["child_uuid"].to_numpy(), frames["kind"].to_numpy()
+    first = np.stack([schedule.shown(j)[:, 0] for j in range(24)])                    # (passes, triplets)
+    for i, parent in enumerate(triplets["parent_uuid"]):
+        for k in KINDS:
+            n, own = views[parent, k], [c for c in child[first[:, i]] if c.startswith(f"{parent}-{k}")]
+            assert len(own) == 12 and all(own[j] == own[j % n] for j in range(12)) and len(set(own)) == min(n, 12)
+    assert all(sorted(kind[p]) == ["F", "F", "Z", "Z"] for p in first)
+    plan = record["plans"]["4+20"]
+    # Two depths and three angles of 1, 5, 12 and 12 different views in twelve showings each. The two depths take the
+    # fifteen F views of the second parent in different orders and together show all of them.
+    assert plan["distinct_frames"] == 6 * (1 + 5 + 12 + 12) and plan["frames_shown"] == 24 * schedule.slots == 288
+    assert plan["repeats"] == 288 - 180 and plan["distinct_views"] == len(set(child[first.ravel()])) == 33
+    assert sum(int(k) * n for k, n in plan["times_shown"].items()) == 288
+    assert plan["further_updates_per_system"] == 60 and plan["updates"] == 3 * (4 + 4 * 20)
+    short = record["plans"]["4+4"]
+    assert short["distinct_frames"] == 6 * (1 + 4 + 4 + 4) and short["repeats"] == 96 - 78
 
 
 def test_the_stream_needs_both_views_and_every_scheduled_frame() -> None:
@@ -300,7 +328,7 @@ def test_every_system_learns_two_frames(s: Study, system: str) -> None:
 
 @pytest.fixture(scope="module")
 def fitted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Study, T.FitData, dict]:
-    """The shared fit of a seed and its four copies."""
+    """The shared fit and its four copies."""
     s = tiny_study(tmp_path_factory.mktemp("fits"))
     data = tiny_data(s)
     return s, data, {k: T.run_fit(s, k, 0, PLAN, data, "cpu") for k in (SHARED, *FITTED)}

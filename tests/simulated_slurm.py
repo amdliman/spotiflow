@@ -10,12 +10,13 @@ This is a simulation: it shows what our programs do with such answers, not that 
 
 .. code-block:: python
 
-    slurm = Simulation(tmp_path / "slurm", {"1": {"event": "deadline", "fit": ["ordinary", 1]}}, "cpu", 8)
+    slurm = Simulation(tmp_path / "slurm", {"1": {"event": "deadline", "fit": ["ordinary", 0]}}, "cpu", 8)
     slurm.launch("compare", environment)
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -111,10 +112,14 @@ exec "{sys.executable}" "{__file__}" python "$@\"""")
         cpus = sorted(os.sched_getaffinity(0))
         out = job["out"].replace("%x", job["name"]).replace("%j", str(job["id"]))
         with open(out, "a") as fh:
-            code = subprocess.Popen(["bash", *job["script"]], env=env, stdout=fh, stderr=subprocess.STDOUT,
-                                    stdin=subprocess.DEVNULL, start_new_session=True,
-                                    # A CPU job sizes its pool by its CPUs; a login node is not all ours.
-                                    preexec_fn=None if gpu else lambda: os.sched_setaffinity(0, cpus[:16])).wait()
+            script = subprocess.Popen(["bash", *job["script"]], env=env, stdout=fh, stderr=subprocess.STDOUT,
+                                      stdin=subprocess.DEVNULL, start_new_session=True,
+                                      # A CPU job sizes its pool by its CPUs; a login node is not all ours.
+                                      preexec_fn=None if gpu else lambda: os.sched_setaffinity(0, cpus[:16]))
+            code = script.wait()
+        # Slurm ends whatever a job leaves behind; the pool of a crashed job would otherwise keep its memory for good.
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(script.pid, signal.SIGKILL)
         jumped = self.root / f"jump-{session}"
         extra = float(jumped.read_text()) if gpu and jumped.is_file() else 0.0
         job |= {"state": "COMPLETED" if code == 0 else "FAILED", "code": code,

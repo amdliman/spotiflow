@@ -1,11 +1,12 @@
-# Which detector should we use for rotated CBED patterns? Brief: prompts/Rotated_Bragg_Detector_Study.md, revision 3.
+# Which detector should we use for rotated CBED patterns? Brief: prompts/Rotated_Bragg_Detector_Study.md, amended by
+# prompts/Rotated_Bragg_Revision_4_Single_Seed.md: one training seed and longer training of all four systems.
 #
 # Run 1 (`compare`) fits Spotiflow and three center detectors, all with the flow head of Spotiflow, on native zone (Z)
 # and free (F) simulations and compares them with the released FCU-Net on validation families. Run 2 (`confirm`) scores
 # the frozen systems once on historical test families. A8 rule, input window, network, targets, optimizer and brightness
 # rules come unchanged from configs/round7.yaml through its own chain; this file holds what the study adds or replaces.
 # Everything except `resources` is part of the identity of every result.
-experiment_id: sf-bragg-rotated-v2
+experiment_id: sf-bragg-rotated-r4-seed0      # also part of the random streams, see `random_streams` in protocol.json
 round7: configs/round7.yaml              # BRAGG_ROUND7_CONFIG overrides it (synthetic runs only)
 
 data:
@@ -26,8 +27,11 @@ systems:                                 # order of the report; also from simple
   fcunet: {name: FCU-Net (released)}
 
 training:
-  seeds: [0, 1]
-  schedules: [[4, 8], [4, 7], [4, 6], [4, 5], [4, 4], [2, 4], [2, 3]]       # shared + further passes, see `resources`
+  seeds: [0]                             # the only training seed; how much a new training run varies stays unknown
+  # Shared + further passes per system, in the order in which they are tried. Only the first that fits is run. The last
+  # two give limited evidence.
+  schedules: [[4, 20], [4, 19], [4, 18], [4, 17], [4, 16], [4, 15], [4, 14], [4, 13], [4, 12], [4, 11], [4, 10], [4, 9],
+              [4, 8], [4, 7], [4, 6], [4, 5], [4, 4], [2, 4], [2, 3]]
   gradient_every: 250                    # updates between measurements of the gradient norm of every loss term
 
 set:                                     # the decoder of configs/roundb.yaml; clock and random streams are ours

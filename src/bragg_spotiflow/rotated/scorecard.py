@@ -4,14 +4,14 @@ Every learned system has two lists of the same candidates: ``ordinary`` holds th
 the deployed ones, and ``ordinary-raw`` those before it. The cutoffs come from the refined list and are used for both.
 FCU-Net has one list. All nine are matched within 2, 1 and 0.5 px.
 
-Seeds are never pooled. The zone and the free view count equally, then the two seeds. The one FCU-Net result is paired
-with each learned seed. All systems, seeds, views and quantities share the same family resamples.
+Every system has one fitted model, and the zone and the free view count equally. All systems, views and quantities share
+the same family resamples, so an effect is one paired difference per resample.
 
 .. code-block:: python
 
     recipe = choose_recipe(s, recipe_rows(s, t, maxima, pool))
     record = score_result(s, "ordinary", 0, table, pool)["lists"]["ordinary-raw"]
-    draw_all(s, results, choices, workers); effects(load_all(s, results), CONTRASTS, seeds)
+    draw_all(s, results, cutoffs, targets, workers); effect_table({k: load_draws(s, k, 0) for k in systems}, CONTRASTS)
 """
 
 from __future__ import annotations
@@ -211,17 +211,17 @@ def score_list(s: Study, t: SplitTables, system: str, seed: int, table: pd.DataF
             "frames_without_detections": int((per_frame == 0).sum())}, events
 
 
-def rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed: int) -> list[dict[str, Any]]:
-    """Sites that a system finds and Spotiflow of the paired seed misses, and the reverse, at their real cutoffs.
+def rescue_rows(s: Study, t: SplitTables, system: str, seed: int) -> list[dict[str, Any]]:
+    """Sites that a system finds and Spotiflow misses, and the reverse, at their real cutoffs.
 
     ``spotiflow_candidate`` and ``own_candidate`` say whether the full list had any candidate within 2 px, so a
     missing candidate is separated from one that ranked too low.
 
     .. code-block:: python
 
-        rescue_rows(s, t, "ordinary", 0, 0)[0]
+        rescue_rows(s, t, "ordinary", 0)[0]
     """
-    own, base = (pd.read_parquet(paths(s, *k)["sites"]) for k in ((system, seed), (BASE, base_seed)))
+    own, base = (pd.read_parquet(paths(s, *k)["sites"]) for k in ((system, seed), (BASE, s.seed)))
     refs, frames = t.ctx.refs, t.ctx.frames
     seen = np.where(refs["visible"], "visible", np.where(refs["valid_C"], "at or below the cutoff", "undefined"))
     table = pd.DataFrame({
@@ -231,20 +231,20 @@ def rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed: int
         "both": own["found"] & base["found"], "neither": ~own["found"] & ~base["found"]})
     keys = ["view", "angle", "visibility", "spotiflow_candidate", "own_candidate"]
     out = table.groupby(keys, as_index=False).sum()
-    return out.assign(system=system, seed=int(seed), base_seed=int(base_seed)).to_dict("records")
+    return out.assign(system=system, seed=int(seed)).to_dict("records")
 
 
-def pair_rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed: int) -> list[dict[str, Any]]:
-    """Close pairs that a system resolves and Spotiflow of the paired seed does not, and the reverse, at their real
-    cutoffs, by separation, view and angle. Both errors must lie within the smaller of 2 px and half the separation.
+def pair_rescue_rows(s: Study, t: SplitTables, system: str, seed: int) -> list[dict[str, Any]]:
+    """Close pairs that a system resolves and Spotiflow does not, and the reverse, at their real cutoffs, by separation,
+    view and angle. Both errors must lie within the smaller of 2 px and half the separation.
 
     .. code-block:: python
 
-        pair_rescue_rows(s, t, "ordinary", 0, 0)[0]["rescues"]
+        pair_rescue_rows(s, t, "ordinary", 0)[0]["rescues"]
     """
     e, p = s.cfg["evaluation"], t.ctx.pairs
     own, base = (T.pair_found(t, pd.read_parquet(paths(s, *k)["sites"], columns=["distance"])["distance"].to_numpy(),
-                              float(e["match_px"])) for k in ((system, seed), (BASE, base_seed)))
+                              float(e["match_px"])) for k in ((system, seed), (BASE, s.seed)))
     d, frame, out = p["separation_px"].to_numpy(), p["frame"].to_numpy(), []
     for name, (low, high) in pair_groups(e["pair_edges_px"], e["pair_main_px"]).items():
         near = (d >= low) & (d < high)
@@ -252,7 +252,7 @@ def pair_rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed
             here = use[frame] & near
             out.append({"group": name, "scope": scope, "pairs": int(here.sum()), "both": int((here & own & base).sum()),
                         "rescues": int((here & own & ~base).sum()), "losses": int((here & ~own & base).sum()),
-                        "system": system, "seed": int(seed), "base_seed": int(base_seed)})
+                        "system": system, "seed": int(seed)})
     return out
 
 
@@ -262,7 +262,7 @@ def pair_rescue_rows(s: Study, t: SplitTables, system: str, seed: int, base_seed
 
 
 def family_rows(s: Study, n_families: int) -> np.ndarray:
-    """Family multiplicities: every family once, then the resamples that all systems, seeds and views share.
+    """Family multiplicities: every family once, then the resamples that all systems and views share.
 
     .. code-block:: python
 
@@ -343,25 +343,22 @@ def draw_all(s: Study, results: Sequence[tuple[str, int]], cutoffs: Mapping[str,
     return written
 
 
-def load_draws(s: Study, system: str, seeds: Sequence[int]) -> list[dict[str, np.ndarray]]:
-    """The saved resamples of a system, one mapping per learned seed; the one FCU-Net result is repeated.
+def load_draws(s: Study, system: str, seed: int) -> dict[str, np.ndarray]:
+    """The saved resamples of one list.
 
     The mean of both views is added under the scopes ``ZF`` and ``ZF_1`` to ``ZF_4``.
 
     .. code-block:: python
 
-        load_draws(s, "ordinary", [0, 1])[1]["all@50|ZF"][0]
+        load_draws(s, "ordinary", 0)["all@50|ZF"][0]
     """
-    out: list[dict[str, np.ndarray]] = []
-    for seed in seeds if system != FCUNET else [0]:
-        with np.load(paths(s, system, seed)["draws"]) as z:
-            own = {k: z[k] for k in z.files}
-        for scope, members in PAIRED.items():
-            for q in [k.split("|")[0] for k in own if k.endswith(f"|{members[0]}")]:
-                if all(f"{q}|{x}" in own for x in members):
-                    own[f"{q}|{scope}"] = np.mean([own[f"{q}|{x}"] for x in members], axis=0)
-        out.append(own)
-    return out if system != FCUNET else out * len(seeds)
+    with np.load(paths(s, system, seed)["draws"]) as z:
+        own = {k: z[k] for k in z.files}
+    for scope, members in PAIRED.items():
+        for q in [k.split("|")[0] for k in own if k.endswith(f"|{members[0]}")]:
+            if all(f"{q}|{x}" in own for x in members):
+                own[f"{q}|{scope}"] = np.mean([own[f"{q}|{x}"] for x in members], axis=0)
+    return own
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -369,20 +366,18 @@ def load_draws(s: Study, system: str, seeds: Sequence[int]) -> list[dict[str, np
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def seed_effects(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], new: str, reference: str, quantity: str
-                 ) -> list[np.ndarray]:
-    """``new - reference`` over the family rows, one array per seed.
+def difference(draws: Mapping[str, Mapping[str, np.ndarray]], new: str, reference: str, quantity: str) -> np.ndarray:
+    """``new - reference`` over the family rows.
 
     .. code-block:: python
 
-        seed_effects(draws, "ordinary", "spotiflow", "all@50|ZF")[0][0]
+        difference(draws, "ordinary", "spotiflow", "all@50|ZF")[0]
     """
-    return [a[quantity] - b[quantity] for a, b in zip(draws[new], draws[reference], strict=True)]
+    return draws[new][quantity] - draws[reference][quantity]
 
 
-def effect_table(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], contrasts: Sequence[tuple[str, str]]
-                 ) -> pd.DataFrame:
-    """Every paired effect with both seeds and its pointwise interval, one row per contrast, quantity and scope.
+def effect_table(draws: Mapping[str, Mapping[str, np.ndarray]], contrasts: Sequence[tuple[str, str]]) -> pd.DataFrame:
+    """Every paired effect with its pointwise interval, one row per contrast, quantity and scope.
 
     .. code-block:: python
 
@@ -390,15 +385,13 @@ def effect_table(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], contra
     """
     rows = []
     for new, reference in contrasts:
-        for key in draws[new][0]:
-            if key not in draws[reference][0]:
+        for key in draws[new]:
+            if key not in draws[reference]:
                 continue
             quantity, scope = key.split("|")
-            e = effect(seed_effects(draws, new, reference, key))
+            e = effect(difference(draws, new, reference, key))
             rows.append({"new": new, "reference": reference, "quantity": quantity, "scope": scope,
-                         "value_new": float(np.mean([d[key][0] for d in draws[new]])),
-                         "value_reference": float(np.mean([d[key][0] for d in draws[reference]])),
-                         **{f"effect_seed{k}": v for k, v in enumerate(e["seeds"])},
+                         "value_new": float(draws[new][key][0]), "value_reference": float(draws[reference][key][0]),
                          **{k: e[k] for k in ("delta", "low", "high", "valid", "draws")}})
     return pd.DataFrame(rows)
 
@@ -412,9 +405,9 @@ SCORECARD = {"recall": "all@50", "weak_recall": "weak@50", "visible_recall": "vi
              "count_ap": "ap", "strength_recall": "strength@50", "ir_ap": "irap", "bright_fp": "bright_fp@50"}
 
 
-def scorecard(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], latency: pd.DataFrame | None,
-              names: Mapping[str, str]) -> pd.DataFrame:
-    """One row per system: mean of both views and seeds, each seed, and milliseconds per frame with decoding.
+def scorecard(draws: Mapping[str, Mapping[str, np.ndarray]], latency: pd.DataFrame | None, names: Mapping[str, str]
+              ) -> pd.DataFrame:
+    """One row per system: the mean of both views, and milliseconds per frame with decoding.
 
     .. code-block:: python
 
@@ -425,11 +418,7 @@ def scorecard(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], latency: 
         if system not in draws:
             continue
         row: dict[str, Any] = {"system": system, "name": names[system]}
-        for column, quantity in SCORECARD.items():
-            seeds = [float(d[f"{quantity}|ZF"][0]) for d in draws[system]]
-            row[column] = float(np.mean(seeds))
-            if system != FCUNET:
-                row |= {f"{column}_seed{k}": v for k, v in enumerate(seeds)}
+        row |= {column: float(draws[system][f"{quantity}|ZF"][0]) for column, quantity in SCORECARD.items()}
         if latency is not None:
             own = latency[latency["system"] == system]
             for r in own.to_dict("records"):
@@ -438,7 +427,7 @@ def scorecard(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]], latency: 
     return pd.DataFrame(rows)
 
 
-def flow_card(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]]) -> pd.DataFrame:
+def flow_card(draws: Mapping[str, Mapping[str, np.ndarray]]) -> pd.DataFrame:
     """Every main value of each learned system before and after the flow, with the paired pointwise interval.
 
     .. code-block:: python
@@ -449,15 +438,14 @@ def flow_card(draws: Mapping[str, Sequence[Mapping[str, np.ndarray]]]) -> pd.Dat
     for system, raw in RAW.items():
         for name, quantity in FLOW_CARD.items() if system in draws else ():
             key = f"{quantity}|ZF"
-            e = effect(seed_effects(draws, system, raw, key))
-            rows.append({"system": system, "quantity": name, "raw": float(np.mean([d[key][0] for d in draws[raw]])),
-                         "refined": float(np.mean([d[key][0] for d in draws[system]])),
-                         **{f"effect_seed{k}": v for k, v in enumerate(e["seeds"])},
+            e = effect(difference(draws, system, raw, key))
+            rows.append({"system": system, "quantity": name, "raw": float(draws[raw][key][0]),
+                         "refined": float(draws[system][key][0]),
                          **{k: e[k] for k in ("delta", "low", "high", "valid", "draws")}})
     return pd.DataFrame(rows)
 
 
-__all__ = ["AT_RECALL", "FLOW_CARD", "SCORECARD", "choose_recipe", "draw_all", "draw_task", "effect_table",
-           "family_rows", "flow_card", "lists_of", "load_draws", "on_validation", "pair_rescue_rows", "paths",
-           "radius_name", "recipe_rows", "rescue_rows", "score_list", "score_result", "scorecard", "seed_effects",
+__all__ = ["AT_RECALL", "FLOW_CARD", "SCORECARD", "choose_recipe", "difference", "draw_all", "draw_task",
+           "effect_table", "family_rows", "flow_card", "lists_of", "load_draws", "on_validation", "pair_rescue_rows",
+           "paths", "radius_name", "recipe_rows", "rescue_rows", "score_list", "score_result", "scorecard",
            "validation_cutoffs"]

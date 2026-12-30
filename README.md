@@ -572,10 +572,11 @@ eval "$(python -m bragg_spotiflow.roundb make-smoke <empty folder> --config conf
 Results: `<runs>/<experiment_id>/report.md` and `decisions/<stage>.json`. Beside the decisions the report lists all groups of
 sites per view and angle with their numbers, at the threshold of the angle and at the one of the whole view.
 
-## Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-v2`)
+## Rotated study: can a DETR replace the Spotiflow heatmap? (`sf-bragg-rotated-r4-seed0`)
 
-Compares five systems on simulated zone (Z) and free (F) views only. Brief: `prompts/Rotated_Bragg_Detector_Study.md`, revision 3
-(revision 2, `sf-bragg-rotated-v1`, never ran). Settings: `configs/rotated.yaml`; code: `src/bragg_spotiflow/rotated/`.
+Compares five systems on simulated zone (Z) and free (F) views only. Brief: `prompts/Rotated_Bragg_Detector_Study.md`, amended by
+`prompts/Rotated_Bragg_Revision_4_Single_Seed.md` (one training seed, longer training). Revisions 2 and 3 (`sf-bragg-rotated-v1`, `-v2`) never
+ran. Settings: `configs/rotated.yaml`; code: `src/bragg_spotiflow/rotated/`.
 
 | System | Finds the center with | Final position |
 |---|---|---|
@@ -587,7 +588,7 @@ Compares five systems on simulated zone (Z) and free (F) views only. Brief: `pro
 
 | Run | What it does | Data | Jobs |
 |---|---|---|---|
-| `compare` (Run 1) | trains the four systems with two seeds, scores all five, freezes everything | 214 training parents, 37 validation families | CPU, GPU, CPU |
+| `compare` (Run 1) | trains the four systems once (seed 0, five fits), scores all five, freezes everything | 214 training parents, 37 validation families | CPU, GPU, CPU |
 | `confirm` (Run 2) | scores the frozen systems once; trains nothing | historical test families, closed until the PI gives the phrase | CPU, GPU, CPU |
 
 ```bash
@@ -602,27 +603,31 @@ bash slurm/launch_rotated.sh confirm --authorize "<confirmation.phrase of config
   the command inside `tmux`. One allocation lasts at most four hours there. If the training needs more, the same command
   opens the next GPU session by itself and goes on from the saved state. `GPU_QOS=shared CPU_QOS=regular` in front of the
   command submits an unattended chain with one GPU job instead.
-- **One design per seed.** All four trained systems of a seed share their first passes as a normal Spotiflow. Then the whole
-  state is copied. The center detectors lose only the heatmap head; they keep the U-Net, the angle input and the **flow head**.
+- **One shared start.** All four trained systems share their first passes as a normal Spotiflow. Then the whole state is copied.
+  The center detectors lose only the heatmap head; they keep the U-Net, the angle input and the **flow head**.
   All four then train independently on the same frames in the same order.
 - **Two positions from one prediction.** `rotated/predict.py` stores every candidate at its raw position `q` and at its
   refined position `rint(q) + offset`. Score, order and the 2 px suppression come from the raw list, so the pair shows what the flow
   does at inference. Decisions use the refined position. If the flow is unusable at a candidate, the raw position stays, with the reason.
 - **Common flow loss.** After the copy all four systems weight the flow loss by the target heatmap, `1 + 10·[Y >= 0.01]`. The native
   Spotiflow loss also weights it by the predicted heatmap, which a center detector does not have. The heatmap loss of `spotiflow` is unchanged.
-- **Schedule.** The GPU job first times throwaway models on training frames. It then takes the first of 4+8, 4+7, 4+6, 4+5, 4+4, 2+4 and
-  2+3 passes (shared + further) that fits the balance together with the projected Run 2, otherwise the first that completes
-  Run 1. If none fits, it stops before any fit (exit 76). A seed or a system is never dropped.
+- **Schedule.** The GPU job first times throwaway models on training frames. It then takes the first of 4+20, 4+19, …, 4+4,
+  2+4 and 2+3 passes (shared + further) that fits the balance together with the projected Run 2, otherwise the first that completes
+  Run 1. If none fits, it stops before any fit (exit 76). A system is never dropped, and the schedule never changes afterwards.
+- **One training run per system.** All intervals describe the choice of families for these fitted weights. How much an independent
+  training run would vary is unknown, and Run 2 cannot show it, because it scores the same weights. Both reports say so at the top.
+- **Learning curves.** The report of Run 1 shows recall on a fixed panel and the train loss after further passes 7 and 8 and the last one, with
+  the last two changes. They describe the training. The last scheduled weights are always the ones that count.
 - **Budget.** 8 GPU-hours in total on the ledger of Round B, `<runs>/sf-bragg-roundb-budget/`, for both runs and everything charged
   before. 300 s of them are never requested; launcher, job and `budget.py` take the usable credit from the same function
   (`usable_credit` in `rotated/plan.py`). `--gpu-hours` sets a smaller limit. A CPU step gets at most 60 minutes on one node.
 - **Resuming.** The same command continues. Finished units are skipped by their receipts; a finished run asks for no GPU time.
-  A changed configuration, data file or source is refused once results exist. Nothing of revision 2 is accepted.
+  A changed configuration, data file or source is refused once results exist. Nothing of an earlier revision is accepted.
 - **Only rotated views.** `rotated/guard.py` opens nothing but listed Z and F stacks of the open roles below the rotated
   archive. A list with one wrong row is refused as a whole. Every access is logged in `accounting/access/`.
-- **Main number.** Recall of all A8 sites at 50 counted false positives per frame, within 2 px. Z and F count equally, then
-  the seeds. A useful gain needs 2 points, both seeds above zero, a lower bound above zero and all guardrails. Everything is
-  also matched within 1 and 0.5 px. `dataPots` gives the strength of a site, `dataMeas` its brightness and visibility.
+- **Main number.** Recall of all A8 sites at 50 counted false positives per frame, within 2 px. Z and F count equally. A useful gain
+  needs 2 points, a lower bound above zero and all guardrails. Everything is also matched within 1 and 0.5 px. `dataPots` gives the strength
+  of a site, `dataMeas` its brightness and visibility.
 - **FCU-Net needs its input checks for a verdict.** The preparation repeats the Round 3 input and port checks on 36
   training frames. If one fails, comparisons with FCU-Net are reported as numbers with the decision `unresolved`; all other
   results stay as they are. `fcunet.probe_angles: [1, 2]` names the angles that decide whether maps profit from the frame's own
@@ -638,10 +643,11 @@ bash slurm/launch_rotated.sh confirm --authorize "<confirmation.phrase of config
   the use of FCU-Net, all derived again from the effects of Run 1. The launcher locks one of the two lists by cost alone, and
   only then opens the test families. The lock stays when the run is resumed. A changed manifest or permission is refused and
   never replaced.
-- **Fixed cutoffs.** Real operating thresholds come from the validation families of Run 1, one per deployed system, seed and view.
+- **Fixed cutoffs.** Real operating thresholds come from the validation families of Run 1, one per deployed system and view.
   The raw list and all matching radii use the same ones. Run 2 applies them and the FCU-Net recipe of Run 1; it cannot look for others.
 
-Results: `reports/sf-bragg-rotated-v2/report.md` with `tables/` and `figures/`; Run 2 in `reports/sf-bragg-rotated-v2-confirmation/`.
+Results: `reports/sf-bragg-rotated-r4-seed0/report.md` with `tables/` and `figures/`; Run 2 in
+`reports/sf-bragg-rotated-r4-seed0-confirmation/`.
 Checks before the launch: `reports/sf-bragg-rotated-preflight.md`.
 
 **Sources of the design.** Implemented are only the features named above; the center detectors predict points and no boxes.

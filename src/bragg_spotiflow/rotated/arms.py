@@ -1,4 +1,4 @@
-"""The four further-trained systems of a seed: one training step each, all from the same shared Spotiflow state.
+"""The four further-trained systems: one training step each, all from the same shared Spotiflow state.
 
 ``spotiflow`` keeps both heads and the training step of Round 7. The three center detectors are the Round B decoder on
 the whole trainable U-Net and the flow head of the shared fit. They differ from Round B in this flow head, in their
@@ -44,7 +44,7 @@ def start_centers(queries: int, names: Sequence[str], text: str, seed: int, draw
 
     .. code-block:: python
 
-        start_centers(2000, ["rotated_main/<child>/<sim>/t00"], "sf-bragg-rotated-v1", 0).shape
+        start_centers(2000, ["rotated_main/<child>/<sim>/t00"], "sf-bragg-rotated-r4-seed0", 0).shape
     """
     streams = [torch.Generator().manual_seed(stream_seed(text, seed, "start-centers", n, draw) % 2**63) for n in names]
     return torch.stack([torch.rand((queries, 2), generator=g) * D.LAST for g in streams])

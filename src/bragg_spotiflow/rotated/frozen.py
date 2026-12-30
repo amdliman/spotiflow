@@ -120,7 +120,7 @@ def freeze(s: Study) -> dict[str, Any]:
     Raises
     ------
     Blocked
-        If the fits of a seed did not share their start, or an existing manifest no longer fits its files. It is never
+        If the fits did not share their start, or an existing manifest no longer fits its files. It is never
         replaced here: whoever wants to freeze Run 1 again moves the old one away, which voids an authorization.
 
     .. code-block:: python

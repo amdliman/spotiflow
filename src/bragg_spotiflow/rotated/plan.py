@@ -36,7 +36,7 @@ def schedules(s: Study) -> list[Plan]:
 
     .. code-block:: python
 
-        schedules(s)        # [(4, 8), (4, 7), (4, 6), (4, 5), (4, 4), (2, 4), (2, 3)]
+        schedules(s)        # [(4, 20), (4, 19), ..., (4, 4), (2, 4), (2, 3)]
     """
     return [(int(a), int(b)) for a, b in s.cfg["training"]["schedules"]]
 
@@ -127,7 +127,7 @@ def uses_fcunet(s: Study) -> bool:
 def units(s: Study, plan: Plan, mode: str | None = None) -> list[dict[str, Any]]:
     """Every GPU unit of a run in its order, with the name of its receipt and its price in seconds.
 
-    The seeds follow each other, so a stop leaves whole paired comparisons.
+    The shared fit comes first and is counted once. Every system is predicted right after its fit.
 
     .. code-block:: python
 

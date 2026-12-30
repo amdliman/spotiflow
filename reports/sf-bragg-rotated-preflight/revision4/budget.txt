@@ -1,0 +1,17 @@
+All hours are estimates: the job measures its own prices and then chooses with this same code.
+left when the job chooses: 28800 - 2288 charged - 300 never requested - 122 setup - 300 timing = 25790 s
+Run 2, all systems, with margin and reserve in whole minutes: 780 s
+
+Run 1 after its timing. Needed: with margin, reserve and further sessions of 4 h. Both: needed + Run 2.
+prices of the three center detectors     rev. 3  chosen  further  updates  expected h  needed s  both s  left s  next longer  both s  sessions
+replay, scaled   0.32 / 0.30 / 0.34         4+8    4+17   17,034   72,144        5.56     24538   25318     472         4+18   26698  2, Run 2 covered
+assumed          0.35 / 0.35 / 0.40         4+7    4+15   15,030   64,128        5.52     24358   25138     652         4+16   26698  2, Run 2 covered
+replay as it is  0.46 / 0.43 / 0.49         4+5    4+12   12,024   52,104        5.41     23878   24658    1132         4+13   26518  2, Run 2 covered
+cautious replay  0.60 / 0.64 / 0.66         4+4     4+9    9,018   40,080        5.42     23938   24718    1072         4+10   27178  2, Run 2 covered
+much slower      0.75 / 0.75 / 0.80         2+3     4+7    7,014   32,064        5.06     22378   23158    2632          4+8   26098  2, Run 2 covered
+
+equal price for the three center detectors, 12 s per pass end:
+    from 0.150 s 4+20; from 0.280 s 4+19; from 0.300 s 4+18; from 0.320 s 4+17; from 0.340 s 4+16; from 0.360 s 4+15; from 0.390 s 4+14; from 0.420 s 4+13; from 0.460 s 4+12; from 0.500 s 4+11; from 0.550 s 4+10; from 0.610 s 4+9; from 0.680 s 4+8; from 0.770 s 4+7; from 0.890 s 4+6; from 1.050 s 4+5; from 1.270 s 4+4; from 1.590 s 2+4; from 1.610 s 2+3; from 2.170 s 2+3 (Run 2 not covered); from 2.240 s none
+
+equal price for the three center detectors, 30 s per pass end:
+    from 0.150 s 4+20; from 0.250 s 4+19; from 0.270 s 4+18; from 0.290 s 4+17; from 0.310 s 4+16; from 0.330 s 4+15; from 0.360 s 4+14; from 0.390 s 4+13; from 0.430 s 4+12; from 0.470 s 4+11; from 0.520 s 4+10; from 0.580 s 4+9; from 0.650 s 4+8; from 0.740 s 4+7; from 0.850 s 4+6; from 1.010 s 4+5; from 1.220 s 4+4; from 1.550 s 2+4; from 1.570 s 2+3; from 2.120 s 2+3 (Run 2 not covered); from 2.190 s none

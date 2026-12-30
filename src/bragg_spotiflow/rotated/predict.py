@@ -39,7 +39,7 @@ def load_arm(s: Study, system: str, seed: int, device: str) -> Arm:
 
     .. code-block:: python
 
-        load_arm(s, "ordinary", 1, "cuda").queries
+        load_arm(s, "ordinary", 0, "cuda").queries
     """
     state = load_state(s, system, seed)
     # Every weight is replaced at once, so the starting weights of the empty copy do not matter.

@@ -16,6 +16,7 @@ from round7_helpers import NOTHING, World, frames_table, sites_table, table_of
 from bragg_spotiflow.rotated import decide as D
 from bragg_spotiflow.rotated import evaluate as E
 from bragg_spotiflow.rotated import recount as RC
+from bragg_spotiflow.rotated import report as RP
 from bragg_spotiflow.rotated import scorecard as SC
 from bragg_spotiflow.rotated import tables as TB
 from bragg_spotiflow.rotated.positions import view
@@ -311,16 +312,23 @@ def draws(delta: float, low: float, high: float, n: int = 200) -> np.ndarray:
     return np.r_[delta, np.linspace(low, high, n)]
 
 
-def test_an_effect_averages_the_seeds_within_every_draw() -> None:
-    e = D.effect([np.array([0.03, 0.02, 0.04, np.nan]), np.array([0.01, 0.00, 0.02, 0.5])])
-    assert e["delta"] == pytest.approx(0.02) and e["seeds"] == [0.03, 0.01]
+def test_an_effect_is_one_paired_difference_and_the_recount_agrees() -> None:
+    e = D.effect(np.array([0.02, 0.01, 0.03, np.nan]))
+    assert e["delta"] == 0.02 and "seeds" not in e
     assert (e["valid"], e["draws"]) == (2, 3) and not D.usable(e, 0.99)
     assert D.reverse(e)["low"] == -e["high"]
+    # Known answer: the central 95% of 0, 0.001, ..., 0.1.
+    even = np.r_[0.03, np.random.default_rng(0).permutation(101) / 1000]
+    assert [D.effect(even)[k] for k in ("low", "high")] == pytest.approx([0.0025, 0.0975])
+    for x in (even, np.where(np.arange(102) % 9 == 4, np.nan, even)):
+        first, again = D.effect(x), RC.interval(x)
+        assert set(again) == {"delta", "low", "high", "valid", "draws"}
+        assert all(again[k] == pytest.approx(first[k], abs=1e-12) for k in again)
 
 
 def test_simultaneous_intervals_are_wider_and_agree_with_the_recount() -> None:
     rng = np.random.default_rng(0)
-    arrays = {k: [np.r_[0.02, 0.02 + rng.normal(0, sd, 2000)] for _ in range(2)]
+    arrays = {k: np.r_[0.02, 0.02 + rng.normal(0, sd, 2000)]
               for k, sd in (("a", 0.01), ("b", 0.02), ("c", 0.005))}
     out = D.simultaneous(arrays, 0.99)
     for e in out.values():
@@ -330,18 +338,22 @@ def test_simultaneous_intervals_are_wider_and_agree_with_the_recount() -> None:
 
 
 def test_simultaneous_intervals_of_identical_and_of_degenerate_pairs() -> None:
-    moving = [np.r_[0.02, 0.02 + np.random.default_rng(k).normal(0, 0.01, 500)] for k in range(2)]
-    out = D.simultaneous({"same": [np.zeros(501)] * 2, "stuck": [np.full(501, 0.03)] * 2, "moving": moving}, 0.99)
+    moving = np.r_[0.02, 0.02 + np.random.default_rng(0).normal(0, 0.01, 500)]
+    arrays = {"same": np.zeros(501), "stuck": np.full(501, 0.03), "moving": moving}
+    out = D.simultaneous(arrays, 0.99)
     assert out["same"]["low"] == out["same"]["high"] == 0.0 and out["same"]["identical"]
     assert out["stuck"]["degenerate"] and math.isnan(out["stuck"]["low"])
     alone = D.simultaneous({"moving": moving}, 0.99)["moving"]
-    assert alone["low"] == out["moving"]["low"]                   # neither changes the interval of the others
+    # Neither changes the interval of the others.
+    assert alone["low"] == pytest.approx(out["moving"]["low"], abs=1e-15)
+    again = RC.joint_intervals(list(arrays.values()))
+    assert np.allclose(again, [(e["low"], e["high"]) for e in out.values()], atol=1e-12, equal_nan=True)
 
 
 def test_each_guardrail_keeps_its_own_valid_draws_in_both_directions(s: Study) -> None:
-    full = [np.r_[0.03, 0.03 + np.random.default_rng(k).normal(0, 0.004, 200)] for k in range(2)]
-    holes = [np.where(np.arange(201) % 20 == 7, np.nan, v) for v in full]        # 5% of the draws have no value
-    good = D.effect([v * 0 + 0.001 for v in full])
+    full = np.r_[0.03, 0.03 + np.random.default_rng(0).normal(0, 0.004, 200)]
+    holes = np.where(np.arange(201) % 20 == 7, np.nan, full)                     # 5% of the draws have no value
+    good = D.effect(full * 0 + 0.001)
     v = D.verdict(D.effect(full), {"visible": D.effect(holes), "bright_ref": good, "bright_fp": good | {"delta": -0.1}},
                   RULES, 0.99)
     assert v["guards"]["visible"]["valid"] == 190 and v["guards"]["bright_ref"]["valid"] == 200
@@ -353,18 +365,18 @@ def test_each_guardrail_keeps_its_own_valid_draws_in_both_directions(s: Study) -
     assert RC.negated(D.effect(holes))["valid"] == 190
 
 
-def paired_draws(rng: np.random.Generator, lift: float = 0.0) -> list[dict[str, np.ndarray]]:
+def list_draws(rng: np.random.Generator, lift: float = 0.0) -> dict[str, np.ndarray]:
     keys = ("all@50", "visible@50", "bright_ref@50", "bright_fp@50", "weak@50", "strength@50", "irap",
             "bright_fp@recall")
-    return [{f"{k}|ZF": np.r_[0.4 + lift, 0.4 + lift + rng.normal(0, 0.01, 200)] for k in keys} for _ in range(2)]
+    return {f"{k}|ZF": np.r_[0.4 + lift, 0.4 + lift + rng.normal(0, 0.01, 200)] for k in keys}
 
 
 @pytest.mark.parametrize("mode", ["compare", "confirm"])
 def test_an_unusable_fcunet_changes_nothing_for_the_learned_systems(s: Study, mode: str) -> None:
     rng = np.random.default_rng(5)
-    draws = {k: paired_draws(rng, 0.02 * i) for i, k in enumerate(FITTED)}
+    draws = {k: list_draws(rng, 0.02 * i) for i, k in enumerate(FITTED)}
     alone = E.judge(s if mode == "compare" else s.confirmation, draws, [c for c in D.CONTRASTS if D.FCUNET not in c])
-    wild = [{k: np.where(np.arange(201) % 3 == 1, np.nan, v * 5) for k, v in d.items()} for d in paired_draws(rng)]
+    wild = {k: np.where(np.arange(201) % 3 == 1, np.nan, v * 5) for k, v in list_draws(rng).items()}
     beside = E.judge(s if mode == "compare" else s.confirmation, draws | {D.FCUNET: wild}, D.CONTRASTS, "wrong probes")
     assert all(beside[c] == v for c, v in alone.items())
     against = [v for c, v in beside.items() if D.FCUNET in c]
@@ -378,37 +390,44 @@ def test_an_unusable_fcunet_changes_nothing_for_the_learned_systems(s: Study, mo
 # ----------------------------------------------------------------------------------------------------------- decisions
 
 
-def judged(delta: float, low: float, high: float, seeds: Sequence[float] | None = None, visible: float = 0.0,
-           bright: float = 0.0, errors: float = -0.1) -> dict[str, Any]:
-    def one(d: float, lo: float, hi: float, each: Sequence[float]) -> dict[str, Any]:
-        return {"delta": d, "low": lo, "high": hi, "seeds": list(each), "valid": 200, "draws": 200}
+def judged(delta: float, low: float, high: float, visible: float = 0.0, bright: float = 0.0, errors: float = -0.1,
+           valid: int = 200) -> dict[str, Any]:
+    """The verdict of the study on these numbers; the recount must read the same word from them."""
+    def one(d: float, lo: float, hi: float) -> dict[str, Any]:
+        return {"delta": d, "low": lo, "high": hi, "valid": valid, "draws": 200}
 
-    guards = {"visible": one(visible, visible, visible + 0.01, [visible] * 2),
-              "bright_ref": one(bright, bright, bright + 0.01, [bright] * 2),
-              "bright_fp": one(errors, errors - 1, errors + 1, [errors] * 2)}
-    return D.verdict(one(delta, low, high, seeds or [delta, delta]), guards, RULES, 0.99)
+    guards = {"visible": one(visible, visible, visible + 0.01), "bright_ref": one(bright, bright, bright + 0.01),
+              "bright_fp": one(errors, errors - 1, errors + 1)}
+    out = D.verdict(one(delta, low, high), guards, RULES, 0.99)
+    assert RC.word(one(delta, low, high), *guards.values(), RULES) == out["verdict"]
+    return out
 
 
 @pytest.mark.parametrize(("case", "word"), [
     (judged(0.03, 0.01, 0.05), "useful gain"),
     (judged(0.02, 0.001, 0.05), "useful gain"),                              # exactly two points are enough
-    (judged(0.03, 0.01, 0.05, seeds=[0.07, -0.01]), "smaller gain"),          # one seed loses
+    (judged(math.nextafter(0.02, 0), 0.001, 0.05), "smaller gain"),          # and nothing below them
+    (judged(0.03, 0.0, 0.05), "uncertain"),                                  # the lower bound must lie above zero
     (judged(0.015, 0.005, 0.03), "smaller gain"),
     (judged(0.03, -0.001, 0.06), "uncertain"),
     (judged(0.0, -0.01, 0.015), "useful gain excluded"),
     (judged(-0.03, -0.05, -0.01), "worse"),
     (judged(0.03, 0.01, 0.05, visible=-0.011), "trade-off"),
+    (judged(0.03, 0.01, 0.05, visible=-0.01, bright=-0.01), "useful gain"),  # exactly one point may be lost
     (judged(0.03, 0.01, 0.05, bright=-0.02), "trade-off"),
     (judged(0.03, 0.01, 0.05, errors=0.001), "trade-off"),
     (judged(0.03, 0.01, 0.05, errors=0.0), "useful gain"),                    # no increase
     (judged(0.03, math.nan, 0.05), "unresolved"),
+    (judged(0.03, 0.01, 0.05, valid=197), "unresolved"),
+    (judged(0.03, 0.01, 0.05, valid=198), "useful gain"),
+    (judged(0.03, 0.01, 0.05, errors=math.nan), "unresolved"),
     (judged(0.03, 0.01, 0.05, visible=math.nan), "unresolved")])
 def test_every_word_of_the_rule(case: dict[str, Any], word: str) -> None:
     assert case["verdict"] == word and case["passed"] == (word == "useful gain")
 
 
 def test_too_few_valid_draws_leave_a_comparison_open() -> None:
-    e = D.effect([np.r_[0.03, np.full(98, 0.03), np.full(2, np.nan)]] * 2)
+    e = D.effect(np.r_[0.03, np.full(98, 0.03), np.full(2, np.nan)])
     assert D.verdict(e, {}, RULES, 0.99)["verdict"] == "unresolved"
 
 
@@ -466,11 +485,50 @@ def test_only_a_repeated_useful_gain_is_confirmed() -> None:
     assert [x["status"] for x in out] == ["confirmed", "unconfirmed", "no claim", "exploratory only"]
 
 
+# ----------------------------------------------------------------------------------------------------- learning curves
+
+
+def history(recall: Sequence[float], loss: Sequence[float], system: str = "ordinary") -> pd.DataFrame:
+    """Rows of ``history.csv`` after four shared passes: ``recall`` starts before the first further pass."""
+    return pd.DataFrame({"system": system, "seed": 0, "pass": np.arange(len(recall)) + 4, "val_all50": recall,
+                         "train_loss": [math.nan, *loss], "train_overflow": 0.0})
+
+
+@pytest.mark.parametrize(("end", "state"), [
+    ((0.40, 0.404, 0.406), "steady"), ((0.40, 0.404, 0.42), "still improving"),
+    ((0.40, 0.407, 0.414), "still improving"), ((0.42, 0.413, 0.406), "deteriorating"),
+    ((0.40, 0.42, 0.40), "unstable"), ((0.40, math.nan, 0.41), "undefined"),
+    ((0.38, 0.381, 0.38), "deteriorating")])                     # the last one lies far below further pass 8
+def test_the_learning_table_reads_the_end_of_a_fit(s: Study, end: Sequence[float], state: str) -> None:
+    recall = [0.2, 0.25, 0.3, 0.32, 0.34, 0.36, 0.38, 0.39, 0.40, 0.40, *end]             # 12 further passes
+    loss = [3.0 - 0.1 * k for k in range(12)]
+    shared = pd.DataFrame({"system": "shared", "seed": 0, "pass": range(5), "val_all50": 0.1, "train_loss": 9.0})
+    row, = RP.learning_summary(pd.concat([shared, history(recall, loss)])).to_dict("records")
+    assert (row["system"], row["further_passes"], row["state"]) == ("ordinary", 12, state)
+    assert (row["recall_pass7"], row["recall_pass8"]) == (0.39, 0.40)
+    assert row["recall_final"] == end[-1] and row["train_loss_final"] == pytest.approx(1.9)
+    assert row["train_loss_change_last"] == pytest.approx(-0.1) == pytest.approx(row["train_loss_change_before_last"])
+    flags = RP.warnings_of(s, history(recall, loss), {})
+    assert any("ordinary-s0 was" in x for x in flags) == (state in ("still improving", "deteriorating", "unstable"))
+    assert not any("train loss rose" in x for x in flags)
+
+
+def test_a_short_schedule_has_no_pass_seven_and_a_rising_loss_is_flagged(s: Study) -> None:
+    short = history([0.2, 0.3, 0.301, 0.302], [2.0, 2.1, 2.2])
+    row, = RP.learning_summary(short).to_dict("records")
+    assert math.isnan(row["recall_pass7"]) and math.isnan(row["recall_pass8"]) and row["state"] == "steady"
+    flag, = RP.warnings_of(s, short, {})
+    assert "train loss rose by 0.200 to 2.200" in flag
+    text = "\n".join(RP.learning_text(RP.learning_summary(short), 384, {"ordinary": "Ordinary DETR"}))
+    assert "Ordinary DETR | n/a | n/a | 30.2 | +0.1 / +0.1 | n/a | n/a | 2.200 | +0.100 / +0.100 | steady" in text
+    assert "only describes the training" in text and "no earlier checkpoint was selected" in text
+
+
 def test_a_raw_list_shares_the_proposals_and_the_cutoff_of_its_system(s: Study) -> None:
-    lists = SC.lists_of([("spotiflow", 0), ("advanced", 1), ("fcunet", 0)])
-    assert lists == [("spotiflow", 0), ("advanced", 1), ("fcunet", 0), ("spotiflow-raw", 0), ("advanced-raw", 1)]
-    own, raw = SC.paths(s, "advanced", 1), SC.paths(s, RAW["advanced"], 1)
+    lists = SC.lists_of([(k, 0) for k in (*FITTED, "fcunet")])
+    assert len(lists) == 9 and lists[4] == ("fcunet", 0) and lists[5:] == [(RAW[k], 0) for k in FITTED]
+    own, raw = SC.paths(s, "advanced", 0), SC.paths(s, RAW["advanced"], 0)
     assert own["proposals"] == raw["proposals"] and all(own[k] != raw[k] for k in own if k != "proposals")
     assert {k for k in own if k.startswith("events")} == {"events", "events_1px", "events_0.5px"}
-    cutoffs = {"advanced-s1": {"Z": 0.25, "F": 0.5}}
-    assert SC._cutoff(cutoffs, "advanced-raw", 1, "F") == RC.frozen_cutoff({"cutoffs": cutoffs}, "advanced-raw", 1, "F")
+    cutoffs = {"advanced-s0": {"Z": 0.25, "F": 0.5}}
+    assert SC._cutoff(cutoffs, "advanced-raw", 0, "F") == RC.frozen_cutoff({"cutoffs": cutoffs}, "advanced-raw", 0, "F")

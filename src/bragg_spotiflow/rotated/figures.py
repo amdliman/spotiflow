@@ -44,9 +44,8 @@ def recall_curves(path: Path, curves: pd.DataFrame, counts: pd.DataFrame, budget
         for line, (key, title) in zip(axes, (("all", "all sites"), ("weak", "weakest quarter")), strict=True):
             for ax, (view, text) in zip(line, VIEW.items(), strict=True):
                 for system, own in curves[curves["scope"] == view].groupby("system", sort=False):
-                    for k, (_, one) in enumerate(own.groupby("seed")):
-                        ax.plot(one["fp_per_frame"], 100 * one[key], color=COLOR[system], linestyle=LINE[system],
-                                linewidth=1.6, label=names[system] if k == 0 else None)
+                    ax.plot(own["fp_per_frame"], 100 * own[key], color=COLOR[system], linestyle=LINE[system],
+                            linewidth=1.6, label=names[system])
                     real = counts[(counts["system"] == system) & (counts["scope"] == view)]
                     found, sites = (real["tp"], real["sites"]) if key == "all" else (real["weak_found"],
                                                                                      real["weak_eligible"])
@@ -58,13 +57,13 @@ def recall_curves(path: Path, curves: pd.DataFrame, counts: pd.DataFrame, budget
             line[0].set_ylim(0, top_of(100 * curves[key]))
         for ax in axes[1]:
             ax.set_xlabel("counted false positives per frame")
-        legend_below(fig, axes[0, 0], "one line per seed; marker: real cutoff")
+        legend_below(fig, axes[0, 0], "marker: real cutoff")
         save(fig, path)
 
 
 def differences(path: Path, comparisons: Mapping[str, Mapping[str, Any]], rules: Mapping[str, float],
                 names: Mapping[str, str]) -> None:
-    """The primary difference of every comparison with its 95% interval and both seeds.
+    """The primary difference of every comparison with its 95% interval.
 
     .. code-block:: python
 
@@ -78,10 +77,8 @@ def differences(path: Path, comparisons: Mapping[str, Mapping[str, Any]], rules:
         for y, (_, v) in enumerate(rows):
             e = v["primary"]
             ax.plot([100 * e["low"], 100 * e["high"]], [y, y], color=COLOR["spotiflow"], linewidth=2, zorder=2)
-            ax.scatter([100 * x for x in e["seeds"]], [y] * len(e["seeds"]), marker="|", s=90, color=MUTED, zorder=3,
-                       label="each seed" if y == 0 else None)
             ax.scatter(100 * e["delta"], y, color=COLOR["spotiflow"], s=58, edgecolors="white", linewidths=1.2,
-                       zorder=4, label="mean of both seeds with 95% interval" if y == 0 else None)
+                       zorder=4, label="mean of both views with 95% interval" if y == 0 else None)
             ax.annotate(v["verdict"], (1.01, y), xycoords=("axes fraction", "data"), va="center", fontsize=8.5,
                         color=INK, annotation_clip=False)
         ax.set_yticks(range(len(rows)), [" minus ".join(names[x] for x in k.split(" - ")) for k, _ in rows])
@@ -124,30 +121,36 @@ def flow_effects(path: Path, card: pd.DataFrame, names: Mapping[str, str]) -> No
 
 
 def learning_curves(path: Path, table: pd.DataFrame, names: Mapping[str, str]) -> None:
-    """Recall on the small fixed validation panel after every pass. The third panel adds the raw positions (dotted) and,
-    for the center decoders, their first evaluation (thin).
+    """Recall on the small fixed validation panel after every pass, and the mean train loss of the pass. The third panel
+    adds the raw positions (dotted) and, for the center decoders, their first evaluation (thin). The losses of the
+    systems are different quantities, so each one is shown relative to its own first further pass.
 
     .. code-block:: python
 
         learning_curves(path, tables["learning"], names)
     """
     with plt.rc_context(STYLE):
-        fig, axes = plt.subplots(1, 3, figsize=(12.4, 4.0), sharey=True)
-        for ax, (key, title) in zip(axes, (("val_all50_Z", VIEW["Z"]), ("val_all50_F", VIEW["F"]),
-                                           ("val_all50", "both views, with raw and first evaluation")), strict=True):
-            for system, own in table[table["system"] != "shared"].groupby("system", sort=False):
-                for k, (_, one) in enumerate(own.groupby("seed")):
-                    ax.plot(one["pass"], 100 * one[key], color=COLOR[system], linestyle=LINE[system], linewidth=1.6,
-                            marker=MARK[system], markersize=4.5, label=names[system] if k == 0 else None)
-                    for extra, style in (("val_all50_raw", ":"), ("val_all50_step1", "-")):
-                        if key == "val_all50" and extra in one and one[extra].notna().any():
-                            ax.plot(one["pass"], 100 * one[extra], color=COLOR[system], linewidth=0.8, linestyle=style)
+        fig, axes = plt.subplots(2, 2, figsize=(12.4, 7.4), sharex=True)
+        curves = dict(list(table[table["system"] != "shared"].groupby("system", sort=False)))
+        for ax, (key, title) in zip(axes.flat, (("val_all50_Z", VIEW["Z"]), ("val_all50_F", VIEW["F"]),
+                                                ("val_all50", "both views, with raw and first evaluation"),
+                                                ("train_loss", "train loss")), strict=True):
+            for system, own in curves.items():
+                scale = own[key].dropna().iloc[0] if key == "train_loss" else 1.0
+                ax.plot(own["pass"], 100 * own[key] / scale, color=COLOR[system], linestyle=LINE[system], linewidth=1.6,
+                        marker=MARK[system], markersize=4.5, label=names[system])
+                for extra, style in (("val_all50_raw", ":"), ("val_all50_step1", "-")):
+                    if key == "val_all50" and extra in own and own[extra].notna().any():
+                        ax.plot(own["pass"], 100 * own[extra], color=COLOR[system], linewidth=0.8, linestyle=style)
             ax.set_title(title)
-            ax.set_xlabel("passes over the training frames")
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-        axes[0].set_ylabel("panel recall at 50 FP per frame (%)")
-        axes[0].set_ylim(0, top_of(100 * table[["val_all50_Z", "val_all50_F", "val_all50"]]))
-        legend_below(fig, axes[0], "one line per seed; dotted: before the flow; thin: first evaluation")
+            if key != "train_loss":
+                ax.set_ylim(0, top_of(100 * table[["val_all50_Z", "val_all50_F", "val_all50"]]))
+                ax.set_ylabel("panel recall at 50 FP per frame (%)")
+        axes[1, 1].set_ylabel("% of the first further pass")
+        for ax in axes[1]:
+            ax.set_xlabel("passes over the training frames, shared ones included")
+        legend_below(fig, axes[0, 0], "dotted: before the flow; thin: first evaluation")
         save(fig, path)
 
 
@@ -177,7 +180,7 @@ def by_angle(path: Path, points: pd.DataFrame, budget: float, names: Mapping[str
             ax.set_xlabel("view and semiangle (mrad)")
         axes[0].set_ylabel(f"recall at {budget:g} FP per frame (%)")
         axes[0].set_ylim(0, top_of(100 * use[use["group"].isin(groups)]["value"]))
-        legend_below(fig, axes[0], "one marker per seed")
+        legend_below(fig, axes[0])
         save(fig, path)
 
 

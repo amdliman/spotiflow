@@ -187,10 +187,10 @@ def measure(s: Study, data: T.FitData, device: str, pool: Executor | None, setup
     r, size, saved = s.cfg["resources"], int(s.v2["train"]["effective_batch"]), _rng_state()
     steps, warm, cuda = int(r["timed_updates"]), int(r["warmup_updates"]), device.startswith("cuda")
     every, per_group = int(s.cfg["training"]["gradient_every"]), size // int(s.v2["train"]["microbatch"])
-    order, worst = np.resize(data.schedule.positions(s.seeds[0], 0), size * (steps + warm)), crowded(s, data.part)
+    order, worst = np.resize(data.schedule.positions(s.seed, 0), size * (steps + warm)), crowded(s, data.part)
     names = data.part.frames["frame_id"].to_numpy(object)
     few = replace(data.part, frames=data.part.frames.iloc[:min(256, len(data.part.frames))])
-    random = A.make_arm(s, SHARED, s.seeds[0], 1, "cpu").model.state_dict()
+    random = A.make_arm(s, SHARED, s.seed, 1, "cpu").model.state_dict()
     chosen = training_panel(s, data.part)
     panel = T.Progress(s, device, pool, data.part, chosen, F.labels_at(data.part, chosen))
     scratch, table = s.layout.root / "timing.pt", s.layout.root / "timing.parquet"
@@ -200,7 +200,7 @@ def measure(s: Study, data: T.FitData, device: str, pool: Executor | None, setup
         "allowances": {"pass_end_factor": ALLOWANCE}}
 
     def fresh(system: str) -> T.Arm:
-        return A.make_arm(s, system, s.seeds[0], 1000, device, T.queries(s) if system in CENTERS else None,
+        return A.make_arm(s, system, s.seed, 1000, device, T.queries(s) if system in CENTERS else None,
                           None if system == SHARED else random, names)
 
     def groups(system: str, positions: np.ndarray) -> Iterator[list[Any]]:

@@ -7,7 +7,7 @@ decoder, and the pairs take no part in the assignment or in the inference.
 
 .. code-block:: python
 
-    pairs = draw_pairs(accepted, unresolved, valid, names, cfg, "sf-bragg-rotated-v1", seed=0, update=17)
+    pairs = draw_pairs(accepted, unresolved, valid, names, cfg, "sf-bragg-rotated-r4-seed0", seed=0, update=17)
     logit, center = decode_pairs(model, features, pairs["points"].to(device))
     auxiliary_loss(logit, center, pairs, cfg)["auxiliary"]
 """
@@ -90,7 +90,7 @@ def draw_pairs(accepted: Sequence[np.ndarray], unresolved: Sequence[np.ndarray],
 
     .. code-block:: python
 
-        draw_pairs(accepted, unresolved, valid, names, cfg, "sf-bragg-rotated-v1", 0, 17)["use"].sum()
+        draw_pairs(accepted, unresolved, valid, names, cfg, "sf-bragg-rotated-r4-seed0", 0, 17)["use"].sum()
     """
     count = int(cfg["sources"])
     size = len(names)

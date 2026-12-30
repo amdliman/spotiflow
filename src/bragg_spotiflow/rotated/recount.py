@@ -263,29 +263,31 @@ def _value_task(job: tuple[Path, Path, str, str, np.ndarray, float]) -> np.ndarr
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def interval(per_seed: Sequence[np.ndarray]) -> dict[str, Any]:
-    """Estimate, seeds and pointwise 95% interval of the seed mean.
+def interval(difference: np.ndarray) -> dict[str, Any]:
+    """Estimate and pointwise 95% interval of one paired difference.
 
     .. code-block:: python
 
-        interval([d0, d1])["low"]
+        interval(new - reference)["low"]
     """
-    # The shared routine expects one more row per omitted family, which this study does not use.
-    return R.summarize(per_seed, 0)
+    # The shared routine takes one array per training run, here a single one, and one more row per omitted family, which
+    # this study does not use.
+    e = R.summarize([difference], 0)
+    return {k: e[k] for k in ("delta", "low", "high", "valid", "draws")}
 
 
-def joint_intervals(per_contrast: Sequence[Sequence[np.ndarray]]) -> list[tuple[float, float]]:
+def joint_intervals(differences: Sequence[np.ndarray]) -> list[tuple[float, float]]:
     """Simultaneous 95% intervals from the largest standardized deviation in every draw.
 
     .. code-block:: python
 
-        joint_intervals([[d0, d1], [e0, e1]])[0]
+        joint_intervals([new - reference, other - reference])[0]
     """
-    mean = np.array([np.mean(x, axis=0) for x in per_contrast])
-    ok = np.flatnonzero(np.isfinite(mean[:, 1:]).all(axis=0)) + 1
-    spread = [float(np.sqrt(((row[ok] - row[ok].mean()) ** 2).sum() / (len(ok) - 1))) for row in mean]
+    table = np.array(differences)
+    ok = np.flatnonzero(np.isfinite(table[:, 1:]).all(axis=0)) + 1
+    spread = [float(np.sqrt(((row[ok] - row[ok].mean()) ** 2).sum() / (len(ok) - 1))) for row in table]
     largest = np.zeros(len(ok))
-    for row, sd in zip(mean, spread, strict=True):
+    for row, sd in zip(table, spread, strict=True):
         if sd > 1e-15:
             largest = np.maximum(largest, np.abs(row[ok] - row[0]) / sd)
     ordered = np.sort(largest)
@@ -293,29 +295,29 @@ def joint_intervals(per_contrast: Sequence[Sequence[np.ndarray]]) -> list[tuple[
     i = min(int(at), len(ordered) - 2)
     factor = ordered[i] + (at - i) * (ordered[i + 1] - ordered[i])
     out = []
-    for row, sd, seeds in zip(mean, spread, per_contrast, strict=True):
+    for row, sd in zip(table, spread, strict=True):
         flat = sd <= 1e-15
-        half = factor * sd if not flat else 0.0 if not np.nan_to_num(np.array(seeds)).any() else math.nan
+        half = factor * sd if not flat else 0.0 if not np.nan_to_num(row).any() else math.nan
         out.append((float(row[0] - half), float(row[0] + half)))
     return out
 
 
 def word(primary: Mapping[str, Any], visible: Mapping[str, Any], bright: Mapping[str, Any],
          errors: Mapping[str, Any], rules: Mapping[str, float]) -> str:
-    """The verdict that the declared rule gives.
+    """The verdict that the declared rule gives for one training run of each system: a gain of the declared size with a
+    lower bound above zero, and nothing lost beyond the limits.
 
     .. code-block:: python
 
         word(primary, visible, bright, errors, s.cfg["rules"])        # 'useful gain'
     """
     def sound(e: Mapping[str, Any]) -> bool:
-        return bool(np.isfinite([e["delta"], e["low"], e["high"], *e["seeds"]]).all()) \
-            and e["valid"] >= 0.99 * e["draws"]
+        return bool(np.isfinite([e["delta"], e["low"], e["high"]]).all()) and e["valid"] >= 0.99 * e["draws"]
 
     if not sound(primary):
         return "unresolved"
-    if primary["delta"] >= rules["gain"] and all(v > 0 for v in primary["seeds"]) and primary["low"] > 0:
-        rate_known = np.isfinite([errors["delta"], *errors["seeds"]]).all()
+    if primary["delta"] >= rules["gain"] and primary["low"] > 0:
+        rate_known = np.isfinite(errors["delta"])
         lost = [sound(g) and g["low"] < -rules["guard"] for g in (visible, bright)]
         if any(lost) or (rate_known and errors["delta"] > rules["bright_fp"]):
             return "trade-off"
@@ -332,10 +334,9 @@ def negated(e: Mapping[str, Any]) -> dict[str, Any]:
 
     .. code-block:: python
 
-        negated({"delta": 0.02, "low": 0.01, "high": 0.03, "seeds": [0.02], "valid": 9, "draws": 9})["high"]    # -0.01
+        negated({"delta": 0.02, "low": 0.01, "high": 0.03, "valid": 9, "draws": 9})["high"]        # -0.01
     """
-    return {"delta": -e["delta"], "low": -e["high"], "high": -e["low"], "seeds": [-x for x in e["seeds"]],
-            "valid": e["valid"], "draws": e["draws"]}
+    return {"delta": -e["delta"], "low": -e["high"], "high": -e["low"], "valid": e["valid"], "draws": e["draws"]}
 
 
 def choice(words: Mapping[str, str]) -> str:
@@ -392,8 +393,7 @@ def replay_run(s: Study, results: Sequence[tuple[str, int]], choices: Mapping[st
     rebuild = [("counts", root, *r, limits[fit_name(*r)], e["band"]) for r in results]
     rebuild += [("flow", root, *r, float(radius), limits[fit_name(*r)], close) for r in deployed if r[0] in FITTED
                 for radius in e["radii_px"]]
-    rebuild += [("rescues", root, *r, base, limits, edges, close) for r in deployed if r[0] != FITTED[0]
-                for base in ([r[1]] if r[0] in FITTED else s.seeds)]
+    rebuild += [("rescues", root, *r, limits, edges, close) for r in deployed if r[0] != FITTED[0]]
     shutil.rmtree(work, ignore_errors=True)
     try:
         with ProcessPoolExecutor(max(1, workers), mp_context=multiprocessing.get_context("spawn")) as pool:
@@ -526,8 +526,7 @@ def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, 
                 out.append(f"{name} {k}: another cutoff")
     if s.mode == "compare":
         for k in KINDS:
-            low = np.min([run["values"][fit_name("spotiflow", x), k, ""][0, 0] for x in s.seeds])
-            if differ(low, choices["targets"][k]):
+            if differ(run["values"][fit_name("spotiflow", s.seed), k, ""][0, 0], choices["targets"][k]):
                 out.append(f"another recall target for {k}")
     for k, again in run["tables"].items():
         out += RT.differences(k, again, pd.read_parquet(folder / f"{k}.parquet"), RT.KEYS[k])
@@ -536,28 +535,28 @@ def problems_of(s: Study, results: Sequence[tuple[str, int]], run: Mapping[str, 
     return out + decision_problems(s, dict(results), run, decisions)
 
 
-def paired(run: Mapping[str, Any], seeds: Sequence[int], new: str, reference: str, quantity: str,
-           views: Sequence[str] = KINDS) -> list[np.ndarray]:
-    """``new - reference`` over the bootstrap rows, one array per seed; the views count equally.
+def paired(run: Mapping[str, Any], seed: int, new: str, reference: str, quantity: str, views: Sequence[str] = KINDS
+           ) -> np.ndarray:
+    """``new - reference`` over the bootstrap rows; the views count equally.
 
     .. code-block:: python
 
-        paired(run, [0, 1], "ordinary", "spotiflow", "all@50")[0][0]
+        paired(run, 0, "ordinary", "spotiflow", "all@50")[0]
     """
-    a, b = ([values_of(run, x, k, quantity, views) for k in seeds] for x in (new, reference))
-    return [x - y for x, y in zip(a, b, strict=True)]
+    a, b = (values_of(run, x, seed, quantity, views) for x in (new, reference))
+    return a - b
 
 
 def values_of(run: Mapping[str, Any], system: str, seed: int, quantity: str, views: Sequence[str] = KINDS
               ) -> np.ndarray:
-    """A recounted quantity over the bootstrap rows, averaged over views; FCU-Net has only one seed.
+    """A recounted quantity over the bootstrap rows, averaged over views.
 
     .. code-block:: python
 
-        values_of(run, "fcunet", 1, "all@50")[0]
+        values_of(run, "fcunet", 0, "all@50")[0]
     """
     end, i = COLUMN[quantity]
-    name = fit_name(system, seed if system != "fcunet" else 0)
+    name = fit_name(system, seed)
     return np.mean([run["values"][name, k, end][:, i] for k in views], axis=0)
 
 
@@ -571,12 +570,11 @@ def summary_problems(s: Study, results: Sequence[tuple[str, int]], run: Mapping[
 
         summary_problems(s, lists, run)        # []
     """
-    folder, systems, out = s.layout.scored, list(dict.fromkeys(k for k, _ in results)), []
+    folder, systems, out, seed = s.layout.scored, list(dict.fromkeys(k for k, _ in results)), [], s.seed
     counts = run["tables"]["counts"].set_index(["system", "seed", "scope"])
 
-    def point(system: str, seed: int, name: str) -> float:
-        """The value of a summary column in one seed, both views averaged."""
-        seed = seed if system != "fcunet" else 0
+    def point(system: str, name: str) -> float:
+        """The value of a summary column, both views averaged."""
         if name in AREA:
             return float(np.mean([run["single"][fit_name(system, seed), k]["areas"][0][AREA[name]] for k in KINDS]))
         if name in AT_CUTOFF:
@@ -594,24 +592,15 @@ def summary_problems(s: Study, results: Sequence[tuple[str, int]], run: Mapping[
              "strength_recall", "ir_ap", "bright_fp")
     for system in (*FITTED, "fcunet"):
         if system in systems:
-            each = {k: [point(system, seed, k) for seed in s.seeds] for k in shown}
-            rows.append({"system": system} | {k: float(np.mean(v)) for k, v in each.items()} | {
-                f"{k}_seed{i}": x if system != "fcunet" else math.nan for k, v in each.items()
-                for i, x in enumerate(v)})
+            rows.append({"system": system} | {k: point(system, k) for k in shown})
     check("scorecard", rows, saved, ["system"])
-
-    def described(e: Mapping[str, Any]) -> dict[str, Any]:
-        return {**{f"effect_seed{i}": v for i, v in enumerate(e["seeds"])},
-                **{k: e[k] for k in ("delta", "low", "high", "valid", "draws")}}
 
     saved, rows, few = pd.read_parquet(folder / "flow_scorecard.parquet"), [], []
     for system in (k for k in FITTED if k in systems):
         for name in saved.loc[saved["system"] == system, "quantity"]:
-            both = {side: [point(x, seed, name) for seed in s.seeds]
-                    for side, x in (("raw", RAW[system]), ("refined", system))}
-            row = {"system": system, "quantity": name} | {k: float(np.mean(v)) for k, v in both.items()}
+            row = {"system": system, "quantity": name, "raw": point(RAW[system], name), "refined": point(system, name)}
             if name in CARD:
-                rows.append(row | described(interval(paired(run, s.seeds, system, RAW[system], CARD[name]))))
+                rows.append(row | interval(paired(run, seed, system, RAW[system], CARD[name])))
             else:
                 few.append(row | {"delta": row["refined"] - row["raw"]})
     wanted = {(k, q) for k in FITTED if k in systems for q in (
@@ -635,22 +624,22 @@ def summary_problems(s: Study, results: Sequence[tuple[str, int]], run: Mapping[
             # Without a recall target no value at equal recall exists in that view, nor in the mean.
             targeted = all(np.isfinite(run["targets"][k]) for k in views)
             for q in COLUMN if targeted else defined:
-                value = [float(np.mean([values_of(run, x, seed, q, views)[0] for seed in s.seeds])) for x in pair]
+                value = [float(values_of(run, x, seed, q, views)[0]) for x in pair]
                 rows.append({"new": pair[0], "reference": pair[1], "quantity": q, "scope": scope,
                              "value_new": value[0], "value_reference": value[1],
-                             **described(interval(paired(run, s.seeds, *pair, q, views)))})
+                             **interval(paired(run, seed, *pair, q, views))})
     check("effects", rows, saved[known], ["new", "reference", "quantity", "scope"])
 
     saved, rows = pd.read_parquet(folder / "points.parquet"), []
     names = [q.split("@")[0] for q in QUANTITIES if q.endswith("@50")] + ["pair_primary"]
     saved = saved[(saved["point"] == "50") & saved["scope"].isin(KINDS) & saved["group"].isin(names)]
-    for system, seed in results:
+    for system, own in results:
         for k in KINDS:
             for q, (end, i) in COLUMN.items():
                 if q.startswith("bright_fp@recall"):
                     continue
-                value = float(run["values"][fit_name(system, seed), k, end][0, i])
-                rows.append({"system": system, "seed": int(seed), "scope": k, "radius_px": RADII[end], "point": "50",
+                value = float(run["values"][fit_name(system, own), k, end][0, i])
+                rows.append({"system": system, "seed": int(own), "scope": k, "radius_px": RADII[end], "point": "50",
                              "group": q.split("@")[0], "value": value, "supported": bool(np.isfinite(value))})
     saved = saved[(saved["radius_px"] == 2.0) | saved["group"].isin(["all", "weak", "pair_primary"])]
     check("points", rows, saved, ["system", "seed", "scope", "radius_px", "group"])
@@ -682,15 +671,15 @@ def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, An
             contrasts.append(text)
         else:
             words[text] = "unresolved"
-    primary = {c: interval(paired(run, s.seeds, *c.split(" - "), "all@50")) for c in contrasts}
+    primary = {c: interval(paired(run, s.seed, *c.split(" - "), "all@50")) for c in contrasts}
     sound = [c for c in contrasts if contract or "fcunet" not in c]
     if s.mode == "confirm" and sound:
-        arrays = [paired(run, s.seeds, *c.split(" - "), "all@50") for c in sound]
-        both = int(np.isfinite(np.array([np.mean(a, axis=0)[1:] for a in arrays])).all(axis=0).sum())
+        arrays = [paired(run, s.seed, *c.split(" - "), "all@50") for c in sound]
+        both = int(np.isfinite(np.array(arrays)[:, 1:]).all(axis=0).sum())
         for c, (low, high) in zip(sound, joint_intervals(arrays), strict=True):
             primary[c] |= {"low": low, "high": high, "valid": both}
     for c in contrasts:
-        guards = {g: interval(paired(run, s.seeds, *c.split(" - "), f"{g}@50"))
+        guards = {g: interval(paired(run, s.seed, *c.split(" - "), f"{g}@50"))
                   for g in ("visible", "bright_ref", "bright_fp")}
         words[c] = word(primary[c], *guards.values(), s.cfg["rules"]) if c in sound else "unresolved"
         published = decisions["comparisons"][c]
@@ -703,8 +692,8 @@ def decision_problems(s: Study, systems: Mapping[str, int], run: Mapping[str, An
     for system, shown in decisions["flow"].items():
         for q, old in shown.items():
             if q in COLUMN:
-                compare(f"{system} after - before the flow, {q}", interval(
-                    paired(run, s.seeds, system, RAW[system], q)), old)
+                compare(f"{system} after - before the flow, {q}",
+                        interval(paired(run, s.seed, system, RAW[system], q)), old)
     out += [f"{c}: {w} instead of {decisions['comparisons'][c]['verdict']}" for c, w in words.items()
             if w != decisions["comparisons"][c]["verdict"]]
     if s.mode == "compare" and choice(words) != decisions["selected"]:

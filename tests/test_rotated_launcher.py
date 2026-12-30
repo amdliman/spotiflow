@@ -26,14 +26,17 @@ from bragg_spotiflow.rotated.settings import (
     CENTERS,
     CODE,
     FITTED,
+    SCHEDULES,
     SHARED,
     Study,
     check_config,
     gpu_limit,
     load_study,
     receipt,
+    science_sha256,
     write_receipt,
 )
+from bragg_spotiflow.rotated.training import load_state
 from bragg_spotiflow.round7.launch import Refused
 from bragg_spotiflow.roundb import budget as B
 from bragg_spotiflow.roundb.launch import call
@@ -89,19 +92,21 @@ def run(s: Study, **more: Any) -> list[str]:
 
 def test_the_work_of_every_schedule(s: Study) -> None:
     updates = {plan: sum(u.get("updates", 0) for u in P.units(s, plan)) for plan in P.schedules(s)}
-    assert list(updates) == [(4, 8), (4, 7), (4, 6), (4, 5), (4, 4), (2, 4), (2, 3)]          # the order of preference
-    assert list(updates.values()) == [72144, 64128, 56112, 48096, 40080, 36072, 28056]
-    assert [P.limited(s, x) for x in updates] == [False] * 5 + [True] * 2
-    names = [u["unit"] for u in P.units(s, (2, 3))]
-    assert names[0] == "fcunet-maps" and names[-1] == "latency" and len(names) == 1 + 2 * 9 + 1
-    # Whole paired comparisons first: everything of seed 0 comes before seed 1.
-    assert max(i for i, n in enumerate(names) if n.endswith("s0")) < min(i for i, n in enumerate(names)
-                                                                       if n.endswith("s1"))
+    # The order of preference: four shared passes with 20, 19, ..., 4 further ones, then the two fallbacks.
+    assert list(updates) == [*((4, b) for b in range(20, 3, -1)), (2, 4), (2, 3)] == list(SCHEDULES)
+    assert all(n == 1002 * (a + 4 * b) for (a, b), n in updates.items())        # the shared fit counts once
+    assert [updates[4, b] for b in (17, 15, 12)] == [72144, 64128, 52104]
+    assert [P.limited(s, x) for x in updates] == [False] * 17 + [True] * 2
+    names = [u["unit"] for u in P.units(s, (4, 17))]
+    assert names == ["fcunet-maps", "fit-shared-s0", *(f"{x}-{k}-s0" for k in FITTED for x in ("fit", "proposals")),
+                     "latency"]
+    assert [u["unit"] for u in P.units(s, (0, 0), "confirm")] == ["fcunet-maps", *(f"proposals-{k}-s0" for k in FITTED)]
 
 
 @pytest.mark.parametrize(("center", "plan", "later"), [
-    (0.25, [4, 8], True), (0.37, [4, 7], True), (0.42, [4, 6], True), (0.52, [4, 5], True), (0.65, [4, 4], True),
-    (0.745, [2, 4], True), (0.90, [2, 3], True), (1.05, [2, 3], False), (1.20, None, False)])
+    (0.20, [4, 20], True), (0.33, [4, 17], True), (0.36, [4, 15], True), (0.64, [4, 9], True), (0.85, [4, 7], True),
+    (1.20, [4, 5], True), (1.40, [4, 4], True), (1.604, [2, 4], True), (1.90, [2, 3], True), (2.20, [2, 3], False),
+    (2.40, None, False)])
 def test_the_schedule_follows_from_time_alone(s: Study, center: float, plan: list[int] | None, later: bool) -> None:
     measured(s, center)
     credit = CAP - USED - 300 - 270                                   # setup and timing have passed
@@ -120,18 +125,19 @@ def test_the_schedule_follows_from_time_alone(s: Study, center: float, plan: lis
 
 
 def test_a_shorter_allocation_costs_a_session_but_does_not_choose_the_schedule(s: Study) -> None:
-    measured(s, 0.33)
+    measured(s, 0.345)
     credit, wall = CAP - USED - 570, 14400 - 270 - 122
     one, more = P.choose_schedule(s, credit), P.choose_schedule(s, credit, wall)
-    assert one["plan"] == more["plan"] == [4, 8] and (one["sessions"], more["sessions"]) == (1, 2)
+    assert one["plan"] == more["plan"] == [4, 16] and (one["sessions"], more["sessions"]) == (1, 2)
     # The second session pays its setup and its exit reserve from the same credit and is requested in whole minutes.
-    rest = one["schedules"][0]["needed"] - wall + 122 + 180
-    assert more["schedules"][0]["needed"] == wall + P.whole_minutes(rest) and P.whole_minutes(rest) % 60 == 0
+    at = list(SCHEDULES).index((4, 16))
+    rest = one["schedules"][at]["needed"] - wall + 122 + 180
+    assert more["schedules"][at]["needed"] == wall + P.whole_minutes(rest) and P.whole_minutes(rest) % 60 == 0
     usable = 14400 - 122 - 180
     assert [P.further_sessions(s, wall + x, wall) for x in (0, 1, usable, usable + 1)] == [0, 1, 1, 2]
     # Exactly at the edge of the credit the setup of the second session decides.
-    edge = one["schedules"][0]["needed"] + one["confirmation_seconds"] + 100
-    assert P.choose_schedule(s, edge)["plan"] == [4, 8] and P.choose_schedule(s, edge, wall)["plan"] == [4, 7]
+    edge = one["schedules"][at]["needed"] + one["confirmation_seconds"] + 100
+    assert P.choose_schedule(s, edge)["plan"] == [4, 16] and P.choose_schedule(s, edge, wall)["plan"] == [4, 15]
 
 
 @pytest.mark.parametrize("value", [0, -1, math.nan, math.inf, 8.01, "9"])
@@ -157,11 +163,35 @@ def test_finished_units_and_saved_updates_are_not_paid_twice(s: Study) -> None:
     (("confirmation", "role"), "withheld", "historical test role"),
     (("resources", "gpu_hours_ceiling"), 8.5, "8 GPU-hours|at most 8"),
     (("resources", "cpu_walltime"), "01:30:00", "60 min"),
-    (("evaluation", "bootstrap"), {"draws": 500, "seed": 0}, "2,000 resamples")])
+    (("evaluation", "bootstrap"), {"draws": 500, "seed": 0}, "2,000 resamples"),
+    (("training", "seeds"), [0, 1], "one training seed, 0"), (("training", "seeds"), [1], "one training seed, 0"),
+    (("training", "seeds"), [], "one training seed, 0"),
+    (("training", "schedules"), [[4, 8], [4, 7]], "schedules and their order"),
+    (("training", "schedules"), [list(x) for x in reversed(SCHEDULES)], "schedules and their order")])
 def test_a_configuration_against_the_brief_is_refused(s: Study, path: tuple[str, str], value: Any, match: str) -> None:
     cfg = s.cfg | {path[0]: s.cfg[path[0]] | {path[1]: value}}
     with pytest.raises(ValueError, match=match):
         check_config(cfg)
+
+
+def test_nothing_of_an_earlier_version_is_accepted(s: Study) -> None:
+    """Receipts, fits and choices of the two-seed study in the folder of this one count as missing."""
+    old = replace(s, cfg=s.cfg | {"experiment_id": "sf-bragg-rotated-v2", "training": s.cfg["training"] | {
+        "seeds": [0, 1], "schedules": [[4, 8], [4, 7]]}})
+    names = ["timing", "plan", "choices", "report", *(u["unit"] for u in P.units(old, (4, 8)))]
+    assert "fit-advanced-s1" in names
+    for name in names:
+        write_receipt(old, name, "training", [], {"plan": [4, 8]})
+    assert all(receipt(old, name) for name in names) and not any(receipt(s, name) for name in names)
+    assert P.chosen_plan(old) == (4, 8) and P.chosen_plan(s) is None and P.prices(s)["source"] == "assumed"
+    # A new name alone is enough: it also changes every random stream.
+    renamed = replace(s, cfg=s.cfg | {"experiment_id": "sf-bragg-rotated-v2"})
+    write_receipt(renamed, "plan", "schedule", [], {"plan": [4, 8]})
+    assert P.chosen_plan(s) is None
+    write_json(s.layout.fit_dir("shared", 0) / "done.json", {
+        "status": "complete", "science_sha256": science_sha256(renamed), "checkpoint": {"path": "x", "sha256": "x"}})
+    with pytest.raises(RuntimeError, match="no complete fit of this configuration"):
+        load_state(s, "shared", 0)
 
 
 # ------------------------------------------------------------------------------------------------------------- Run 1
@@ -363,7 +393,7 @@ def test_run_2_takes_all_systems_if_they_fit_and_asks_only_for_its_need(frozen_r
 
 def test_a_small_balance_locks_the_minimum(frozen_run: Study, slurm: Slurm) -> None:  # noqa: F811
     full = P.forecast(frozen_run, (0, 0))["with_margin"]
-    ledger(frozen_run, slurm, CAP - 300 - full + 120)
+    ledger(frozen_run, slurm, CAP - 300 - full + 60)
     run(frozen_run, phrase=PHRASE)
     assert G.authorized(frozen_run)["locked"]["systems"] == ["spotiflow", "ordinary"]
     name = re.search(r"-J (sfbb-gpu-\S+)", slurm.sent()[1])[1]
@@ -423,8 +453,8 @@ def test_a_resumed_confirmation_keeps_its_lock_and_pays_only_what_is_left(frozen
     run(frozen_run, phrase=PHRASE)
     first = G.authorized(frozen_run)
     assert first["locked"]["kind"] == "full"
-    # One seed is done, and other charges have left less than a full confirmation would need now.
-    complete(frozen_run, ["fcunet-maps", *(f"proposals-{k}-s0" for k in FITTED)])
+    # Two lists are done, and other charges have left less than a full confirmation would need now.
+    complete(frozen_run, ["fcunet-maps", "proposals-spotiflow-s0"])
     left = P.forecast(frozen_run, (0, 0))["expected"] + 180
     name = re.search(r"-J (sfbb-gpu-\S+)", slurm.sent()[1])[1]
     slurm.set("accounts", slurm.finish("77", "sfbb-gpu-0badcafe", "COMPLETED", int(CAP - 300 - left - 160)) + "|0",

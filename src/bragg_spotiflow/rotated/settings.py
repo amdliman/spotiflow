@@ -8,7 +8,7 @@ families, in an output tree of its own).
 .. code-block:: python
 
     s = load_study()
-    s.layout.root.name, sorted(s.r7["data"]["roots"])        # ('sf-bragg-rotated-v2', ['rotated_main'])
+    s.layout.root.name, sorted(s.r7["data"]["roots"])        # ('sf-bragg-rotated-r4-seed0', ['rotated_main'])
 """
 
 from __future__ import annotations
@@ -41,6 +41,13 @@ SHARED = "shared"                                      # the rotated-only Spotif
 RAW = {k: f"{k}-raw" for k in FITTED}                  # name of the same list before the flow moves its positions
 GPU_HOURS = 8.0                                        # cumulative limit of this study on the ledger of Round B
 CPU_MINUTES = 60                                       # largest request for one CPU stage
+SEED = 0                                               # the one training seed of the whole comparison
+SCHEDULES = (*((4, further) for further in range(20, 3, -1)), (2, 4), (2, 3))     # (shared, further) passes, in order
+# What the intervals mean with one training run per system. Both reports and the records of both runs say it.
+ONE_SEED = ("Every system was trained once, with seed 0. All intervals describe the choice of material families for "
+            "these fitted weights. How much the results vary between independent training runs is unknown.")
+SAME_WEIGHTS = ("Run 2 scores the same frozen weights on other families. It cannot show whether another training seed "
+                "would give the same result.")
 
 _CENSUS = ("rotated/settings.py", "rotated/guard.py", "rotated/census.py", "round7/census.py", "round7/guard.py",
            "data.py")
@@ -120,6 +127,12 @@ class Study(Settings):
         return [int(k) for k in self.cfg["training"]["seeds"]]
 
     @property
+    def seed(self) -> int:
+        """The one training seed; :func:`check_config` refuses any other number of seeds."""
+        seed, = self.seeds
+        return seed
+
+    @property
     def roles(self) -> tuple[str, ...]:
         return tuple(self.r7["census"]["open_roles"])
 
@@ -187,7 +200,7 @@ def check_config(cfg: Mapping[str, Any]) -> None:
     ------
     ValueError
         For another kind of view, a reserved role in the confirmation, a higher GPU or CPU limit, other matching radii,
-        other angles in the probe decision or another clock length.
+        other angles in the probe decision, another clock length, another training seed or other schedules.
 
     .. code-block:: python
 
@@ -203,6 +216,9 @@ def check_config(cfg: Mapping[str, Any]) -> None:
         "the probe decision uses 1 and 2 mrad": [int(a) for a in cfg["fcunet"]["probe_angles"]] != [1, 2],
         "one time per decoder evaluation": len(cfg["set"]["diffusion"]["times"]) != int(cfg["set"]["evaluations"]),
         "systems and their order are fixed": tuple(cfg["systems"]) != (*FITTED, "fcunet"),
+        f"the study has one training seed, {SEED}": list(cfg["training"]["seeds"]) != [SEED],
+        "the schedules and their order are fixed": not cfg.get("smoke") and SCHEDULES != tuple(
+            tuple(p) for p in cfg["training"]["schedules"]),
         "at least 2,000 resamples": not cfg.get("smoke") and int(cfg["evaluation"]["bootstrap"]["draws"]) < 2000}
     wrong = [text for text, bad in problems.items() if bad]
     if wrong:
@@ -341,6 +357,7 @@ def finished(s: Study, name: str, *, hashes: bool = False) -> dict[str, Any]:
     return rec
 
 
-__all__ = ["ARCHIVE", "CENTERS", "CODE", "CPU_MINUTES", "DEFAULT", "FITTED", "GPU_HOURS", "KINDS", "MODES", "RAW",
-           "SHARED", "RotatedLayout", "Study", "check_config", "code_digest", "finished", "gpu_limit", "load_study",
-           "minutes", "receipt", "science_sha256", "utc", "write_receipt"]
+__all__ = ["ARCHIVE", "CENTERS", "CODE", "CPU_MINUTES", "DEFAULT", "FITTED", "GPU_HOURS", "KINDS", "MODES", "ONE_SEED",
+           "RAW", "SAME_WEIGHTS", "SCHEDULES", "SEED", "SHARED", "RotatedLayout", "Study", "check_config",
+           "code_digest", "finished", "gpu_limit", "load_study", "minutes", "receipt", "science_sha256", "utc",
+           "write_receipt"]

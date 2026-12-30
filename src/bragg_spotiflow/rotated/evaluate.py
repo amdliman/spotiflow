@@ -26,7 +26,17 @@ from bragg_spotiflow.rotated import tables as T
 from bragg_spotiflow.rotated.guard import authorized
 from bragg_spotiflow.rotated.plan import confirmed_systems
 from bragg_spotiflow.rotated.prepare import verify_protocol
-from bragg_spotiflow.rotated.settings import FITTED, KINDS, Study, finished, receipt, utc, write_receipt
+from bragg_spotiflow.rotated.settings import (
+    FITTED,
+    KINDS,
+    ONE_SEED,
+    SAME_WEIGHTS,
+    Study,
+    finished,
+    receipt,
+    utc,
+    write_receipt,
+)
 from bragg_spotiflow.round2.training import atomic_parquet
 from bragg_spotiflow.round3.predict import maxima_of_maps
 from bragg_spotiflow.round7.census import write_table
@@ -52,7 +62,7 @@ def systems_of(s: Study) -> list[str]:
 
 
 def results_of(s: Study, blocked: bool) -> list[tuple[str, int]]:
-    """Every deployed list of this run; FCU-Net counts once, as seed 0. Their raw lists: :func:`.scorecard.lists_of`.
+    """Every deployed list of this run; FCU-Net is listed as seed 0. Their raw lists: :func:`.scorecard.lists_of`.
 
     .. code-block:: python
 
@@ -151,7 +161,7 @@ def score_all(s: Study, results: Sequence[tuple[str, int]], workers: int) -> dic
 def freeze_choices(s: Study, scored: Mapping[str, Mapping[str, Any]], fcunet: Mapping[str, Any]) -> dict[str, Any]:
     """Cutoffs of every list, the common recall of each view and the FCU-Net recipe, all from validation.
 
-    The common recall is the lower of the two refined Spotiflow recalls at 50 counted false positives per frame.
+    The common recall is that of the refined Spotiflow list at 50 counted false positives per frame.
 
     .. code-block:: python
 
@@ -161,8 +171,7 @@ def freeze_choices(s: Study, scored: Mapping[str, Mapping[str, Any]], fcunet: Ma
     if done is not None:
         return done["record"]
     own = {name: next(iter(r["lists"].values())) for name, r in scored.items()}            # the deployed list is first
-    base = [own[fit_name(D.BASE, k)]["recall_at_budget"] for k in s.seeds]
-    targets = {k: min(b[k] for b in base) if all(math.isfinite(b[k]) for b in base) else math.nan for k in KINDS}
+    targets = own[fit_name(D.BASE, s.seed)]["recall_at_budget"]
     record = {"cutoffs": {k: r["cutoffs"] for k, r in own.items()}, "targets": targets, "recipe": fcunet["recipe"],
               "route": fcunet["route"], "source": "validation families of Run 1"}
     write_json(s.layout.scored / "choices.json", record)
@@ -229,7 +238,7 @@ def judge(s: Study, draws: Mapping[str, Any], contrasts: Sequence[tuple[str, str
     rules, least = s.cfg["rules"], float(s.cfg["evaluation"]["min_valid_fraction"])
     primary = f"all@{s.cfg['evaluation']['budget']:g}|ZF"
     known = [c for c in contrasts if c[0] in draws and c[1] in draws]
-    arrays = {c: SC.seed_effects(draws, *c, primary) for c in known}
+    arrays = {c: SC.difference(draws, *c, primary) for c in known}
     effects = {c: D.effect(v) for c, v in arrays.items()}
     if s.mode == "confirm":
         effects |= D.simultaneous({c: v for c, v in arrays.items() if not (reason and D.FCUNET in c)}, least)
@@ -238,13 +247,13 @@ def judge(s: Study, draws: Mapping[str, Any], contrasts: Sequence[tuple[str, str
         if c not in effects:
             out[c] = OPEN | {"reason": reason}
             continue
-        guards = {g: D.effect(SC.seed_effects(draws, *c, f"{g}@50|ZF")) for g in D.GUARDS}
+        guards = {g: D.effect(SC.difference(draws, *c, f"{g}@50|ZF")) for g in D.GUARDS}
         out[c] = D.verdict(effects[c], guards, rules, least)
         beside = {}
         for quantity, name in WORSE.items():
-            if f"{quantity}|ZF" not in draws[c[0]][0] or f"{quantity}|ZF" not in draws[c[1]][0]:
+            if f"{quantity}|ZF" not in draws[c[0]] or f"{quantity}|ZF" not in draws[c[1]]:
                 continue
-            e = D.effect(SC.seed_effects(draws, *c, f"{quantity}|ZF"))
+            e = D.effect(SC.difference(draws, *c, f"{quantity}|ZF"))
             sign = -1.0 if quantity.startswith("bright_fp") else 1.0
             beside[name] = e | {"worse": sign * e["delta"] < 0, "interval_excludes_zero": e["low"] > 0 or e["high"] < 0}
         out[c] |= {"beside": beside, "worsened": [k for k, e in beside.items() if e["worse"]]}
@@ -291,13 +300,12 @@ def conclude(s: Study, results: Sequence[tuple[str, int]], fcunet: Mapping[str, 
     if done is not None:
         return read_json(s.layout.root / "decisions.json")
     systems = list(dict.fromkeys(k for k, _ in results))
-    raw = [D.RAW[k] for k in systems if k in D.RAW]
-    draws = {k: SC.load_draws(s, k, s.seeds) for k in (*systems, *raw)}
+    draws = {k: SC.load_draws(s, k, seed) for k, seed in SC.lists_of(results)}
     contrasts = list(D.CONTRASTS) if s.mode == "compare" else [tuple(c) for c in authorized(s)["locked"]["contrasts"]]
     present = [c for c in contrasts if set(c) <= set(systems)]
     reason, flow = fcunet_reason(s), [c for c in D.FLOW if c[0] in systems]
     verdicts, folder = judge(s, draws, contrasts, reason), s.layout.scored
-    scores = {k: float(np.mean([d["all@50|ZF"][0] for d in v])) for k, v in draws.items()}
+    scores = {k: float(v["all@50|ZF"][0]) for k, v in draws.items()}
     source = "latency" if s.mode == "compare" else None
     latency = None
     if source and receipt(s, source) is not None:
@@ -307,13 +315,14 @@ def conclude(s: Study, results: Sequence[tuple[str, int]], fcunet: Mapping[str, 
     names = {k: f"{a} - {b}" for k in contrasts for a, b in [k]}
     record: dict[str, Any] = {
         "mode": s.mode, "utc": utc(), "families": int(T.load_tables(s).ctx.n_families), "primary_scores": scores,
-        "endpoint": "all-site recall at 50 counted false positives per frame, 2 px; views and then seeds equal",
+        "endpoint": "all-site recall at 50 counted false positives per frame, 2 px; both views count equally",
         "intervals": "paired percentile 95%" if s.mode == "compare" else
         "simultaneous 95% for the primary differences, pointwise for everything else",
+        "scope": ONE_SEED if s.mode == "compare" else f"{ONE_SEED} {SAME_WEIGHTS}",
         "positions": "after the flow for the learned systems and native for FCU-Net; names ending in -raw are the same "
                      "candidates before the flow",
         "fcunet_reason": reason, "comparisons": {names[c]: v for c, v in verdicts.items()},
-        "flow": {a: {q: D.effect(SC.seed_effects(draws, a, b, f"{q}|ZF")) for q in FLOW_SHOWN} for a, b in flow}}
+        "flow": {a: {q: D.effect(SC.difference(draws, a, b, f"{q}|ZF")) for q in FLOW_SHOWN} for a, b in flow}}
     if s.mode == "compare":
         choice = D.select(verdicts, scores)
         record |= {"selection": choice, "selected": choice["selected"],
@@ -330,7 +339,7 @@ def conclude(s: Study, results: Sequence[tuple[str, int]], fcunet: Mapping[str, 
     t = T.load_tables(s)
     records = [finished(s, f"scored-{fit_name(*r)}")["record"] for r in results]
     scored = [x for r in records for x in r["lists"].values()]
-    pairs = [(k, seed, base) for k, seed in results if k != D.BASE for base in ([seed] if k != D.FCUNET else s.seeds)]
+    pairs = [r for r in results if r[0] != D.BASE]
     tables = {
         "scorecard": card, "effects": SC.effect_table(draws, [*present, *flow]), "flow_scorecard": SC.flow_card(draws),
         "flow": pd.DataFrame([x for r in records for x in r["flow"]]),

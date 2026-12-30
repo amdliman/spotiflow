@@ -35,9 +35,8 @@ SCOPES = tuple(f"{k}{end}" for k in "ZF" for end in ("", *(f"_{a}" for a in ANGL
 FALLBACKS = {1: "offset_too_long", 2: "flow_not_finite", 3: "outside_grid", 4: "beam_or_border"}
 LIST = ["system", "seed", "scope"]
 KEYS = {"counts": LIST, "center_errors": LIST, "flow": [*LIST, "radius_px"],
-        "rescues": ["system", "seed", "base_seed", "view", "angle", "visibility", "spotiflow_candidate",
-                    "own_candidate"],
-        "pair_rescues": [*LIST, "base_seed", "group"]}
+        "rescues": ["system", "seed", "view", "angle", "visibility", "spotiflow_candidate", "own_candidate"],
+        "pair_rescues": [*LIST, "group"]}
 Cutoffs = Mapping[str, float]
 
 
@@ -437,17 +436,16 @@ def flow_again(root: Path, system: str, seed: int, radius: float, cutoffs: Cutof
     return pd.DataFrame(rows)
 
 
-def rescues_again(root: Path, system: str, seed: int, base_seed: int, cutoffs: Mapping[str, Cutoffs],
-                  edges: Sequence[float], close: Sequence[float]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """The rows of ``rescues`` and ``pair_rescues`` of one list against the Spotiflow of seed ``base_seed``.
+def rescues_again(root: Path, system: str, seed: int, cutoffs: Mapping[str, Cutoffs], edges: Sequence[float],
+                  close: Sequence[float]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The rows of ``rescues`` and ``pair_rescues`` of one list against Spotiflow.
 
     .. code-block:: python
 
-        rescues_again(root, "ordinary", 0, 0, cutoffs, (0, 2, 2.5, 3, 4, 5), (2.5, 4.0))[1]
+        rescues_again(root, "ordinary", 0, cutoffs, (0, 2, 2.5, 3, 4, 5), (2.5, 4.0))[1]
     """
     frames, sites = frame_places(root), site_groups(root)
-    names, label = (f"{system}-s{seed}", f"spotiflow-s{base_seed}"), {
-        "system": system, "seed": int(seed), "base_seed": int(base_seed)}
+    names, label = (f"{system}-s{seed}", f"spotiflow-s{seed}"), {"system": system, "seed": int(seed)}
     distance, candidate = [], []
     for name in names:
         distance.append(found_sites(listed(root, name, "", cutoffs[name], frames, ["dist"]), len(sites)))
