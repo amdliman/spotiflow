@@ -1,0 +1,13 @@
+# The three fits of configs/hr_small.yaml with a longer common training, one batch job per model.
+#
+# Decided by the PI on 2026-12-31, before any fit existed: 5 epochs for every model instead of 10 to 22 passes, the
+# batch that the 80 GB GPUs allow, and the best three weights of every fit beside the final ones. Data, models, loss,
+# optimizer, learning-rate rule, frame order and decision rules are those of configs/hr_small.yaml.
+run_id: sf-bragg-hr-small-5ep-s0-v1
+epochs: 5
+passes_per_epoch: 10                     # 160,320 of the 160,350 training frames; the progress is measured after each
+batch: 4                                 # frames that pass the network at once; an update still uses 16
+keep_best: 3                             # weights kept beside the final ones; they decide nothing in the comparison
+best_by: val_all50                       # share of all sites found at 50 false positives per frame, mean of Z and F
+update_seconds:                          # batch 4; jobs 64280450 and 64280452 (80 GB), for the U-Net job 64276327
+  {spotiflow: 0.167, hrformer_s: 1.487, hrvmamba_s: 3.700}

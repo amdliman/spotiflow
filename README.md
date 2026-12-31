@@ -666,6 +666,26 @@ python -m pytest tests/test_rotated_*.py -m "not slow"     # CPU, some minutes; 
 python -m pytest tests/test_rotated_study.py               # both runs end to end on synthetic patterns; wants a GPU
 ```
 
+## HR Small study, 5 epochs per model (`sf-bragg-hr-small-5ep-s0-v1`)
+
+The study of the next section with a longer common training, decided by the PI on 2026-12-31 before any fit existed: 5 epochs for every model, 4 frames at once, one batch job
+per model on an 80 GB A100. Data, models, loss, learning-rate rule and decision rules are unchanged. Settings: `configs/hr_small_5_epochs.yaml`; code: `src/bragg_spotiflow/hr_small/epochs.py`.
+
+```bash
+python -m bragg_spotiflow.hr_small.epochs prepare        # once: links to the prepared data, locked plan, copy of the sources; no GPU
+RUN=<runs>/sf-bragg-hr-small-5ep-s0-v1
+sbatch -J unet-5ep     -t 04:00:00 $RUN/code/slurm/hr_small_train.sbatch spotiflow
+sbatch -J hrformer-5ep -t 26:00:00 $RUN/code/slurm/hr_small_train.sbatch hrformer_s
+sbatch -J hrvmamba-5ep -t 31:00:00 $RUN/code/slurm/hr_small_train.sbatch hrvmamba_s        # submit this line twice
+python -m bragg_spotiflow.hr_small.epochs table          # the three models at equal epochs, from the saved results
+```
+
+- **Epoch.** 10 passes of 1,002 updates: 160,320 frames, of which 160,173 are different. The progress panel is measured after each pass, so ten times per epoch.
+- **Saved weights.** `fits/<model>/seed-0/` holds the last state (every 500 updates), the final weights (`pass-50.pt`, with `normalization.pt` for predictions) and in `best/` the three checks with the
+  highest share of found sites at 50 false positives per frame. The comparison uses the final weights only: the best ones were picked on validation frames that it counts as well.
+- **Limits and restarts.** Jobs with the same name run one after another. A job that reaches its limit saves and ends with exit code 75, and the next one continues. `scancel --name=hrvmamba-5ep` stops a model.
+- **Frozen sources.** The jobs run from `code/` in the folder of the run, so later changes of the repository do not reach them. The old 7 GPU-hour record of the study does not count these jobs.
+
 ## HR Small study: HRFormer-Small and HRVMamba-Small against the U-Net (`sf-bragg-hr-small-s0-v1`)
 
 Asks whether a network that keeps the full 256 x 256 grid throughout finds Bragg centers better than the U-Net of Spotiflow. Brief:

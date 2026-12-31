@@ -579,7 +579,8 @@ def test_only_the_end_of_the_allocation_asks_for_another_session(
 
 
 def test_the_lock_covers_every_module_that_the_steps_import() -> None:
-    """Only code that submits, keeps the GPU record, makes synthetic data or draws figures lies outside."""
+    """Only code that submits, keeps the GPU record, makes synthetic data or draws figures lies outside. The jobs of
+    ``epochs`` run from a copy of the sources that is made before the first fit."""
     source = PROJECT_ROOT / "src" / "bragg_spotiflow"
     covered = {f for step, files in CODE.items() if step not in ("hr-export", "hr-job") for f in files}
     outside = set()
@@ -596,7 +597,7 @@ def test_the_lock_covers_every_module_that_the_steps_import() -> None:
     # `run_post` calls the report last; it draws numbers that exist already.
     assert {f for f in outside - covered if f.startswith("hr_small/")} <= {"hr_small/report.py", "hr_small/figures.py"}
     assert own - covered == {f"hr_small/{x}.py" for x in ("__init__", "__main__", "budget", "launch", "gpu", "smoke",
-                                                          "report", "figures")}
+                                                          "report", "figures", "epochs")}
     kernels = {str(p.relative_to(source)) for p in (source / "hr_small" / "csrc").rglob("*") if p.suffix in (
         ".cu", ".cuh", ".h", ".cpp")}
     assert kernels <= covered
