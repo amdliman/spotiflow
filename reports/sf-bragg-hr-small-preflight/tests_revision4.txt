@@ -1,0 +1,46 @@
+Test runs of the block correction, 2026-12-31. Tested snapshot: 3c8d92f56d3caf42d22279163ded99601b914e4c
+
+CPU of a login node, synthetic data, no GPU visible. PYTHONPATH=src PYTHONNOUSERSITE=1 CUDA_VISIBLE_DEVICES="" python -m pytest -p no:cacheprovider -q tests/test_hr_small_<name>.py
+probe and study ran in three parts each, divided as in tests_revision3.txt. operators, rules, plan and launcher ran right before the commit on the same files.
+Part a of the study was cut off in its setup when the session of the agent ended (08:03, login21). That run does not count; it was repeated in full on login07.
+
+Tests of this study: 726 passed, 0 failed; end to end: 14 passed, 0 failed
+test_hr_small_agreement exit=0 70 passed in 58.24s
+test_hr_small_calibration exit=0 14 passed in 89.17s (0:01:29)
+test_hr_small_data exit=0 25 passed, 38 warnings in 41.48s
+test_hr_small_launcher exit=0 68 passed in 31.97s
+test_hr_small_loss exit=0 16 passed, 2 warnings in 96.77s (0:01:36)
+test_hr_small_models exit=0 29 passed in 51.24s
+test_hr_small_operators exit=0 49 passed in 16.37s
+test_hr_small_plan exit=0 146 passed in 22.48s
+test_hr_small_predict exit=0 15 passed, 2 warnings in 28.48s
+test_hr_small_probe1 exit=0 6 passed, 85 deselected in 59.94s
+test_hr_small_probe2 exit=0 10 passed, 81 deselected in 64.05s (0:01:04)
+test_hr_small_probe3 exit=0 75 passed, 16 deselected in 296.98s (0:04:56)
+test_hr_small_recount exit=0 67 passed in 123.37s (0:02:03)
+test_hr_small_rules exit=0 84 passed in 9.06s
+test_hr_small_training exit=0 30 passed in 148.66s (0:02:28)
+test_hr_small_unmatched exit=0 22 passed in 10.08s
+test_hr_small_study_a exit=0 10 passed, 4 deselected, 49 warnings in 2898.70s (0:48:18)
+test_hr_small_study_b exit=0 2 passed, 12 deselected, 49 warnings in 2961.16s (0:49:21)
+test_hr_small_study_c exit=0 2 passed, 12 deselected, 49 warnings in 2836.46s (0:47:16)
+
+The two new tests on the sources of 19931332d82e0b1cee5f0addfe69b524cbd63aa8: 3 cases fail as expected (3x9x16 forward, 2x7x5 backward, 5x3x3 forward), 3 pass (grids of the networks)
+
+Compiled DCNv4 kernel on the shared A100 of the login node (NVIDIA A100-PCIE-40GB), relative errors against the 64-bit calculation.
+old = block searched with the pixels of the whole batch, new = with the pixels of one image. Limits: forward 1e-4, backward 1e-3, repeat 1e-4
+3x9x16, 128 channels     old  forward 6.41e-01  backward 8.05e-07  repeat 1.24e-07
+3x9x16, 128 channels     new  forward 6.33e-07  backward 7.22e-07  repeat 2.47e-07
+2x7x5, 64 channels       old  forward 3.53e-07  backward 8.79e-01  repeat 8.91e-08
+2x7x5, 64 channels       new  forward 3.53e-07  backward 3.77e-07  repeat 1.43e-07
+5x3x3, 64 channels       old  forward 1.00e+00  backward 1.62e-07  repeat 5.30e-08
+5x3x3, 64 channels       new  forward 1.71e-07  backward 1.62e-07  repeat 1.06e-07
+3x64x64, 256 channels    old  forward 3.13e-06  backward 2.39e-06  repeat 1.84e-07
+3x64x64, 256 channels    new  forward 3.13e-06  backward 2.41e-06  repeat 2.15e-07
+3x32x32, 512 channels    old  forward 1.56e-06  backward 1.57e-06  repeat 1.83e-07
+3x32x32, 512 channels    new  forward 1.56e-06  backward 1.57e-06  repeat 1.83e-07
+
+Whole check stage of the GPU job on the same GPU: passed, 31 of 31 checks, 106 s, 5.1 GB of GPU memory, strict deterministic mode. Values: gpu_checks_login_3c8d92f.json
+The same stage in job 64265332 on 19931332d82e0b1cee5f0addfe69b524cbd63aa8: 30 of 31. Values: gpu_checks_job_64265332.json
+
+Not run: the tests of earlier studies (none of their files changed and none of them imports this study), timing, memory with real batches, BF16, any fit

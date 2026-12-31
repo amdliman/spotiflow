@@ -1,0 +1,300 @@
+{
+ "device": "NVIDIA A100-PCIE-40GB",
+ "failed": [],
+ "gpu_peak_gb": 5.1,
+ "graphs": {
+  "hrformer_s": {
+   "blocks": {
+    "128x128": 14,
+    "256x256": 14,
+    "32x32": 4,
+    "64x64": 12
+   },
+   "dcnv4": 0,
+   "fusions": 7,
+   "kernels": {},
+   "outputs": [
+    [
+     256,
+     256
+    ],
+    [
+     128,
+     128
+    ],
+    [
+     64,
+     64
+    ],
+    [
+     32,
+     32
+    ]
+   ]
+  },
+  "hrvmamba_s": {
+   "blocks": {
+    "128x128": 14,
+    "256x256": 14,
+    "32x32": 4,
+    "64x64": 12
+   },
+   "dcnv4": 44,
+   "fusions": 7,
+   "kernels": {
+    "cross_merge:pytorch": 44,
+    "cross_scan:pytorch": 44,
+    "dcnv4:compiled": 44,
+    "scan:compiled": 44
+   },
+   "outputs": [
+    [
+     256,
+     256
+    ],
+    [
+     128,
+     128
+    ],
+    [
+     64,
+     64
+    ],
+    [
+     32,
+     32
+    ]
+   ]
+  },
+  "spotiflow": {
+   "blocks": {},
+   "dcnv4": 0,
+   "fusions": 0,
+   "kernels": {},
+   "outputs": [
+    [
+     256,
+     256
+    ],
+    [
+     128,
+     128
+    ],
+    [
+     64,
+     64
+    ],
+    [
+     32,
+     32
+    ]
+   ]
+  }
+ },
+ "kernels_in_operator_checks": {
+  "dcnv4:compiled": 18,
+  "scan:compiled": 18
+ },
+ "not_deterministic": null,
+ "operators": {
+  "dcnv4_ext.cpython-312-x86_64-linux-gnu.so": "8a03751abd276f4cba8404937398ea76d066a2522984ac532602b8a5996ce001",
+  "scan_ext.cpython-312-x86_64-linux-gnu.so": "aff602981de2e414a9f9bda37a474fad7c12763f075bc8a16156ddaec08228f4"
+ },
+ "passed": true,
+ "rows": [
+  {
+   "backward": 4.0043802841113915e-07,
+   "check": "DCNv4 1x7x5, 64 channels",
+   "forward": 3.950328939638393e-07,
+   "repeat": 8.085477076297957e-08
+  },
+  {
+   "backward": 7.14297694205677e-07,
+   "check": "selective scan 1x7x5, 64 channels",
+   "forward": 1.531068191878562e-07,
+   "repeat": 2.934102478957167e-07
+  },
+  {
+   "backward": 7.221512519054626e-07,
+   "check": "DCNv4 3x9x16, 128 channels",
+   "forward": 6.330531249924012e-07,
+   "repeat": 1.4429283893604563e-07
+  },
+  {
+   "backward": 9.789045146775488e-07,
+   "check": "selective scan 3x9x16, 128 channels",
+   "forward": 2.3965159096814246e-07,
+   "repeat": 4.1034895972948156e-07
+  },
+  {
+   "backward": 1.0741108066047883e-05,
+   "check": "DCNv4 1x256x256, 64 channels",
+   "forward": 1.1169445979953487e-05,
+   "repeat": 2.475072615536699e-07
+  },
+  {
+   "backward": 1.167070197454421e-05,
+   "check": "selective scan 1x256x256, 64 channels",
+   "forward": 4.2486546862575913e-07,
+   "repeat": 2.6936903065601395e-07
+  },
+  {
+   "backward": 6.0749607074078965e-06,
+   "check": "DCNv4 1x128x128, 128 channels",
+   "forward": 7.527560033411494e-06,
+   "repeat": 2.6430022814395694e-07
+  },
+  {
+   "backward": 2.6612908714064164e-06,
+   "check": "selective scan 1x128x128, 128 channels",
+   "forward": 5.321957749848182e-07,
+   "repeat": 4.5070527488176686e-07
+  },
+  {
+   "backward": 5.073812053512949e-06,
+   "check": "DCNv4 3x128x128, 128 channels",
+   "forward": 6.345696821626158e-06,
+   "repeat": 1.63792454867808e-07
+  },
+  {
+   "backward": 2.9002604722921368e-06,
+   "check": "selective scan 3x128x128, 128 channels",
+   "forward": 3.7765176876785104e-07,
+   "repeat": 2.7598756400036616e-07
+  },
+  {
+   "backward": 2.609639768994708e-06,
+   "check": "DCNv4 1x64x64, 256 channels",
+   "forward": 3.036580373974586e-06,
+   "repeat": 1.52409601902462e-07
+  },
+  {
+   "backward": 3.2306806512375322e-06,
+   "check": "selective scan 1x64x64, 256 channels",
+   "forward": 5.728302062333502e-07,
+   "repeat": 5.244329175754028e-07
+  },
+  {
+   "backward": 2.4066156710118692e-06,
+   "check": "DCNv4 3x64x64, 256 channels",
+   "forward": 3.1321596058095693e-06,
+   "repeat": 2.456396505628587e-07
+  },
+  {
+   "backward": 3.7442794958888994e-06,
+   "check": "selective scan 3x64x64, 256 channels",
+   "forward": 3.168604755827254e-07,
+   "repeat": 3.372340066772333e-07
+  },
+  {
+   "backward": 1.2909474944363127e-06,
+   "check": "DCNv4 1x32x32, 512 channels",
+   "forward": 1.2559854685612092e-06,
+   "repeat": 1.89594485833974e-07
+  },
+  {
+   "backward": 4.026821532233887e-06,
+   "check": "selective scan 1x32x32, 512 channels",
+   "forward": 2.874649347990655e-07,
+   "repeat": 6.577464893361496e-07
+  },
+  {
+   "backward": 1.5679718737206639e-06,
+   "check": "DCNv4 3x32x32, 512 channels",
+   "forward": 1.563087976686534e-06,
+   "repeat": 2.439047888388193e-07
+  },
+  {
+   "backward": 2.4677880020143553e-06,
+   "check": "selective scan 3x32x32, 512 channels",
+   "forward": 4.631831323502121e-07,
+   "repeat": 6.10666778331449e-07
+  },
+  {
+   "backward": 7.696814747226442e-07,
+   "check": "window attention 256 px",
+   "forward": 5.210826690733128e-07,
+   "repeat": 0.0
+  },
+  {
+   "backward": 6.315105210539115e-07,
+   "check": "window attention 128 px",
+   "forward": 4.834251560772395e-07,
+   "repeat": 0.0
+  },
+  {
+   "backward": 5.688147791586273e-07,
+   "check": "window attention 64 px",
+   "forward": 5.615773041028198e-07,
+   "repeat": 0.0
+  },
+  {
+   "backward": 6.165444509350201e-07,
+   "check": "window attention 32 px",
+   "forward": 8.78717831411241e-07,
+   "repeat": 0.0
+  },
+  {
+   "backward": 1.3272102743507117e-07,
+   "check": "resizing 32 to 64 px",
+   "forward": 8.217555379410257e-08,
+   "repeat": 0.0
+  },
+  {
+   "backward": 1.1881091899028869e-07,
+   "check": "resizing 32 to 256 px",
+   "forward": 9.432391119792218e-08,
+   "repeat": 0.0
+  },
+  {
+   "backward": 1.1218776569509528e-07,
+   "check": "resizing 128 to 256 px",
+   "forward": 1.2902447771690956e-07,
+   "repeat": 0.0
+  },
+  {
+   "check": "network spotiflow",
+   "forward": 9.747098508890207e-05
+  },
+  {
+   "check": "network hrformer_s",
+   "forward": 2.7240944608037572e-05
+  },
+  {
+   "check": "network hrvmamba_s",
+   "forward": 3.220439133649731e-05
+  },
+  {
+   "check": "learning spotiflow",
+   "unmoved": [],
+   "updates": 4
+  },
+  {
+   "check": "learning hrformer_s",
+   "unmoved": [],
+   "updates": 4
+  },
+  {
+   "check": "learning hrvmamba_s",
+   "unmoved": [],
+   "updates": 4
+  }
+ ],
+ "seconds": 106.4,
+ "strict": true,
+ "tolerances": {
+  "backward": 0.001,
+  "batch_flow": 0.005,
+  "batch_logit": 0.005,
+  "bf16": {
+   "cosine": 0.98,
+   "gradient": 0.15,
+   "loss": 0.01,
+   "output": 0.05,
+   "update": 0.35
+  },
+  "forward": 0.0001,
+  "network": 0.01,
+  "repeat": 0.0001
+ }
+}

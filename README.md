@@ -711,7 +711,8 @@ bash slurm/launch_hr_small.sh compare                  # the study: CPU, GPU, CP
   difference of logits and of flow must be at most 0.005 for all three. Otherwise nothing is selected, frozen or reported. Fits and predictions stay,
   `accounting/batch_agreement.json` and `status` name the network, value and limit, and the unchanged command starts no further job.
 - **Compiled operators.** DCNv4 and the selective scan are built from `hr_small/csrc/` into `operators.cache`, outside the environment. The preparation
-  builds them if sources, compiler or PyTorch changed. On a GPU a missing kernel is an error; nothing falls back to a slow version.
+  builds them if sources, compiler or PyTorch changed. On a GPU a missing kernel is an error; nothing falls back to a slow version. Unlike in the reference, a block of the
+  DCNv4 kernel never runs across two images; the kernel would read the wrong image there.
 - **Six lists from three predictions.** Every candidate is stored at its raw and at its refined position, as in the rotated study. Decisions use the refined one.
 - **Main number.** Recall of all A8 sites at 50 counted false positives per frame, within 2 px, Z and F equal. A challenger replaces the U-Net only with at least
   2 points, a lower bound above zero and all four guards: visible, bright true-site and weak-site recall (lower bounds of at least −1 point) and bright false

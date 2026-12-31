@@ -1,14 +1,35 @@
-# Spotiflow U-Net, HRFormer-Small, HRVMamba-Small: checks before the first launch (2026-12-30)
+# Spotiflow U-Net, HRFormer-Small, HRVMamba-Small: checks before the first fit (2026-12-31)
 
 For the PI and the reviewers of branch `round-b`. The study trains three networks once each, with seed 0. They differ only in the backbone; heatmap heads,
-flow head, angle input, labels, loss, optimizer and frame order are the same. **Nothing was submitted, no fit exists, and no real array was opened.** This page
+flow head, angle input, labels, loss, optimizer and frame order are the same. **No fit exists.** The preparation ran on the real data, and the first GPU job stopped at a numerical check. This page
 shows that the code works. It says nothing about which network is better.
 
-**Assessment: READY FOR MANUAL LAUNCH, once the PI decides.** The third revision is implemented and passed its CPU checks on commit `16f28eb`. Everything that needs a GPU or real data
-is pending. It runs first inside the job, before any time goes into a fit. The one exception is the final batch check, which needs the finished fits (see *Known limits*, 1).
+**Assessment: READY FOR MANUAL LAUNCH, once the PI decides.** The cause of the stop is found and corrected in commit `3c8d92f`, and the check stage now passes on a GPU. Memory, speed and BF16 are
+still unmeasured. They are measured first inside the job, before any time goes into a fit. The one exception is the final batch check, which needs the finished fits (see *Known limits*, 1).
 
 Briefs: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`), `prompts/Spotiflow_HR_Small_Revision_2.md` (commit `1186e66`) and
 `prompts/Spotiflow_HR_Small_Revision_3.md` (commit `4c64e71`). Experiment: `sf-bragg-hr-small-s0-v1`. Usage: README, *HR Small study*. Status and next step: first section of `STATUS.md`.
+
+## Correction after the first GPU job (2026-12-31)
+
+The PI started the study on `1993133`. The preparation finished (job 64265047, 16 min). The GPU job 64265332 ended after 2 min with exit 76, because one of 31 numerical checks failed. No fit began;
+0.03 GPU-hours were charged.
+
+| | |
+|---|---|
+| Failed check | DCNv4 on 3 images of 9 x 16 pixels, 128 channels: relative forward error 0.64, limit 1e-4 |
+| Cause | The kernel works in blocks of pixels. `operators.py` searched the block size with the pixels of the whole batch (432), as the reference does, and got 27. One block then ran across images 1 and 2 (144 pixels each). The kernel takes the image from the first pixel of a block, so 27 of 432 pixels read the wrong image |
+| Evidence | A CPU imitation of this index arithmetic gives 0.6414979, the job logged 0.6414976. The old block size on the GPU of the login node gives the logged value to the last digit |
+| Correction | The search uses the pixels of one image, forward and backward. The backward pass had the same fault on other shapes (2 x 7 x 5: error 0.88), which the checks do not contain |
+| Effect on the study | None on its numbers. On all grids of the three networks (inputs of 256, 128 and 32 px, batches of 1 to 64) the block sizes are the same as before, and a block always fits into one image |
+| Unchanged | kernel sources and binaries, all checks and tolerances, networks, data, seed, loss, decision rule, budget |
+
+- **Now.** The whole check stage passes on the GPU of the login node: 31 of 31. The next job runs it again on its own GPU.
+- **Tests.** Two new tests: no block runs across two images (they fail on `1993133` for three shapes), and the blocks on the grids of the networks do not depend on the batch.
+  On `3c8d92f` all 726 tests of this study and all 14 end-to-end tests pass. Tests of earlier studies were not repeated: none of their files changed. Details: `tests_revision4.txt`.
+- **Before the next GPU job** the protocol is frozen again, because it covers this file. The launch command does this by itself. All data steps stay valid.
+- **Records of the stopped job.** Values of all checks: `gpu_checks_job_64265332.json`. Its protocol, source snapshot and receipts are kept in `logs/stopped_64265332/` of the run.
+- **For the PI to correct:** the study keeps its ID, because no fit exists and nothing scientific changed.
 
 ## Revision 3: three corrections
 
@@ -205,7 +226,8 @@ All values: `sf-bragg-hr-small-preflight/precision_cpu.csv`; script and command:
    for prediction. They cannot undo the noise that small batches put into the gradients.
 4. **One training run per network.** The intervals describe the choice of validation families for these fitted weights. How much another training run would differ
    is unknown.
-5. **The compiled kernels have never run on a GPU here.** They build and load. Whether they compute the right numbers is the first test of the job (tolerances below).
+5. **The compiled kernels are checked on a GPU, but not in training at full size.** On `3c8d92f` they agree with the 64-bit calculation on every grid of the networks. Their speed and memory with real
+   batches are the next measurement of the job.
 6. **Repeated fits of HRVMamba need not be bitwise equal.** The backward pass of its deformable convolution adds with atomic operations. The job measures the size of the effect.
 7. **Reused validation families.** They were seen in earlier rounds. The result is exploratory, on simulated data only.
 
@@ -262,7 +284,9 @@ Pinned sources: HRFormer `1245b88`, HRVMamba `7222bc4`, VMamba `2ed52ea` (select
 The difference between the two rows are the three coarse heatmap heads, which only train the shared features. Heads, angle encoder and FiLM layers have the same shapes and
 the same initial numbers in all three.
 
-## Checks inside the GPU job, all pending
+## Checks inside the GPU job
+
+The first four rows passed on the GPU of the login node (`3c8d92f`) and run again in the job. The other rows are pending.
 
 All but the last run before any fit. If one fails, the job ends with exit code 76, the reason is stored, and the same command refuses to spend GPU time until code or settings change. A value
 that is not finite is always a failure. In BF16 it only rules out BF16.
@@ -281,7 +305,7 @@ that is not finite is always a failure. In BF16 it only rules out BF16.
 
 ## Budget
 
-- **Ceiling: 7.00 GPU-hours**, on a ledger of this study's own, with 0.00 used. The second revision lowered it from 8. The PI confirmed on 2026-12-30 that this study has its
+- **Ceiling: 7.00 GPU-hours**, on a ledger of this study's own, with 0.03 used by the stopped job. The second revision lowered it from 8. The PI confirmed on 2026-12-30 that this study has its
   own budget. The ledger of Round B (6.61 of 8.00 h charged) is only read and shown. `--gpu-hours` can set a lower limit, never a higher one.
 - **Project balance** on 2026-12-30: 342 GPU-hours left on `m5483_g`, so the ceiling of the study is the lowest limit. The launcher reads the
   balance at the start and again right before every GPU request, keeps the lowest one, never asks for more than the smaller of the two, and hands the balance to the job.
@@ -342,16 +366,15 @@ on the same day.
 | Interactive, the default | `shared_interactive`, 1 A100, up to 4 h per session, starts at once | `shared_interactive`, 128 threads, limit 1 h, starts at once |
 | Batch, `GPU_QOS=shared CPU_QOS=regular` | estimated start after 15 h | estimated start after 33 h (`shared`: after 9 days) |
 
-The CPU steps are expected to take 10 to 25 min each, because the same steps of the rotated study did. The steps of this study were never run at full size. The largest
-memory of those jobs was 217 GiB; half a node gives 238 GiB, and an equal request finished with 212 GiB on 2026-12-28.
+The CPU steps are expected to take 10 to 25 min each, because the same steps of the rotated study did. The preparation of this study took 16 min and
+166 GiB at full size (job 64265047); the evaluation has not run yet. The largest memory of the earlier jobs was 217 GiB; half a node gives 238 GiB, and an equal request finished with 212 GiB on 2026-12-28.
 
 ## Not checked
 
-- Anything on a GPU: numbers of the compiled kernels, memory, speed, BF16. Pending until the job runs.
-- Real data: no real frame was read. Pending until the first CPU step runs.
+- Memory, speed and BF16 on a GPU. Pending until the job runs.
 - The HRVMamba repository has no license file. `hrvmamba.py` follows its published pose code but holds no copy of a file. Whether that needs a question to the authors is for the PI.
 - During a fit every update checks the loss terms and the largest gradient entry before the optimizer step. Norms of the parts are logged every 250 updates and at the updates named above.
-- The full data size, a real Slurm limit, and a real change from one session to the next. The last was tested with the real scripts and a simulated scheduler.
+- The full data size in every step after the preparation, a real Slurm limit, and a real change from one session to the next. The last was tested with the real scripts and a simulated scheduler.
 - Any scientific hypothesis.
 
 ## Where to find what

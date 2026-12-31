@@ -1,6 +1,29 @@
-# Project record — HR Small study, revision 3: U-Net, HRFormer-Small, HRVMamba-Small (`sf-bragg-hr-small-s0-v1`): ready for manual launch
+# Project record — HR Small study after the first GPU job: U-Net, HRFormer-Small, HRVMamba-Small (`sf-bragg-hr-small-s0-v1`): ready for a second manual launch
 
-Stage: **revision 3 is implemented and checked on the CPU with synthetic data (2026-12-30), not launched. No fit and no result exists. Every check that needs a GPU or real data is pending.**
+Stage: **the first GPU job (64265332, 2026-12-31) stopped at a numerical check before any fit. The cause is corrected and the check stage passes on a GPU. No fit and no result exists.**
+
+Stage definition (hypothesis, assumptions and units, baseline, acceptance, data, evidence needed): unchanged, see the next section. Evidence: `reports/sf-bragg-hr-small-preflight.md`, section
+*Correction after the first GPU job*.
+
+## Handoff
+
+- **Implementation.** Branch `round-b`, code of commit `3c8d92f`; the commit after it only updates README and reports. The blocks of the DCNv4 kernel are now chosen from one image instead of the
+  whole batch. On the grids of the networks they are the same as before. Kernels, checks, tolerances, networks, data, seed, loss, decision rule and budget did not change.
+- **Static validation.** On `3c8d92f`: `ruff check` passes on the files of the study. `status`, `compare --dry-run` and `compare --preflight` ran at the site on 2026-12-31; Slurm accepts all three
+  requests with `--test-only`, and nothing was created.
+- **Runtime testing.** Preparation on the real data: finished in job 64265047 (16 min, at most 166 GiB). First GPU job on `1993133`: 30 of 31 checks passed, DCNv4 on 3 x 9 x 16 pixels failed, exit 76, 0.03
+  GPU-hours. On `3c8d92f`: 31 of 31 on the A100 of the login node; 726 tests of this study and 14 end-to-end tests passed on the CPU, none failed. Not run: timing, memory with real batches, BF16, any
+  fit, and the tests of earlier studies, whose files did not change. Results: `reports/sf-bragg-hr-small-preflight/tests_revision4.txt`.
+- **Scientific validation.** Unrun. No fit, prediction or score exists. The known risks of the next section remain: BF16 may fail its limits, 10 passes may not fit into 7 GPU-hours, and a final model may
+  depend on its batch.
+- **PI approval.** Given on 2026-12-31: this correction, its tests on the CPU and briefly on the GPU of the login node, commit and push to `round-b`. Not given: a second launch, any use of test, head or
+  withheld families, a merge into `main`.
+- **Next authorized action.** The independent reviewer looks at the changes since `1993133`. Then the PI decides whether to start `bash slurm/launch_hr_small.sh compare` again inside `tmux`. None for the
+  agent until then; no job may be submitted.
+
+# Project record — HR Small study, revision 3 (`sf-bragg-hr-small-s0-v1`)
+
+Stage: **history; the handoff is replaced by the section above.** The stage definition below still holds. State of 2026-12-30: implemented and checked on the CPU with synthetic data, not launched.
 
 Briefs: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`), amended by `prompts/Spotiflow_HR_Small_Revision_2.md` (commit `1186e66`) and
 `prompts/Spotiflow_HR_Small_Revision_3.md` (commit `4c64e71`). Usage: README, *HR Small study*. Evidence, choices and limits: `reports/sf-bragg-hr-small-preflight.md`.
