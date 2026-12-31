@@ -295,7 +295,7 @@ def test_a_final_model_that_depends_on_its_batch_never_gives_a_result(
         copy: HRStudy, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """The real networks, one of them with an offset in batches: the job ends, and no later command gives a verdict."""
     forget(copy, *AFTER_GPU, "latency")
-    for p in (A.path(copy), copy.layout.root / "frozen.json", copy.package / "report.md", *copy.package.glob("*.json")):
+    for p in (A.path(copy), copy.layout.root / "frozen.json"):
         p.unlink()
     kept = {k: hashes(getattr(copy.layout, k)) for k in ("fits", "proposals", "stages")}
     whole, ran, unit = Job.model, [], Job.unit
@@ -321,7 +321,7 @@ def test_a_final_model_that_depends_on_its_batch_never_gives_a_result(
         E.run_post(copy, WORKERS)
     assert "hrformer_s: logit_rms 0.05" in L.status(copy)["stopped"] and "hrformer_s" in capsys.readouterr().out
     assert {k: hashes(getattr(copy.layout, k)) for k in kept} == kept and read_json(A.path(copy)) == check
-    assert not (copy.layout.root / "frozen.json").exists() and not (copy.package / "report.md").exists()
+    assert not (copy.layout.root / "frozen.json").exists() and not copy.package.exists()              # its own folder
 
 
 def test_changed_statistics_stop_the_run_and_a_lost_file_is_made_again(copy: HRStudy) -> None:
