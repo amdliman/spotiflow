@@ -1,0 +1,440 @@
+{
+  "device": "NVIDIA A100-SXM4-40GB",
+  "failed": [],
+  "frames": "detector training only",
+  "host_memory": {
+    "current": 11283734528,
+    "limit": 60263759872,
+    "peak": 15321550848,
+    "working": 9434083328
+  },
+  "policies": [
+    {
+      "cost": {
+        "details": {
+          "hrformer_s": {
+            "first_loss_twice": [
+              16.009721755981445,
+              16.009721755981445
+            ],
+            "inspection": 0.06381449615582824,
+            "normalization_batch": 4,
+            "normalization_panel": 27.413340692874044,
+            "peak_allocated_bytes": 17356994048,
+            "peak_reserved_bytes": 18157142016,
+            "predicted_frame": [
+              0.04534547378716525,
+              0.04534825606242521
+            ],
+            "progress_panel": [
+              20.48359771608375,
+              20.78007830795832
+            ],
+            "two_checkpoints": 1.0928162699565291,
+            "update": {
+              "mean": 1.7668542509782128,
+              "median": 1.7689090799540281,
+              "p90": 1.7698626327095552,
+              "samples": 20,
+              "slowest": 1.771455992013216
+            }
+          },
+          "hrvmamba_s": {
+            "first_loss_twice": [
+              16.380327224731445,
+              16.380327224731445
+            ],
+            "inspection": 0.07379442290402949,
+            "normalization_batch": 4,
+            "normalization_panel": 44.39433492254466,
+            "peak_allocated_bytes": 19830744576,
+            "peak_reserved_bytes": 20925382656,
+            "predicted_frame": [
+              0.08106677624891745,
+              0.08099986021989025
+            ],
+            "progress_panel": [
+              33.90301595395431,
+              34.098198467865586
+            ],
+            "two_checkpoints": 1.5290388979483396,
+            "update": {
+              "mean": 4.259393004863523,
+              "median": 4.258977018529549,
+              "p90": 4.261748650996014,
+              "samples": 20,
+              "slowest": 4.266672616126016
+            }
+          },
+          "spotiflow": {
+            "first_loss_twice": [
+              14.296027183532715,
+              14.296027183532715
+            ],
+            "inspection": 0.019331597024574876,
+            "normalization_batch": 4,
+            "normalization_panel": 5.974533513654023,
+            "peak_allocated_bytes": 988668416,
+            "peak_reserved_bytes": 1046478848,
+            "predicted_frame": [
+              0.018209224966994952,
+              0.00798263987962855
+            ],
+            "progress_panel": [
+              27.74015605589375,
+              11.133342271205038,
+              10.911733865970746
+            ],
+            "two_checkpoints": 0.6628233420196921,
+            "update": {
+              "mean": 0.16696588218910619,
+              "median": 0.1693786419928074,
+              "p90": 0.1721750247757882,
+              "samples": 20,
+              "slowest": 0.17431823001243174
+            }
+          }
+        },
+        "frame": {
+          "hrformer_s": 0.04534825606242521,
+          "hrvmamba_s": 0.08106677624891745,
+          "spotiflow": 0.018209224966994952
+        },
+        "latency": {
+          "hrformer_s": 9.544115080847405,
+          "hrvmamba_s": 15.671849973965436,
+          "spotiflow": 3.4958602980477735
+        },
+        "normalization": {
+          "hrformer_s": 87.58289197343402,
+          "hrvmamba_s": 142.6497134452802,
+          "spotiflow": 36.13005174760474
+        },
+        "pass_end": {
+          "hrformer_s": 27.34111822239356,
+          "hrvmamba_s": 44.53404670726741,
+          "spotiflow": 14.745207016530912
+        },
+        "update": {
+          "hrformer_s": 1.7671917927243463,
+          "hrvmamba_s": 4.259783334645351,
+          "spotiflow": 0.1670681351474198
+        }
+      },
+      "policy": {
+        "batch": 2,
+        "precision": "fp32",
+        "predict": 4,
+        "save_memory": false,
+        "strict": true
+      },
+      "prediction_attempts": [
+        {
+          "batch": 32,
+          "fits": true,
+          "flow_max": 0.06723751127719879,
+          "flow_rms": 0.00047347730199409426,
+          "frames": 48,
+          "logit_max": 0.015325307846069336,
+          "logit_rms": 0.00024176312142330772,
+          "peak_reserved_bytes": 13107200000,
+          "same_maxima": 0.8074301750634773,
+          "system": "hrvmamba_s"
+        },
+        {
+          "batch": 32,
+          "fits": true,
+          "flow_max": 0.03562651574611664,
+          "flow_rms": 0.0008404780750195176,
+          "frames": 48,
+          "logit_max": 0.012293457984924316,
+          "logit_rms": 0.00018472548811765584,
+          "peak_reserved_bytes": 10921967616,
+          "same_maxima": 0.9180335534067743,
+          "system": "hrformer_s"
+        },
+        {
+          "batch": 32,
+          "fits": false,
+          "flow_max": 1.6834347248077393,
+          "flow_rms": 0.019306726052075507,
+          "frames": 48,
+          "logit_max": 0.060395240783691406,
+          "logit_rms": 0.0036861966069223254,
+          "peak_reserved_bytes": 2594177024,
+          "same_maxima": 0.9572948714330068,
+          "system": "spotiflow"
+        },
+        {
+          "batch": 16,
+          "fits": true,
+          "flow_max": 0.033793672919273376,
+          "flow_rms": 0.00048120906341863527,
+          "frames": 24,
+          "logit_max": 0.01672971248626709,
+          "logit_rms": 0.00022805193438847697,
+          "peak_reserved_bytes": 6887047168,
+          "same_maxima": 0.8344358344358345,
+          "system": "hrvmamba_s"
+        },
+        {
+          "batch": 16,
+          "fits": true,
+          "flow_max": 0.032244980335235596,
+          "flow_rms": 0.0008517974089745187,
+          "frames": 24,
+          "logit_max": 0.011638045310974121,
+          "logit_rms": 0.00017692900253636393,
+          "peak_reserved_bytes": 5528092672,
+          "same_maxima": 0.9293249929978527,
+          "system": "hrformer_s"
+        },
+        {
+          "batch": 16,
+          "fits": false,
+          "flow_max": 1.6316308379173279,
+          "flow_rms": 0.01942404121407159,
+          "frames": 24,
+          "logit_max": 0.057072997093200684,
+          "logit_rms": 0.0037740402121983446,
+          "peak_reserved_bytes": 1373634560,
+          "same_maxima": 0.9572059119034916,
+          "system": "spotiflow"
+        },
+        {
+          "batch": 8,
+          "fits": true,
+          "flow_max": 0.030305445194244385,
+          "flow_rms": 0.0004647235009954141,
+          "frames": 12,
+          "logit_max": 0.014221101999282837,
+          "logit_rms": 0.0002020603769030864,
+          "peak_reserved_bytes": 3376414720,
+          "same_maxima": 0.7990172884440401,
+          "system": "hrvmamba_s"
+        },
+        {
+          "batch": 8,
+          "fits": true,
+          "flow_max": 0.03004378080368042,
+          "flow_rms": 0.0008656158635575493,
+          "frames": 12,
+          "logit_max": 0.008355259895324707,
+          "logit_rms": 0.00016086798403271168,
+          "peak_reserved_bytes": 2822766592,
+          "same_maxima": 0.9182715454983149,
+          "system": "hrformer_s"
+        },
+        {
+          "batch": 8,
+          "fits": false,
+          "flow_max": 1.5776325464248657,
+          "flow_rms": 0.016124723140370736,
+          "frames": 12,
+          "logit_max": 0.057072997093200684,
+          "logit_rms": 0.0033088910169358833,
+          "peak_reserved_bytes": 757071872,
+          "same_maxima": 0.9682320834636268,
+          "system": "spotiflow"
+        },
+        {
+          "batch": 4,
+          "fits": true,
+          "flow_max": 0.01842336356639862,
+          "flow_rms": 0.00045368712762842696,
+          "frames": 6,
+          "logit_max": 0.006521940231323242,
+          "logit_rms": 9.970363314946515e-05,
+          "peak_reserved_bytes": 1765801984,
+          "same_maxima": 0.7723901098901099,
+          "system": "hrvmamba_s"
+        },
+        {
+          "batch": 4,
+          "fits": true,
+          "flow_max": 0.04763743281364441,
+          "flow_rms": 0.0009378736279201747,
+          "frames": 6,
+          "logit_max": 0.004637241363525391,
+          "logit_rms": 0.00010173518617987618,
+          "peak_reserved_bytes": 1480589312,
+          "same_maxima": 0.9047581719840088,
+          "system": "hrformer_s"
+        },
+        {
+          "batch": 4,
+          "fits": true,
+          "flow_max": 0.2552567645907402,
+          "flow_rms": 0.0038076953833338454,
+          "frames": 6,
+          "logit_max": 0.010473847389221191,
+          "logit_rms": 0.000670220177459294,
+          "peak_reserved_bytes": 432013312,
+          "same_maxima": 0.9903641815376554,
+          "system": "spotiflow"
+        }
+      ],
+      "reason": null,
+      "usable": true
+    },
+    {
+      "evidence": {
+        "batch": 2,
+        "frames": [
+          63085,
+          78268,
+          63311,
+          94241,
+          80717,
+          121992,
+          71566,
+          10888,
+          55236,
+          35373,
+          20704,
+          111973,
+          60797,
+          136542,
+          55875,
+          92722
+        ],
+        "identity": {
+          "hr-schedule": "c7427f34f6e88fabf656a179c9341bbd5b212dbeea6f7f8791c7097c45b1e567",
+          "hr-training": "c8422738f13350114b3dc0bdbc076a1f44f2227f9ef8b91071a337f7eb0f8498",
+          "science": "3f2736d536dce851636bb41b596ea6f4e66552175e2fbdf394404c516360c4f2"
+        },
+        "limits": {
+          "cosine": 0.98,
+          "gradient": 0.15,
+          "loss": 0.01,
+          "output": 0.05,
+          "update": 0.35
+        },
+        "out_of_memory": [],
+        "precisions": [
+          "fp32",
+          "bf16"
+        ],
+        "rows": [
+          {
+            "batch": 2,
+            "cosine": 0.9837931032851789,
+            "gradient": 0.1796554922429029,
+            "learning_rate": 0.0001,
+            "loss": 0.0009894289822884796,
+            "output": 0.32673516461858404,
+            "passed": false,
+            "save_memory": false,
+            "state": "126e0654f6eb4bbcd85e699e522d9f7d4a2f14998c212f400880fc577ed6821a",
+            "system": "spotiflow",
+            "update": 0.28380279878796133,
+            "update_index": 499
+          },
+          {
+            "batch": 2,
+            "cosine": 0.9988407837584187,
+            "gradient": 0.05380112779449306,
+            "learning_rate": 0.0001,
+            "loss": 0.0018482268828558164,
+            "output": 0.0328831788356358,
+            "passed": true,
+            "save_memory": false,
+            "state": "807089ac04287d81efd648f37753831c32975389c7391ed75322be70db6304fc",
+            "system": "hrformer_s",
+            "update": 0.19058382433224963,
+            "update_index": 499
+          },
+          {
+            "batch": 2,
+            "cosine": 0.9990185156059836,
+            "gradient": 0.04912012052887927,
+            "learning_rate": 0.0001,
+            "loss": 0.0022080659063737802,
+            "output": 0.020710952002435657,
+            "passed": true,
+            "save_memory": false,
+            "state": "ea03edb085fe40ef1c1a7a7f4bf4dfc3fb5153c2fe0e761687ea9aafce0fd58f",
+            "system": "hrvmamba_s",
+            "update": 0.012798947059051297,
+            "update_index": 499
+          }
+        ],
+        "save_memory": false,
+        "states": {
+          "hrformer_s": "807089ac04287d81efd648f37753831c32975389c7391ed75322be70db6304fc",
+          "hrvmamba_s": "ea03edb085fe40ef1c1a7a7f4bf4dfc3fb5153c2fe0e761687ea9aafce0fd58f",
+          "spotiflow": "126e0654f6eb4bbcd85e699e522d9f7d4a2f14998c212f400880fc577ed6821a"
+        },
+        "strict": true
+      },
+      "policy": {
+        "batch": null,
+        "precision": "bf16"
+      },
+      "reason": "bf16 is not available: it differs too much from 32-bit floats: spotiflow: output 0.327 (limit 0.05); spotiflow: gradient 0.18 (limit 0.15)",
+      "usable": false
+    }
+  ],
+  "seconds": 502.66563272476196,
+  "setup": 103.96993470191956,
+  "source": "measured in job 64276327",
+  "training_attempts": [
+    {
+      "batch": 16,
+      "error": "out of memory",
+      "fits": false,
+      "precision": "fp32",
+      "save_memory": false,
+      "system": "hrvmamba_s"
+    },
+    {
+      "batch": 8,
+      "error": "out of memory",
+      "fits": false,
+      "precision": "fp32",
+      "save_memory": false,
+      "system": "hrvmamba_s"
+    },
+    {
+      "batch": 4,
+      "fits": false,
+      "peak_allocated_bytes": 39377026560,
+      "peak_reserved_bytes": 41320185856,
+      "precision": "fp32",
+      "save_memory": false,
+      "system": "hrvmamba_s",
+      "untrained": []
+    },
+    {
+      "batch": 2,
+      "fits": true,
+      "peak_allocated_bytes": 19830743040,
+      "peak_reserved_bytes": 20925382656,
+      "precision": "fp32",
+      "save_memory": false,
+      "system": "hrvmamba_s",
+      "untrained": []
+    },
+    {
+      "batch": 2,
+      "fits": true,
+      "peak_allocated_bytes": 17356990976,
+      "peak_reserved_bytes": 18157142016,
+      "precision": "fp32",
+      "save_memory": false,
+      "system": "hrformer_s",
+      "untrained": []
+    },
+    {
+      "batch": 2,
+      "fits": true,
+      "peak_allocated_bytes": 988665344,
+      "peak_reserved_bytes": 1046478848,
+      "precision": "fp32",
+      "save_memory": false,
+      "system": "spotiflow",
+      "untrained": []
+    }
+  ],
+  "untrained_parameters": {}
+}

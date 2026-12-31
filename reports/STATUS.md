@@ -1,3 +1,31 @@
+# Project record — HR Small study, 5 epochs per model (`sf-bragg-hr-small-5ep-s0-v1`): prepared, waits for the review and the PI
+
+Stage: **training of the three detectors for 5 epochs each. The run is prepared and its jobs are ready; no fit and no result exists.**
+
+- **Question, data, models, loss, learning-rate rule, decision rules.** Unchanged, see the sections below. The test, head and withheld families stay closed.
+- **What the PI changed on 2026-12-31, before any fit.** 5 epochs (50 passes, 50,100 updates) for every model instead of 10 to 22 passes, 4 frames at once, one 80 GB A100 and one batch job per model, and
+  the best three weights of every fit beside the final ones. This replaces the limit of 7 GPU-hours for this run. Its own run ID and folder keep it apart from the stopped run.
+- **Measured before.** Job 64276327 (40 GB): 31 of 31 numerical checks passed; 10 passes did not fit 7 GPU-hours, nothing was trained. Jobs 64280450 and 64280452 (80 GB, `debug`): with 4 frames at once
+  1.487 s per update for HRFormer (35 GB) and 3.700 s for HRVMamba (41 GB); 8 frames leave HRVMamba only 3 GB.
+  Evidence: `batch_test_80gb.md` and `timing_job_64276327.json` in `reports/sf-bragg-hr-small-preflight/`.
+- **Expected.** 2.6 h for the U-Net, 21.2 h for HRFormer, 52.3 h for HRVMamba in two jobs; 76 GPU-hours in total, at most 92 with the time limits (`m5483_g`).
+
+## Handoff
+
+- **Implementation.** `hr_small/epochs.py`, `configs/hr_small_5_epochs.yaml`, `slurm/hr_small_train.sbatch`, `tests/test_hr_small_epochs.py`, on top of `40d46cc` on `round-b`; also the test of the batches
+  (`scripts/hr_small_batch_probe.py`, `slurm/hr_small_probe.sbatch`). Code of commit `305d7dd`;
+  the commit after it only adds this record and evidence. No existing source file changed, only the module list of one test. The jobs use the copy of the sources in the run folder.
+- **Static validation.** `ruff check` on the new files and `bash -n` on the batch script pass. On 2026-12-31 Slurm accepted the requests with `--test-only`; no job was created. The prepared run was
+  verified from its own copy of the sources: protocol, plan and kernels are valid, and no fit exists.
+- **Runtime testing.** On the A100 of the login node with the real data: the batch script trained the U-Net for one pass, paused on the signal (exit 75, update 1575), continued, and paused at its time limit (update
+  1900). Afterwards only one empty field was added to the plan record, for the report. New tests: 6 quick ones pass; the whole run on synthetic data, with pause, final evaluation and report, passes (2 tests, 25 min). Existing tests: launcher 68, training 30, data 25 passed; the other files of the study were not repeated, because no existing
+  source file changed. Not run: a complete epoch, HRFormer or HRVMamba in the new script on real data (their updates were measured in the `debug` jobs), and a time limit under Slurm itself.
+- **Scientific validation.** Unrun. The final evaluation runs after the training. Its report was written for at most 22 passes and needs a small change for 50; scores and decision rules do not depend on it.
+  Known limits: one seed, simulated patterns, validation families used in earlier rounds. The kept best weights were picked on validation frames, so their scores are optimistic.
+- **PI approval.** Given on 2026-12-31: 5 epochs, 4 frames at once, separate jobs with two for HRVMamba, best three weights. The PI submits the jobs. Also given: commit and push to `round-b` for the review.
+  Not given: merge into `main`, use of test, head or withheld families.
+- **Next authorized action.** The independent reviewer looks at the changes since `40d46cc`. Then the PI decides whether to submit the four jobs. The agent makes the progress table from the saved results when asked.
+
 # Project record — HR Small study after the first GPU job: U-Net, HRFormer-Small, HRVMamba-Small (`sf-bragg-hr-small-s0-v1`): ready for a second manual launch
 
 Stage: **the first GPU job (64265332, 2026-12-31) stopped at a numerical check before any fit. The cause is corrected and the check stage passes on a GPU. No fit and no result exists.**
