@@ -12,6 +12,7 @@ import pytest
 
 from bragg_spotiflow.config import write_json
 from bragg_spotiflow.hr_small import plan as P
+from bragg_spotiflow.hr_small import training as T
 from bragg_spotiflow.hr_small.gpu import blocker
 from bragg_spotiflow.hr_small.settings import (
     CONTRASTS,
@@ -54,7 +55,8 @@ def passed(s: HRStudy) -> dict[str, Any]:
     return {"identity": P.evidence_identity(s), "precisions": ["fp32", "bf16"], "frames": list(range(100, 116)),
             "strict": True, "limits": dict(s.cfg["checks"]["bf16"]), "batch": 4, "save_memory": False,
             "states": states, "rows": [{"system": k, "batch": 4, "save_memory": False, "state": states[k],
-                                        **s.cfg["checks"]["bf16"]} for k in SYSTEMS]}
+                                        "update_index": 499, "learning_rate": 1e-4, **s.cfg["checks"]["bf16"]}
+                                       for k in SYSTEMS]}
 
 
 def test_the_work_of_a_schedule(s: HRStudy) -> None:
@@ -163,6 +165,55 @@ def test_every_field_of_a_comparison_counts_in_any_form(s: HRStudy) -> None:
     for e in spoiled[::20]:
         found = P.choose(s, timing((FP32, slow), (BF16, fast), evidence=e), 26000)
         assert found["policy"]["precision"] == "fp32" and "bf16 is not available" in found["options"][1]["reason"]
+
+
+def test_the_expected_update_comes_from_the_frozen_schedule_alone(s: HRStudy) -> None:
+    """The last update of the warm-up: 499 at 1e-4 in every allowed schedule, another pair in a short synthetic one."""
+    assert P.compared_update(s) == (499, 1e-4)
+    for passes in s.cfg["training"]["passes"]:
+        assert T.lr_at(s, 499, 1002 * passes) == 1e-4 > T.lr_at(s, 498, 1002 * passes)
+    write_receipt(s, "schedule", "hr-prepare", [], {"updates_per_pass": 3, "film_panel": {"frames": 96},
+                                                    "comparison_frames": list(range(100, 116))})
+    horizon = 3 * max(s.cfg["training"]["passes"])
+    index, rate = P.compared_update(s)
+    assert (index, rate) == (horizon // 4 - 1, 1e-4) and rate == T.lr_at(s, index, horizon)
+    # The pair of the production schedule is wrong here, and that of the short one is accepted.
+    e = passed(s)
+    assert f"update_index 499 instead of {index}" in P.evidence_problem(s, e, True)
+    for r in e["rows"]:
+        r["update_index"] = index
+    assert P.evidence_problem(s, e, True) is None
+
+
+WRONG_UPDATE = [
+    *(("update_index", x) for x in (0, 498, 500, 499.0, "499", True, None, math.nan, math.inf, -499, [499], "gone")),
+    *(("learning_rate", x) for x in (1e-5, math.nextafter(1e-4, 1), math.nextafter(1e-4, 0), 0.0, 0, -1e-4, math.nan,
+                                     math.inf, -math.inf, "0.0001", True, 1, None, [1e-4], "gone"))]
+
+
+@pytest.mark.parametrize("systems", [SYSTEMS[:1], SYSTEMS[1:2], SYSTEMS[2:], SYSTEMS], ids="-".join)
+@pytest.mark.parametrize(("name", "value"), WRONG_UPDATE)
+def test_a_comparison_at_another_update_or_rate_is_no_evidence(s: HRStudy, name: str, value: Any,
+                                                               systems: tuple[str, ...]) -> None:
+    """One field at a time, in one system or equally wrong in all of them; every metric still passes."""
+    e = passed(s)
+    assert P.evidence_problem(s, e, True) is None
+    for r in e["rows"]:
+        if r["system"] in systems and value == "gone":
+            del r[name]
+        elif r["system"] in systems:
+            r[name] = value
+    why = P.evidence_problem(s, e, True)
+    assert "was not made with the full learning rate at the end of the warm-up" in why
+    assert [k for k in SYSTEMS if f"{k}: {name} " in why] == list(systems)
+    assert f"{name} {'missing' if value == 'gone' else value!r} instead of" in why
+    # An affordable FP32 schedule takes its place; without one the measured shortfall stays.
+    slow, fast = cost(0.15, 0.8, 0.9), cost(0.1, 0.4, 0.5)
+    found = P.choose(s, timing((FP32, slow), (BF16, fast), evidence=e), 26000)
+    assert found["policy"]["precision"] == "fp32" and found["passes"] == 10 and why in found["options"][1]["reason"]
+    none = P.choose(s, timing((FP32, cost(1.0, 2.0, 3.0)), (BF16, fast), evidence=e), 26000)
+    assert none["passes"] is None and none["reason"].startswith("not even 10 matched passes fit the balance")
+    assert P.shortfall(none)["fp32"] > 0 and why in none["options"][1]["reason"]
 
 
 def test_a_comparison_belongs_to_the_frames_of_the_frozen_schedule(s: HRStudy) -> None:

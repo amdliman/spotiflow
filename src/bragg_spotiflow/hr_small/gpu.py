@@ -4,7 +4,8 @@ Nothing is matched, scored or drawn here. Finished units are skipped from their 
 and a completed study spends no more GPU time. The job ends itself at its deadline, on the signal before the limit, or
 if host memory runs out; the running fit is saved first (exit 75). If a check fails, or not even the shortest schedule
 fits, no production fit is started (exit 76). A system is never dropped and no fit is shortened. A value that is not
-finite in a fit ends the job as well (exit 76), and an unchanged study does not try it again.
+finite in a fit ends the job as well (exit 76), and an unchanged study does not try it again. The same holds if the
+final models do not predict in batches what they predict frame by frame.
 
 .. code-block:: python
 
@@ -24,6 +25,7 @@ import pandas as pd
 import torch
 
 from bragg_spotiflow.config import read_json, write_json
+from bragg_spotiflow.hr_small import agreement as A
 from bragg_spotiflow.hr_small import normalization as N
 from bragg_spotiflow.hr_small import operators as O
 from bragg_spotiflow.hr_small import plan as P
@@ -43,9 +45,9 @@ from bragg_spotiflow.round7.settings import fit_name
 
 
 def blocker(s: HRStudy) -> str | None:
-    """Why no further GPU time may be used: failed checks, a fit that met a value that is not finite, a schedule that
-    does not fit, a precision without valid evidence, or a locked schedule whose record is damaged. ``None`` if nothing
-    does.
+    """Why no further GPU time may be used: failed checks, a fit that met a value that is not finite, final models that
+    predict something else in batches, a schedule that does not fit, a precision without valid evidence, or a locked
+    schedule whose record is damaged. ``None`` if nothing does.
 
     The outcome stays until configuration or code changes, so an unchanged plan is not calibrated a second time. Once
     a fit exists, no other schedule is chosen either.
@@ -62,6 +64,9 @@ def blocker(s: HRStudy) -> str | None:
     failed = T.failures(s)
     if failed:
         return "a fit met a value that is not finite: " + " | ".join(failed)
+    apart = A.problem(s)
+    if apart:
+        return apart
     if plan is not None and plan["passes"] is None:
         return f"{plan['reason']}; see {s.layout.accounting / 'schedule_choice.json'}"
     if plan is not None:
@@ -335,23 +340,34 @@ class Job(GpuJob):
                       after=[f"normalization-{name}"])
 
     def latency(self) -> None:
-        """Synchronized time per frame of all systems, and the agreement of batched with single-frame prediction."""
+        """Synchronized time per frame of all systems, and the agreement of batched with single-frame prediction.
+
+        Raises
+        ------
+        Infeasible
+            If one final model misses a limit of the agreement. The numbers are saved, and the unit gets no receipt.
+        """
         s, part, size = self.s, self.part("primary"), self.policy.predict
-        positions, rows, agreement = latency_frames(part, size), [], {}
-        alphas = part.frames["alpha_mrad"].to_numpy(np.float64)
-        few = positions[:min(len(positions), size + max(1, size // 2))]
+        positions, rows, found, models = latency_frames(part, size), [], {}, {}
+        alphas, few = part.frames["alpha_mrad"].to_numpy(np.float64), A.positions(part.frames, size)
         for system in SYSTEMS:
             model = self.model(system)
             rows += [{"system": system, **x} for x in I.latency_rows(s, model, part, positions, sorted({1, size}),
                                                                      self.device)]
-            agreement[system] = I.batch_agreement(s, model, part.windows[few], alphas[few], size, self.device)
+            found[system] = I.batch_agreement(s, model, part.windows[few], alphas[few], size, self.device)
+            models[system] = A.model_identity(s, system, model)
             del model
             clean(self.device)
         path = s.layout.accounting / "latency.parquet"
         pd.DataFrame(rows).to_parquet(path)
-        write_receipt(s, "latency", "hr-inference", [path], {
+        check = A.save(s, found, models, part.frames["frame_id"].iloc[few].tolist(), self.grant["job"])
+        self.log("batch-agreement", "failed" if check["problems"] else "passed", comparison=check["comparison"],
+                 problems=check["problems"])
+        if check["problems"]:
+            raise Infeasible(A.problem(s))
+        write_receipt(s, "latency", "hr-inference", [path, A.path(s)], {
             "device": torch.cuda.get_device_name() if self.device.startswith("cuda") else "cpu",
-            "frames": part.frames["frame_id"].iloc[positions].tolist(), "agreement_with_batch_1": agreement,
+            "frames": part.frames["frame_id"].iloc[positions].tolist(),
             "boundary": "measured plane in memory to maps in host memory, and to the ranked list; reading files and "
                         "loading weights are excluded"},
             after=[f"normalization-{self.name(k)}" for k in SYSTEMS])

@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from bragg_spotiflow.config import read_json, sha256_file, write_json
+from bragg_spotiflow.hr_small import agreement as A
 from bragg_spotiflow.hr_small import misses as X
 from bragg_spotiflow.hr_small import rules as U
 from bragg_spotiflow.hr_small.prepare import verify_protocol
@@ -546,11 +547,14 @@ def conclude(s: HRStudy, scored: Mapping[str, Mapping[str, Any]]) -> dict[str, A
     ------
     RuntimeError
         If the three fits were not matched, or the count, miss and flow tables contradict each other.
+    Blocked
+        If the final models did not pass the comparison of batched with single-frame prediction.
 
     .. code-block:: python
 
         conclude(s, scored)["selection"]
     """
+    A.require(s)
     done = receipt(s, "decisions")
     if done is not None:
         return read_json(s.layout.root / "decisions.json")
@@ -616,6 +620,7 @@ def freeze(s: HRStudy) -> dict[str, Any]:
 
         freeze(s)["fits"]["hrformer_s"]
     """
+    A.require(s)
     done = receipt(s, "frozen")
     if done is not None:
         return done["record"]
@@ -628,7 +633,7 @@ def freeze(s: HRStudy) -> dict[str, Any]:
                            "passes": r["passes"], "policy": r["policy"]} for k, r in fits.items()},
               "cutoffs": choices["cutoffs"], "recall_targets": choices["targets"],
               "files": {str(p.relative_to(s.layout.root)): sha256_file(p) for p in (
-                  s.layout.root / "decisions.json", s.layout.root / "recount.json",
+                  s.layout.root / "decisions.json", s.layout.root / "recount.json", A.path(s),
                   *sorted((s.layout.root / "calibration").glob("*.json")),
                   *(SC.paths(s, k, s.seed)["proposals"] for k in SYSTEMS))},
               "test_access": "none: this study cannot open test, reserved head or withheld families"}
@@ -640,6 +645,11 @@ def freeze(s: HRStudy) -> dict[str, Any]:
 def run_post(s: HRStudy, workers: int) -> dict[str, Any]:
     """Run every unfinished step after the GPU; the recount must agree before anything is frozen, inspected or reported.
 
+    Raises
+    ------
+    Blocked
+        Before the first step, if the protocol is stale or the final check of the GPU job is missing or failed.
+
     .. code-block:: python
 
         run_post(load_study(), workers=64)["selection"]
@@ -649,6 +659,7 @@ def run_post(s: HRStudy, workers: int) -> dict[str, Any]:
     from bragg_spotiflow.hr_small.unmatched import inspect
 
     verify_protocol(s)
+    A.require(s)
 
     def step(name: str, action: Callable[[], Any]) -> Any:
         start = time.time()

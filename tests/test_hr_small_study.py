@@ -27,6 +27,7 @@ from rotated_helpers import copy_runs
 from simulated_hr_slurm import REPEATS, HRSimulation
 
 from bragg_spotiflow.config import read_json, sha256_file, write_json
+from bragg_spotiflow.hr_small import agreement as A
 from bragg_spotiflow.hr_small import budget as B
 from bragg_spotiflow.hr_small import evaluate as E
 from bragg_spotiflow.hr_small import launch as L
@@ -42,9 +43,11 @@ from bragg_spotiflow.hr_small.settings import CONTRASTS, RAW, SYSTEMS, HRStudy, 
 from bragg_spotiflow.hr_small.smoke import make_smoke
 from bragg_spotiflow.rotated.settings import _outputs_sha256
 from bragg_spotiflow.round2.training import Stop
+from bragg_spotiflow.round7.census import Blocked
 
 pytestmark = pytest.mark.slow
 WORKERS, FRAMES, UPDATES = 6, 72, 3
+AFTER_GPU = ("choices", "draws", "decisions", "recount", "frozen", "unmatched", "report")
 
 
 @dataclass
@@ -224,14 +227,19 @@ def test_the_report_holds_every_part_of_the_brief(done: Finished) -> None:
                  "does not show convergence", "with the running statistics of the training", "historical context",
                  "Statistics of batch normalization", "limited training evidence", "Use of the angle input",
                  "Batch normalization saw", "Provenance", "reports/sf-bragg-hr-small-preflight.md",
-                 "updates of 8 frames"):
+                 "updates of 8 frames", "### Prediction in batches", "Local control, %", "with 1 / 2 partners",
+                 "It cannot show by itself what causes the feature"):
         assert part in text, part
     if P.chosen(s)["policy"]["batch"] <= 2:
         assert "**All three systems were trained with only" in text
     assert {"scorecard.csv", "flow_scorecard.csv", "flow_gains.csv", "missed.csv", "radius_counts.csv", "cost.csv",
             "paired_errors.csv", "film.csv", "latency.csv", "learning.csv", "parameters.csv", "schedules.csv",
             "contributions.csv", "cells.csv", "residuals.csv", "diagnostics.csv", "normalization.csv", "measured.csv",
-            "target_coverage.csv", "unmatched.csv", "unmatched_summary.csv", "unmatched_examples.csv"} <= tables
+            "target_coverage.csv", "unmatched.csv", "unmatched_summary.csv", "unmatched_examples.csv",
+            "batch_agreement.csv"} <= tables
+    check = A.require(s)
+    assert text.count("| passed |") == 3 and f"{check['rows']['hrvmamba_s']['logit_rms']:.2e}" in text
+    assert "accounting/batch_agreement.json" in read_json(s.layout.root / "frozen.json")["files"]
     figures = {p.name for p in (s.package / "figures").glob("*.png")}
     assert {"recall_curves.png", "differences.png", "flow.png", "by_angle.png", "learning_curves.png",
             "sampling.png", "unmatched_trend.png", "unmatched_examples.png"} <= figures
@@ -243,6 +251,7 @@ def test_the_report_holds_every_part_of_the_brief(done: Finished) -> None:
     assert m["recount"]["problems"] == [] and set(m["fits"]) == set(SYSTEMS) and m["test_access"].startswith("none")
     assert len(m["revision"]) == 40 and isinstance(m["uncommitted"], list)
     assert set(m["normalization"]) == set(SYSTEMS) and m["unmatched"]
+    assert m["batch_agreement"]["rows"] == check["rows"] and m["batch_agreement"]["problems"] == []
     assert set(d["comparisons"]) == {f"{a} - {b}" for a, b in CONTRASTS} and d["selection"]["viable"]
     assert read_json(s.layout.root / "frozen.json")["fits"].keys() == set(SYSTEMS)
 
@@ -282,6 +291,39 @@ def test_the_inspection_of_bright_detections_changes_nothing_else(done: Finished
     assert len(counts) and set(records["population"]) <= {"bright_fp", "bright_ignored", "bright_found"}
 
 
+def test_a_final_model_that_depends_on_its_batch_never_gives_a_result(
+        copy: HRStudy, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """The real networks, one of them with an offset in batches: the job ends, and no later command gives a verdict."""
+    forget(copy, *AFTER_GPU, "latency")
+    for p in (A.path(copy), copy.layout.root / "frozen.json", copy.package / "report.md", *copy.package.glob("*.json")):
+        p.unlink()
+    kept = {k: hashes(getattr(copy.layout, k)) for k in ("fits", "proposals", "stages")}
+    whole, ran, unit = Job.model, [], Job.unit
+
+    def spoiled(self: Job, system: str) -> torch.nn.Module:
+        model = whole(self, system)
+        if system == "hrformer_s":
+            model.register_forward_hook(lambda m, args, out: out | {"heatmaps": [
+                out["heatmaps"][0] + 0.05 * (len(args[0]) > 1), *out["heatmaps"][1:]]})
+        return model
+
+    monkeypatch.setattr(Job, "unit", lambda self, u: (ran.append(u["unit"]), unit(self, u))[1])
+    with monkeypatch.context() as patch:
+        patch.setattr(Job, "model", spoiled)
+        assert job(copy) == INFEASIBLE and ran == ["latency"]
+    check = read_json(A.path(copy))
+    row, = check["problems"]
+    assert (row["system"], row["metric"], row["limit"]) == ("hrformer_s", "logit_rms", 0.005)
+    assert row["observed"] == pytest.approx(0.05, rel=0.01)
+    # The unspoiled networks now: the saved failure closes the study, for the job, the evaluation and the status.
+    assert job(copy) == INFEASIBLE and ran == ["latency"]
+    with pytest.raises(Blocked, match=r"hrformer_s: logit_rms 0\.05"):
+        E.run_post(copy, WORKERS)
+    assert "hrformer_s: logit_rms 0.05" in L.status(copy)["stopped"] and "hrformer_s" in capsys.readouterr().out
+    assert {k: hashes(getattr(copy.layout, k)) for k in kept} == kept and read_json(A.path(copy)) == check
+    assert not (copy.layout.root / "frozen.json").exists() and not (copy.package / "report.md").exists()
+
+
 def test_changed_statistics_stop_the_run_and_a_lost_file_is_made_again(copy: HRStudy) -> None:
     path, _ = N.paths(copy, "hrformer_s")
     raw, last = path.read_bytes(), hashes(copy.layout.proposals)
@@ -315,7 +357,7 @@ def simulated(done: Finished, copy: HRStudy, tmp_path: Path) -> Callable[[dict[s
     """A scheduler for a copy in which HRFormer-Small and everything after it is undone; one-hour sessions."""
     shutil.rmtree(copy.layout.fit_dir("hrformer_s", 0))
     forget(copy, *(f"{k}-hrformer_s-s0" for k in ("fit", "normalization", "proposals", "film", "scored")), "latency",
-           "choices", "draws", "decisions", "recount", "frozen", "unmatched", "report")
+           *AFTER_GPU)
 
     def make(events: dict[str, Any]) -> tuple[HRSimulation, dict[str, str]]:
         config = yaml.safe_load((done.home / "hr_small_smoke.yaml").read_text()) | {"package": str(copy.package)}

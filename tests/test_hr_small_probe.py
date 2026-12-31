@@ -94,7 +94,8 @@ def bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Bench:
 
     def compare(s: HRStudy, system: str, data: Any, state: Any, policy: T.Policy, device: str) -> dict[str, Any]:
         b.compared.append((system, policy))
-        row = {"system": system, "batch": policy.batch, "save_memory": policy.save_memory}
+        row = {"system": system, "batch": policy.batch, "save_memory": policy.save_memory, "update_index": 499,
+               "learning_rate": 1e-4}
         return row | (b.compare(system, policy) if b.compare else GOOD)
 
     for name, f in (("training_batch", training_batch), ("measure", measure), ("compare_precisions", compare)):
@@ -139,7 +140,8 @@ def test_without_a_state_trained_in_fp32_bf16_is_not_available(bench: Bench) -> 
 
 @pytest.mark.parametrize(("spoil", "match"), [
     ({"cosine": 0.5}, "cosine 0.5"), ({"gradient": 0.16}, "gradient 0.16"), ({"update": NAN}, "update nan"),
-    ({"output": INF}, "output inf"), ({"loss": None}, "loss None"), ({"nonfinite": ["flow: NaN"]}, "flow: NaN")])
+    ({"output": INF}, "output inf"), ({"loss": None}, "loss None"), ({"nonfinite": ["flow: NaN"]}, "flow: NaN"),
+    ({"update_index": 0}, "update_index 0 instead of 499"), ({"learning_rate": 1e-5}, "learning_rate 1e-05 instead")])
 def test_one_failed_system_keeps_the_affordable_fp32_plan(bench: Bench, spoil: dict[str, Any], match: str) -> None:
     bench.compare = lambda system, _: GOOD | (spoil if system == "hrformer_s" else {})
     assert bench.run() == 0 and bench.started == fits("fp32")
@@ -240,6 +242,20 @@ def spoiled(evidence: dict[str, Any], how: str) -> dict[str, Any] | None:
         del e["rows"][1]["system"]
     elif how == "a number as text":
         e["rows"][1]["loss"] = "0.001"
+    elif how == "another update in one row":
+        e["rows"][2]["update_index"] = 0
+    elif how == "another update in all rows":
+        for r in e["rows"]:
+            r["update_index"] = 0
+    elif how == "no update":
+        del e["rows"][0]["update_index"]
+    elif how == "the first learning rate":
+        for r in e["rows"]:
+            r["learning_rate"] = 1e-5
+    elif how == "no learning rate":
+        del e["rows"][1]["learning_rate"]
+    elif how == "a learning rate that is not finite":
+        e["rows"][1]["learning_rate"] = NAN
     elif how == "no states":
         e["states"] = None
     elif how == "a list":
@@ -251,7 +267,8 @@ def spoiled(evidence: dict[str, Any], how: str) -> dict[str, Any] | None:
     "missing", "partial", "stale", "failed, but marked as passed", "not finite", "another state", "another batch",
     "infinite", "FP32 twice", "reversed", "no frames", "too few frames", "a frame twice", "another frame",
     "another strict mode", "another memory mode", "wider limits", "no rows", "a row without its system",
-    "a number as text", "no states", "a list"])
+    "a number as text", "no states", "a list", "another update in one row", "another update in all rows", "no update",
+    "the first learning rate", "no learning rate", "a learning rate that is not finite"])
 def test_a_resumed_bf16_schedule_needs_its_evidence_again(bench: Bench, how: str) -> None:
     assert bench.run() == 0 and bench.started == fits("bf16")
     s, path = bench.study, bench.study.layout.stages / "plan.json"
@@ -271,6 +288,31 @@ def test_a_resumed_bf16_schedule_needs_its_evidence_again(bench: Bench, how: str
     assert read_json(path)["record"]["policy"]["precision"] == "bf16"
     write_json(path, saved)
     assert bench.run() == 0 and bench.started == fits("bf16")
+
+
+@pytest.mark.parametrize(("name", "value"), [("update_index", 0), ("update_index", True), ("learning_rate", 1e-5),
+                                             ("learning_rate", INF)])
+def test_copies_of_the_same_wrong_update_do_not_make_it_right(bench: Bench, name: str, value: Any) -> None:
+    """Measurement, choice and receipt agree with each other and are signed again: the schedule still stays closed."""
+    assert bench.run() == 0 and bench.started == fits("bf16")
+    s, measured = bench.study, bench.study.layout.root / "timing.json"
+    timing, plan = read_json(measured), copy.deepcopy(bench.plan)
+    for e in (plan["evidence"], timing["policies"][1]["evidence"]):
+        for r in e["rows"]:
+            r[name] = value
+    write_json(measured, timing)
+    write_json(s.layout.accounting / "schedule_choice.json", plan)
+    write_receipt(s, "timing", "hr-schedule", [measured], {"failed": None}, after=["checks"])
+    write_receipt(s, "plan", "hr-schedule", [s.layout.accounting / "schedule_choice.json"], plan,
+                  after=["timing", "schedule"])
+    write_json(s.layout.fit_dir("spotiflow", 0) / "fit.json", {})                           # the first fit has begun
+    files = {p: p.read_bytes() for p in s.layout.root.rglob("*.json")}
+    bench.started.clear()
+    assert bench.run() == J.INFEASIBLE and bench.started == [] and bench.measured == ["fp32", "bf16"]
+    why = J.blocker(s)
+    assert "the chosen schedule cannot be used: bf16 is not available" in why
+    assert all(f"{k}: {name} {value!r} instead of" in why for k in SYSTEMS)
+    assert {p: p.read_bytes() for p in s.layout.root.rglob("*.json")} == files
 
 
 def altered(s: HRStudy, how: str) -> None:
@@ -357,6 +399,7 @@ def test_the_real_comparison_uses_one_state_and_one_mode(tmp_path: Path, monkeyp
         write_json(tmp_path / "evidence.json", same)
         assert P.evidence_problem(s, same, True) is None
         assert P.evidence_problem(s, read_json(tmp_path / "evidence.json"), True) is None
+        assert {(r["update_index"], r["learning_rate"]) for r in same["rows"]} == {P.compared_update(s)}
     # Equal states have equal digests, other ones do not.
     again = copy.deepcopy(states["spotiflow"])
     assert M.state_sha256(again) == e["states"]["spotiflow"]

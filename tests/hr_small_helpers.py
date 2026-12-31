@@ -20,7 +20,8 @@ import pandas as pd
 import torch
 from round7_helpers import tiny_part, tiny_round7, with_kernels
 
-from bragg_spotiflow.hr_small.settings import HRLayout, HRStudy, load_study
+from bragg_spotiflow.hr_small import agreement as A
+from bragg_spotiflow.hr_small.settings import SYSTEMS, HRLayout, HRStudy, load_study, receipt, write_receipt
 from bragg_spotiflow.hr_small.smoke import smoke_config
 from bragg_spotiflow.hr_small.training import FitData
 from bragg_spotiflow.rotated.sampler import SiblingSchedule
@@ -30,6 +31,7 @@ from bragg_spotiflow.round7.settings import Round7Layout
 from bragg_spotiflow.targets import build_targets
 
 CUT = 32                                          # first row and column of a cut frame; far from the direct beam
+AGREES = {"frames": 12, "logit_rms": 1e-4, "logit_max": 2e-3, "flow_rms": 2e-5, "flow_max": 3e-4, "same_maxima": 1.0}
 
 
 def tiny_study(root: Path, **backbone: Any) -> HRStudy:
@@ -122,6 +124,51 @@ def sliced(batch: Mapping[str, torch.Tensor], *sizes: int) -> list[dict[str, tor
         sliced(batch, 1, 3)
     """
     return [{k: v[a:b] for k, v in batch.items()} for a, b in pairwise(np.cumsum([0, *sizes]))]
+
+
+def signed_models(s: HRStudy) -> dict[str, dict[str, str]]:
+    """Receipts of three finished fits with their statistics, 40 validation frames, and a plan if there is none yet.
+
+    .. code-block:: python
+
+        signed_models(s)["spotiflow"]["checkpoint_sha256"]        # 'weights of spotiflow'
+    """
+    out = {k: {"checkpoint_sha256": f"weights of {k}", "statistics_sha256": f"statistics of {k}"} for k in SYSTEMS}
+    if receipt(s, "plan") is None:
+        write_receipt(s, "plan", "hr-schedule", [], {"passes": 1, "policy": {"precision": "fp32", "predict": 8}})
+    s.layout.manifest.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"frame_id": [f"frame {i}" for i in range(40)]}).to_parquet(s.layout.manifest / "primary.parquet")
+    for k, own in out.items():
+        write_receipt(s, f"fit-{k}-s0", "hr-training", [], {"checkpoint_sha256": own["checkpoint_sha256"]})
+        write_receipt(s, f"normalization-{k}-s0", "hr-inference", [], own, after=[f"fit-{k}-s0"])
+    return out
+
+
+def save_check(s: HRStudy, rows: Any = None, sign: bool = True) -> dict[str, Any]:
+    """The final check of batched prediction as the GPU job saves it; it passes unless other ``rows`` are given.
+
+    .. code-block:: python
+
+        save_check(s, {k: AGREES | {"logit_rms": 0.05} for k in SYSTEMS}, sign=False)["problems"]
+    """
+    models = signed_models(s)
+    rows = {k: dict(AGREES) for k in SYSTEMS} if rows is None else rows
+    check = A.save(s, rows, models, A.expected(s)["frames"], "1002")
+    if sign:
+        sign_check(s)
+    return check
+
+
+def sign_check(s: HRStudy) -> None:
+    """A valid receipt for whatever the file of the check holds, and for the latency table if there is one.
+
+    .. code-block:: python
+
+        sign_check(s)
+    """
+    times = s.layout.accounting / "latency.parquet"
+    write_receipt(s, A.UNIT, "hr-inference", [A.path(s), *([times] if times.is_file() else [])], {},
+                  after=[f"normalization-{k}-s0" for k in SYSTEMS])
 
 
 def copied(state: Any) -> Any:

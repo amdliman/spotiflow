@@ -242,9 +242,11 @@ def launch(s: HRStudy, preflight: bool = False, dry: bool = False, hours: float 
         active = active_jobs(scheduler)
         if active:
             raise Refused(f"jobs of this study are active: {active}; wait for them, then run the same command again")
-        balance, done = B.balance(folder, cap, scheduler), finished(s)
+        balance, done, why = B.balance(folder, cap, scheduler), finished(s), blocker(s)
         missing = [j for j in ORDER if not done[j]]
         print(f"{s.cfg['experiment_id']}\n  {B.summary(balance)}")
+        if why:                                  # also if only CPU work is left, or none
+            raise Refused(f"{why}. Nothing is submitted and no further GPU time is used for an unchanged study")
         if not missing:
             print(f"complete: {s.package / 'report.md'}")
             return []
@@ -267,9 +269,6 @@ def launch(s: HRStudy, preflight: bool = False, dry: bool = False, hours: float 
             return B.request_seconds({"left": usable}, 0.0)
 
         if "gpu" in missing:
-            why = blocker(s)
-            if why:
-                raise Refused(f"{why}. No further GPU time is used for an unchanged study")
             if balance["open"]:
                 raise Refused(f"an earlier GPU attempt has no final accounting yet: {balance['open']}")
             limit = most(balance)

@@ -1,5 +1,5 @@
 """The inspection of bright false positives by hand: kinds of A8 candidates, counterparts in other systems and at other
-angles, reasons why a comparison is impossible, the level of chance, denominators and the choice of examples."""
+angles, reasons why a comparison is impossible, the local control, denominators and the choice of examples."""
 
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def test_neighbors_never_come_from_another_frame() -> None:
     assert index.tolist() == [-1] and distance.tolist() == [math.inf]
 
 
-def test_the_level_of_chance_follows_the_local_density() -> None:
+def test_the_local_control_follows_the_local_density() -> None:
     group, points = np.zeros(1, int), np.array([[100.0, 100.0]])
     around, moved = U.displaced(group, points, 6.0)
     assert np.hypot(*(moved - points).T) == pytest.approx(np.full(8, 6.0))
@@ -96,6 +96,7 @@ def test_the_level_of_chance_follows_the_local_density() -> None:
     for spots, level in ((crowded, 1.0), (points, 0.0), (points + np.array([0.0, 6.0]), 0.125)):
         d = U.Neighbors(np.zeros(len(spots), int), spots).nearest(around, moved)[1]
         assert U.share_of(d <= 1.0, np.ones(8, bool)).tolist() == [level]
+        assert U.bit_share(U.packed(d <= 1.0), U.packed(np.ones(8))).tolist() == [level]
     # Positions that are not valid leave the denominator; without a valid one there is no level.
     assert U.share_of(np.ones(8), [1, 0, 0, 0, 0, 0, 0, 0]).tolist() == [1.0]
     assert np.isnan(U.share_of(np.ones(8), np.zeros(8))).all()
@@ -128,10 +129,10 @@ def test_a_detection_on_a_known_disk_but_off_its_center(s: HRStudy) -> None:
     for a, own in t.groupby("alpha_mrad"):
         assert own.loc[own["on_disk"], "site_px"].tolist() == want[a]
         assert own["candidate_class"].tolist() == ["claimed", *["absent"] * 4]
-    # At 4 mrad 6 px beside the last one: positions within 10.16 px of the center count for the chance level.
+    # At 4 mrad 6 px beside the last one: positions within 10.16 px of the center count for the local control.
     last = t[(t["alpha_mrad"] == 4) & (t["site_px"] == 11)].iloc[0]
     d = np.hypot(6 * np.sin(np.arange(8) * np.pi / 4), 11 + 6 * np.cos(np.arange(8) * np.pi / 4))
-    assert last["on_disk_chance"] == pytest.approx(((d > 2) & (d < 10.16)).mean())
+    assert last["on_disk_control"] == pytest.approx(((d > 2) & (d < 10.16)).mean())
     yes, valid, _ = U.features(t)["on_disk"]
     assert yes.sum() == 6 and valid.all()
 
@@ -165,7 +166,10 @@ def test_other_systems_agree_within_one_pixel_of_the_same_frame(s: HRStudy) -> N
     mine = t[t["system"] == "spotiflow"]
     assert mine["model_hrvmamba_s"].tolist() == ["false", "ignored", "found", "none"]
     assert set(mine["model_hrformer_s"]) == {"none"} and set(mine["model_spotiflow"]) == {""}
-    assert mine["model_spotiflow_chance"].isna().all() and (mine["model_hrvmamba_s_chance"] == 0).all()
+    assert (mine[["model_spotiflow_hits", "model_spotiflow_valid", "model_hrvmamba_s_hits"]] == 0).all(axis=None)
+    assert (mine["model_hrvmamba_s_valid"] == 255).all() and (mine["model_partners"] == 2).all()
+    said = U.features(mine)
+    assert np.isnan(said["model_spotiflow"][2]).all() and (said["model_hrvmamba_s"][2] == 0).all()
 
 
 def test_other_angles_need_the_same_view_and_depth_a_common_grid_and_a_valid_position(s: HRStudy) -> None:
@@ -178,7 +182,8 @@ def test_other_angles_need_the_same_view_and_depth_a_common_grid_and_a_valid_pos
     first = t[(t["frame"] == 0) & (t["row"] == 200)].iloc[0]
     assert (first["angle_1"], first["angle_2"], first["angle_4"]) == ("", "found", "none")
     inner = t[(t["frame"] == 0) & (t["row"] != 200)].iloc[0]
-    assert (inner["angle_2"], inner["angle_4"]) == ("ignored", "masked") and np.isnan(inner["angle_4_chance"])
+    assert (inner["angle_2"], inner["angle_4"]) == ("ignored", "masked") and inner["angle_4_valid"] == 0
+    assert (first["angle_partners"], inner["angle_partners"]) == (2, 1)
     assert set(t.loc[t["frame"] == 5, "angle_1"]) == {"none"}
 
     # A frame that does not exist, and one whose label coordinates are shifted: no comparison, whatever is found there.
@@ -255,12 +260,110 @@ def test_shares_use_the_possible_comparisons_and_rates_the_eligible_frames(s: HR
     assert cell("beam_px", "40 to 200", "any_angle")["detections"] == 3
     control = cell("all", "all", "any_angle", "bright_found")
     assert control["share"] == 1.0 and math.isnan(control["per_frame"])                    # a sample has no rate
-    # Agreement of all partners: by chance with the product of their levels.
-    made = records[records["population"] == "bright_fp"].iloc[:1].assign(
-        angle_1="", angle_2="false", angle_4="found", angle_2_chance=0.5, angle_4_chance=0.2)
-    said = U.features(made)
-    assert said["every_angle"][0].all() and said["every_angle"][2][0] == pytest.approx(0.1)
-    assert said["any_angle"][2][0] == pytest.approx(0.6)
+
+
+# ------------------------------------------------------------------------------ joint agreement at displaced positions
+
+
+def bits(*offsets: int) -> int:
+    """The byte of some displaced positions, numbered from 1 to 8."""
+    return sum(1 << (k - 1) for k in offsets)
+
+
+HALVES = [((1, 2, 3, 4), (1, 2, 3, 4), 0.5, 0.5), ((1, 2, 3, 4), (5, 6, 7, 8), 0.0, 1.0),
+          ((1, 2, 3, 4), (3, 4, 5, 6), 0.25, 0.75)]
+
+
+@pytest.mark.parametrize("group", ["model", "angle"])
+@pytest.mark.parametrize(("a", "b", "both", "either"), HALVES)
+def test_partners_are_compared_at_the_same_displaced_positions(s: HRStudy, group: str, a: tuple[int, ...],
+                                                               b: tuple[int, ...], both: float, either: float) -> None:
+    """The cases of the brief, from lists of detections: each partner holds 4 of the 8 positions around a detection."""
+    frames, table = frames_of([("c", 0)]), candidates_of()
+    _, around = U.displaced(np.zeros(1, int), np.array([[200.0, 200.0]]), 6.0)
+    where = [[(*around[k - 1], FP) for k in offsets] for offsets in (a, b)]
+    if group == "model":
+        lists = {"spotiflow": list_of([(0, 200, 200, FP)]), "hrformer_s": list_of([(0, *x) for x in where[0]]),
+                 "hrvmamba_s": list_of([(0, *x) for x in where[1]])}
+        partners = ("model_hrformer_s", "model_hrvmamba_s")
+    else:
+        lists = {"spotiflow": list_of([(0, 200, 200, FP), *((1, *x) for x in where[0]), *((2, *x) for x in where[1])])}
+        partners = ("angle_2", "angle_4")
+    t = described(s, lists, frames, [table])
+    own = t[(t["system"] == "spotiflow") & (t["frame"] == 0)]
+    assert len(own) == 1 and [int(own[f"{c}_hits"].iloc[0]) for c in partners] == [bits(*a), bits(*b)]
+    assert (own[f"{group}_partners"].iloc[0], own[f"{group}_shared"].iloc[0]) == (2, 255)
+    said = U.features(own)
+    assert [said[c][2][0] for c in partners] == [0.5, 0.5]                                # the rates of each one stay
+    assert (said[f"every_{group}"][2][0], said[f"any_{group}"][2][0]) == (both, either)
+    row = U.summarize(own, frames, EDGES).query("by == 'alpha_mrad' and value == '1'").set_index("feature")
+    assert row.loc[f"every_{group}", "control"] == both and row.loc[f"any_{group}", "control"] == either
+    assert (row.loc[f"every_{group}", ["partners_1", "partners_2", "supported"]] == [0, 1, 1]).all()
+
+
+def with_masks(records: pd.DataFrame, *cases: tuple[str, str, int, int, int, int]) -> pd.DataFrame:
+    """One detection at 1 mrad per case ``(angle 2, angle 4, hits, valid, hits, valid)`` with its counts."""
+    t = pd.concat([records.iloc[:1]] * len(cases), ignore_index=True)
+    t["angle_1"], t["angle_1_hits"], t["angle_1_valid"] = "", np.uint8(0), np.uint8(0)
+    for i, name in enumerate(("angle_2", "angle_4")):
+        t[name] = [c[i] for c in cases]
+        t[f"{name}_hits"] = np.array([c[2 + 2 * i] for c in cases], np.uint8)
+        t[f"{name}_valid"] = np.array([c[3 + 2 * i] for c in cases], np.uint8)
+    _, included, _, valid = U.partners(t, "angle")
+    return t.assign(angle_partners=included.sum(axis=1), angle_shared=U.shared_positions(valid, included))
+
+
+def test_only_positions_valid_for_every_partner_enter_the_joint_control(s: HRStudy) -> None:
+    frames, table = frames_of([("c", 0)]), candidates_of()
+    records = described(s, {"spotiflow": list_of([(0, 200, 200, FP)])}, frames, [table])
+    t = with_masks(
+        records,
+        ("found", "none", bits(1, 2, 3), bits(1, 2, 3, 4), bits(3, 4, 5), bits(3, 4, 5, 6)),      # they share 3 and 4
+        ("found", "masked", bits(1), bits(1, 2, 3, 4), 0, 0),                                     # one partner
+        ("no frame", "masked", 0, 0, 0, 0),                                                       # none
+        ("found", "false", bits(1, 2), bits(1, 2, 3, 4), bits(5), bits(5, 6, 7, 8)),              # nothing is shared
+        ("none", "none", 0, 0, 0, 0))                                                             # nothing is valid
+    said = U.features(t)
+    assert t["angle_partners"].tolist() == [2, 1, 0, 2, 2]
+    assert t["angle_shared"].tolist() == [bits(3, 4), bits(1, 2, 3, 4), 0, 0, 0]
+    np.testing.assert_equal(said["every_angle"][2], [0.5, 0.25, np.nan, np.nan, np.nan])
+    np.testing.assert_equal(said["any_angle"][2], [1.0, 0.25, np.nan, np.nan, np.nan])
+    # Each partner keeps the rate over its own valid positions.
+    np.testing.assert_equal(said["angle_2"][2], [0.75, 0.25, np.nan, 0.5, np.nan])
+    np.testing.assert_equal(said["angle_4"][2], [0.75, np.nan, np.nan, 0.25, np.nan])
+    assert said["any_angle"][0].tolist() == [True, True, False, True, False]
+    assert said["every_angle"][0].tolist() == [False, True, False, True, False]
+    assert said["every_angle"][1].tolist() == [True, True, False, True, True]
+
+    # The table: 4 of 5 can be compared, 2 of them have a control, and both rates beside it cover these 2.
+    rows = U.summarize(t, frames, EDGES).query("by == 'all'").set_index("feature")
+    every, some = rows.loc["every_angle"], rows.loc["any_angle"]
+    for r in (every, some):
+        assert (r["detections"], r["comparable"], r["excluded"], r["supported"]) == (5, 4, 1, 2)
+        assert (r["partners_1"], r["partners_2"]) == (1, 3)
+    assert (every["count"], every["share"], every["share_supported"], every["control"]) == (2, 0.5, 0.5, 0.375)
+    assert (some["count"], some["share"], some["share_supported"], some["control"]) == (3, 0.75, 1.0, 0.625)
+    # Without any support there is no control, never a zero.
+    none = U.summarize(t.iloc[3:], frames, EDGES).query("by == 'all'").set_index("feature").loc["any_angle"]
+    assert (none["comparable"], none["supported"]) == (2, 0) and none["share"] == 0.5
+    assert np.isnan(none["control"]) and np.isnan(none["share_supported"])
+
+
+def test_a_position_in_the_mask_of_one_angle_leaves_the_joint_control_of_all(s: HRStudy) -> None:
+    """A detection 3 px outside the mask of 4 mrad: some of its displaced positions are valid at 1 and 2 mrad only."""
+    frames, table = frames_of([("c", 0)]), candidates_of()
+    at = (128.0, 128.0 + RADIUS[4] + 3)
+    _, around = U.displaced(np.zeros(1, int), np.array([at]), 6.0)
+    ok = eligible_sites(around[:, 0], around[:, 1], 4)
+    assert 0 < ok.sum() < 8 and eligible_sites(around[:, 0], around[:, 1], 2).all()
+    lists = {"spotiflow": list_of([(0, *at, FP), *((f, *p, FP) for f in (1, 2) for p in around)])}
+    t = described(s, lists, frames, [table])
+    one = t[t["frame"] == 0].iloc[0]
+    assert (one["angle_2_valid"], one["angle_4_valid"]) == (255, one["angle_shared"]) and one["angle_4_hits"] == \
+        one["angle_4_valid"] == int(U.packed(ok)[0])
+    # Seen from 4 mrad the same positions are not valid in the own frame either.
+    four = described(s, {"spotiflow": list_of([(2, *at, FP)])}, frames, [table]).iloc[0]
+    assert four["angle_1_valid"] == four["angle_2_valid"] == four["model_shared"] == one["angle_shared"]
 
 
 def test_examples_follow_a_key_and_cover_different_cases(s: HRStudy) -> None:

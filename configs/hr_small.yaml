@@ -94,7 +94,7 @@ unmatched:                               # bright unmatched detections; describe
   text: hr-small-unmatched-v1            # draws the control and orders the examples
   candidate_px: 2.0                      # reach of an A8 candidate of any score
   peer_px: 1.0                           # reach of a detection of another model or of another angle
-  control_px: 6.0                        # eight positions at this distance give the agreement by chance
+  control_px: 6.0                        # eight positions at this distance give the local control of every agreement
   mask_px: [0, 5, 15, 40, 200]           # edges of the distance to the beam mask and to the detector edge
   overlays: 6                            # examples, one for each contrasting case that occurs
 

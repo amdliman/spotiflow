@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
-from hr_small_helpers import tiny_study
+from hr_small_helpers import save_check, tiny_study
 from round7_helpers import World, frames_table
 from test_rotated_recount import altered, references
 
@@ -89,7 +89,7 @@ def write_inputs(s: HRStudy, seed: int) -> dict[str, pd.DataFrame]:
               "with_decoding_median_ms": 3.0 + i, "with_decoding_p90_ms": 4.0 + i}
              for i, x in enumerate(SYSTEMS) for b in (1, 5)]
     pd.DataFrame(times).to_parquet(s.layout.accounting / "latency.parquet")
-    write_receipt(s, "latency", "hr-inference", [s.layout.accounting / "latency.parquet"], {})
+    save_check(s)
     lists = {}
     for x in SYSTEMS:
         lists[x] = candidates(sites, frames["alpha_mrad"].to_numpy(), rng)

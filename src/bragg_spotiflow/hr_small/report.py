@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from bragg_spotiflow.config import read_json, sha256_file, write_json
+from bragg_spotiflow.hr_small import agreement as A
 from bragg_spotiflow.hr_small import candidates as C
 from bragg_spotiflow.hr_small import figures as G
 from bragg_spotiflow.hr_small import normalization as N
@@ -124,6 +125,7 @@ def export_tables(s: HRStudy, folder: Path) -> dict[str, pd.DataFrame]:
     out["learning_summary"] = learning_summary(out["learning"])
     out["latency"] = pd.read_parquet(s.layout.accounting / "latency.parquet")
     out["cost"] = cost_table(s, out["latency"])
+    out["batch_agreement"] = A.table(A.require(s))
     out["schedules"] = pd.DataFrame(P.table(P.chosen(s)["options"]))
     initial = read_json(s.layout.root / "protocol.json")["initial"]
     out["parameters"] = pd.DataFrame([{"system": k, **r} for k in SYSTEMS for r in initial[k]["components"]])
@@ -402,6 +404,26 @@ def cost_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> l
             ("Times are medians with the 90th percentile in brackets, from the measured pattern in memory to the maps "
              "or the ranked list, on the same frames for all systems. *With decoding*: every frame of a batch is "
              "decoded, one after the other on one core."), ""]
+
+
+def agreement_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
+    """The final check of batched against single-frame prediction with its values, limits and outcome.
+
+    .. code-block:: python
+
+        agreement_text(tables, names)
+    """
+    t = tables["batch_agreement"]
+    one, rows = t.iloc[0], [[names[r["system"]], *(f"{r[k]:.2e}" for k in (
+        "logit_rms", "flow_rms", "logit_max", "flow_max")), pct(r["same_maxima"], 2), "passed" if r["passed"] else
+        "**failed**"] for r in t.to_dict("records")]
+    return ["### Prediction in batches", "",
+            (f"The final models with their new statistics on {int(one['frames'])} fixed validation frames: "
+             f"{one['comparison']}. The root mean square differences decide, with limits of "
+             f"{one['logit_rms_limit']:g} for the logits and {one['flow_rms_limit']:g} for the flow; the other columns "
+             "only describe. Without this check no result is selected, frozen or reported:"), "",
+            grid(["System", "Logits, RMS", "Flow, RMS", "Logits, largest", "Flow, largest", "Same maxima, %",
+                  "Check"], rows), ""]
 
 
 def contrast_text(s: HRStudy, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]
@@ -761,6 +783,10 @@ def unmatched_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str])
     def share(r: Any) -> str:
         return "n/a" if r is None or not r["comparable"] else pct(r["share"], 0)
 
+    def beside(r: Any) -> str:
+        """The share of the detections that have a local control, to be read beside it."""
+        return "n/a" if r is None else pct(r["share_supported"], 0)
+
     def rate(r: Any) -> str:
         return "0" if r is None else number(r["per_frame"], 2)
 
@@ -770,14 +796,15 @@ def unmatched_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str])
         ignored = row(k, "class_absent", population="bright_ignored")
         kinds.append([names[k], "0" if whole is None else f"{int(whole['detections']):,}", rate(whole), rate(ignored),
                       *(share(row(k, f"class_{c}")) for c in M.CLASSES), share(row(k, "above_visibility")),
-                      share(row(k, "on_disk")) + ("" if whole is None else
-                                                  f" ({pct(row(k, 'on_disk')['chance'], 0)})")])
+                      beside(row(k, "on_disk")) + ("" if whole is None else
+                                                   f" ({pct(row(k, 'on_disk')['control'], 0)})")])
         others = [(f"model_{x}", names[x]) for x in SYSTEMS if x != k]
         for feature, title in (*others, ("every_model", "both other systems"), ("any_angle", "any other angle"),
                                ("every_angle", "every other angle")):
             r, control = row(k, feature), row(k, feature, population="bright_found")
-            peers.append([names[k], title, "0" if r is None else f"{int(r['comparable']):,}", share(r),
-                          "n/a" if r is None else pct(r["chance"], 0), share(control)])
+            peers.append([names[k], title, *(["0", "0 / 0", "0"] if r is None else [
+                f"{int(r['comparable']):,}", f"{int(r['partners_1']):,} / {int(r['partners_2']):,}",
+                f"{int(r['supported']):,}"]), beside(r), "n/a" if r is None else pct(r["control"], 0), beside(control)])
         for by, target in (("thickness_band", trend), ("alpha_mrad", trend), ("beam_px", place), ("edge_px", place)):
             text = {"thickness_band": "{}", "alpha_mrad": "{} mrad", "beam_px": "{} px from the beam mask",
                     "edge_px": "{} px from the edge"}[by]
@@ -795,24 +822,30 @@ def unmatched_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str])
             grid(["System", "Bright FP", "per frame", "Bright ignored, per frame", "accepted site, already claimed",
                   "unresolved site, already used", "candidate below 3", "only masked candidates", "no candidate",
                   "Disk contrast above the visibility threshold",
-                  "On the disk of an accepted site, more than 2 px from its center (by chance)"], kinds), "",
-            ("Is there a listed detection within 1 px elsewhere? *Chance* is the same share at eight positions 6 px "
-             "away and grows with the density of the lists. *Found sites* is the share for bright found sites of the "
-             "same frames. Other angles are compared only for the same view and depth, where the label grids agree and "
-             "the position is valid at both angles; the other cases are counted in `tables/unmatched`:"), "",
-            grid(["System", "Compared with", "Possible comparisons", "Agreement, %", "Chance, %", "Found sites, %"],
-                 peers), "",
+                  "On the disk of an accepted site, more than 2 px from its center (local control)"], kinds), "",
+            ("Is there a listed detection within 1 px elsewhere? The *local control* is the same share at eight "
+             "positions 6 px away and grows with the density of the lists. *Both* and *every* count the positions "
+             "where all partners hold a detection, *any* those where at least one does, always at the same positions, "
+             "valid for all partners. Agreement and control cover the same detections, those with a control. *Found "
+             "sites* is the share for bright found sites of the same frames. Other angles are compared only for the "
+             "same view and depth, where the label grids agree and the position is valid at both angles; the other "
+             "cases are counted in `tables/unmatched_summary` (`excluded`) and named in `tables/unmatched`:"), "",
+            grid(["System", "Compared with", "Possible comparisons", "with 1 / 2 partners", "with a local control",
+                  "Agreement, %", "Local control, %", "Found sites, %"], peers), "",
             "By thickness and angle, over the eligible frames of each row:", "",
             grid(["System", "Group", *head], trend), "",
             "By distance, over all frames:", "", grid(["System", "Group", *head], place), "",
             "How to read this:", "",
             ("- *Detector error* is the likely reading where a detection occurs in one system and at one angle only, "
-             "at about the level of chance, without contrast of a disk, or close to the mask or the edge. On the disk "
+             "at about the local control, without contrast of a disk, or close to the mask or the edge. On the disk "
              "of an accepted site it is a misplaced center, also if the disk has contrast."),
             ("- *A missed or misplaced reference* deserves a look where a candidate below 3 or an unresolved site lies "
-             "within 2 px, or where all systems and angles agree far above chance and the disk has contrast."),
+             "within 2 px, or where all systems and angles agree far above the local control and the disk has "
+             "contrast."),
             ("- *A scattering effect* that the kinematic reference does not hold is possible where such a detection "
              "lies on no known disk, has disk contrast and no candidate, and becomes more frequent with thickness."),
+            ("- A rate above the *local control* ties an agreement to its position. It cannot show by itself what "
+             "causes the feature."),
             ("- These are clues. The three systems share data and labels and can share an error, the angles share the "
              "specimen, and thicker specimens change the background as well. None of it proves dynamical diffraction "
              "or makes a new label."), ""]
@@ -869,7 +902,8 @@ def compose(s: HRStudy, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame]
          "network between image and heads differs."), "",
         *scorecard_text(tables), *contrast_text(s, d, tables, names), *gains_text(d, tables, names),
         *flow_text(tables, names), *cells_text(tables, names), *misses_text(tables, names),
-        *unmatched_text(tables, names), *cost_text(tables, names), *training_text(s, tables, names),
+        *unmatched_text(tables, names), *cost_text(tables, names), *agreement_text(tables, names),
+        *training_text(s, tables, names),
         *film_text(tables, names),
         "## Limits", "", *(f"- {x[0].upper()}{x[1:]}." for x in flags),
         ("- A bright false positive is a bright detection without a site under the chosen A8 rule. That does not prove "
@@ -900,7 +934,7 @@ def run_manifest(s: HRStudy, d: Mapping[str, Any]) -> dict[str, Any]:
                                           "ledger")},
         "timing_source": read_json(s.layout.root / "timing.json")["source"], "gpu": gpu_record(s),
         "normalization": {k: finished(s, N.unit(s, k))["record"] for k in SYSTEMS},
-        "unmatched": finished(s, "unmatched")["record"],
+        "batch_agreement": A.require(s), "unmatched": finished(s, "unmatched")["record"],
         "streams": fits[BASE]["streams"], "fits": frozen["fits"], "numerics": fits[BASE]["numerics"],
         "checks": {k: v for k, v in finished(s, "checks")["record"].items() if k in ("passed", "strict", "tolerances",
                                                                                      "not_deterministic", "device")},
@@ -920,6 +954,7 @@ def write_report(s: HRStudy) -> dict[str, Any]:
 
         write_report(s)["figures"]
     """
+    A.require(s)
     done = receipt(s, "report")
     if done is not None and all((s.package / k).is_file() and sha256_file(s.package / k) == v
                                 for k, v in done["record"]["files"].items()):

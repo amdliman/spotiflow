@@ -4,9 +4,10 @@ There is no assumed price for an update of the new networks. Until the GPU job h
 allocation, the study has no forecast. Then every allowed number of passes is priced with all remaining work, and the
 largest one that fits the balance with its margin and reserves is taken for all three systems. 32-bit floats are kept
 if they reach the target range; otherwise the policy with the longest affordable training wins, 32-bit floats on a tie.
-Another precision needs a saved comparison with 32-bit floats that passes for all three systems. What it compared and
-its numbers are judged again wherever a schedule is chosen or resumed. A chosen schedule is locked: if its record no
-longer agrees with its files, the study stops and nothing is chosen in its place.
+Another precision needs a saved comparison with 32-bit floats that passes for all three systems. What it compared, the
+index and learning rate of its update and its numbers are judged again wherever a schedule is chosen or resumed. A
+chosen schedule is locked: if its record no longer agrees with its files, the study stops and nothing is chosen in its
+place.
 
 The *credit* is the smaller of what the ledger of this study and the balance of the project still allow, and decides the
 passes. The *wall time* of one allocation may be shorter:
@@ -25,6 +26,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from bragg_spotiflow.config import json_sha256, read_json
+from bragg_spotiflow.hr_small import training as T
 from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, code_digest, receipt, science_sha256
 from bragg_spotiflow.rotated.plan import usable_credit, whole_minutes
 from bragg_spotiflow.round7.settings import fit_name
@@ -140,6 +142,33 @@ def conditions(s: HRStudy, evidence: Mapping[str, Any], strict: Any) -> list[str
     return wrong
 
 
+def compared_update(s: HRStudy) -> tuple[int, float]:
+    """Index and learning rate of the one update on which BF16 is compared with FP32: the last one of the warm-up.
+
+    Both follow from the frozen schedule and the learning-rate rule of the fits, never from a saved comparison.
+
+    .. code-block:: python
+
+        compared_update(s)        # (499, 0.0001)
+    """
+    horizon = T.probe_horizon(s, counts(s)["updates_per_pass"] * int(s.v2["train"]["effective_batch"]))
+    index = T.warm_updates(s, horizon) - 1
+    return index, T.lr_at(s, index, horizon)
+
+
+def other_update(row: Mapping[str, Any], index: int, rate: float) -> list[str]:
+    """What a row of a comparison says about its update that is missing, malformed or not the expected index and rate.
+
+    .. code-block:: python
+
+        other_update({"update_index": 0, "learning_rate": 1e-4}, 499, 1e-4)        # ['update_index 0 instead of 499']
+    """
+    at, lr = (row.get(k, "missing") for k in ("update_index", "learning_rate"))
+    wrong = [] if type(at) is int and at == index else [f"update_index {at!r} instead of {index}"]
+    good = isinstance(lr, float) and math.isfinite(lr) and lr == rate > 0
+    return wrong if good else [*wrong, f"learning_rate {lr!r} instead of {rate!r}"]
+
+
 def evidence_problem(s: HRStudy, evidence: Any, strict: Any) -> str | None:
     """Why a saved comparison does not allow BF16 in the given strict mode, or ``None`` if it does.
 
@@ -173,7 +202,10 @@ def evidence_problem(s: HRStudy, evidence: Any, strict: Any) -> str | None:
         return f"{own} covers {names} instead of {list(SYSTEMS)}"
     if not isinstance(states, Mapping) or not all(isinstance(states.get(k), str) and states[k] for k in SYSTEMS):
         return f"{own} does not name the state of every system"
-    found = []
+    index, rate = compared_update(s)
+    found = [f"{r['system']}: {x}" for r in rows for x in other_update(r, index, rate)]
+    if found:
+        return f"{own} was not made with the full learning rate at the end of the warm-up: {'; '.join(found)}"
     for r in rows:
         same = {"batch": batch, "save_memory": evidence["save_memory"], "state": states[r["system"]]}
         bad = r.get("nonfinite") or outside(r, s.cfg["checks"]["bf16"])
@@ -421,7 +453,7 @@ def table(options: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
              "fits": x["fits"], "shortfall_h": x["shortfall"] / 3600} for o in options for x in o["schedules"]]
 
 
-__all__ = ["COMPARED", "LAST_PAUSE", "REFERENCE", "REPORTED", "affordable", "choose", "chosen", "conditions", "counts",
-           "evidence_identity", "evidence_problem", "fixed", "lock_problem", "measurements", "outside",
-           "policy_problem", "price", "remaining", "shortfall", "table", "unfinished", "units", "usable_credit",
-           "whole_minutes", "with_sessions"]
+__all__ = ["COMPARED", "LAST_PAUSE", "REFERENCE", "REPORTED", "affordable", "choose", "chosen", "compared_update",
+           "conditions", "counts", "evidence_identity", "evidence_problem", "fixed", "lock_problem", "measurements",
+           "other_update", "outside", "policy_problem", "price", "remaining", "shortfall", "table", "unfinished",
+           "units", "usable_credit", "whole_minutes", "with_sessions"]

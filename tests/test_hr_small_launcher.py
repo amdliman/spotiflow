@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from hr_small_helpers import save_check
 from test_hr_small_plan import FP32, cost, timing
 from test_round6_launcher import Slurm, slurm, walltime  # noqa: F401  (slurm is a fixture)
 
@@ -528,6 +529,7 @@ def test_a_finished_study_needs_no_job_at_all(s: HRStudy, slurm: Slurm, here: di
     plan = planned(s)
     for u in P.units(s, plan["passes"], plan["cost"]):
         write_receipt(s, u["unit"], "hr-training")
+    save_check(s)
     assert L.finished(s) == {"prepare": True, "gpu": True, "post": False}
     assert L.launch(s, environment=here) == ["1001"] and slurm.sent()[0].endswith("post")       # CPU only
     write_receipt(s, "report", "hr-export")

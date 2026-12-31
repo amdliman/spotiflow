@@ -15,10 +15,16 @@ For every bright false positive of the refined list at its real cutoff it record
 
 Brightness always belongs to the original maximum (the integer anchor), coordinates to the refined position. Bright
 ignored detections are kept apart. Bright found sites of the same frames, at most as many as there are false positives,
-are the control. In dense regions two lists agree by chance: every comparison is repeated at eight positions 6 px
-away, and the share of these that agree is the chance level beside every result.
+are the control sample.
 
-None of this proves dynamical diffraction, and none of it is a new label.
+In dense regions two lists also agree at unrelated places. So every comparison is repeated at eight positions 6 px away:
+the *local control*. For every partner two bytes keep at which of the eight it holds a detection and at which the
+position is valid. The other systems saw the same image and the other angles the same specimen, so their detections
+coincide in space. Hence no rates are multiplied: all partners together, or at least one of them, are counted at the
+same positions, those valid for every partner of the detection.
+
+A rate above the local control ties an agreement to its position. It does not show what causes the feature, does not
+prove dynamical diffraction, and is no new label.
 
 .. code-block:: python
 
@@ -54,6 +60,7 @@ POPULATIONS = {"bright_fp": FP, "bright_ignored": IGNORED, "bright_found": TP}
 CLASSES = ("claimed", "absorbed", "below_3", "masked", "absent")
 OUTCOME = {TP: "found", FP: "false", IGNORED: "ignored"}
 UNAVAILABLE = ("no frame", "not aligned", "masked")                   # reasons why another angle cannot be compared
+PARTNERS = {"model": tuple(f"model_{k}" for k in SYSTEMS), "angle": tuple(f"angle_{a}" for a in ANGLES)}
 SAME_PX = 1e-3                                                        # coordinates of one site in two label tables
 FAR = 1e4                                                             # keeps the lists of two frames apart in a tree
 AROUND = np.array([(math.sin(k * math.pi / 4), math.cos(k * math.pi / 4)) for k in range(8)])
@@ -111,6 +118,56 @@ def share_of(hit: np.ndarray, valid: np.ndarray) -> np.ndarray:
     hit, valid = (np.asarray(x, bool).reshape(-1, 8) for x in (hit, valid))
     n = valid.sum(axis=1)
     return np.divide((hit & valid).sum(axis=1), n, out=np.full(len(n), np.nan), where=n > 0)
+
+
+def packed(flags: np.ndarray) -> np.ndarray:
+    """Eight flags in a row for every point as one byte; bit ``k`` belongs to the displaced position ``k``.
+
+    .. code-block:: python
+
+        packed(np.array([1, 0, 1, 0, 0, 0, 0, 0], bool))        # array([5], dtype=uint8)
+    """
+    return np.packbits(np.asarray(flags, bool).reshape(-1, 8), axis=1, bitorder="little")[:, 0]
+
+
+def bit_share(hits: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    """Share of the positions in ``valid`` that are also in ``hits``, for bytes of :func:`packed`; NaN if none is valid.
+
+    .. code-block:: python
+
+        bit_share(np.array([15], np.uint8), np.array([255], np.uint8))        # array([0.5])
+    """
+    n = np.bitwise_count(valid)
+    return np.divide(np.bitwise_count(hits & valid), n, out=np.full(len(n), np.nan), where=n > 0)
+
+
+def shared_positions(valid: np.ndarray, included: np.ndarray) -> np.ndarray:
+    """The displaced positions that are valid for every included partner; none without a partner.
+
+    ``valid`` holds a byte and ``included`` a flag for every detection (row) and partner (column).
+
+    .. code-block:: python
+
+        shared_positions(np.array([[15, 60]], np.uint8), np.array([[True, True]]))        # array([12], dtype=uint8)
+    """
+    out = np.bitwise_and.reduce(np.where(included, valid, np.uint8(255)), axis=1)
+    return np.where(included.any(axis=1), out, np.uint8(0))
+
+
+def joint_control(hits: np.ndarray, valid: np.ndarray, included: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Share of the shared displaced positions where all included partners hit, and where at least one does.
+
+    Both are NaN without a partner or without a shared position. With one partner both are its own rate.
+
+    .. code-block:: python
+
+        joint_control(np.array([[15, 60]], np.uint8), np.full((1, 2), 255, np.uint8), np.ones((1, 2), bool))
+        # (array([0.25]), array([0.75]))
+    """
+    shared = shared_positions(valid, included)
+    every = np.bitwise_and.reduce(np.where(included, hits, np.uint8(255)), axis=1)
+    some = np.bitwise_or.reduce(np.where(included, hits, np.uint8(0)), axis=1)
+    return bit_share(every, shared), bit_share(some, shared)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -270,7 +327,7 @@ def candidate_columns(own: pd.DataFrame, place: np.ndarray, angle: np.ndarray, t
     out["candidate_px"] = distance
     out["candidate_z"][some] = table["z"].to_numpy()[at[some]]
     out["candidate_shoulder"][some] = table["shoulder"].to_numpy(bool)[at[some]]
-    kind, chance, disk_chance = np.full(n, "absent", object), np.full(n, np.nan), np.full(n, np.nan)
+    kind, near_control, disk_control = np.full(n, "absent", object), np.full(n, np.nan), np.full(n, np.nan)
     for a in ANGLES:
         disk = a7.direct_beam_radius_px(float(a)) - 1.0
         here, valid = np.flatnonzero(angle == a), table[f"eligible_{a}mrad"].to_numpy(bool)
@@ -285,16 +342,18 @@ def candidate_columns(own: pd.DataFrame, place: np.ndarray, angle: np.ndarray, t
         around, moved = displaced(place[here], points[here], control)
         aside = Neighbors(group[valid & (label == PEAK)], spots[valid & (label == PEAK)], workers).nearest(
             around, moved)[1]
-        disk_chance[here] = share_of((aside > reach) & (aside <= disk), eligible_sites(moved[:, 0], moved[:, 1], a))
+        disk_control[here] = share_of((aside > reach) & (aside <= disk), eligible_sites(moved[:, 0], moved[:, 1], a))
         close = Neighbors(group[valid], spots[valid], workers).nearest(around, moved)[1] <= reach
-        chance[here] = share_of(close, eligible_sites(moved[:, 0], moved[:, 1], a))
-    return out | {"candidate_class": kind.astype(str), "candidate_chance": chance, "on_disk_chance": disk_chance}
+        near_control[here] = share_of(close, eligible_sites(moved[:, 0], moved[:, 1], a))
+    return out | {"candidate_class": kind.astype(str), "candidate_control": near_control,
+                  "on_disk_control": disk_control}
 
 
 def compared(own: pd.DataFrame, target: np.ndarray, other: pd.DataFrame, own_angle: np.ndarray, angle: np.ndarray,
-             reach: float, control: float, workers: int) -> tuple[np.ndarray, np.ndarray]:
+             reach: float, control: float, workers: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """What another list holds within ``reach`` of every detection in the frame ``target``: ``found``, ``false``,
-    ``ignored`` or ``none``, and the chance level from the displaced positions that are valid at both angles.
+    ``ignored`` or ``none``. Then, as bytes of :func:`packed`, the displaced positions where it holds a detection, and
+    those that are valid at both angles; a hit at a position that is not valid does not count.
 
     .. code-block:: python
 
@@ -311,7 +370,7 @@ def compared(own: pd.DataFrame, target: np.ndarray, other: pd.DataFrame, own_ang
         each = np.repeat(angles, 8)
         for a in ANGLES:
             valid[each == a] &= eligible_sites(moved[each == a, 0], moved[each == a, 1], a)
-    return word.astype(str), share_of(lists.nearest(around, moved)[1] <= reach, valid)
+    return word.astype(str), packed((lists.nearest(around, moved)[1] <= reach) & valid), packed(valid)
 
 
 def describe(s: HRStudy, lists: Mapping[str, pd.DataFrame], frames: pd.DataFrame, sites: pd.DataFrame,
@@ -319,7 +378,10 @@ def describe(s: HRStudy, lists: Mapping[str, pd.DataFrame], frames: pd.DataFrame
     """One row per chosen detection of every system with its candidate, its counterparts, contrast and place.
 
     Columns ``model_<system>`` and ``angle_<mrad>`` hold the outcome of the counterpart, ``none`` without one, or the
-    reason why there is no comparison; they are empty for the own system and the own angle.
+    reason why there is no comparison; they are empty for the own system and the own angle. Beside each, ``_hits`` and
+    ``_valid`` hold the displaced positions as bytes, both 0 without a comparison. ``model_partners`` and
+    ``angle_partners`` count the partners of a detection, ``model_shared`` and ``angle_shared`` hold the displaced
+    positions that are valid for all of them.
 
     .. code-block:: python
 
@@ -348,17 +410,22 @@ def describe(s: HRStudy, lists: Mapping[str, pd.DataFrame], frames: pd.DataFrame
             edge_px=np.minimum(points, np.array(a7.SHAPE) - 1 - points).min(axis=1),
             **candidate_columns(own, place[frame], angle, table, reach, control, workers))
         for other in SYSTEMS:
-            word, chance = np.full(len(own), "", object), np.full(len(own), np.nan)
+            word, hits, valid = np.full(len(own), "", object), *np.zeros((2, len(own)), np.uint8)
             if other != system:
-                word, chance = compared(own, frame, lists[other], angle, angle, near, control, workers)
-            out[f"model_{other}"], out[f"model_{other}_chance"] = word.astype(str), chance
+                word, hits, valid = compared(own, frame, lists[other], angle, angle, near, control, workers)
+            out[f"model_{other}"] = word.astype(str)
+            out[f"model_{other}_hits"], out[f"model_{other}_valid"] = hits, valid
         for k, a in enumerate(ANGLES):
             target = sibling[place[frame], k]
             # The position must exist there at all, lie on the same grid and outside of the mask of that angle.
             reasons = [angle == a, target < 0, ~aligned[frame, k], ~eligible_sites(points[:, 0], points[:, 1], a)]
-            word, chance = compared(own, target, lists[system], angle, np.full(len(own), a), near, control, workers)
+            word, *masks = compared(own, target, lists[system], angle, np.full(len(own), a), near, control, workers)
             out[f"angle_{a}"] = np.select(reasons, ["", *UNAVAILABLE], word)
-            out[f"angle_{a}_chance"] = np.where(np.any(reasons, axis=0), np.nan, chance)
+            for name, mask in zip(("hits", "valid"), masks, strict=True):
+                out[f"angle_{a}_{name}"] = np.where(np.any(reasons, axis=0), np.uint8(0), mask)
+        for group in PARTNERS:
+            _, included, _, valid = partners(out, group)
+            out[f"{group}_partners"], out[f"{group}_shared"] = included.sum(axis=1), shared_positions(valid, included)
         parts.append(out)
     return pd.concat(parts, ignore_index=True)
 
@@ -368,36 +435,47 @@ def describe(s: HRStudy, lists: Mapping[str, pd.DataFrame], frames: pd.DataFrame
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def features(t: pd.DataFrame) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
-    """Every yes-or-no statement on some detections as ``(yes, comparable, chance level)``.
+def partners(t: pd.DataFrame, group: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """For every detection (row) and column of a group: agreement, whether it is a partner, and its two bytes.
+
+    A partner is fixed at the detection itself: not its own list, a frame that exists on the same grid, and a position
+    that is valid there.
 
     .. code-block:: python
 
-        yes, valid, chance = features(records)["other_angle"]
+        agrees, included, hits, valid = partners(records, "angle")
     """
-    n, every, no = len(t), np.ones(len(t), bool), np.full(len(t), np.nan)
+    words = t[list(PARTNERS[group])].to_numpy(object)
+    hits, valid = (t[[f"{c}_{x}" for c in PARTNERS[group]]].to_numpy(np.uint8) for x in ("hits", "valid"))
+    return np.isin(words, tuple(OUTCOME.values())), ~np.isin(words, ("", *UNAVAILABLE)), hits, valid
+
+
+def features(t: pd.DataFrame) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """Every yes-or-no statement on some detections as ``(yes, comparable, local control)``.
+
+    The control of a single partner covers its own valid displaced positions, that of a joint statement the positions
+    shared by all partners. It is NaN where it is not defined, and never replaced by zero.
+
+    .. code-block:: python
+
+        yes, valid, control = features(records)["any_angle"]
+    """
+    every, no = np.ones(len(t), bool), np.full(len(t), np.nan)
     kind = t["candidate_class"].to_numpy()
     out = {f"class_{k}": (kind == k, every, no) for k in CLASSES}
     out["candidate_within"] = (np.isin(kind, ("claimed", "absorbed", "below_3")), every,
-                               t["candidate_chance"].to_numpy(np.float64))
-    out["on_disk"] = t["on_disk"].to_numpy(bool), every, t["on_disk_chance"].to_numpy(np.float64)
+                               t["candidate_control"].to_numpy(np.float64))
+    out["on_disk"] = t["on_disk"].to_numpy(bool), every, t["on_disk_control"].to_numpy(np.float64)
     out["above_visibility"] = (t["above_visibility"].to_numpy(bool), t["valid_C"].to_numpy(bool), no)
-    present = tuple(OUTCOME.values())
-    for group, columns in (("model", [f"model_{k}" for k in SYSTEMS]), ("angle", [f"angle_{a}" for a in ANGLES])):
-        yes, valid, chance = (np.zeros((n, len(columns)), kind) for kind in (bool, bool, np.float64))
+    for group, columns in PARTNERS.items():
+        yes, included, hits, valid = partners(t, group)
         for i, c in enumerate(columns):
-            word = t[c].to_numpy()
-            yes[:, i], valid[:, i] = np.isin(word, present), ~np.isin(word, ("", *UNAVAILABLE))
-            chance[:, i] = t[f"{c}_chance"]
-            out[c] = yes[:, i], valid[:, i], chance[:, i]
-            for name in present:
-                out[f"{c}_{name}"] = word == name, valid[:, i], no
-        # All comparisons that exist must agree; two partners agree by chance with the product of both levels.
-        both = np.where(valid, np.nan_to_num(chance, nan=0.0), 1.0).prod(axis=1)
-        some = valid.any(axis=1)
-        out[f"every_{group}"] = (yes | ~valid).all(axis=1) & some, some, np.where(some, both, np.nan)
-        out[f"any_{group}"] = yes.any(axis=1), some, np.where(some, 1 - np.where(
-            valid, 1 - np.nan_to_num(chance, nan=0.0), 1.0).prod(axis=1), np.nan)
+            out[c] = yes[:, i], included[:, i], bit_share(hits[:, i], valid[:, i])
+            for name in OUTCOME.values():
+                out[f"{c}_{name}"] = t[c].to_numpy() == name, included[:, i], no
+        some, (all_hit, one_hits) = included.any(axis=1), joint_control(hits, valid, included)
+        out[f"every_{group}"] = (yes | ~included).all(axis=1) & some, some, all_hit
+        out[f"any_{group}"] = (yes & included).any(axis=1), some, one_hits
     return out
 
 
@@ -432,8 +510,10 @@ def groupings(t: pd.DataFrame, frames: pd.DataFrame, edges: Sequence[float]
 def summarize(t: pd.DataFrame, frames: pd.DataFrame, edges: Sequence[float]) -> pd.DataFrame:
     """Shares of every statement by angle, thickness, view and distance, over the comparisons that were possible.
 
-    ``per_frame`` counts per eligible frame and is empty for the control, which is a sample. ``chance`` is the mean
-    chance level of the same comparisons.
+    ``per_frame`` counts per eligible frame and is empty for the found sites, which are a sample. ``share`` covers all
+    ``comparable`` detections; ``excluded`` ones have no comparison. ``control`` is the mean local control of the
+    ``supported`` detections, those that have one, and ``share_supported`` the share of the same detections, to be read
+    beside it. ``partners_1`` and ``partners_2`` count the comparable detections with one and with two partners.
 
     .. code-block:: python
 
@@ -443,6 +523,8 @@ def summarize(t: pd.DataFrame, frames: pd.DataFrame, edges: Sequence[float]) -> 
     for (population, system), own in t.groupby(["population", "system"], sort=False):
         own = own.reset_index(drop=True)
         said = features(own)
+        number = {f"{x}_{g}": own[f"{g}_partners"].to_numpy() for g in PARTNERS for x in ("every", "any")}
+        number |= {c: np.ones(len(own), int) for columns in PARTNERS.values() for c in columns}
         for by, (label, count) in groupings(own, frames, edges).items():
             for value in pd.unique(pd.Series(label)):
                 here, n = label == value, count(value)
@@ -450,12 +532,16 @@ def summarize(t: pd.DataFrame, frames: pd.DataFrame, edges: Sequence[float]) -> 
                 head = {"population": population, "system": system, "by": by, "value": str(value), "frames": n,
                         "detections": size,
                         "per_frame": size / n if n and population != "bright_found" else math.nan}
-                for name, (yes, valid, chance) in said.items():
+                for name, (yes, valid, control) in said.items():
                     use = here & valid
-                    level, k, hits = chance[use & np.isfinite(chance)], int(use.sum()), int((yes & use).sum())
-                    rows.append(head | {"feature": name, "comparable": k, "count": hits,
-                                        "share": hits / k if k else math.nan,
-                                        "chance": float(level.mean()) if len(level) else math.nan})
+                    both, k, hits = use & np.isfinite(control), int(use.sum()), int((yes & use).sum())
+                    m = int(both.sum())
+                    rows.append(head | {"feature": name, "comparable": k, "excluded": size - k, "count": hits,
+                                        "share": hits / k if k else math.nan, "supported": m,
+                                        "share_supported": int((yes & both).sum()) / m if m else math.nan,
+                                        "control": float(control[both].mean()) if m else math.nan,
+                                        **{f"partners_{n}": int((use & (number[name] == n)).sum()) if name in number
+                                           else 0 for n in (1, 2)}})
     return pd.DataFrame(rows)
 
 
@@ -547,6 +633,9 @@ def inspect(s: HRStudy, workers: int) -> dict[str, Any]:
         "classes": {k: {c: int((g["candidate_class"] == c).sum()) for c in CLASSES} for k, g in own.groupby("system")},
         "unavailable": {k: {f"{a}": {r: int((g[f"angle_{a}"] == r).sum()) for r in UNAVAILABLE} for a in ANGLES}
                         for k, g in own.groupby("system")},
+        "joint_control": {k: {x: {"partners": {f"{n}": int((g[f"{x}_partners"] == n).sum()) for n in (0, 1, 2)},
+                                  "no_shared_position": int(((g[f"{x}_partners"] > 0) & (g[f"{x}_shared"] == 0)).sum())}
+                              for x in PARTNERS} for k, g in own.groupby("system")},
         "examples": examples[["case", "cases", "system", "frame", "site"]].to_dict("records") if len(examples) else []}
     p = paths(s)
     outputs = [write_table(p[k], v) for k, v in (("records", records), ("summary", summary), ("examples", examples))]
@@ -557,6 +646,7 @@ def inspect(s: HRStudy, workers: int) -> dict[str, Any]:
     return record
 
 
-__all__ = ["CLASSES", "OUTCOME", "POPULATIONS", "UNAVAILABLE", "Neighbors", "aligned_with", "candidate_columns",
-           "cases", "check_candidates", "chosen_detections", "compared", "describe", "displaced", "features", "inspect",
-           "paths", "pick_examples", "read_candidates", "retained", "share_of", "siblings", "summarize"]
+__all__ = ["CLASSES", "OUTCOME", "PARTNERS", "POPULATIONS", "UNAVAILABLE", "Neighbors", "aligned_with", "bit_share",
+           "candidate_columns", "cases", "check_candidates", "chosen_detections", "compared", "describe", "displaced",
+           "features", "inspect", "joint_control", "packed", "partners", "paths", "pick_examples", "read_candidates",
+           "retained", "share_of", "shared_positions", "siblings", "summarize"]
