@@ -7,6 +7,9 @@ the progress curves choose nothing.
 Dropout and drop path of an update draw from a stream named after that update. A resumed fit therefore continues as an
 uninterrupted one would, up to the atomic additions in the backward pass of the DCNv4 kernel.
 
+Every saved state is a file of its own, named after its hash. It counts once ``resume.json`` points to it, and the state
+before it is deleted only after that. A crash at any moment leaves one complete state that the pointer names.
+
 .. code-block:: python
 
     data = fit_data(s)
@@ -24,6 +27,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -49,7 +53,7 @@ from bragg_spotiflow.model import state_sha256, stream_seed
 from bragg_spotiflow.rotated.arrays import load_part
 from bragg_spotiflow.rotated.positions import RAW, REFINED, map_tables, view
 from bragg_spotiflow.rotated.sampler import SiblingSchedule
-from bragg_spotiflow.round2.training import Stop, _rng_state, _set_rng_state, atomic_parquet, atomic_torch_save
+from bragg_spotiflow.round2.training import Stop, _rng_state, _set_rng_state, atomic_parquet
 from bragg_spotiflow.round3.frames import Labels
 from bragg_spotiflow.round3.maxima import concat_frames
 from bragg_spotiflow.round4 import scoring as SC
@@ -61,7 +65,7 @@ from bragg_spotiflow.round6.loss import grid_loss
 from bragg_spotiflow.round7.arrays import Part
 from bragg_spotiflow.round7.sampler import stream_sha256
 from bragg_spotiflow.round7.settings import fit_name
-from bragg_spotiflow.round7.training import keep_state, masked_ranking
+from bragg_spotiflow.round7.training import masked_ranking
 from bragg_spotiflow.train import configure_determinism, lr_at
 
 FP32, BF16 = "fp32", "bf16"
@@ -188,8 +192,12 @@ class Arm:
         cfg = self.s.v2["loss"]
         return grid_loss(out, batch, den, {}, self.factors, float(cfg["pos_weight"]), float(cfg["positive_threshold"]))
 
-    def step(self, microbatches: Sequence[Mapping[str, torch.Tensor]], update: int) -> dict[str, float]:
-        """One update: accumulate the gradients of all microbatches, step once and return the logged terms."""
+    def step(self, microbatches: Sequence[Mapping[str, torch.Tensor]], update: int,
+             inspect: Callable[[], None] | None = None) -> dict[str, float]:
+        """One update: accumulate the gradients of all microbatches, step once and return the logged terms.
+
+        ``inspect`` is called between the backward pass and the optimizer; only throwaway updates use it.
+        """
         den = merge_denominators([denominators(b, LEVELS) for b in microbatches])
         for g in self.optimizer.param_groups:
             g["lr"] = lr_at(self.s.v2, update, self.horizon)
@@ -209,6 +217,8 @@ class Arm:
         values = dict(zip(logs, torch.stack([v.float() for v in logs.values()]).tolist(), strict=True))
         if not all(map(math.isfinite, values.values())):
             raise FloatingPointError(f"{self.system}: non-finite value at update {update}: {values}")
+        if inspect is not None:
+            inspect()
         self.optimizer.step()
         return values
 
@@ -320,6 +330,71 @@ def fit_signature(s: HRStudy, system: str, passes: int, policy: Policy, data: Fi
                         "streams": [data.schedule.digest(seed, j) for j in range(passes)]})
 
 
+def sync(path: Path) -> None:
+    """Wait until a file, or the names in a folder, are on the disk.
+
+    .. code-block:: python
+
+        sync(path); sync(path.parent)
+    """
+    handle = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(handle)
+    finally:
+        os.close(handle)
+
+
+def commit_state(folder: Path, state: Mapping[str, Any], record: Mapping[str, Any]) -> Path:
+    """Save a state beside the last one, then make it the valid one with a single atomic change of ``resume.json``.
+
+    .. code-block:: python
+
+        commit_state(folder, {"model": model.state_dict()}, {"update": 500}).name        # 'resume-3f0c...pt'
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    draft, pointer = folder / "resume.tmp", folder / "resume.json"
+    torch.save(dict(state), draft)
+    sync(draft)
+    digest = sha256_file(draft)
+    path = folder / f"resume-{digest[:16]}.pt"             # never the name of another state, so nothing is overwritten
+    os.replace(draft, path)
+    sync(folder)
+    new = folder / "resume.json.new"
+    write_json(new, {**record, "file": path.name, "sha256": digest})
+    sync(new)
+    os.replace(new, pointer)                                                              # from here on it counts
+    sync(folder)
+    for old in folder.glob("resume-*.pt"):
+        if old != path:
+            old.unlink()
+    return path
+
+
+def committed_state(folder: Path) -> Path | None:
+    """The file of the last committed state after a check of its hash; ``None`` before the first one.
+
+    Files that no pointer names come from an interrupted save and are ignored.
+
+    Raises
+    ------
+    RuntimeError
+        If the committed file is missing or changed.
+
+    .. code-block:: python
+
+        torch.load(committed_state(folder), weights_only=False)["state"]["update"]
+    """
+    pointer = folder / "resume.json"
+    if not pointer.is_file():
+        return None
+    record = read_json(pointer)
+    path = folder / record["file"]
+    if not path.is_file() or sha256_file(path) != record["sha256"]:
+        raise RuntimeError(f"{folder.parent.name}/{folder.name}: the saved state {path.name} is missing or differs "
+                           "from its record")
+    return path
+
+
 def load_state(s: HRStudy, system: str) -> dict[str, Any]:
     """The final state of a complete fit of this study; no other checkpoint can be loaded through the study.
 
@@ -382,10 +457,8 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
     begin = {"init": arm.init, "optimizer_states": len(arm.optimizer.state), "parameter_groups": len(
         arm.optimizer.param_groups), "optimizer": {k: t[k] for k in ("lr", "min_lr", "weight_decay", "betas")}}
     state: dict[str, Any] = {"update": 0, "history": [], "trace": [], "wall": 0.0, "delivered": [], "streams": {}}
-    resume = folder / "resume.pt"
-    if resume.is_file():
-        if sha256_file(resume) != read_json(resume.with_suffix(".json"))["sha256"]:
-            raise RuntimeError(f"{name}: resume.pt differs from its record")
+    resume = committed_state(folder)
+    if resume is not None:
         saved = torch.load(resume, map_location="cpu", weights_only=False)
         if saved["signature"] != signature:
             raise RuntimeError(f"{name}: resume file from another configuration, schedule, data or code")
@@ -413,10 +486,9 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
         pd.DataFrame(state["history"]).to_csv(folder / "history.csv", index=False)
         if state["trace"]:
             atomic_parquet(pd.DataFrame(state["trace"]), folder / "trace.parquet")
-        atomic_torch_save({"signature": signature, "system": system, "seed": seed, "model": arm.model.state_dict(),
-                           "optimizer": arm.optimizer.state_dict(), "rng": _rng_state(), "state": state}, resume)
-        write_json(resume.with_suffix(".json"), {"sha256": sha256_file(resume), "update": state["update"],
-                                                 "signature": signature, "utc": utc()})
+        commit_state(folder, {"signature": signature, "system": system, "seed": seed, "model": arm.model.state_dict(),
+                              "optimizer": arm.optimizer.state_dict(), "rng": _rng_state(), "state": state},
+                     {"update": state["update"], "signature": signature, "utc": utc()})
 
     def observe(index: int) -> None:
         """Losses and ranking of the state after ``index`` passes."""
@@ -439,12 +511,13 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
                "streams": state["streams"], "train_seconds": state["wall"], "numerics": numerics}
         if status == "complete":
             path = folder / f"pass-{passes}.pt"
-            keep_state(resume, path)
+            path.unlink(missing_ok=True)
+            os.link(committed_state(folder), path)
             rec |= {"checkpoint": {"path": path.name, "sha256": sha256_file(path)},
                     "final": {"state_sha256": state_sha256(arm.model), "matched": matched_hashes(arm.model)}}
         write_json(folder / ("done.json" if status == "complete" else "status.json"), rec)
         if status == "complete":
-            for old in (folder / "status.json", resume, resume.with_suffix(".json")):
+            for old in (folder / "status.json", folder / "resume.json", *folder.glob("resume-*.pt")):
                 old.unlink(missing_ok=True)
         return rec
 
@@ -522,5 +595,5 @@ def check_fits(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
     return wrong
 
 
-__all__ = ["BF16", "FP32", "Arm", "FitData", "Policy", "Progress", "check_fits", "component", "configure",
-           "fit_data", "fit_signature", "load_state", "run_fit"]
+__all__ = ["BF16", "FP32", "Arm", "FitData", "Policy", "Progress", "check_fits", "commit_state", "committed_state",
+           "component", "configure", "fit_data", "fit_signature", "load_state", "run_fit"]

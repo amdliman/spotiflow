@@ -1,6 +1,8 @@
 /******************************************************************************
  * Copyright (c) 2023, Tri Dao.
  ******************************************************************************/
+// MODIFIED in December 2026 for bragg_spotiflow: cub::LaneId and cub::CTA_SYNC, which CUDA 13 no longer has, are replaced
+// by LaneId of cub_extra.cuh and by __syncthreads. The rest is the file of MzeroMiko/VMamba at 2ed52ea.
 
 #pragma once
 

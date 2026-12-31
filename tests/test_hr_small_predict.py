@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -162,3 +163,20 @@ def test_the_time_per_frame_is_counted_per_image(s: HRStudy, part: object) -> No
     assert [r["batch"] for r in rows] == [1, 3] and all(r["repeats"] == 3 for r in rows)
     assert all(0 < r["network_median_ms"] < r["with_decoding_median_ms"] for r in rows)
     assert all(r["network_median_ms"] <= r["network_p90_ms"] for r in rows)
+
+
+@pytest.mark.parametrize("batch", [1, 8, 32])
+def test_the_time_with_decoding_covers_every_frame_of_the_batch(s: HRStudy, part: object, batch: int,
+                                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    decoded, pause = [], 0.002
+
+    def decode(maps: np.ndarray, alpha: float, *_: float) -> None:
+        decoded.append((maps.shape, alpha))
+        time.sleep(pause)
+
+    monkeypatch.setattr(I, "map_table", decode)
+    row = I.latency_rows(s, Marked(), part, np.arange(18), [batch], "cpu", repeats=2)[0]
+    assert len(decoded) == (5 + 2) * batch and {x[0] for x in decoded} == {(4, 256, 256)}       # five warm up
+    first = [part.frames["alpha_mrad"].iloc[(k - 5 * batch) % 18] for k in range(batch)]
+    assert [x[1] for x in decoded[:batch]] == first
+    assert row["with_decoding_median_ms"] - row["network_median_ms"] >= 0.9e3 * pause            # per frame

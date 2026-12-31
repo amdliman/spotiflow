@@ -4,6 +4,9 @@ Only rotated detector-training frames are used, also for the end of a pass and f
 validation frame exists when the schedule is chosen. The clock is read after the GPU has finished. The random state is
 restored afterwards and no weight of a throwaway model reaches a fit.
 
+Every throwaway update is refused if a gradient holds NaN or infinity. In 32-bit floats that ends the study before any
+fit; in BF16 it only rules out BF16.
+
 .. code-block:: python
 
     timing = measure_all(s, data, "cuda", pool, setup=140.0, source="job 1234")
@@ -12,7 +15,10 @@ restored afterwards and no weight of a throwaway model reaches a fit.
 
 from __future__ import annotations
 
+import copy
 import gc
+import hashlib
+import shutil
 import time
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import Executor
@@ -22,21 +28,33 @@ from typing import Any
 import numpy as np
 import torch
 
-from bragg_spotiflow.config import sha256_file
 from bragg_spotiflow.hr_small import plan as P
 from bragg_spotiflow.hr_small import predict as I
 from bragg_spotiflow.hr_small import training as T
-from bragg_spotiflow.hr_small.checks import quiet
+from bragg_spotiflow.hr_small.checks import distance, gradient_problems, nonfinite, quiet
 from bragg_spotiflow.hr_small.settings import BASE, SYSTEMS, HRStudy, batched
 from bragg_spotiflow.rotated.fcunet import labels_at
 from bragg_spotiflow.rotated.timing import crowded, now, spread, training_panel
-from bragg_spotiflow.round2.training import _rng_state, _set_rng_state, atomic_torch_save
+from bragg_spotiflow.round2.training import _rng_state, _set_rng_state
 from bragg_spotiflow.round5.training import loader
 from bragg_spotiflow.round6.gpu import cgroup_memory
 
 HEAVY_FIRST = ("hrvmamba_s", "hrformer_s", "spotiflow")          # a batch that fits the first one is tried on the rest
 ALLOWANCE = 1.25                 # on the end of a pass, whose file system time varies most; all else is measured
 Ask = Callable[[str], None]                                      # raises if the allocation is about to end
+
+
+class FailedCheck(RuntimeError):
+    """Throwaway updates in ``precision`` gave a value that is not finite or did not repeat; it must not be trained.
+
+    .. code-block:: python
+
+        FailedCheck("bf16", "spotiflow: ...").precision        # 'bf16'
+    """
+
+    def __init__(self, precision: str, text: str) -> None:
+        super().__init__(f"{precision}: {text}")
+        self.precision = precision
 
 
 def clean(device: str) -> None:
@@ -75,6 +93,40 @@ def groups(s: HRStudy, data: T.FitData, positions: np.ndarray, batch: int, devic
         yield [next(batches) for _ in range(eff // batch)]
 
 
+def probe_step(arm: T.Arm, group: list[Any], update: int) -> tuple[dict[str, float], float]:
+    """One throwaway update that looks at every gradient before the optimizer uses it.
+
+    Returns
+    -------
+    tuple
+        The logged terms, and the seconds of that look: the updates of a fit do not make it.
+
+    Raises
+    ------
+    FailedCheck
+        If the loss or a gradient is not finite. The weights are then unchanged.
+
+    .. code-block:: python
+
+        probe_step(arm, group, 0)[0]["loss"]
+    """
+    spent = [0.0]
+
+    def look() -> None:
+        start = now(arm.device)
+        bad = gradient_problems(arm.model)
+        spent[0] = now(arm.device) - start
+        if bad:
+            more = f"; and {len(bad) - 3} more" if len(bad) > 3 else ""
+            raise FailedCheck(arm.policy.precision, f"{arm.system}, batch {arm.policy.batch}, throwaway update "
+                                                    f"{update}: {'; '.join(bad[:3])}{more}")
+
+    try:
+        return arm.step(group, update, look), spent[0]
+    except FloatingPointError as err:
+        raise FailedCheck(arm.policy.precision, str(err)) from err
+
+
 def free_limit(s: HRStudy, device: str) -> float:
     """Bytes that a run may reserve: the memory of the GPU without the configured reserve; unlimited on a CPU.
 
@@ -111,7 +163,7 @@ def try_updates(s: HRStudy, system: str, data: T.FitData, policy: T.Policy, devi
     try:
         arm = T.Arm(s, system, 1000, device, policy)
         for k, group in enumerate(groups(s, data, np.concatenate([typical, worst]), policy.batch, device)):
-            arm.step(group, k + 1)
+            probe_step(arm, group, k + 1)
         if device.startswith("cuda"):
             row |= {"peak_allocated_bytes": int(torch.cuda.max_memory_allocated()),
                     "peak_reserved_bytes": int(torch.cuda.max_memory_reserved())}
@@ -211,8 +263,9 @@ def time_updates(s: HRStudy, system: str, data: T.FitData, policy: T.Policy, dev
 
     Raises
     ------
-    RuntimeError
-        If the same first step gives two losses that differ by more than the tolerance for repeated kernels.
+    FailedCheck
+        If the same first step gives two losses that differ by more than the tolerance for repeated kernels, or a loss
+        or gradient is not finite.
 
     .. code-block:: python
 
@@ -222,24 +275,25 @@ def time_updates(s: HRStudy, system: str, data: T.FitData, policy: T.Policy, dev
     warm, steps, every = int(r["warmup_updates"]), int(r["timed_updates"]), int(s.cfg["training"]["gradient_every"])
     order = np.resize(data.schedule.positions(0, 0), eff * (warm + steps))
     clean(device)
-    first = [T.Arm(s, system, 1000, device, policy).step(next(groups(s, data, order[:eff], policy.batch, device)), 0)]
+    group = next(groups(s, data, order[:eff], policy.batch, device))
+    first = [probe_step(T.Arm(s, system, 1000, device, policy), group, 0)[0]]
     clean(device)
     arm, times, start = T.Arm(s, system, 1000, device, policy), [], now(device)
     for k, group in enumerate(groups(s, data, order, policy.batch, device)):
-        logs = arm.step(group, k)
-        times.append(now(device) - start)
+        logs, look = probe_step(arm, group, k)
+        times.append(now(device) - start - look)
         if k == 0:
             first.append(logs)
         start = now(device)
     losses = [f["loss"] for f in first]
     if abs(losses[0] - losses[1]) > float(s.cfg["checks"]["repeat"]) * abs(losses[0]):
-        raise RuntimeError(f"{system}: the same first step gave the losses {losses}")
+        raise FailedCheck(policy.precision, f"{system}: the same first step gave the losses {losses}")
     group = next(groups(s, data, order[:eff], policy.batch, device))
     pair = []
     for update in (every, every + 1):                              # with and without the gradient norms
         start = now(device)
-        arm.step(group, update)
-        pair.append(now(device) - start)
+        look = probe_step(arm, group, update)[1]
+        pair.append(now(device) - start - look)
     return arm, {"update": spread(times[warm:]), "gradient_norms": max(0.0, pair[0] - pair[1]),
                  "first_loss_twice": losses,
                  "peak_allocated_bytes": int(torch.cuda.max_memory_allocated()) if device.startswith("cuda") else None,
@@ -257,6 +311,20 @@ def snapshot(arm: T.Arm) -> dict[str, Any]:
     return {"model": {k: v.detach().cpu().clone() for k, v in arm.model.state_dict().items()},
             "optimizer": state | {"state": {k: {n: v.detach().cpu().clone() for n, v in x.items()}
                                             for k, x in state["state"].items()}}}
+
+
+def restore(arm: T.Arm, state: Mapping[str, Any]) -> None:
+    """Load a snapshot and leave it as it is.
+
+    An optimizer keeps loaded tensors of the right type and device, on a GPU still the count of the steps, and would
+    change them in place. Without the copy the next user of the snapshot would start from another state.
+
+    .. code-block:: python
+
+        restore(arm, snapshot(other))
+    """
+    arm.model.load_state_dict(state["model"])
+    arm.optimizer.load_state_dict(copy.deepcopy(state["optimizer"]))
 
 
 def measure(s: HRStudy, data: T.FitData, policy: T.Policy, device: str, pool: Executor | None, ask: Ask
@@ -290,17 +358,15 @@ def measure(s: HRStudy, data: T.FitData, policy: T.Policy, device: str, pool: Ex
     few = replace(part, frames=part.frames.iloc[:min(8 * size, 256, len(part.frames))])
     chosen = training_panel(s, part)
     panel = T.Progress(s, size, device, pool, part, chosen, labels_at(part, chosen))
-    scratch, table = s.layout.root / "timing.pt", s.layout.root / "timing.parquet"
+    scratch, table = s.layout.root / "timing-state", s.layout.root / "timing.parquet"
     for system in SYSTEMS:
         ask("the timing of predictions")
         clean(device)
         arm = T.Arm(s, system, 1, device, policy)
-        arm.model.load_state_dict(states[system]["model"])
-        arm.optimizer.load_state_dict(states[system]["optimizer"])
+        restore(arm, states[system])
         start = now(device)
         for _ in range(2):                                      # one is written within a pass and one after it
-            atomic_torch_save({"model": arm.model.state_dict(), "optimizer": arm.optimizer.state_dict()}, scratch)
-            sha256_file(scratch)
+            T.commit_state(scratch, {"model": arm.model.state_dict(), "optimizer": arm.optimizer.state_dict()}, {})
         files, panels, frames = now(device) - start, [], []
         for _ in range(3 if system == BASE else 2):             # the very first one starts the workers
             start = now(device)
@@ -318,8 +384,8 @@ def measure(s: HRStudy, data: T.FitData, policy: T.Policy, device: str, pool: Ex
         cost["frame"][system], cost["latency"][system] = max(frames), 3.5 * (now(device) - start)
         cost["details"][system] |= {"progress_panel": panels, "two_checkpoints": files, "predicted_frame": frames}
         del arm
-    for path in (scratch, table):
-        path.unlink(missing_ok=True)
+    shutil.rmtree(scratch, ignore_errors=True)
+    table.unlink(missing_ok=True)
     return policy, cost, states, rows
 
 
@@ -339,93 +405,169 @@ def latency_frames(part: Any, batch: int) -> np.ndarray:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-def precision_rows(s: HRStudy, data: T.FitData, states: Mapping[str, Any], batch: int, strict: bool, device: str
-                   ) -> list[dict[str, Any]]:
-    """BF16 against FP32 for each system: outputs, loss, gradient and one update from the same trained state.
+def state_sha256(state: Any) -> str:
+    """Digest of nested weights and optimizer values, independent of the file format.
 
     .. code-block:: python
 
-        precision_rows(s, data, states, 4, True, "cuda")[0]["cosine"]
+        state_sha256(snapshot(arm))[:12]
     """
-    rows, eff = [], int(s.v2["train"]["effective_batch"])
-    positions, limits = data.schedule.positions(0, 2)[:eff], s.cfg["checks"]["bf16"]
-    for system in SYSTEMS:
-        found = []
-        for precision in (T.FP32, T.BF16):
-            clean(device)
-            arm = T.Arm(s, system, 1000, device, T.Policy(precision, batch, 1, False, strict))
-            arm.model.load_state_dict(states[system]["model"])
-            arm.optimizer.load_state_dict(states[system]["optimizer"])
-            quiet(arm.model)
-            group = next(groups(s, data, positions, batch, device))
+    digest = hashlib.sha256()
+
+    def add(name: str, value: Any) -> None:
+        if isinstance(value, Mapping):
+            for k in value:
+                add(f"{name}/{k}", value[k])
+        elif isinstance(value, torch.Tensor):
+            digest.update(f"{name}{value.dtype}{tuple(value.shape)}".encode())
+            digest.update(value.contiguous().numpy().tobytes())
+        else:
+            digest.update(f"{name}{value}".encode())
+
+    add("", state)
+    return digest.hexdigest()
+
+
+def compare_precisions(s: HRStudy, system: str, data: T.FitData, state: Mapping[str, Any], policy: T.Policy,
+                       device: str) -> dict[str, Any]:
+    """BF16 against FP32 for one system: outputs, loss, gradient and one update from the same trained state.
+
+    ``nonfinite`` lists what is not finite in BF16; the row then has no metrics.
+
+    Raises
+    ------
+    FailedCheck
+        If the reference itself is not finite.
+
+    .. code-block:: python
+
+        compare_precisions(s, "hrformer_s", data, state, policy, "cuda")["cosine"]
+    """
+    row: dict[str, Any] = {"system": system, "batch": policy.batch, "save_memory": policy.save_memory}
+    positions, found = data.schedule.positions(0, 2)[:int(s.v2["train"]["effective_batch"])], []
+    for precision in (T.FP32, T.BF16):
+        clean(device)
+        arm = T.Arm(s, system, 1000, device, replace(policy, precision=precision))
+        restore(arm, state)
+        quiet(arm.model)
+        group = next(groups(s, data, positions, policy.batch, device))
+        try:
             arm.model.eval()
             with torch.no_grad():
                 out = arm.forward({k: v.to(device) for k, v in group[0].items()})
-                maps = torch.cat([out["heatmaps"][0], out["flow"]], dim=1).double().cpu().flatten()
+            bad = [*nonfinite("heatmap 0", out["heatmaps"][0]), *nonfinite("flow", out["flow"])]
+            if bad:
+                raise FailedCheck(precision, f"{system}: {'; '.join(bad)}")
+            maps = torch.cat([out["heatmaps"][0], out["flow"]], dim=1).double().cpu().flatten()
             arm.model.train()
             before = torch.cat([p.detach().double().cpu().flatten() for p in arm.model.parameters()])
-            loss = arm.step(group, 100)["loss"]
-            gradient = torch.cat([p.grad.double().cpu().flatten() for p in arm.model.parameters()])
-            after = torch.cat([p.detach().double().cpu().flatten() for p in arm.model.parameters()])
-            found.append((maps, loss, gradient, after - before))
-            del arm, out
-        (a, la, ga, ua), (b, lb, gb, ub) = found
-        row = {"system": system, "output": float((b - a).norm() / a.norm()), "loss": abs(lb - la) / abs(la),
-               "gradient": float((gb - ga).norm() / ga.norm()), "cosine": float(ga @ gb / (ga.norm() * gb.norm())),
-               "update": float((ub - ua).norm() / ua.norm())}
-        row["passed"] = row["cosine"] >= limits["cosine"] and all(
-            row[k] <= limits[k] for k in ("output", "loss", "gradient", "update"))
-        rows.append(row)
-    clean(device)
-    return rows
+            loss = probe_step(arm, group, 100)[0]["loss"]
+        except FailedCheck as err:
+            if precision == T.FP32:
+                raise
+            return row | {"nonfinite": [str(err)], "passed": False}
+        gradient = torch.cat([p.grad.double().cpu().flatten() for p in arm.model.parameters()])
+        after = torch.cat([p.detach().double().cpu().flatten() for p in arm.model.parameters()])
+        found.append((maps, loss, gradient, after - before))
+        del arm, out
+    (a, la, ga, ua), (b, lb, gb, ub) = found
+    row |= {"output": distance(b, a, 2), "loss": abs(lb - la) / (abs(la) or 1.0), "gradient": distance(gb, ga, 2),
+            "cosine": float(ga @ gb / (ga.norm() * gb.norm())), "update": distance(ub, ua, 2)}
+    return row | {"passed": not P.outside(row, s.cfg["checks"]["bf16"])}
+
+
+def precision_evidence(s: HRStudy, data: T.FitData, states: Mapping[str, Any], policy: T.Policy, device: str,
+                       ask: Ask) -> dict[str, Any]:
+    """The comparison of BF16 with FP32 for all three systems, with everything that identifies it.
+
+    It uses the memory-saving mode of ``policy``, the FP32 policy that was timed, and its batch. If the two copies of
+    the results need more memory than that left, all three systems are compared in the next smaller batch.
+
+    .. code-block:: python
+
+        precision_evidence(s, data, states, policy, "cuda", ask)["rows"][0]["cosine"]
+    """
+    out: dict[str, Any] = {
+        "identity": P.evidence_identity(s), "precisions": [T.FP32, T.BF16], "save_memory": policy.save_memory,
+        "strict": policy.strict, "states": {k: state_sha256(v) for k, v in states.items()},
+        "frames": [int(i) for i in data.schedule.positions(0, 2)[:int(s.v2["train"]["effective_batch"])]],
+        "limits": dict(s.cfg["checks"]["bf16"]), "batch": None, "rows": [], "out_of_memory": []}
+    for size in (n for n in s.cfg["training"]["batches"] if n <= policy.batch):
+        rows = []
+        try:
+            for system in SYSTEMS:
+                ask("the comparison of BF16 with FP32")
+                rows.append(compare_precisions(s, system, data, states[system], replace(policy, batch=size), device)
+                            | {"state": out["states"][system]})
+        except RuntimeError as err:
+            if not out_of_memory(err):
+                raise
+            out["out_of_memory"].append({"batch": size, "system": SYSTEMS[len(rows)]})
+        clean(device)
+        if len(rows) == len(SYSTEMS):
+            return out | {"batch": size, "rows": rows}
+    return out
 
 
 def measure_all(s: HRStudy, data: T.FitData, device: str, pool: Executor | None, *, setup: float, source: str,
                 strict: bool, ask: Ask, seconds: Callable[[], tuple[float, float]]) -> dict[str, Any]:
     """Measure 32-bit floats, and BF16 only if they do not reach the target range and its numbers pass.
 
-    ``seconds()`` gives the credit and the wall time that are left now.
+    BF16 is timed only after a complete comparison with FP32, which therefore must have trained first. Whatever fails
+    in BF16, memory included, leaves the measured FP32 policy as it is. A failed check in FP32 is returned in
+    ``failed``: nothing may be trained then. ``seconds()`` gives the credit and the wall time that are left now.
 
     .. code-block:: python
 
         measure_all(s, data, "cuda", pool, setup=140.0, source="job 1", strict=True, ask=ask, seconds=left)
     """
-    saved, policies, attempts, precision = _rng_state(), [], [], []
+    saved, policies, attempts, failed = _rng_state(), [], [], []
     states: dict[str, Any] = {}
     out: dict[str, Any] = {"source": source, "frames": "detector training only", "setup": setup, "device":
                            torch.cuda.get_device_name() if device.startswith("cuda") else "cpu"}
     began = time.time()
     for name in (T.FP32, T.BF16):
-        if name == T.BF16:
-            choice = P.choose(s, {"policies": policies}, *seconds())
-            if choice["passes"] is not None and choice["passes"] >= int(s.cfg["training"]["target_passes"]):
-                break
-            if states:
-                precision = precision_rows(s, data, states, policies[0]["policy"]["batch"], strict, device)
-                wrong = [r["system"] for r in precision if not r["passed"]]
-                if wrong:
-                    policies.append({"policy": {"precision": name, "batch": None}, "usable": False,
-                                     "reason": f"BF16 differs too much from FP32 for {', '.join(wrong)}"})
+        entry: dict[str, Any] = {"policy": {"precision": name, "batch": None}, "usable": False}
+        try:
+            if name == T.BF16:
+                choice = P.choose(s, {"policies": policies}, *seconds())
+                if choice["passes"] is not None and choice["passes"] >= int(s.cfg["training"]["target_passes"]):
                     break
-        policy, rows = training_batch(s, data, name, strict, device, ask)
-        attempts += rows
-        if policy is None:
-            last = [r["system"] for r in rows if not r["fits"] and r["batch"] == 1]
-            policies.append({"policy": {"precision": name, "batch": None}, "usable": False, "reason":
-                             f"{', '.join(dict.fromkeys(last))} cannot train on a single frame in {name}"})
-            continue
-        full, cost, states_, tried = measure(s, data, policy, device, pool, ask)
-        states = states or states_
-        policies.append({"policy": vars(full or policy), "usable": full is not None, "cost": cost,
-                         "prediction_attempts": tried,
-                         "reason": None if full else f"no prediction batch passed its checks in {name}"})
+                # Without a state trained in FP32 there is nothing that BF16 could be compared with.
+                reference = T.Policy(**policies[0]["policy"]) if states else None
+                entry["evidence"] = precision_evidence(s, data, states, reference, device, ask) if states else None
+                problem = P.evidence_problem(s, entry["evidence"])
+                if problem:
+                    policies.append(entry | {"reason": f"bf16 is not available: {problem}"})
+                    break
+            policy, rows = training_batch(s, data, name, strict, device, ask)
+            attempts += rows
+            if policy is None:
+                last = [r["system"] for r in rows if not r["fits"] and r["batch"] == 1]
+                policies.append(entry | {"reason": f"{', '.join(dict.fromkeys(last))} cannot train on a single frame "
+                                                   f"in {name}"})
+                continue
+            full, cost, states_, tried = measure(s, data, policy, device, pool, ask)
+            states = states or states_
+            policies.append(entry | {
+                "policy": vars(full or policy), "usable": full is not None, "cost": cost, "prediction_attempts": tried,
+                "reason": None if full else f"no prediction batch passed its checks in {name}"})
+        except FailedCheck as err:
+            if err.precision == T.FP32:
+                failed.append(str(err))
+                break
+            policies.append(entry | {"reason": str(err)})
+        except RuntimeError as err:
+            if name == T.FP32 or not out_of_memory(err):
+                raise
+            policies.append(entry | {"reason": "bf16 ran out of memory while it was measured"})
     _set_rng_state(saved)
     clean(device)
     untrained = {r["system"]: r["untrained"] for r in attempts if r.get("untrained")}
-    return out | {"policies": policies, "training_attempts": attempts, "precision_checks": precision,
+    return out | {"policies": policies, "training_attempts": attempts, "failed": failed,
                   "untrained_parameters": untrained, "seconds": time.time() - began, "host_memory": cgroup_memory()}
 
 
-__all__ = ["ALLOWANCE", "HEAVY_FIRST", "clean", "free_limit", "groups", "latency_frames", "measure", "measure_all",
-           "out_of_memory", "precision_rows", "prediction_batch", "snapshot", "time_updates", "training_batch",
-           "try_updates"]
+__all__ = ["ALLOWANCE", "HEAVY_FIRST", "FailedCheck", "clean", "compare_precisions", "free_limit", "groups",
+           "latency_frames", "measure", "measure_all", "out_of_memory", "precision_evidence", "prediction_batch",
+           "probe_step", "restore", "snapshot", "state_sha256", "time_updates", "training_batch", "try_updates"]

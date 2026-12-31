@@ -1,5 +1,7 @@
 // WarpMask is copied from /usr/local/cuda-12.1/include/cub/util_ptx.cuh
 // PowerOfTwo is copied from /usr/local/cuda-12.1/include/cub/util_type.cuh
+// MODIFIED in December 2026 for bragg_spotiflow: LaneId is added at the end, because CUDA 13 no longer has cub::LaneId.
+// The rest is the file of MzeroMiko/VMamba at 2ed52ea.
 
 #pragma once
 

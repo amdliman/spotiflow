@@ -4,8 +4,11 @@ There is no assumed price for an update of the new networks. Until the GPU job h
 allocation, the study has no forecast. Then every allowed number of passes is priced with all remaining work, and the
 largest one that fits the balance with its margin and reserves is taken for all three systems. 32-bit floats are kept
 if they reach the target range; otherwise the policy with the longest affordable training wins, 32-bit floats on a tie.
+Another precision needs a saved comparison with 32-bit floats that passes for all three systems. It is judged again from
+its numbers wherever a schedule is chosen or resumed.
 
-The *credit* is what the ledger still allows and decides the passes. The *wall time* of one allocation may be shorter:
+The *credit* is the smaller of what the ledger of this study and the balance of the project still allow, and decides the
+passes. The *wall time* of one allocation may be shorter:
 then the work goes on in further sessions, whose setup and exit reserve are paid from the credit. Whole-minute requests,
 the exit reserves and the part that is never requested follow the planner of the rotated study.
 
@@ -21,12 +24,13 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from bragg_spotiflow.config import read_json
-from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, receipt
+from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, code_digest, receipt, science_sha256
 from bragg_spotiflow.rotated.plan import usable_credit, whole_minutes
 from bragg_spotiflow.round7.settings import fit_name
 
 LAST_PAUSE = "last_pause.json"                   # from a paused GPU job; tells the launcher if a session may follow
 REPORTED = (10, 18, 22)                          # passes whose extra hours are given if the study does not fit
+REFERENCE = "fp32"                               # needs no comparison; every other precision does
 
 
 def fixed(s: HRStudy) -> dict[str, float]:
@@ -68,6 +72,81 @@ def counts(s: HRStudy) -> dict[str, int]:
                           own["protocol"]["primary_frames"]),
             "film": int(schedule["record"]["film_panel"]["frames"] if schedule else
                         6 * s.cfg["panels"]["film"]["triplets"])}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# What allows another precision than 32-bit floats
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def evidence_identity(s: HRStudy) -> dict[str, str]:
+    """The settings and the code that a comparison of two precisions belongs to.
+
+    .. code-block:: python
+
+        evidence_identity(s)["science"]
+    """
+    return {"science": science_sha256(s), **{k: code_digest(k) for k in ("hr-schedule", "hr-training")}}
+
+
+def outside(row: Mapping[str, Any], limits: Mapping[str, float]) -> list[str]:
+    """The metrics of a comparison that are missing, not finite or beyond their limit.
+
+    .. code-block:: python
+
+        outside({"cosine": 0.97, "loss": 0.001}, {"cosine": 0.98, "loss": 0.01})        # ['cosine 0.97 (limit 0.98)']
+    """
+    wrong = []
+    for name, limit in limits.items():
+        value = row.get(name)
+        if not isinstance(value, float) or not math.isfinite(value) or (
+                value < limit if name == "cosine" else value > limit):
+            wrong.append(f"{name} {value if value is None else format(value, '.3g')} (limit {limit:g})")
+    return wrong
+
+
+def evidence_problem(s: HRStudy, evidence: Mapping[str, Any] | None) -> str | None:
+    """Why a saved comparison does not allow BF16, or ``None`` if it does.
+
+    The numbers are judged again with the limits of the configuration; saved verdicts are not trusted.
+
+    .. code-block:: python
+
+        evidence_problem(s, None)        # 'no comparison with 32-bit floats exists'
+    """
+    if not evidence:
+        return "no comparison with 32-bit floats exists"
+    if evidence.get("identity") != evidence_identity(s):
+        return "its comparison with 32-bit floats belongs to other settings or code"
+    if evidence.get("batch") is None:
+        return "its comparison with 32-bit floats did not fit into the memory of the GPU"
+    rows, found = evidence["rows"], []
+    if [r["system"] for r in rows] != list(SYSTEMS):
+        return f"its comparison with 32-bit floats covers {[r['system'] for r in rows]} instead of {list(SYSTEMS)}"
+    for r in rows:
+        same = {"batch": evidence["batch"], "save_memory": evidence["save_memory"],
+                "state": evidence["states"].get(r["system"])}
+        found += [f"{r['system']}: {x}" for x in (
+            r.get("nonfinite") or outside(r, s.cfg["checks"]["bf16"]) or
+            [f"compared with another {k}" for k, v in same.items() if v is None or r.get(k) != v])]
+    return f"it differs too much from 32-bit floats: {'; '.join(found)}" if found else None
+
+
+def policy_problem(s: HRStudy, plan: Mapping[str, Any]) -> str | None:
+    """Why the precision of a measured policy or a saved schedule may not be used, or ``None``.
+
+    .. code-block:: python
+
+        policy_problem(s, chosen(s))
+    """
+    name = plan["policy"]["precision"]
+    problem = None if name == REFERENCE else evidence_problem(s, plan.get("evidence"))
+    return f"{name} is not available: {problem}" if problem else None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The work and its price
+# ---------------------------------------------------------------------------------------------------------------------
 
 
 def units(s: HRStudy, passes: int, cost: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -155,7 +234,7 @@ def price(s: HRStudy, passes: int, cost: Mapping[str, Any], credit: float, wall:
 
 
 def choose(s: HRStudy, timing: Mapping[str, Any], credit: float, wall: float = math.inf) -> dict[str, Any]:
-    """The passes and the policy for the seconds that the ledger still allows, with the cost of every alternative.
+    """The passes and the policy for the seconds that may still be used, with the cost of every alternative.
 
     ``credit`` and ``wall`` count from now, inside the allocation: setup, checks and timing have passed. ``passes`` is
     ``None`` if even the smallest number does not fit, or if a system cannot hold one frame in any policy.
@@ -167,8 +246,9 @@ def choose(s: HRStudy, timing: Mapping[str, Any], credit: float, wall: float = m
     own, options = s.cfg["training"], []
     target, best = int(own["target_passes"]), None
     for policy in timing["policies"]:                                  # 32-bit floats come first
-        if not policy["usable"]:
-            options.append({"policy": policy["policy"], "reason": policy["reason"], "schedules": []})
+        reason = policy_problem(s, policy) if policy["usable"] else policy["reason"]
+        if reason:
+            options.append({"policy": policy["policy"], "reason": reason, "schedules": []})
             continue
         rows = [price(s, p, policy["cost"], credit, wall) for p in own["passes"]]
         first = next((x for x in rows if x["fits"]), None)
@@ -188,6 +268,7 @@ def choose(s: HRStudy, timing: Mapping[str, Any], credit: float, wall: float = m
     limited = row["passes"] < target
     return out | {
         "passes": row["passes"], "policy": policy["policy"], "cost": policy["cost"], "sessions": row["sessions"],
+        "evidence": policy.get("evidence"),
         "needed": row["needed"], "limited_evidence": limited, "updates_per_system": row["updates_per_system"],
         "reason": ("the longest schedule that fits, below the target range: limited training evidence" if limited else
                    "the first schedule in the fixed order that fits with margin and reserves")}
@@ -202,7 +283,7 @@ def affordable(s: HRStudy, timing: Mapping[str, Any], credit: float, wall: float
     """
     return {p["policy"]["precision"]: next((n for n in range(max(s.cfg["training"]["passes"]), 0, -1) if
                                             price(s, n, p["cost"], credit, wall)["fits"]), 0)
-            for p in timing["policies"] if p["usable"]}
+            for p in timing["policies"] if p["usable"] and policy_problem(s, p) is None}
 
 
 def table(options: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -217,5 +298,6 @@ def table(options: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
              "fits": x["fits"], "shortfall_h": x["shortfall"] / 3600} for o in options for x in o["schedules"]]
 
 
-__all__ = ["LAST_PAUSE", "REPORTED", "affordable", "choose", "chosen", "counts", "fixed", "price", "remaining",
-           "table", "unfinished", "units", "usable_credit", "whole_minutes", "with_sessions"]
+__all__ = ["LAST_PAUSE", "REFERENCE", "REPORTED", "affordable", "choose", "chosen", "counts", "evidence_identity",
+           "evidence_problem", "fixed", "outside", "policy_problem", "price", "remaining", "table", "unfinished",
+           "units", "usable_credit", "whole_minutes", "with_sessions"]

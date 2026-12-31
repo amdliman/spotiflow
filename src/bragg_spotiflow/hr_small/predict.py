@@ -296,8 +296,9 @@ def latency_rows(s: HRStudy, model: torch.nn.Module, part: Part, positions: np.n
                  device: str, repeats: int = 30) -> list[dict[str, Any]]:
     """Milliseconds per frame from the measured plane in memory to the maps and to the ranked list, in one process.
 
-    The network time includes the input window and both transfers and ends when the maps are in host memory. Decoding
-    runs on one core. Every repeat takes the next frames of ``positions``; five repeats before them warm up.
+    The network time includes the input window and both transfers and ends when the maps are in host memory. Then every
+    frame of the batch is decoded, one after the other on one core. Every repeat takes the next frames of
+    ``positions``; five repeats before them warm up.
 
     .. code-block:: python
 
@@ -319,13 +320,12 @@ def latency_rows(s: HRStudy, model: torch.nn.Module, part: Part, positions: np.n
             x = torch.from_numpy(log_window(plane, c["log_offset"], c["log_ceiling"]))[:, None].to(device)
             maps = maps_of(model, x, torch.as_tensor(alpha.astype(np.float32), device=device)).cpu().numpy()
             middle = time.perf_counter()
-            few = min(n, 2)                                        # decoding costs the GPU time of this job
-            for i in range(few):
+            for i in range(n):
                 map_table(maps[i], float(alpha[i]), *limits(s))
             end = time.perf_counter()
             if r >= 0:
                 network.append(1e3 * (middle - start) / n)
-                total.append(network[-1] + 1e3 * (end - middle) / few)
+                total.append(1e3 * (end - start) / n)
         rows.append({"batch": int(n), "repeats": repeats, "network_median_ms": float(np.median(network)),
                      "network_p90_ms": float(np.quantile(network, 0.9)),
                      "with_decoding_median_ms": float(np.median(total)),

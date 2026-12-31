@@ -317,7 +317,8 @@ def cost_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> l
     head += [x for n in sizes for x in (f"Network, batch {n}: ms/frame", f"with decoding, batch {n}")]
     return ["## Cost", "", grid([*head, f"Frames/s, network, batch {sizes[-1]}"], rows), "",
             ("Times are medians with the 90th percentile in brackets, from the measured pattern in memory to the maps "
-             "or the ranked list, on the same frames for all systems."), ""]
+             "or the ranked list, on the same frames for all systems. *With decoding*: every frame of a batch is "
+             "decoded, one after the other on one core."), ""]
 
 
 def contrast_text(s: HRStudy, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]
@@ -564,7 +565,8 @@ def run_manifest(s: HRStudy, d: Mapping[str, Any]) -> dict[str, Any]:
         "revision": revision["commit"], "uncommitted": revision["status"].splitlines(),
         "identity": protocol["identity"], "environment": protocol["environment"], "operators": protocol["operators"],
         "random_streams": protocol["random_streams"], "cohort": protocol["cohort"]["parts"],
-        "schedule": {k: plan[k] for k in ("passes", "updates_per_system", "policy", "cost", "reason", "ledger")},
+        "schedule": {k: plan[k] for k in ("passes", "updates_per_system", "policy", "evidence", "cost", "reason",
+                                          "ledger")},
         "timing_source": read_json(s.layout.root / "timing.json")["source"], "gpu": gpu_record(s),
         "streams": fits[BASE]["streams"], "fits": frozen["fits"], "numerics": fits[BASE]["numerics"],
         "checks": {k: v for k, v in finished(s, "checks")["record"].items() if k in ("passed", "strict", "tolerances",

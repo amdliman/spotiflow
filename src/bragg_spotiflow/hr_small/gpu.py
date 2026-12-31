@@ -40,7 +40,8 @@ from bragg_spotiflow.round7.settings import fit_name
 
 
 def blocker(s: HRStudy) -> str | None:
-    """Why no further GPU time may be used: failed checks, or a schedule that does not fit. ``None`` if nothing does.
+    """Why no further GPU time may be used: failed checks, a schedule that does not fit, or a precision without valid
+    evidence. ``None`` if nothing does.
 
     The outcome stays until configuration or code changes, so an unchanged plan is not calibrated a second time.
 
@@ -48,11 +49,15 @@ def blocker(s: HRStudy) -> str | None:
 
         blocker(s)        # None
     """
-    checks, plan = receipt(s, "checks"), P.chosen(s)
+    checks, timing, plan = receipt(s, "checks"), receipt(s, "timing"), P.chosen(s)
     if checks is not None and not checks["record"]["passed"]:
         return "numerical checks failed on the GPU: " + "; ".join(checks["record"]["failed"])
+    if timing is not None and timing["record"].get("failed"):
+        return "numerical checks failed in the throwaway updates: " + "; ".join(timing["record"]["failed"])
     if plan is not None and plan["passes"] is None:
         return f"{plan['reason']}; see {s.layout.accounting / 'schedule_choice.json'}"
+    if plan is not None and P.policy_problem(s, plan):
+        return f"the chosen schedule cannot be used: {P.policy_problem(s, plan)}"
     return None
 
 
@@ -118,10 +123,21 @@ class Job(GpuJob):
 
     # ------------------------------------------------------------------------------------------------- time and money
 
-    def credit(self) -> float:
-        """Seconds of the balance that are usable from now on, exit reserve included."""
+    def study_credit(self) -> float:
+        """Seconds that the ledger of this study still allows from now on, exit reserve included."""
         return P.usable_credit(self.s, self.grant["cap"] - self.grant["charged_before"],
                                time.time() - float(self.grant["start"]))
+
+    def credit(self) -> float:
+        """Seconds that may be used from now on: the smaller of the balances of this study and of the project.
+
+        The balance of the project was read when this allocation was requested. Earlier charges are no longer in it, so
+        only the time since the start comes off, and the part that is never requested.
+        """
+        project = self.grant.get("project")
+        own = self.study_credit()
+        return own if project is None else min(own, P.usable_credit(self.s, project, time.time() - float(
+            self.grant["start"])))
 
     def wall(self) -> float:
         """Seconds from now to the end of this allocation, exit reserve included."""
@@ -133,7 +149,8 @@ class Job(GpuJob):
         Raises
         ------
         Infeasible
-            If a check fails or no allowed schedule fits. The evidence is saved and nothing is trained.
+            If a check fails or no allowed schedule fits. The evidence is saved and nothing is trained. The choice stays
+            open if only the present balance of the project is too small.
         """
         s, cuda = self.s, self.device.startswith("cuda")
         if cuda:
@@ -151,21 +168,32 @@ class Job(GpuJob):
             raise Infeasible(blocker(s))
         strict = receipt(s, "checks")["record"]["strict"]
         self.numerics = T.configure(s, strict)
-        if receipt(s, "timing") is None:
+        # The file is read again only to choose a schedule; a chosen one carries its own evidence.
+        if receipt(s, "timing", hashes=P.chosen(s) is None) is None:
             self.log("timing", "start")
             cost = measure_all(s, self.fit_data, self.device, self.pool, setup=time.time() - float(self.grant["start"]),
                                source=f"measured in job {self.grant['job']}", strict=strict,
                                ask=lambda what: self.check(60.0, what), seconds=lambda: (self.credit(), self.wall()))
             write_json(root / "timing.json", cost)
-            write_receipt(s, "timing", "hr-schedule", [root / "timing.json"], job, after=["checks"])
+            write_receipt(s, "timing", "hr-schedule", [root / "timing.json"], job | {"failed": cost["failed"]},
+                          after=["checks"])
             self.log("timing", "complete", seconds=round(cost["seconds"]), policies=[
                 {**p["policy"], "usable": p["usable"], "update": p.get("cost", {}).get("update")} for p in
-                cost["policies"]])
+                cost["policies"]], failed=cost["failed"])
+        if blocker(s):
+            raise Infeasible(blocker(s))
         if P.chosen(s) is None:
-            choice = P.choose(s, read_json(root / "timing.json"), self.credit(), self.wall()) | {"ledger": {
+            timing, project = read_json(root / "timing.json"), self.grant.get("project")
+            choice = P.choose(s, timing, self.credit(), self.wall()) | {"ledger": {
                 "limit": self.grant["cap"], "charged_or_reserved_before": self.grant["charged_before"],
-                "never_requested": self.r["unrequested_seconds"], "elapsed": time.time() - float(self.grant["start"])}}
+                "project_before": project, "never_requested": self.r["unrequested_seconds"],
+                "elapsed": time.time() - float(self.grant["start"])}}
             write_json(s.layout.accounting / "schedule_choice.json", choice)
+            if choice["passes"] is None and project is not None \
+                    and P.choose(s, timing, self.study_credit())["passes"] is not None:
+                # The project may get more time; the measurements stay valid and the launcher tries them for free.
+                raise Infeasible(f"{choice['reason']}: the project has {self.credit() / 3600:.2f} usable GPU-h left, "
+                                 f"this study would allow {self.study_credit() / 3600:.2f}. Nothing was trained")
             write_receipt(s, "plan", "hr-schedule", [s.layout.accounting / "schedule_choice.json"], choice,
                           after=["timing", "schedule"])
         if blocker(s):

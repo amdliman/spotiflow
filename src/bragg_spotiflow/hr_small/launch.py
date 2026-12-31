@@ -5,6 +5,10 @@ the new networks. So the first GPU session asks for the longest allowed allocati
 memory and time, and chooses the passes; if the checks fail or no allowed schedule fits, it ends before any fit. Time
 that is not used is not charged. Later sessions ask only for what the unfinished work needs.
 
+Two balances limit every request: that of this study and that of the project. Both are read again right before each GPU
+session, because the preparation or an earlier session took its time. The job receives the balance of the project and
+keeps to the smaller of the two in its choice of the passes and in every check of its pace.
+
 The jobs run one after another in this terminal (interactive QOS, short queues), so it must stay open (``tmux``). An
 interactive allocation lasts at most four hours. If the GPU work needs more, the same command starts another session
 from the saved state, once the ledger has the final charge of the one before. ``GPU_QOS=shared CPU_QOS=shared`` in
@@ -18,6 +22,7 @@ front of the command submits an unattended chain with one GPU job instead.
 from __future__ import annotations
 
 import csv
+import math
 import os
 import secrets
 import shlex
@@ -118,7 +123,17 @@ def gpu_seconds(s: HRStudy, most: int, wall: int) -> dict[str, Any]:
         gpu_seconds(s, 28500, 14400)["request"]        # 14400
     """
     reserve, plan = float(s.cfg["resources"]["exit_reserve_seconds"]), P.chosen(s)
-    if plan is None:
+    measured = receipt(s, "timing", hashes=True) is not None
+    if plan is None and measured:
+        # An earlier job measured everything but found too little time: try the choice here, before a GPU is used.
+        setup = P.fixed(s)["setup"]
+        trial = P.choose(s, read_json(s.layout.root / "timing.json"), most - setup, min(most, wall) - setup)
+        if trial["passes"] is None:
+            raise Refused(f"{trial['reason']}: {most / 3600:.2f} h can be requested. Nothing was submitted and no GPU "
+                          "time was used")
+        need, sessions, wish = trial["needed"] + setup, trial["sessions"], float(most)
+        text = f"the {trial['passes']}-pass schedule needs"
+    elif plan is None:
         # Nothing about the new networks is known before this job has measured them.
         need = sum(P.fixed(s).values()) + reserve
         sessions, wish, text = 1, float(most), "checks and timing need about"
@@ -132,7 +147,7 @@ def gpu_seconds(s: HRStudy, most: int, wall: int) -> dict[str, Any]:
     if need > most:
         raise Refused(f"{text} {need / 3600:.2f} GPU-h, but only {most / 3600:.2f} h can be requested. Nothing was "
                       "submitted and no GPU time was used")
-    return {"need": need, "text": text, "sessions": sessions, "measured": plan is not None,
+    return {"need": need, "text": text, "sessions": sessions, "measured": measured or plan is not None,
             "request": B.request_seconds({"left": float(most)}, 0.0, min(max(need, wish), most, wall))}
 
 
@@ -161,8 +176,10 @@ def another_session(s: HRStudy, scheduler: B.Scheduler, cap: int) -> dict[str, A
 
 
 def command(s: HRStudy, job: str, seconds: int, token: str, cap: int, account: tuple[str, str | None],
-            environment: Mapping[str, str], after: str | None) -> list[str]:
+            environment: Mapping[str, str], after: str | None, project: float | None = None) -> list[str]:
     """Slurm arguments of one job; ``after`` is the job of a chain that must succeed first.
+
+    ``project`` holds the GPU-seconds that the project has left, this job included, if they are known.
 
     .. code-block:: python
 
@@ -181,7 +198,8 @@ def command(s: HRStudy, job: str, seconds: int, token: str, cap: int, account: t
                 "--gpus=1", "-c", str(r["gpu_cpus"]), "-t", B.hms(seconds), *warning, *common,
                 f"--export=ALL,{config},{B.TOKEN}={token}", str(scripts / "hr_small_gpu.sbatch"),
                 # Half a second more, so that rounding cannot take a whole one from the limit that was agreed on.
-                "--gpu-hours", f"{min(cap / 3600 + 0.5 / 3600, r['gpu_hours_ceiling']):.6f}"]
+                "--gpu-hours", f"{min(cap / 3600 + 0.5 / 3600, r['gpu_hours_ceiling']):.6f}",
+                *([] if project is None else ["--project-seconds", str(math.floor(project))])]
     # srun binds the step to the CPUs it names, and the number of workers follows from them.
     return ["-A", account[1] or account[0].removesuffix("_g"), "-C", "cpu", "-q", environment.get("CPU_QOS", QOS),
             "-n", "1", "-c", str(r["cpu_threads"]), "-t", str(r["cpu_walltime"]), *common, f"--export=ALL,{config}",
@@ -229,15 +247,22 @@ def launch(s: HRStudy, preflight: bool = False, dry: bool = False, hours: float 
             print(f"complete: {s.package / 'report.md'}")
             return []
         account, here = accounts(environment, scheduler), foreground(environment)
-        seconds = 0
+        seconds, project, first = 0, None, None
 
         def most(left: Mapping[str, Any]) -> int:
-            """Longest walltime in whole minutes that both the ledger and the project allow."""
+            """Longest walltime in whole minutes that both the ledger and the project allow; keeps ``project``."""
+            nonlocal project, first
             project = project_seconds(account[0], environment)
+            if first is not None:
+                # NERSC may post a charge late. What this study was charged since the first look is gone in any case.
+                known = max(0.0, first[0] - (left["charged"] - first[1]))
+                project = known if project is None else min(project, known)
+            elif project is not None:
+                first = project, left["charged"]
             print(f"  project {account[0]}: " + ("balance unknown, Slurm decides" if project is None else
                                                  f"{project / 3600:.1f} GPU-h left"))
-            usable = P.usable_credit(s, left["left"])
-            return B.request_seconds({"left": usable if project is None else min(usable, project)}, 0.0)
+            usable = P.usable_credit(s, left["left"] if project is None else min(left["left"], project))
+            return B.request_seconds({"left": usable}, 0.0)
 
         if "gpu" in missing:
             why = blocker(s)
@@ -259,7 +284,7 @@ def launch(s: HRStudy, preflight: bool = False, dry: bool = False, hours: float 
         token = secrets.token_hex(4)
 
         def request(job: str, after: str | None) -> list[str]:
-            return command(s, job, seconds, token, cap, account, environment, after)
+            return command(s, job, seconds, token, cap, account, environment, after, project)
 
         if dry:
             for i, job in enumerate(missing):
@@ -274,6 +299,8 @@ def launch(s: HRStudy, preflight: bool = False, dry: bool = False, hours: float 
         (s.layout.logs / "slurm").mkdir(parents=True, exist_ok=True)
         new: list[str] = []
         for job in missing:
+            if job == "gpu" and here and new:                    # the preparation took its time; look once more
+                seconds = gpu_seconds(s, most(B.balance(folder, cap, scheduler)), wall)["request"]
             while job == "gpu":
                 B.reserve(folder, token, seconds, cap)
                 try:

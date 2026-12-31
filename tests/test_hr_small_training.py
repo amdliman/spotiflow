@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -71,7 +74,7 @@ def test_an_interrupted_fit_ends_with_the_same_weights(fitted: tuple, tmp_path: 
     assert last["final"] == done[system]["final"] and last["streams"] == done[system]["streams"]
     trace = pd.read_parquet(own.layout.fit_dir(system, 0) / "trace.parquet")
     pd.testing.assert_frame_equal(trace, pd.read_parquet(s.layout.fit_dir(system, 0) / "trace.parquet"))
-    assert not (own.layout.fit_dir(system, 0) / "resume.pt").exists()
+    assert not list(own.layout.fit_dir(system, 0).glob("resume*"))
     assert len((own.layout.fit_dir(system, 0) / "starts.jsonl").read_text().splitlines()) == 3
 
 
@@ -98,16 +101,79 @@ def test_stale_and_damaged_states_are_refused(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="from another configuration"):
         T.run_fit(s, "spotiflow", PASSES, POLICY, data, "cpu")
     data.signature["frames"] = "synthetic"
-    raw = (folder / "resume.pt").read_bytes()
-    (folder / "resume.pt").write_bytes(raw[:-1] + b"x")
-    with pytest.raises(RuntimeError, match="differs from its record"):
+    state = folder / read_json(folder / "resume.json")["file"]
+    raw = state.read_bytes()
+    (folder / "resume-0000000000000000.pt").write_bytes(raw)             # an unnamed state never replaces the named one
+    state.write_bytes(raw[:-1] + b"x")
+    with pytest.raises(RuntimeError, match="missing or differs from its record"):
         T.run_fit(s, "spotiflow", PASSES, POLICY, data, "cpu")
-    (folder / "resume.pt").write_bytes(raw)
+    state.unlink()
+    with pytest.raises(RuntimeError, match="missing or differs from its record"):
+        T.run_fit(s, "spotiflow", PASSES, POLICY, data, "cpu")
+    state.write_bytes(raw)
     assert T.run_fit(s, "spotiflow", PASSES, POLICY, data, "cpu")["status"] == "complete"
     path = folder / f"pass-{PASSES}.pt"
     path.write_bytes(path.read_bytes()[:-1] + b"x")
     with pytest.raises(RuntimeError, match="differs from its record"):
         T.load_state(s, "spotiflow")
+
+
+class Killed(BaseException):
+    """The end of a process at a chosen point; nothing in the code catches it."""
+
+
+@contextmanager
+def killed(point: str) -> Iterator[None]:
+    """End the next save of a fit at one point of :func:`bragg_spotiflow.hr_small.training.commit_state`."""
+    save, replace = torch.save, os.replace
+
+    def half(state: Any, path: Path) -> None:
+        save(state, path)
+        path.write_bytes(path.read_bytes()[:1000])
+        raise Killed
+
+    def rename(a: Any, b: Any) -> None:
+        name = Path(b).name
+        if point == "after the pointer" and name == "resume.json":
+            replace(a, b)
+        last = "resume-" if point == "before the state has its name" else "resume.json"
+        if name.startswith(last) and not name.endswith(".new"):
+            raise Killed
+        replace(a, b)
+
+    with pytest.MonkeyPatch.context() as patch:
+        if point == "while the state is written":
+            patch.setattr(torch, "save", half)
+        else:
+            patch.setattr(os, "replace", rename)
+        yield
+
+
+@pytest.mark.parametrize("before", [1, 0])
+@pytest.mark.parametrize("point", ["while the state is written", "before the state has its name",
+                                   "between state and pointer", "after the pointer"])
+def test_a_save_that_ends_halfway_leaves_the_last_verified_state(fitted: tuple, tmp_path: Path, point: str,
+                                                                 before: int) -> None:
+    """The case of the review: the new state is on the disk, its hash is not yet. Also at the very first save."""
+    done, own, system = fitted[2], tiny_study(tmp_path), "spotiflow"
+    data, folder = tiny_data(own, 32), own.layout.fit_dir(system, 0)
+    if before:
+        assert T.run_fit(own, system, PASSES, POLICY, data, "cpu", max_updates=before)["update"] == before
+    with killed(point), pytest.raises(Killed):
+        T.run_fit(own, system, PASSES, POLICY, data, "cpu")
+    kept, state = before + (point == "after the pointer"), T.committed_state(folder)
+    if kept:
+        assert read_json(folder / "resume.json")["update"] == kept
+        assert torch.load(state, weights_only=False)["state"]["update"] == kept
+    else:
+        assert state is None
+    assert T.run_fit(own, system, PASSES, POLICY, data, "cpu", max_updates=kept + 1)["update"] == kept + 1
+    assert [p.name for p in folder.glob("resume*.pt")] == [read_json(folder / "resume.json")["file"]]
+    last = T.run_fit(own, system, PASSES, POLICY, data, "cpu")
+    # Every update counts once, on its own frames, and the weights are those of a fit without the interruption.
+    assert pd.read_parquet(folder / "trace.parquet")["update"].tolist() == list(range(6))
+    assert last["streams"] == done[system]["streams"] and last["final"] == done[system]["final"]
+    assert not list(folder.glob("resume*"))
 
 
 def test_only_the_frozen_start_is_trained(tmp_path: Path) -> None:

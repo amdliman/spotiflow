@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -21,16 +22,20 @@ from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.round7.launch import Refused
 
 
-def run_gpu(s: HRStudy, device: str, hours: str | None) -> int:
+def run_gpu(s: HRStudy, device: str, hours: str | None, project: float | None = None) -> int:
     """The GPU job. It needs the reservation of the launcher; only the synthetic study works without one.
+
+    ``project`` holds the GPU-seconds that the project had left when the job was requested, if they are known.
 
     .. code-block:: python
 
-        run_gpu(load_study(), "cuda", "8")
+        run_gpu(load_study(), "cuda", "8", 14400.0)
     """
     from bragg_spotiflow.hr_small import budget as B
 
     cap = B.cap_seconds(hours, gpu_limit(s.cfg["resources"]["gpu_hours_ceiling"]))
+    if project is not None and not (math.isfinite(project) and project >= 0):
+        raise BudgetError(f"--project-seconds must be a number of seconds, not {project}")
     if s.cfg.get("smoke") and not os.environ.get(B.TOKEN):
         start = time.time()
         grant = {"start": start, "deadline": start + cap, "cap": cap, "charged_before": 0.0, "job": "synthetic",
@@ -40,7 +45,7 @@ def run_gpu(s: HRStudy, device: str, hours: str | None) -> int:
                                    float(s.cfg["resources"]["exit_reserve_seconds"]))
     from bragg_spotiflow.hr_small import gpu
 
-    return gpu.run_gpu(s, device, grant)
+    return gpu.run_gpu(s, device, grant | {"project": project})
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -60,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("step", choices=("prepare", "gpu", "post"))
     run.add_argument("--workers", type=int, default=None)
     run.add_argument("--device", default="cuda")
+    run.add_argument("--project-seconds", type=float, default=None)
     for p in (start, run):
         p.add_argument("--gpu-hours", default=None)
     args = parser.parse_args(argv)
@@ -74,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
                 launch.launch(s, args.preflight, args.dry_run, args.gpu_hours)
             return 0
         if args.step == "gpu":
-            return run_gpu(s, args.device, args.gpu_hours)
+            return run_gpu(s, args.device, args.gpu_hours, args.project_seconds)
         # One process per physical core of the allocation.
         workers = args.workers or max(1, len(os.sched_getaffinity(0)) // 2)
         if args.step == "prepare":

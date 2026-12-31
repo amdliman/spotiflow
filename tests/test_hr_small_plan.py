@@ -41,9 +41,18 @@ def cost(*update: float) -> dict[str, Any]:
             "frame": dict.fromkeys(SYSTEMS, 0.02), "latency": dict.fromkeys(SYSTEMS, 20.0)}
 
 
-def timing(*policies: tuple[dict[str, Any], dict[str, Any] | None]) -> dict[str, Any]:
-    return {"policies": [{"policy": p, "usable": c is not None, "cost": c, "reason": None if c else "out of memory"}
-                         for p, c in policies]}
+def timing(*policies: tuple[dict[str, Any], dict[str, Any] | None], evidence: dict[str, Any] | None = None
+           ) -> dict[str, Any]:
+    return {"policies": [{"policy": p, "usable": c is not None, "cost": c, "reason": None if c else "out of memory",
+                          "evidence": evidence} for p, c in policies]}
+
+
+def passed(s: HRStudy) -> dict[str, Any]:
+    """A comparison of BF16 with FP32 that lies exactly on every limit of the configuration."""
+    states = {k: f"state of {k}" for k in SYSTEMS}
+    return {"identity": P.evidence_identity(s), "batch": 4, "save_memory": False, "states": states, "rows": [
+        {"system": k, "batch": 4, "save_memory": False, "state": states[k], **s.cfg["checks"]["bf16"]}
+        for k in SYSTEMS]}
 
 
 def test_the_work_of_a_schedule(s: HRStudy) -> None:
@@ -91,7 +100,7 @@ def test_32_bit_floats_are_kept_if_they_reach_the_target_or_tie(s: HRStudy) -> N
     slow, fast = cost(0.15, 0.8, 0.9), cost(0.1, 0.4, 0.5)
 
     def chosen(a: dict | None, b: dict | None, credit: float = 26000) -> tuple[Any, Any]:
-        r = P.choose(s, timing((FP32, a), (BF16, b)), credit)
+        r = P.choose(s, timing((FP32, a), (BF16, b), evidence=passed(s)), credit)
         return r["passes"], (r.get("policy") or {}).get("precision")
 
     assert chosen(fast, cost(0.01, 0.01, 0.01)) == (20, "fp32")                       # the target range is enough
@@ -99,6 +108,10 @@ def test_32_bit_floats_are_kept_if_they_reach_the_target_or_tie(s: HRStudy) -> N
     assert chosen(slow, None) == (11, "fp32") and chosen(None, fast) == (20, "bf16")
     assert chosen(None, None) == (None, None)
     assert "out of memory" in P.choose(s, timing((FP32, None), (BF16, None)), 26000)["reason"]
+    # Without a comparison BF16 is not even taken if nothing else can be trained.
+    alone = P.choose(s, timing((FP32, None), (BF16, fast)), 26000)
+    assert alone["passes"] is None and "no comparison with 32-bit floats" in alone["reason"]
+    assert P.choose(s, timing((FP32, slow), (BF16, fast)), 26000)["policy"]["precision"] == "fp32"
 
 
 def test_a_shorter_allocation_costs_setup_and_reserve_of_the_next_one(s: HRStudy) -> None:

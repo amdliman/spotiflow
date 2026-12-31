@@ -101,7 +101,8 @@ def test_the_command_runs_three_jobs_here_one_after_another(s: HRStudy, slurm: S
         assert "-A test -C cpu -q shared_interactive -n 1 -c 128 -t 01:00:00" in cpu
         assert cpu.endswith(f"slurm/hr_small_cpu.sbatch {step}")
     assert "-A test_g -C gpu&hbm40g -q shared_interactive --gpus=1 -c 32 -t 04:00:00" in gpu
-    assert f"--signal=USR1@{J.WARNING}" in gpu and gpu.endswith("hr_small_gpu.sbatch --gpu-hours 8.000000")
+    assert f"--signal=USR1@{J.WARNING}" in gpu and gpu.endswith(
+        "hr_small_gpu.sbatch --gpu-hours 8.000000 --project-seconds 1231200")
     assert re.search(r"-J sfhr-gpu-[0-9a-f]{8} ", gpu) and "-J sfhr-prepare" in prepare and "-J sfhr-post" in post
     for x in (prepare, gpu, post):
         assert f"BRAGG_HR_SMALL_CONFIG={s.config_path}" in x and x.startswith("-n1 --immediate=")
@@ -123,15 +124,20 @@ def test_an_unattended_chain_asks_for_the_whole_ceiling_in_one_job(s: HRStudy, s
 
 
 @pytest.mark.parametrize(("hours", "charged", "expected"), [
-    (None, 14.5, 14400), (3, 14.5, 10500), (8, 14.5, 14400), (None, 99.5, 7200), (None, 98.875, 14400)])
+    (None, 14.5, 14400), (3, 14.5, 10500), (8, 14.5, 14400), (None, 99.5, 6900), (None, 98.875, 14400)])
 def test_the_lowest_limit_applies(s: HRStudy, slurm: Slurm, here: dict[str, str], tmp_path: Path,  # noqa: F811
                                   hours: float | None, charged: float, expected: int) -> None:
-    """Study ceiling, a lower limit of the user, the balance of the project (in node-hours) and 4 h per session."""
+    """Study ceiling, a lower limit of the user, the balance of the project (in node-hours) and 4 h per session.
+
+    The part that Slurm may charge beyond the limit of a job, 300 s, comes off the smaller balance, and only once.
+    """
     env = here | {"IRIS": iris(tmp_path, charged, 100, 1)}
     L.launch(s, environment=env, hours=hours)
     assert walltime(slurm.sent()[1]) == expected
     if hours:
-        assert float(slurm.sent()[1].split()[-1]) == pytest.approx(hours, abs=1e-3)
+        assert float(re.search(r"--gpu-hours (\S+)", slurm.sent()[1])[1]) == pytest.approx(hours, abs=1e-3)
+    # The job learns both limits: its cumulative one of the study and what the project has left.
+    assert int(slurm.sent()[1].split()[-1]) == pytest.approx((100 - charged) * 4 * 3600, abs=1)
 
 
 def test_the_share_of_the_user_counts_and_an_unknown_balance_is_left_to_slurm(tmp_path: Path) -> None:
@@ -139,6 +145,73 @@ def test_the_share_of_the_user_counts_and_an_unknown_balance_is_left_to_slurm(tm
     assert L.project_seconds("test_g", env) == pytest.approx(4 * 3600)
     assert L.project_seconds("other_g", env) is None and L.project_seconds("test_g", {"IRIS": "/none"}) is None
     assert L.project_seconds("test_g", {"IRIS": iris(tmp_path, 120, 100, 1, "over")}) == 0
+
+
+def changing(slurm: Slurm, folder: Path, hours: float, later: float, jobs: int) -> str:  # noqa: F811
+    """An accounting tool that reports ``hours`` GPU-hours, and ``later`` ones once ``jobs`` jobs have been started."""
+    one, two = (iris(folder, 100 - h / 4, 100, 1, f"iris-{h}") for h in (hours, later))
+    path = folder / "iris-changing"
+    path.write_text(f'#!/bin/bash\nif (( $(wc -l < "{slurm.root}/sent") >= {jobs} )); then exec "{two}" "$@"; fi\n'
+                    f'exec "{one}" "$@"\n')
+    path.chmod(0o755)
+    return str(path)
+
+
+def test_one_hour_of_the_project_limits_a_study_with_eight(s: HRStudy, slurm: Slurm, here: dict[str, str],  # noqa: F811
+                                                           tmp_path: Path) -> None:
+    poor = here | {"IRIS": iris(tmp_path, 99.75, 100, 1)}
+    L.launch(s, environment=poor)                              # checks and timing fit; the job then chooses with 1 h
+    gpu = slurm.sent()[1]
+    assert walltime(gpu) == 3300 and gpu.endswith("--gpu-hours 8.000000 --project-seconds 3600")
+
+
+@pytest.mark.parametrize("locked", [True, False])
+def test_a_fit_of_hours_never_starts_on_one_hour_of_the_project(
+        s: HRStudy, slurm: Slurm, here: dict[str, str], tmp_path: Path, locked: bool) -> None:  # noqa: F811
+    """With a chosen schedule, and with a measurement for which the project had too little time left."""
+    plan = planned(s)
+    if not locked:
+        write_json(s.layout.root / "timing.json", timing((FP32, plan["cost"])) | {"setup": 140.0})
+        write_receipt(s, "timing", "hr-schedule", [s.layout.root / "timing.json"], {"failed": None})
+        (s.layout.stages / "plan.json").unlink()
+    with pytest.raises(Refused, match=r"0\.92 h can be requested\. Nothing was submitted and no GPU time was used"):
+        L.launch(s, environment=here | {"IRIS": iris(tmp_path, 99.75, 100, 1, "poor")})
+    assert slurm.sent() == [] and B.balance(s.layout.budget, CAP, B.Scheduler())["attempts"] == []
+    assert len(L.launch(s, environment=here)) == 2                                       # with enough time it goes on
+
+
+def test_the_project_is_asked_again_after_the_preparation(s: HRStudy, slurm: Slurm, here: dict[str, str],  # noqa: F811
+                                                          tmp_path: Path) -> None:
+    """Others may spend the balance while the CPU job waits and runs."""
+    L.launch(s, environment=here | {"IRIS": changing(slurm, tmp_path, 40.0, 2.0, jobs=1)})
+    gpu = slurm.sent()[1]
+    assert walltime(gpu) == 6900 and gpu.endswith("--project-seconds 7200")
+
+
+def test_no_gpu_job_starts_if_the_project_ran_out_meanwhile(s: HRStudy, slurm: Slurm, here: dict[str, str],  # noqa: F811
+                                                            tmp_path: Path) -> None:
+    with pytest.raises(Refused, match="checks and timing need about"):
+        L.launch(s, environment=here | {"IRIS": changing(slurm, tmp_path, 40.0, 0.2, jobs=1)})
+    assert len(slurm.sent()) == 1 and slurm.sent()[0].endswith("prepare")
+    assert B.balance(s.layout.budget, CAP, B.Scheduler())["attempts"] == []
+
+
+@pytest.mark.parametrize("posted", [True, False])
+def test_the_last_session_comes_off_the_project_once(s: HRStudy, slurm: Slurm, here: dict[str, str],  # noqa: F811
+                                                     tmp_path: Path, posted: bool) -> None:
+    """NERSC may post the 14,400 s of the first session before or after the second one is requested."""
+    start = 5.5                                                                                         # 19,800 s
+    tool = changing(slurm, tmp_path, start, 1.5 if posted else start, jobs=2)
+    sessions(s, slurm)
+    L.launch(s, environment=here | {"IRIS": tool})
+    second = slurm.sent()[2]
+    assert walltime(second) == 5400 - 300 and second.endswith("--project-seconds 5400")
+
+
+@pytest.mark.parametrize("wrong", ["nan", "inf", "-1"])
+def test_the_runner_refuses_an_impossible_balance_of_the_project(s: HRStudy, wrong: str) -> None:
+    with pytest.raises(B.BudgetError, match="project"):
+        M.run_gpu(s, "cpu", None, float(wrong))
 
 
 @pytest.mark.parametrize("wrong", [8.01, 9, 0, -1, math.nan, math.inf, "x"])

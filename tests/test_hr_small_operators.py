@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import math
+import re
 
 import pytest
 import torch
 import torch.nn.functional as F
 
-from bragg_spotiflow.config import json_sha256
+from bragg_spotiflow.config import PROJECT_ROOT, json_sha256
 from bragg_spotiflow.hr_small import checks as C
 from bragg_spotiflow.hr_small import hrformer as H
 from bragg_spotiflow.hr_small import operators as O
@@ -148,6 +149,20 @@ def test_correct_32_bit_operators_pass_the_checks_at_full_size() -> None:
         row = C.compare("DCNv4", lambda v, p, n=groups: O.deform(v, p, n), lambda v, p, n=groups: O.deform_cpu(v, p, n),
                         case, "cpu", g)
         assert all(row[x] <= 0.2 * limits[x] for x in ("forward", "backward", "repeat")), row
+
+
+def test_the_sources_carry_their_licenses_and_name_every_local_change() -> None:
+    folder = PROJECT_ROOT / "src" / "bragg_spotiflow" / "hr_small" / "csrc"
+    for name, holder, text in (("dcnv4/LICENSE-OpenGVLab", "Copyright (c) 2022 OpenGVLab", "MIT License"),
+                               ("scan/LICENSE-VMamba", "MzeroMiko", "MIT License"),
+                               ("LICENSE-APACHE-2.0", "END OF TERMS AND CONDITIONS", "Apache License")):
+        found = (folder / name).read_text()
+        assert holder in found and text in found and name in (folder / "README.md").read_text()
+    changed = {str(p.relative_to(folder)) for p in folder.rglob("*") if p.suffix in (".cu", ".cuh", ".h", ".cpp")
+               and "MODIFIED" in "".join(p.read_text().splitlines(keepends=True)[:12])}
+    assert changed == {"dcnv4/dcnv4.h", "dcnv4/vision.cpp", "scan/cub_extra.cuh", "scan/reverse_scan.cuh"}
+    rows = [x for x in (folder / "README.md").read_text().splitlines() if "**changed**" in x]
+    assert {re.search("`(.+?)`", x)[1] for x in rows} == changed
 
 
 def test_the_kernels_belong_to_their_sources() -> None:
