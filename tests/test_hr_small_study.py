@@ -274,7 +274,7 @@ def test_the_inspection_of_bright_detections_changes_nothing_else(done: Finished
     forget(copy, "unmatched")
     M.inspect(copy, 2)                                                    # another number of processes
     after = {k: v for k, v in hashes(copy.layout.root).items() if k not in own}
-    signed = "stages/unmatched.json"                                      # holds the time
+    signed = str((copy.layout.stages / "unmatched.json").relative_to(copy.layout.root))              # holds the time
     assert after.keys() == before.keys() and [k for k in after if after[k] != before[k]] == [signed]
     assert {k: sha256_file(p) for k, p in M.paths(copy).items()} == first
     records = pd.read_parquet(M.paths(copy)["records"])
