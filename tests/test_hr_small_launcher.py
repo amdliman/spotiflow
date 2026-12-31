@@ -9,6 +9,7 @@ import ast
 import math
 import re
 import shlex
+import shutil
 import subprocess
 import time
 from dataclasses import replace
@@ -78,9 +79,13 @@ def planned(s: HRStudy, passes: int | None = 20, update: tuple[float, float, flo
     """The protocol, passed checks and a schedule, as the first GPU session leaves them."""
     write_json(s.layout.root / "protocol.json", {"identity_sha256": "x"})
     write_receipt(s, "checks", "hr-schedule", [], {"passed": True, "failed": []})
-    plan = P.choose(s, timing((FP32, cost(*update))), 27000, 13000)
+    measured, choice = s.layout.root / "timing.json", s.layout.accounting / "schedule_choice.json"
+    write_json(measured, timing((FP32, cost(*update))) | {"setup": 140.0})
+    write_receipt(s, "timing", "hr-schedule", [measured], {"failed": None}, after=["checks"])
+    plan = P.choose(s, read_json(measured), 27000, 13000)
     assert plan["passes"] == passes
-    write_receipt(s, "plan", "hr-schedule", [], plan)
+    write_json(choice, plan)
+    write_receipt(s, "plan", "hr-schedule", [choice], plan, after=["timing"])
     return plan
 
 
@@ -169,10 +174,8 @@ def test_one_hour_of_the_project_limits_a_study_with_eight(s: HRStudy, slurm: Sl
 def test_a_fit_of_hours_never_starts_on_one_hour_of_the_project(
         s: HRStudy, slurm: Slurm, here: dict[str, str], tmp_path: Path, locked: bool) -> None:  # noqa: F811
     """With a chosen schedule, and with a measurement for which the project had too little time left."""
-    plan = planned(s)
+    planned(s)
     if not locked:
-        write_json(s.layout.root / "timing.json", timing((FP32, plan["cost"])) | {"setup": 140.0})
-        write_receipt(s, "timing", "hr-schedule", [s.layout.root / "timing.json"], {"failed": None})
         (s.layout.stages / "plan.json").unlink()
     with pytest.raises(Refused, match=r"0\.92 h can be requested\. Nothing was submitted and no GPU time was used"):
         L.launch(s, environment=here | {"IRIS": iris(tmp_path, 99.75, 100, 1, "poor")})
@@ -206,6 +209,52 @@ def test_the_last_session_comes_off_the_project_once(s: HRStudy, slurm: Slurm, h
     L.launch(s, environment=here | {"IRIS": tool})
     second = slurm.sent()[2]
     assert walltime(second) == 5400 - 300 and second.endswith("--project-seconds 5400")
+
+
+@pytest.mark.parametrize("readings", [
+    (28800.0, 19800.0, 19800.0), (28800.0, 19800.0, None), (28800.0, 19800.0, 5400.0), (None, 19800.0, 28800.0),
+    (19800.0, None, 28800.0), (19800.0, 28800.0, None)])
+def test_the_lowest_balance_of_the_project_survives_the_next_session(
+        s: HRStudy, slurm: Slurm, here: dict[str, str], monkeypatch: pytest.MonkeyPatch,  # noqa: F811
+        readings: tuple[float | None, ...]) -> None:
+    """The case of the review: 5.5 h are left before the first session, which takes 4 h. The balance after it is stale,
+    unknown or fresh. An earlier unknown or later higher balance changes nothing."""
+    left = iter(readings)
+    monkeypatch.setattr(L, "project_seconds", lambda *_: next(left))
+    sessions(s, slurm)
+    L.launch(s, environment=here)
+    _, first, second, _ = slurm.sent()
+    assert walltime(first) == 14400
+    assert walltime(second) == 5100 and second.endswith("--project-seconds 5400")
+    assert "--gpu-hours 8.000000" in second                                      # the ceiling of the study is another
+
+
+@pytest.mark.parametrize(("done", "fits"), [(0.6, True), (0.5, False)])
+def test_a_saved_plan_meets_the_lowest_balance_in_the_next_session(
+        s: HRStudy, slurm: Slurm, here: dict[str, str], monkeypatch: pytest.MonkeyPatch,  # noqa: F811
+        done: float, fits: bool) -> None:
+    """The first session leaves a schedule and a third fit that is 60% or 50% done; 5,100 s can be requested."""
+    plan = planned(s)
+    for u in P.units(s, plan["passes"], plan["cost"])[:6]:
+        write_receipt(s, u["unit"], "hr-training")
+    write_json(s.layout.fit_dir("hrvmamba_s", 0) / "resume.json", {"update": round(done * plan["updates_per_system"])})
+    work = P.remaining(s)["work"]
+    # Setup, end and exit reserve take 390 s. The margin of 20% may be cut, the work may not.
+    assert (work + 390 <= 5100) is fits and work * 1.2 + 390 > 5100
+    files = slurm.root / "files"
+    shutil.move(s.layout.root, files)
+    readings = iter([28800.0, 19800.0, None])
+    monkeypatch.setattr(L, "project_seconds", lambda *_: next(readings))
+    sessions(s, slurm, files=files)
+    if fits:
+        L.launch(s, environment=here)
+        assert walltime(slurm.sent()[2]) == 5100
+        return
+    with pytest.raises(Refused, match=r"the 20-pass schedule needs 1\.\d+ GPU-h, but only 1\.42 h can be requested"):
+        L.launch(s, environment=here)
+    balance = B.balance(s.layout.budget, CAP, B.Scheduler())
+    assert len(slurm.sent()) == 2 and len(balance["attempts"]) == 1
+    assert (balance["charged"], balance["reserved"]) == (14400, 0)
 
 
 @pytest.mark.parametrize("wrong", ["nan", "inf", "-1"])
@@ -317,9 +366,11 @@ def test_results_under_another_protocol_are_never_continued(s: HRStudy, slurm: S
 
 
 def sessions(s: HRStudy, slurm: Slurm, reason: str = "fit-hrformer_s-s0 paused: deadline",  # noqa: F811
-             following: bool = True, code: int = 75) -> None:
-    """GPU sessions of 14,400 and 14,000 s; the first ends with ``code`` and leaves the note of a paused job."""
+             following: bool = True, code: int = 75, files: Path | None = None) -> None:
+    """GPU sessions of 14,400 and 14,000 s; the first ends with ``code`` and leaves the note of a paused job and
+    ``files`` in the folder of the study."""
     s.layout.accounting.mkdir(parents=True, exist_ok=True)
+    copy = f'cp -r "{files}/." "{s.layout.root}"' if files else ":"
     write_json(slurm.root / "note.json", {"job": "1002", "reason": reason, "next_session": following})
     slurm.write("srun", f"""
 if [[ "$1" == --test-only ]]; then exit 0; fi
@@ -330,7 +381,9 @@ if [[ "$name" == sfhr-gpu-* ]]; then
     if [[ $id == 1002 ]]; then used=14400; else used=14000; fi
     echo "$id|$name|FAILED|$used|billing=32,cpu=32,gres/gpu=1,node=1||2026-12-30T01:00:00|Unknown|0" \
         >> "{slurm.root}/accounts"
-    if [[ $id == 1002 ]]; then cp "{slurm.root}/note.json" "{s.layout.accounting}/{P.LAST_PAUSE}"; exit {code}; fi
+    if [[ $id == 1002 ]]; then
+        {copy}; cp "{slurm.root}/note.json" "{s.layout.accounting}/{P.LAST_PAUSE}"; exit {code}
+    fi
 fi""")
 
 

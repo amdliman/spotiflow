@@ -4,8 +4,9 @@ There is no assumed price for an update of the new networks. Until the GPU job h
 allocation, the study has no forecast. Then every allowed number of passes is priced with all remaining work, and the
 largest one that fits the balance with its margin and reserves is taken for all three systems. 32-bit floats are kept
 if they reach the target range; otherwise the policy with the longest affordable training wins, 32-bit floats on a tie.
-Another precision needs a saved comparison with 32-bit floats that passes for all three systems. It is judged again from
-its numbers wherever a schedule is chosen or resumed.
+Another precision needs a saved comparison with 32-bit floats that passes for all three systems. What it compared and
+its numbers are judged again wherever a schedule is chosen or resumed. A chosen schedule is locked: if its record no
+longer agrees with its files, the study stops and nothing is chosen in its place.
 
 The *credit* is the smaller of what the ledger of this study and the balance of the project still allow, and decides the
 passes. The *wall time* of one allocation may be shorter:
@@ -23,14 +24,15 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from bragg_spotiflow.config import read_json
+from bragg_spotiflow.config import json_sha256, read_json
 from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, code_digest, receipt, science_sha256
 from bragg_spotiflow.rotated.plan import usable_credit, whole_minutes
 from bragg_spotiflow.round7.settings import fit_name
 
 LAST_PAUSE = "last_pause.json"                   # from a paused GPU job; tells the launcher if a session may follow
 REPORTED = (10, 18, 22)                          # passes whose extra hours are given if the study does not fit
-REFERENCE = "fp32"                               # needs no comparison; every other precision does
+REFERENCE = "fp32"                               # needs no comparison; the other precision does
+COMPARED = "bf16"
 
 
 def fixed(s: HRStudy) -> dict[str, float]:
@@ -90,45 +92,94 @@ def evidence_identity(s: HRStudy) -> dict[str, str]:
 
 
 def outside(row: Mapping[str, Any], limits: Mapping[str, float]) -> list[str]:
-    """The metrics of a comparison that are missing, not finite or beyond their limit.
+    """The metrics of a comparison that are missing, no numbers, not finite or beyond their limit.
+
+    A number is given with as many digits as it takes to tell it from the limit.
 
     .. code-block:: python
 
-        outside({"cosine": 0.97, "loss": 0.001}, {"cosine": 0.98, "loss": 0.01})        # ['cosine 0.97 (limit 0.98)']
+        outside({"cosine": 0.97999}, {"cosine": 0.98})        # ['cosine 0.97999 (limit 0.98)']
     """
     wrong = []
     for name, limit in limits.items():
         value = row.get(name)
-        if not isinstance(value, float) or not math.isfinite(value) or (
-                value < limit if name == "cosine" else value > limit):
-            wrong.append(f"{name} {value if value is None else format(value, '.3g')} (limit {limit:g})")
+        shown = repr(value)
+        if isinstance(value, float) and math.isfinite(value):
+            if value >= limit if name == "cosine" else value <= limit:
+                continue
+            shown = next((x for x in (f"{value:.{n}g}" for n in range(3, 17)) if float(x) != limit), shown)
+        wrong.append(f"{name} {shown} (limit {limit:g})")
     return wrong
 
 
-def evidence_problem(s: HRStudy, evidence: Mapping[str, Any] | None) -> str | None:
-    """Why a saved comparison does not allow BF16, or ``None`` if it does.
+def conditions(s: HRStudy, evidence: Mapping[str, Any], strict: Any) -> list[str]:
+    """What a comparison should have compared but did not, or does not say: precisions, frames, settings and limits.
 
-    The numbers are judged again with the limits of the configuration; saved verdicts are not trusted.
+    The frames are those of the frozen schedule, as soon as it exists.
 
     .. code-block:: python
 
-        evidence_problem(s, None)        # 'no comparison with 32-bit floats exists'
+        conditions(s, evidence, True)        # ["the precisions ['fp32', 'fp32'] instead of ['fp32', 'bf16']"]
+    """
+    pair, frames, wrong = [REFERENCE, COMPARED], evidence.get("frames"), []
+    if evidence.get("precisions") != pair:
+        wrong.append(f"the precisions {evidence.get('precisions')!r} instead of {pair}")
+    count, schedule = int(s.v2["train"]["effective_batch"]), receipt(s, "schedule")
+    frozen = schedule["record"].get("comparison_frames") if schedule else None
+    if not isinstance(frames, list) or any(type(i) is not int or i < 0 for i in frames) \
+            or not len(frames) == len(set(frames)) == count:
+        wrong.append(f"no list of {count} different training frames")
+    elif frozen is not None and frames != frozen:
+        wrong.append("other frames than those of the frozen schedule")
+    if type(strict) is not bool or evidence.get("strict") is not strict:
+        wrong.append(f"strict mode {evidence.get('strict')!r} instead of {strict!r}")
+    if type(evidence.get("save_memory")) is not bool:
+        wrong.append(f"memory-saving mode {evidence.get('save_memory')!r}")
+    if evidence.get("limits") != s.cfg["checks"]["bf16"]:
+        wrong.append(f"the limits {evidence.get('limits')!r} instead of {s.cfg['checks']['bf16']}")
+    return wrong
+
+
+def evidence_problem(s: HRStudy, evidence: Any, strict: Any) -> str | None:
+    """Why a saved comparison does not allow BF16 in the given strict mode, or ``None`` if it does.
+
+    The numbers are judged again with the limits of the configuration; saved verdicts are not trusted. Whatever is
+    missing or has another form than :func:`bragg_spotiflow.hr_small.timing.precision_evidence` writes is a problem.
+    The batch may be smaller than the one BF16 trains with.
+
+    .. code-block:: python
+
+        evidence_problem(s, None, True)        # 'no comparison with 32-bit floats exists'
     """
     if not evidence:
         return "no comparison with 32-bit floats exists"
+    own = "its comparison with 32-bit floats"
+    if not isinstance(evidence, Mapping):
+        return f"{own} is no record"
     if evidence.get("identity") != evidence_identity(s):
-        return "its comparison with 32-bit floats belongs to other settings or code"
-    if evidence.get("batch") is None:
-        return "its comparison with 32-bit floats did not fit into the memory of the GPU"
-    rows, found = evidence["rows"], []
-    if [r["system"] for r in rows] != list(SYSTEMS):
-        return f"its comparison with 32-bit floats covers {[r['system'] for r in rows]} instead of {list(SYSTEMS)}"
+        return f"{own} belongs to other settings or code"
+    wrong = conditions(s, evidence, strict)
+    if wrong:
+        return f"{own} has {'; '.join(wrong)}"
+    batch, rows, states = (evidence.get(k, "missing") for k in ("batch", "rows", "states"))
+    if batch is None:
+        return f"{own} did not fit into the memory of the GPU"
+    if type(batch) is not int or batch not in s.cfg["training"]["batches"]:
+        return f"{own} has the batch {batch!r}"
+    if not isinstance(rows, list) or not all(isinstance(r, Mapping) for r in rows):
+        return f"{own} has no table of results"
+    names = [r.get("system") for r in rows]
+    if names != list(SYSTEMS):
+        return f"{own} covers {names} instead of {list(SYSTEMS)}"
+    if not isinstance(states, Mapping) or not all(isinstance(states.get(k), str) and states[k] for k in SYSTEMS):
+        return f"{own} does not name the state of every system"
+    found = []
     for r in rows:
-        same = {"batch": evidence["batch"], "save_memory": evidence["save_memory"],
-                "state": evidence["states"].get(r["system"])}
+        same = {"batch": batch, "save_memory": evidence["save_memory"], "state": states[r["system"]]}
+        bad = r.get("nonfinite") or outside(r, s.cfg["checks"]["bf16"])
+        bad = bad if isinstance(bad, list) else [f"not finite: {bad!r}"]
         found += [f"{r['system']}: {x}" for x in (
-            r.get("nonfinite") or outside(r, s.cfg["checks"]["bf16"]) or
-            [f"compared with another {k}" for k, v in same.items() if v is None or r.get(k) != v])]
+            bad or [f"compared with another {k}" for k, v in same.items() if r.get(k) != v])]
     return f"it differs too much from 32-bit floats: {'; '.join(found)}" if found else None
 
 
@@ -140,8 +191,36 @@ def policy_problem(s: HRStudy, plan: Mapping[str, Any]) -> str | None:
         policy_problem(s, chosen(s))
     """
     name = plan["policy"]["precision"]
-    problem = None if name == REFERENCE else evidence_problem(s, plan.get("evidence"))
+    if name == REFERENCE:
+        return None
+    problem = evidence_problem(s, plan.get("evidence"), plan["policy"].get("strict")) if name == COMPARED else \
+        "the study does not know this precision"
     return f"{name} is not available: {problem}" if problem else None
+
+
+def lock_problem(s: HRStudy, plan: Mapping[str, Any]) -> str | None:
+    """Why a chosen schedule may not be resumed, or ``None``: its precision, or a record that disagrees with its files.
+
+    The record must equal ``schedule_choice.json``, and its policy, prices and comparison those of ``timing.json``.
+
+    .. code-block:: python
+
+        lock_problem(s, chosen(s))
+    """
+    problem = policy_problem(s, plan)
+    if problem:
+        return problem
+    try:
+        saved = read_json(s.layout.accounting / "schedule_choice.json")
+        timing = read_json(s.layout.root / "timing.json")
+        measured = [{k: p.get(k) for k in ("policy", "cost", "evidence")} for p in timing["policies"]]
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as err:
+        return f"its files cannot be read ({type(err).__name__}: {err})"
+    if json_sha256(saved) != json_sha256(plan):
+        return "its record differs from schedule_choice.json"
+    if json_sha256({k: plan.get(k) for k in ("policy", "cost", "evidence")}) not in map(json_sha256, measured):
+        return "its policy, prices or comparison differ from timing.json"
+    return None
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -298,6 +377,6 @@ def table(options: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
              "fits": x["fits"], "shortfall_h": x["shortfall"] / 3600} for o in options for x in o["schedules"]]
 
 
-__all__ = ["LAST_PAUSE", "REFERENCE", "REPORTED", "affordable", "choose", "chosen", "counts", "evidence_identity",
-           "evidence_problem", "fixed", "outside", "policy_problem", "price", "remaining", "table", "unfinished",
-           "units", "usable_credit", "whole_minutes", "with_sessions"]
+__all__ = ["COMPARED", "LAST_PAUSE", "REFERENCE", "REPORTED", "affordable", "choose", "chosen", "conditions", "counts",
+           "evidence_identity", "evidence_problem", "fixed", "lock_problem", "outside", "policy_problem", "price",
+           "remaining", "table", "unfinished", "units", "usable_credit", "whole_minutes", "with_sessions"]

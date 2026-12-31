@@ -162,6 +162,10 @@ def test_the_frame_order_is_frozen_balanced_and_shared(s: HRStudy) -> None:
     assert record["updates_per_pass"] == 3 and set(record["streams"]) == {"0", "1"}
     assert [schedule.digest(0, j) for j in (0, 1)] == [record["streams"][str(j)] for j in (0, 1)]
     assert record["streams"]["0"] != record["streams"]["1"]
+    # The frames of the comparison of two precisions: the first update of the third pass.
+    frames = record["comparison_frames"]
+    assert frames == schedule.positions(0, 2)[:8].tolist() and len(set(frames)) == 8
+    assert train.iloc[frames]["frame"].tolist() == frames
     for j in (0, 1):
         shown = train.iloc[schedule.shown(j).reshape(-1)]
         assert len(shown) == 48 // 2 and shown["frame"].is_unique

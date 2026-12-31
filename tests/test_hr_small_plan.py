@@ -50,9 +50,10 @@ def timing(*policies: tuple[dict[str, Any], dict[str, Any] | None], evidence: di
 def passed(s: HRStudy) -> dict[str, Any]:
     """A comparison of BF16 with FP32 that lies exactly on every limit of the configuration."""
     states = {k: f"state of {k}" for k in SYSTEMS}
-    return {"identity": P.evidence_identity(s), "batch": 4, "save_memory": False, "states": states, "rows": [
-        {"system": k, "batch": 4, "save_memory": False, "state": states[k], **s.cfg["checks"]["bf16"]}
-        for k in SYSTEMS]}
+    return {"identity": P.evidence_identity(s), "precisions": ["fp32", "bf16"], "frames": list(range(100, 116)),
+            "strict": True, "limits": dict(s.cfg["checks"]["bf16"]), "batch": 4, "save_memory": False,
+            "states": states, "rows": [{"system": k, "batch": 4, "save_memory": False, "state": states[k],
+                                        **s.cfg["checks"]["bf16"]} for k in SYSTEMS]}
 
 
 def test_the_work_of_a_schedule(s: HRStudy) -> None:
@@ -112,6 +113,53 @@ def test_32_bit_floats_are_kept_if_they_reach_the_target_or_tie(s: HRStudy) -> N
     alone = P.choose(s, timing((FP32, None), (BF16, fast)), 26000)
     assert alone["passes"] is None and "no comparison with 32-bit floats" in alone["reason"]
     assert P.choose(s, timing((FP32, slow), (BF16, fast)), 26000)["policy"]["precision"] == "fp32"
+
+
+def test_every_field_of_a_comparison_counts_in_any_form(s: HRStudy) -> None:
+    """Each field missing or with another value: always a reason, never an exception, and FP32 is taken instead."""
+    good, junk = passed(s), (None, True, 3, 0.5, math.nan, math.inf, "0.01", "", [], ["x"], [[]], {}, {"x": 1})
+    slow, fast = cost(0.15, 0.8, 0.9), cost(0.1, 0.4, 0.5)
+    assert P.evidence_problem(s, good, True) is None and P.evidence_problem(s, good, False)
+    spoiled: list[Any] = [x for x in junk if x is not None]
+    for path in (*((k,) for k in good), *(("rows", i) for i in range(3)),
+                 *(("rows", 1, k) for k in good["rows"][1]), *(("states", k) for k in SYSTEMS)):
+        for value in (*junk, "missing key"):
+            e = copy.deepcopy(good)
+            inner = e
+            for k in path[:-1]:
+                inner = inner[k]
+            if value is inner[path[-1]]:                                        # `strict` is True in the good one
+                continue
+            if value == "missing key":
+                del inner[path[-1]]
+            else:
+                inner[path[-1]] = value
+            spoiled.append(e)
+    assert len(spoiled) > 300
+    for e in spoiled:
+        assert isinstance(P.evidence_problem(s, e, True), str), e
+    for e in spoiled[::20]:
+        found = P.choose(s, timing((FP32, slow), (BF16, fast), evidence=e), 26000)
+        assert found["policy"]["precision"] == "fp32" and "bf16 is not available" in found["options"][1]["reason"]
+
+
+def test_a_comparison_belongs_to_the_frames_of_the_frozen_schedule(s: HRStudy) -> None:
+    e = passed(s)
+    record = {"updates_per_pass": 1002, "film_panel": {"frames": 96}}
+    write_receipt(s, "schedule", "hr-prepare", [], record | {"comparison_frames": list(range(100, 116))})
+    assert P.evidence_problem(s, e, True) is None
+    write_receipt(s, "schedule", "hr-prepare", [], record | {"comparison_frames": list(range(101, 117))})
+    assert "other frames than those of the frozen schedule" in P.evidence_problem(s, e, True)
+
+
+def test_a_reason_tells_a_value_from_its_limit(s: HRStudy) -> None:
+    limits = s.cfg["checks"]["bf16"]
+    near = {"output": 0.0500001, "loss": 0.0123456, "gradient": 0.15, "cosine": 0.97999, "update": math.nan}
+    assert P.outside(near, limits) == ["output 0.0500001 (limit 0.05)", "loss 0.0123 (limit 0.01)",
+                                       "cosine 0.97999 (limit 0.98)", "update nan (limit 0.35)"]
+    assert P.outside(limits, limits) == [] and P.outside(limits | {"cosine": math.nextafter(0.98, 0)}, limits)[0] in (
+        "cosine 0.9799999999999999 (limit 0.98)", "cosine 0.97999999999999998 (limit 0.98)")
+    assert P.outside(limits | {"loss": "0.001"}, limits) == ["loss '0.001' (limit 0.01)"]
 
 
 def test_a_shorter_allocation_costs_setup_and_reserve_of_the_next_one(s: HRStudy) -> None:

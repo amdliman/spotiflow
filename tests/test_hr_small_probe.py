@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 import time
 from collections.abc import Callable
 from contextlib import nullcontext
@@ -68,7 +69,8 @@ def bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Bench:
     s = replace(s, package=tmp_path / "package", cfg=s.cfg | {"resources": s.cfg["resources"] | {
         "min_free_disk_gb": 0}})
     for name in ("protocol", "schedule"):
-        write_receipt(s, name, "hr-prepare", [], {"updates_per_pass": 1002, "film_panel": {"frames": 96}})
+        write_receipt(s, name, "hr-prepare", [], {"updates_per_pass": 1002, "film_panel": {"frames": 96},
+                                                  "comparison_frames": list(range(16))})
     b = Bench(s)
     monkeypatch.setattr(J, "verify_protocol", lambda s: {})
     monkeypatch.setattr(J, "altered", lambda s: [])
@@ -211,11 +213,44 @@ def spoiled(evidence: dict[str, Any], how: str) -> dict[str, Any] | None:
         e["rows"][0]["state"] = "x"
     elif how == "another batch":
         e["rows"][0]["batch"] = 1
+    elif how == "infinite":
+        e["rows"][2]["output"] = INF
+    elif how == "FP32 twice":
+        e["precisions"] = ["fp32", "fp32"]
+    elif how == "reversed":
+        e["precisions"].reverse()
+    elif how == "no frames":
+        e["frames"] = []
+    elif how == "too few frames":
+        e["frames"].pop()
+    elif how == "a frame twice":
+        e["frames"][0] = e["frames"][1]
+    elif how == "another frame":
+        e["frames"][0] = 99
+    elif how == "another strict mode":
+        e["strict"] = not e["strict"]
+    elif how == "another memory mode":
+        e["save_memory"] = not e["save_memory"]
+    elif how == "wider limits":
+        e["limits"]["cosine"] = 0.5
+    elif how == "no rows":
+        del e["rows"]
+    elif how == "a row without its system":
+        del e["rows"][1]["system"]
+    elif how == "a number as text":
+        e["rows"][1]["loss"] = "0.001"
+    elif how == "no states":
+        e["states"] = None
+    elif how == "a list":
+        return [e]
     return e
 
 
-@pytest.mark.parametrize("how", ["missing", "partial", "stale", "failed, but marked as passed", "not finite",
-                                 "another state", "another batch"])
+@pytest.mark.parametrize("how", [
+    "missing", "partial", "stale", "failed, but marked as passed", "not finite", "another state", "another batch",
+    "infinite", "FP32 twice", "reversed", "no frames", "too few frames", "a frame twice", "another frame",
+    "another strict mode", "another memory mode", "wider limits", "no rows", "a row without its system",
+    "a number as text", "no states", "a list"])
 def test_a_resumed_bf16_schedule_needs_its_evidence_again(bench: Bench, how: str) -> None:
     assert bench.run() == 0 and bench.started == fits("bf16")
     s, path = bench.study, bench.study.layout.stages / "plan.json"
@@ -231,8 +266,61 @@ def test_a_resumed_bf16_schedule_needs_its_evidence_again(bench: Bench, how: str
     timing["policies"][1]["evidence"] = changed["evidence"]
     assert P.choose(s, timing, 28000.0)["policy"]["precision"] == "fp32"
     assert "bf16" not in P.affordable(s, timing, 28000.0, 28000.0)
+    # Nothing took the place of the locked schedule.
+    assert read_json(path)["record"]["policy"]["precision"] == "bf16"
     write_json(path, saved)
     assert bench.run() == 0 and bench.started == fits("bf16")
+
+
+def altered(s: HRStudy, how: str) -> None:
+    """Damage the record of a chosen schedule, or one of the files it was made from."""
+    receipt_, choice = s.layout.stages / "plan.json", s.layout.accounting / "schedule_choice.json"
+    saved, text, measured = read_json(receipt_), choice.read_text(), s.layout.root / "timing.json"
+    plan = copy.deepcopy(saved["record"])
+    if how == "passes of the record":
+        write_json(receipt_, saved | {"record": plan | {"passes": plan["passes"] - 1}})
+    elif how == "precision of the record":
+        write_json(receipt_, saved | {"record": plan | {"policy": plan["policy"] | {
+            "precision": "fp32" if plan["policy"]["precision"] == "bf16" else "fp16"}}})
+    elif how == "digit of the file":
+        old = f'"passes": {plan["passes"]},'
+        choice.write_text(text.replace(old, old.replace(str(plan["passes"]), str(plan["passes"] - 1))))
+        assert choice.stat().st_size == len(text) and choice.read_text() != text
+    elif how == "broken file":
+        choice.write_text("x" * len(text))
+    elif how == "missing file":
+        choice.unlink()
+    elif how == "missing measurement":
+        measured.unlink()
+    else:                                      # record and file agree with each other, but not with the measurement
+        if how == "another valid comparison":
+            plan["evidence"]["rows"][0]["cosine"] = 0.9999
+        else:
+            plan["cost"]["update"]["spotiflow"] /= 2
+        write_json(choice, plan)
+        write_receipt(s, "plan", "hr-schedule", [choice], plan, after=["timing", "schedule"])
+
+
+@pytest.mark.parametrize(("precision", "how", "match"), [
+    *((p, how, match) for p in ("bf16", "fp32") for how, match in (
+        ("passes of the record", "its record differs from schedule_choice.json"),
+        ("precision of the record", "its record differs from|the study does not know this precision"),
+        ("digit of the file", "its record differs from schedule_choice.json"),
+        ("broken file", "its files cannot be read"), ("other prices", "differ from timing.json"),
+        ("missing file", "a fit exists, but the record"), ("missing measurement", "a fit exists, but the record"))),
+    ("bf16", "another valid comparison", "differ from timing.json")])
+def test_a_damaged_schedule_is_neither_resumed_nor_replaced(bench: Bench, precision: str, how: str, match: str) -> None:
+    if precision == "fp32":
+        bench.costs["fp32"] = FAST
+    assert bench.run() == 0 and bench.started == fits(precision) and J.blocker(bench.study) is None
+    s, measured = bench.study, list(bench.measured)
+    write_json(s.layout.fit_dir("spotiflow", 0) / "fit.json", {})                           # the first fit has begun
+    altered(s, how)
+    files = {p: p.read_bytes() for d in (s.layout.stages, s.layout.accounting) for p in d.glob("*.json")}
+    bench.started.clear()
+    assert bench.run() == J.INFEASIBLE and bench.started == [] and bench.measured == measured
+    assert re.search(match, J.blocker(s)), J.blocker(s)
+    assert {p: p.read_bytes() for d in (s.layout.stages, s.layout.accounting) for p in d.glob("*.json")} == files
 
 
 # ------------------------------------------------------------------------------------ the comparison itself, tiny nets
@@ -263,6 +351,11 @@ def test_the_real_comparison_uses_one_state_and_one_mode(tmp_path: Path, monkeyp
         for r in M.precision_evidence(s, data, states, policy, "cpu", lambda what: None)["rows"]:
             assert r["passed"] and r["cosine"] == pytest.approx(1, abs=1e-12)
             assert [r[k] for k in ("output", "loss", "gradient", "update")] == [0, 0, 0, 0]
+        # What the comparison writes is what the planner reads, also after it was saved.
+        same = M.precision_evidence(s, data, states, policy, "cpu", lambda what: None)
+        write_json(tmp_path / "evidence.json", same)
+        assert P.evidence_problem(s, same, True) is None
+        assert P.evidence_problem(s, read_json(tmp_path / "evidence.json"), True) is None
     # Equal states have equal digests, other ones do not.
     again = copy.deepcopy(states["spotiflow"])
     assert M.state_sha256(again) == e["states"]["spotiflow"]

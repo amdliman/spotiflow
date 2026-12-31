@@ -6,8 +6,9 @@ memory and time, and chooses the passes; if the checks fail or no allowed schedu
 that is not used is not charged. Later sessions ask only for what the unfinished work needs.
 
 Two balances limit every request: that of this study and that of the project. Both are read again right before each GPU
-session, because the preparation or an earlier session took its time. The job receives the balance of the project and
-keeps to the smaller of the two in its choice of the passes and in every check of its pace.
+session, because the preparation or an earlier session took its time. NERSC may post a charge late or not answer, so the
+lowest balance of the project seen so far counts, less what the study was charged since. The job receives this balance
+and keeps to the smaller of the two in its choice of the passes and in every check of its pace.
 
 The jobs run one after another in this terminal (interactive QOS, short queues), so it must stay open (``tmux``). An
 interactive allocation lasts at most four hours. If the GPU work needs more, the same command starts another session
@@ -247,18 +248,18 @@ def launch(s: HRStudy, preflight: bool = False, dry: bool = False, hours: float 
             print(f"complete: {s.package / 'report.md'}")
             return []
         account, here = accounts(environment, scheduler), foreground(environment)
-        seconds, project, first = 0, None, None
+        seconds, project, known = 0, None, None
 
         def most(left: Mapping[str, Any]) -> int:
             """Longest walltime in whole minutes that both the ledger and the project allow; keeps ``project``."""
-            nonlocal project, first
+            nonlocal project, known
             project = project_seconds(account[0], environment)
-            if first is not None:
-                # NERSC may post a charge late. What this study was charged since the first look is gone in any case.
-                known = max(0.0, first[0] - (left["charged"] - first[1]))
-                project = known if project is None else min(project, known)
-            elif project is not None:
-                first = project, left["charged"]
+            if known is not None:
+                # NERSC may post a charge late. What this study was charged since the last look is gone in any case.
+                held = max(0.0, known[0] - max(0.0, left["charged"] - known[1]))
+                project = held if project is None else min(project, held)
+            if project is not None:
+                known = project, left["charged"]
             print(f"  project {account[0]}: " + ("balance unknown, Slurm decides" if project is None else
                                                  f"{project / 3600:.1f} GPU-h left"))
             usable = P.usable_credit(s, left["left"] if project is None else min(left["left"], project))

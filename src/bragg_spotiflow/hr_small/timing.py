@@ -32,6 +32,7 @@ from bragg_spotiflow.hr_small import plan as P
 from bragg_spotiflow.hr_small import predict as I
 from bragg_spotiflow.hr_small import training as T
 from bragg_spotiflow.hr_small.checks import distance, gradient_problems, nonfinite, quiet
+from bragg_spotiflow.hr_small.prepare import comparison_frames
 from bragg_spotiflow.hr_small.settings import BASE, SYSTEMS, HRStudy, batched
 from bragg_spotiflow.rotated.fcunet import labels_at
 from bragg_spotiflow.rotated.timing import crowded, now, spread, training_panel
@@ -444,7 +445,7 @@ def compare_precisions(s: HRStudy, system: str, data: T.FitData, state: Mapping[
         compare_precisions(s, "hrformer_s", data, state, policy, "cuda")["cosine"]
     """
     row: dict[str, Any] = {"system": system, "batch": policy.batch, "save_memory": policy.save_memory}
-    positions, found = data.schedule.positions(0, 2)[:int(s.v2["train"]["effective_batch"])], []
+    positions, found = np.array(comparison_frames(s, data.schedule)), []
     for precision in (T.FP32, T.BF16):
         clean(device)
         arm = T.Arm(s, system, 1000, device, replace(policy, precision=precision))
@@ -490,7 +491,7 @@ def precision_evidence(s: HRStudy, data: T.FitData, states: Mapping[str, Any], p
     out: dict[str, Any] = {
         "identity": P.evidence_identity(s), "precisions": [T.FP32, T.BF16], "save_memory": policy.save_memory,
         "strict": policy.strict, "states": {k: state_sha256(v) for k, v in states.items()},
-        "frames": [int(i) for i in data.schedule.positions(0, 2)[:int(s.v2["train"]["effective_batch"])]],
+        "frames": comparison_frames(s, data.schedule),
         "limits": dict(s.cfg["checks"]["bf16"]), "batch": None, "rows": [], "out_of_memory": []}
     for size in (n for n in s.cfg["training"]["batches"] if n <= policy.batch):
         rows = []
@@ -536,7 +537,7 @@ def measure_all(s: HRStudy, data: T.FitData, device: str, pool: Executor | None,
                 # Without a state trained in FP32 there is nothing that BF16 could be compared with.
                 reference = T.Policy(**policies[0]["policy"]) if states else None
                 entry["evidence"] = precision_evidence(s, data, states, reference, device, ask) if states else None
-                problem = P.evidence_problem(s, entry["evidence"])
+                problem = P.evidence_problem(s, entry["evidence"], strict)
                 if problem:
                     policies.append(entry | {"reason": f"bf16 is not available: {problem}"})
                     break

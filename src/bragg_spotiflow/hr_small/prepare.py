@@ -70,6 +70,17 @@ def make_schedule(s: HRStudy, part: Part) -> SiblingSchedule:
     return SiblingSchedule(kept, part.frames, s.cfg["data"]["sibling_text"], s.cfg["experiment_id"])
 
 
+def comparison_frames(s: HRStudy, schedule: SiblingSchedule) -> list[int]:
+    """Training frames on which BF16 is compared with FP32: those of the first update of the third pass.
+
+    .. code-block:: python
+
+        len(comparison_frames(s, schedule))        # 16
+    """
+    seed = int(s.cfg["training"]["seeds"][0])
+    return [int(i) for i in schedule.positions(seed, 2)[:int(s.v2["train"]["effective_batch"])]]
+
+
 def stream_record(schedule: SiblingSchedule, frames: pd.DataFrame, batch: int, seed: int, passes: int
                   ) -> dict[str, Any]:
     """The digest of every pass and what a system has seen after it: frames shown, distinct frames and views.
@@ -149,7 +160,8 @@ def freeze_schedule(s: HRStudy) -> dict[str, Any]:
                            max(s.cfg["training"]["passes"]))
     check_expected({"triplets": len(kept), "dropped": len(dropped), "updates_per_pass": record["updates_per_pass"]},
                    s.cfg["data"]["expected"])
-    record |= {"dropped": dropped.to_dict("records"), "stream_key": s.cfg["experiment_id"]}
+    record |= {"dropped": dropped.to_dict("records"), "stream_key": s.cfg["experiment_id"],
+               "comparison_frames": comparison_frames(s, schedule)}
     outputs = [write_table(out / "triplets.parquet", kept[["parent_uuid", "depth_index"]]),
                write_table(out / "dropped_triplets.parquet", dropped)]
     bands, panels = s.r5["evaluation"]["thickness_bands_A"], s.cfg["panels"]
@@ -359,6 +371,6 @@ def run_prepare(s: HRStudy, workers: int) -> dict[str, Any]:
     return {"seconds": seconds, "protocol": verify_protocol(s)["identity_sha256"]}
 
 
-__all__ = ["FROZEN_CODE", "LARGE", "STEPS", "altered", "film_triplets", "freeze_protocol", "freeze_schedule",
-           "initial_models", "make_schedule", "prepare_planes", "protocol_identity", "random_streams", "run_prepare",
-           "source_files", "stream_record", "verify_protocol"]
+__all__ = ["FROZEN_CODE", "LARGE", "STEPS", "altered", "comparison_frames", "film_triplets", "freeze_protocol",
+           "freeze_schedule", "initial_models", "make_schedule", "prepare_planes", "protocol_identity",
+           "random_streams", "run_prepare", "source_files", "stream_record", "verify_protocol"]

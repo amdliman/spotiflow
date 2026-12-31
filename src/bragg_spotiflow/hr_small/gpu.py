@@ -40,10 +40,11 @@ from bragg_spotiflow.round7.settings import fit_name
 
 
 def blocker(s: HRStudy) -> str | None:
-    """Why no further GPU time may be used: failed checks, a schedule that does not fit, or a precision without valid
-    evidence. ``None`` if nothing does.
+    """Why no further GPU time may be used: failed checks, a schedule that does not fit, a precision without valid
+    evidence, or a locked schedule whose record is damaged. ``None`` if nothing does.
 
-    The outcome stays until configuration or code changes, so an unchanged plan is not calibrated a second time.
+    The outcome stays until configuration or code changes, so an unchanged plan is not calibrated a second time. Once
+    a fit exists, no other schedule is chosen either.
 
     .. code-block:: python
 
@@ -56,8 +57,11 @@ def blocker(s: HRStudy) -> str | None:
         return "numerical checks failed in the throwaway updates: " + "; ".join(timing["record"]["failed"])
     if plan is not None and plan["passes"] is None:
         return f"{plan['reason']}; see {s.layout.accounting / 'schedule_choice.json'}"
-    if plan is not None and P.policy_problem(s, plan):
-        return f"the chosen schedule cannot be used: {P.policy_problem(s, plan)}"
+    if plan is not None:
+        problem = P.lock_problem(s, plan)
+        return f"the chosen schedule cannot be used: {problem}" if problem else None
+    if any(s.layout.fits.glob("*/*/fit.json")):
+        return "a fit exists, but the record of its schedule or measurement is missing or damaged. Restore it"
     return None
 
 
