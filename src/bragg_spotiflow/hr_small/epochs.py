@@ -7,22 +7,29 @@ of the study. New are only the number of passes, the best weights that are kept,
 The jobs run from a copy of the sources in the folder of the run. A later change of the repository can therefore not
 reach a job that still waits, or the second job of a model.
 
+Every job hashes the large input arrays before its first update. The check that needs all three final models is made
+by one job at a time. A failure of either is recorded, and no job goes on until someone has decided.
+
 .. code-block:: bash
 
     python -m bragg_spotiflow.hr_small.epochs prepare                   # links, plan and sources; once, without a GPU
+    python -m bragg_spotiflow.hr_small.epochs check                     # before the jobs are submitted; changes nothing
     python -m bragg_spotiflow.hr_small.epochs train hrformer_s --end 1767225600      # called by the batch job
     python -m bragg_spotiflow.hr_small.epochs table                     # the three models at equal epochs so far
+    python -m bragg_spotiflow.hr_small.epochs evaluate --workers 64     # scores and report, on a CPU node
 """
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import math
 import os
 import shutil
+import subprocess
 import time
-from collections.abc import Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -33,11 +40,13 @@ import torch
 import yaml
 
 from bragg_spotiflow.config import PROJECT_ROOT, code_revision, json_sha256, read_json, sha256_file, write_json
+from bragg_spotiflow.hr_small import agreement as A
 from bragg_spotiflow.hr_small import operators as O
 from bragg_spotiflow.hr_small import plan as P
 from bragg_spotiflow.hr_small import training as T
+from bragg_spotiflow.hr_small.evaluate import run_post
 from bragg_spotiflow.hr_small.gpu import INFEASIBLE, PAUSED, Infeasible, Job, Paused
-from bragg_spotiflow.hr_small.prepare import altered, source_files, verify_protocol
+from bragg_spotiflow.hr_small.prepare import LARGE, altered, source_files, verify_protocol
 from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, finished, load_study, receipt, utc, write_receipt
 from bragg_spotiflow.rotated.gpu import decode_pool
 from bragg_spotiflow.round2.training import Stop
@@ -48,6 +57,8 @@ CONFIG = PROJECT_ROOT / "configs" / "hr_small_5_epochs.yaml"
 LINKED = ("analysis", "cache", "calibration", "manifest", "pairs", "planes", "references", "receipts", "checks.json",
           "protocol.json", "source.zip", "timing.json")
 OWN = ("plan.json",)                              # receipts that this run writes itself
+CHANGED = "inputs_changed.json"                   # in `accounting`: input arrays that lost their recorded hashes
+POLL = 5.0                                        # seconds between two attempts to get the lock of the final check
 
 
 def load_run(path: str | Path | None = None) -> tuple[HRStudy, dict[str, Any]]:
@@ -153,9 +164,78 @@ def prepare_run(s: HRStudy, run: Mapping[str, Any], study: HRStudy) -> dict[str,
     return record
 
 
+def ready(s: HRStudy) -> dict[str, Any]:
+    """Whether the jobs of the run can be submitted: protocol, plan, copied sources, input arrays and space.
+
+    Changes nothing. Called from the repository, it also compares the copy that the jobs use with the repository.
+
+    Raises
+    ------
+    Blocked, RuntimeError
+        If the protocol or the plan is missing or stale.
+
+    .. code-block:: python
+
+        ready(s)["problems"]        # []
+    """
+    verify_protocol(s)
+    finished(s, "plan", hashes=True)
+    code, record, now = s.layout.root / "code", read_json(s.layout.root / "run.json"), code_revision(PROJECT_ROOT)
+    copied = {str(f.relative_to(code)): sha256_file(f) for f in code.rglob("*") if f.is_file()}
+    here = {str(f.relative_to(PROJECT_ROOT)): sha256_file(f) for f in source_files()}
+    started, changed = time.time(), altered(s)
+    problems = [text for text, bad in {
+        "the copy of the sources differs from run.json": copied != record["sources"],
+        "the copy of the sources differs from this repository": copied != here,
+        "the copy was made from changes that are not committed": bool(record["revision"]["status"]),
+        f"{', '.join(changed)} differ from their receipts": bool(changed)}.items() if bad]
+    if wrong := refusal(s):
+        problems.append(wrong)
+    return {"problems": problems, "sources": len(copied), "copied_from": record["revision"]["commit"],
+            "repository": now["commit"], "hashing_seconds": round(time.time() - started), "writable_gb": round(
+                writable(s) / 1e9), "fits": sorted(f.parent.parent.name for f in s.layout.fits.glob("*/*/fit.json"))}
+
+
 # ---------------------------------------------------------------------------------------------------------------------
-# Training
+# The best weights of a fit
 # ---------------------------------------------------------------------------------------------------------------------
+
+
+def write_ranking(folder: Path, by: str, keep: int, ranked: Sequence[Mapping[str, Any]]) -> None:
+    """Write ``best.json``: the checks whose weights are saved, and the ``keep`` best of them; the earlier wins a tie.
+
+    .. code-block:: python
+
+        write_ranking(folder / "best", "val_all50", 3, rows)
+    """
+    best = sorted(ranked, key=lambda r: (-r["value"], r["pass"]))[:keep]
+    write_json(folder / "best.json", {"by": by, "best": best, "ranked": sorted(ranked, key=lambda r: r["pass"])})
+
+
+def settle(s: HRStudy, system: str, keep: int) -> None:
+    """Bring the saved weights of the checks in line with the saved state of the fit.
+
+    Checks after the last committed update are dropped: the fit repeats them, and their scores may differ. Only a
+    finished fit gives up the weights that are not among the best, so an interrupted save can never lose one of them.
+
+    .. code-block:: python
+
+        settle(s, "hrformer_s", 3)
+    """
+    fit = s.layout.fit_dir(system, s.seed)
+    folder, state = fit / "best", fit / "resume.json"
+    if not (folder / "best.json").is_file():
+        return
+    record = read_json(folder / "best.json")
+    if (fit / "done.json").is_file():
+        ranked = record["best"]
+    else:
+        committed = read_json(state)["update"] if state.is_file() else 0
+        ranked = [r for r in record["ranked"] if r["update"] <= committed]
+    write_ranking(folder, record["by"], keep, ranked)
+    for f in folder.glob("pass-*.pt"):
+        if f.name not in {r["file"] for r in ranked}:
+            f.unlink()
 
 
 class BestWeights(T.Progress):
@@ -163,6 +243,7 @@ class BestWeights(T.Progress):
 
     A check is ranked in the background while the training goes on, so its weights wait in host memory until then. The
     files lie in ``best`` beside the final weights, and ``best.json`` lists them. A check without a value is left out.
+    All ranked weights stay until :func:`settle` finds the fit finished (35 to 55 MB each).
     The final comparison does not use them: they were picked on validation frames that it counts as well.
 
     .. code-block:: python
@@ -190,24 +271,105 @@ class BestWeights(T.Progress):
         return rows
 
     def offer(self, system: str, weights: Mapping[str, torch.Tensor], row: Mapping[str, Any]) -> None:
-        """Keep the weights if they are among the best so far; the earlier check wins a tie."""
-        if not math.isfinite(row[self.by]):
-            return
+        """Save the weights and rank them. A repeated check replaces its own entry, also if it has no value now."""
         folder = self.s.layout.fit_dir(system, self.s.seed) / "best"
-        listed = folder / "best.json"
         new = {"pass": int(row["pass"]), "update": int(row["update"]), "value": float(row[self.by]),
                "file": f"pass-{int(row['pass']):03d}.pt"}
-        # A pass that is repeated after a crash replaces its own entry.
-        old = [r for r in read_json(listed)["best"] if r["pass"] != new["pass"]] if listed.is_file() else []
-        best = sorted([*old, new], key=lambda r: (-r["value"], r["pass"]))[:self.keep]
-        if new in best:
+        ranked = read_json(folder / "best.json")["ranked"] if (folder / "best.json").is_file() else []
+        ranked = [r for r in ranked if r["pass"] != new["pass"]]
+        if math.isfinite(new["value"]):
             folder.mkdir(parents=True, exist_ok=True)
             torch.save({"system": system, "by": self.by, **new, "model": dict(weights)}, folder / "draft.tmp")
             os.replace(folder / "draft.tmp", folder / new["file"])
-            write_json(listed, {"by": self.by, "best": best})
-            for f in folder.glob("pass-*.pt"):
-                if f.name not in {r["file"] for r in best}:
-                    f.unlink()
+            ranked.append(new)
+        write_ranking(folder, self.by, self.keep, ranked)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# What must hold before a job goes on
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def writable(s: HRStudy) -> float:
+    """Bytes that may still be written: free space of the file system, or less if the user's Lustre quota ends first.
+
+    .. code-block:: python
+
+        writable(s) / 1e9        # 20073.1
+    """
+    free = float(shutil.disk_usage(s.layout.root).free)
+    try:
+        text = subprocess.run(["lfs", "quota", "-q", "-u", str(os.getuid()), str(s.layout.root)], capture_output=True,
+                              text=True, timeout=60).stdout
+        used, quota = (1024.0 * int(x.strip("*")) for x in text.split()[1:3])
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return free                                                             # another file system
+    return min(free, quota - used) if quota else free
+
+
+def refusal(s: HRStudy) -> str | None:
+    """Why no job of this run may go on before someone has decided, or ``None``.
+
+    The reasons are changed input arrays, too little space, a failed final check, and a passed one whose files changed.
+    :func:`bragg_spotiflow.hr_small.gpu.blocker` is not asked: it compares the plan with the measurement of the first
+    study, and the PI chose another batch and other costs for this run.
+
+    .. code-block:: python
+
+        refusal(s)        # None
+    """
+    changed, least = s.layout.accounting / CHANGED, float(s.cfg["resources"]["min_free_disk_gb"])
+    if changed.is_file():
+        r = read_json(changed)
+        return (f"job {r['job']} found that {', '.join(r['changed'])} differ from their receipts. States saved before "
+                f"({r['saved_updates']}) may come from changed inputs. Restore the inputs, decide about these fits, "
+                f"then remove {changed}")
+    if writable(s) < least * 1e9:
+        return f"only {writable(s) / 1e9:.0f} GB may still be written below {s.layout.root}, not {least:g}"
+    wrong = A.problem(s)
+    if wrong is None and (s.layout.stages / f"{A.UNIT}.json").is_file() and receipt(s, A.UNIT, hashes=True) is None:
+        wrong = f"the final check was signed, but what it signed or used has changed; see {A.path(s)}"
+    return wrong
+
+
+def stamps(s: HRStudy) -> dict[str, tuple[int, ...] | None]:
+    """Identity, size and times of every large input file, ``None`` for a missing one. Any write changes them, so equal
+    stamps save a new hash.
+
+    .. code-block:: python
+
+        stamps(s)["planes/meas.npy"]
+    """
+    files = [x for k in LARGE for x in read_json(s.layout.stages / f"{k}.json")["outputs"]]
+    found = {x: (s.layout.root / x).stat() if (s.layout.root / x).is_file() else None for x in files}
+    return {x: f and (f.st_ino, f.st_size, f.st_mtime_ns, f.st_ctime_ns) for x, f in found.items()}
+
+
+@contextmanager
+def alone(path: Path, wait: Callable[[], None]) -> Iterator[None]:
+    """Hold a lock that all jobs of the run share. The file system frees it when its holder ends, however that happens.
+
+    ``wait`` is called before every further attempt and may raise.
+
+    .. code-block:: python
+
+        with alone(s.layout.accounting / "final.lock", lambda: None): ...
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as fh:
+        while True:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                wait()
+                time.sleep(POLL)
+        yield
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The job of one model
+# ---------------------------------------------------------------------------------------------------------------------
 
 
 class EpochJob(Job):
@@ -224,7 +386,7 @@ class EpochJob(Job):
         GpuJob.__init__(self, s, device, {"start": time.time(), "deadline": end - reserve, "job": os.environ.get(
             "SLURM_JOB_ID", "local"), "token": None}, ["compare"])
         self.r, self.run_settings, self.system = s.cfg["resources"], run, system
-        self.side, self._fit_data, self._panel = ThreadPoolExecutor(1), None, None
+        self._fit_data, self._panel, self._stamps = None, None, None
 
     @property
     def panel(self) -> T.Progress:
@@ -242,6 +404,50 @@ class EpochJob(Job):
         return self.monitor.alarm or ("deadline" if time.time() + min(left, ask) * pace + 60.0 > self.deadline
                                       else None)
 
+    def intact(self) -> None:
+        """Hash the large input arrays, again only if a file was written since. Asked before the first update of every
+        job and before any result is accepted.
+
+        Raises
+        ------
+        Infeasible
+            If one differs from its receipt. This is recorded, because a state saved earlier may come from such inputs.
+        """
+        now, started = stamps(self.s), time.time()
+        if now == self._stamps:
+            return
+        changed = altered(self.s)
+        if changed:
+            states = {k: self.s.layout.fit_dir(k, self.s.seed) / "resume.json" for k in SYSTEMS}
+            write_json(self.s.layout.accounting / CHANGED, {
+                "utc": utc(), "job": self.grant["job"], "system": self.system, "changed": changed,
+                "saved_updates": {k: read_json(f)["update"] for k, f in states.items() if f.is_file()}})
+            raise Infeasible(refusal(self.s))
+        self._stamps = now
+        self.log("inputs", "verified", seconds=round(time.time() - started, 1))
+
+    def fit(self, system: str) -> None:
+        """Train the fit, then keep only its best weights beside the final ones."""
+        super().fit(system)
+        settle(self.s, system, self.run_settings["keep_best"])
+
+    def final(self, u: Mapping[str, Any]) -> None:
+        """Latency and batched prediction of the three final models, if all exist; one job of the run does it, once.
+
+        The lock is held until the result is signed. A job that had to wait finds the result of the other one. A check
+        that was cut off left neither a failure nor a receipt, so the next job repeats it.
+        """
+        s, needed = self.s, [f"normalization-{self.name(k)}" for k in SYSTEMS]
+        if not all(receipt(s, k) for k in needed):
+            return                                                        # the job that finishes last does it
+        with alone(s.layout.accounting / "final.lock", lambda: self.check(u["seconds"], "the final check")):
+            if wrong := refusal(s):
+                raise Infeasible(wrong)
+            if receipt(s, A.UNIT) is None:
+                for k in needed:
+                    finished(s, k, hashes=True)
+                self.unit(u)
+
     def run(self) -> None:
         """Run what this model still lacks; raises ``Paused`` or ``Infeasible`` when it must stop early."""
         s = self.s
@@ -253,18 +459,19 @@ class EpochJob(Job):
                 self.policy = T.Policy(**self.plan["policy"])
                 if (s.layout.fit_dir(self.system, s.seed) / T.FAILURE).is_file():
                     raise Infeasible(f"{self.system} met a value that is not finite; an unchanged fit is not repeated")
+                if wrong := refusal(s):
+                    raise Infeasible(wrong)
+                self.intact()
                 if self.device.startswith("cuda"):
                     O.load(s)
                 T.configure(s, self.policy.strict)
-                self.hashing = self.side.submit(altered, s)
+                settle(s, self.system, self.run_settings["keep_best"])
                 units = P.units(s, self.plan["passes"], self.plan["cost"])
                 for u in units:
                     if u.get("system") == self.system and receipt(s, u["unit"]) is None:
                         self.unit(u)
-                if all(receipt(s, f"normalization-{self.name(k)}") for k in SYSTEMS) and not receipt(s, "latency"):
-                    self.unit(units[-1])
+                self.final(units[-1])
         finally:
-            self.side.shutdown(wait=True, cancel_futures=True)
             self.log("job", "end", memory_alarm=self.monitor.alarm)
 
 
@@ -343,8 +550,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(prog="bragg_spotiflow.hr_small.epochs")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("prepare")
-    sub.add_parser("table")
+    for name in ("prepare", "check", "table"):
+        sub.add_parser(name)
+    sub.add_parser("evaluate").add_argument("--workers", type=int, required=True)
     job = sub.add_parser("train")
     job.add_argument("system", choices=SYSTEMS)
     job.add_argument("--device", default="cuda")
@@ -356,6 +564,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "prepare":
         record = prepare_run(s, run, load_study())
         print(yaml.safe_dump({k: record[k] for k in ("links", "shown")} | {"hours": record["plan"]["hours"]}))
+    elif args.command == "check":
+        found = ready(s)
+        print(yaml.safe_dump(found, sort_keys=False))
+        return 1 if found["problems"] else 0
+    elif args.command == "evaluate":
+        run_post(s, args.workers)
+        print(s.package / "report.md")
     else:
         print(progress_table(s, run))
     return 0
@@ -365,4 +580,5 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-__all__ = ["BestWeights", "EpochJob", "link_prepared", "load_run", "prepare_run", "progress_table", "shown", "train"]
+__all__ = ["CHANGED", "BestWeights", "EpochJob", "alone", "link_prepared", "load_run", "prepare_run", "progress_table",
+           "ready", "refusal", "settle", "shown", "stamps", "train", "writable", "write_ranking"]

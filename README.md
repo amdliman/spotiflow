@@ -673,17 +673,26 @@ per model on an 80 GB A100. Data, models, loss, learning-rate rule and decision 
 
 ```bash
 python -m bragg_spotiflow.hr_small.epochs prepare        # once: links to the prepared data, locked plan, copy of the sources; no GPU
+python -m bragg_spotiflow.hr_small.epochs check          # before submitting: copied sources, input hashes, space and quota; about 1 min
 RUN=<runs>/sf-bragg-hr-small-5ep-s0-v1
 sbatch -J unet-5ep     -t 04:00:00 $RUN/code/slurm/hr_small_train.sbatch spotiflow
 sbatch -J hrformer-5ep -t 26:00:00 $RUN/code/slurm/hr_small_train.sbatch hrformer_s
 sbatch -J hrvmamba-5ep -t 31:00:00 $RUN/code/slurm/hr_small_train.sbatch hrvmamba_s        # submit this line twice
 python -m bragg_spotiflow.hr_small.epochs table          # the three models at equal epochs, from the saved results
+python -m bragg_spotiflow.hr_small.epochs evaluate --workers 64      # after all jobs, from the repository on a CPU node: scores and report
 ```
 
 - **Epoch.** 10 passes of 1,002 updates: 160,320 frames, of which 160,173 are different. The progress panel is measured after each pass, so ten times per epoch.
 - **Saved weights.** `fits/<model>/seed-0/` holds the last state (every 500 updates), the final weights (`pass-50.pt`, with `normalization.pt` for predictions) and in `best/` the three checks with the
-  highest share of found sites at 50 false positives per frame. The comparison uses the final weights only: the best ones were picked on validation frames that it counts as well.
-- **Limits and restarts.** Jobs with the same name run one after another. A job that reaches its limit saves and ends with exit code 75, and the next one continues. `scancel --name=hrvmamba-5ep` stops a model.
+  highest share of found sites at 50 false positives per frame. Until a fit has finished, `best/` keeps the weights of every check (at most 2.8 GB per model) and `best.json` lists the best three so far, so
+  an interrupted save loses none of them. The comparison uses the final weights only: the best ones were picked on validation frames that it counts as well.
+- **Limits and restarts.** Jobs with the same name run one after another, so both HRVMamba jobs need exactly the same name. A job that reaches its limit saves and ends with exit code 75, and the next one
+  continues. A killed job repeats at most 550 updates (34 min for HRVMamba). `scancel --name=hrvmamba-5ep` stops a model; without all three models there is no official result.
+- **Input arrays.** Every job hashes labels, inputs and planes (48 GB, about 1 min) before its first update, also when it resumes, and again if a file was written since. A difference ends the job with exit
+  code 76 and is recorded in `accounting/inputs_changed.json`. No job of the run goes on until someone has restored the inputs, decided about the saved states and removed this file.
+- **Final check.** The job that finds the final weights of all three models measures the latency and compares batched with single-frame prediction. A lock lets one job at a time do it. A saved failure closes
+  the run (exit 76) and is never repeated or overwritten; a check that was cut off is repeated.
+- **GPU time.** Nothing adds up the GPU time of this run: every further submission costs more. The report lists every job with the time that Slurm charged.
 - **Frozen sources.** The jobs run from `code/` in the folder of the run, so later changes of the repository do not reach them. The old 7 GPU-hour record of the study does not count these jobs.
 
 ## HR Small study: HRFormer-Small and HRVMamba-Small against the U-Net (`sf-bragg-hr-small-s0-v1`)

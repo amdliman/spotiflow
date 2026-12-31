@@ -1,7 +1,8 @@
 # Batches on an 80 GB A100 (`debug` jobs 64280450 and 64280452, 2026-12-31)
 
 20 timed updates of 16 frames each, FP32, throwaway weights; `slurm/hr_small_probe.sbatch`. "Fits" leaves at least 4 GB
-of the GPU free. The hours leave out the checks after a pass. 10 passes are one epoch.
+of the GPU free. The hours leave out the checks after a pass. 10 passes are one epoch. The U-Net was not part of this test:
+its 0.167 s per update come from job 64276327, also 20 timed updates, with batch 2 on a 40 GB A100.
 
 | Model | Batch | Blocks recomputed | Result | GPU memory (GB) | s per update | min per pass | h for 22 passes | Passes in 10 h |
 |---|---|---|---|---|---|---|---|---|

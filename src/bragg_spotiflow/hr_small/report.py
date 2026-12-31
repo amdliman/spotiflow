@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import shutil
 from collections.abc import Mapping, Sequence
@@ -16,7 +17,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from bragg_spotiflow.config import read_json, sha256_file, write_json
+from bragg_spotiflow.config import code_revision, read_json, sha256_file, write_json
 from bragg_spotiflow.hr_small import agreement as A
 from bragg_spotiflow.hr_small import candidates as C
 from bragg_spotiflow.hr_small import figures as G
@@ -44,7 +45,7 @@ from bragg_spotiflow.hr_small.settings import (
 )
 from bragg_spotiflow.rotated.report import agreement, grid, number, pct, points_of, signed
 from bragg_spotiflow.rotated.scorecard import paths
-from bragg_spotiflow.round7.budget import events
+from bragg_spotiflow.round7.budget import BudgetError, Scheduler, events, gpu_count
 from bragg_spotiflow.round7.settings import fit_name
 
 MOVED = 0.01                             # change of the panel recall that is worth a flag
@@ -162,6 +163,74 @@ def training_tables(s: HRStudy) -> dict[str, pd.DataFrame]:
     return {"diagnostics": pd.concat(traces, ignore_index=True), "normalization": pd.DataFrame(compared),
             "target_coverage": pd.read_parquet(s.layout.manifest / "target_coverage.parquet"),
             "measured": pd.DataFrame(measured)}
+
+
+def run_record(s: HRStudy) -> dict[str, Any] | None:
+    """``run.json`` of a run with a fixed number of epochs (:mod:`.epochs`); ``None`` for the study itself.
+
+    .. code-block:: python
+
+        run_record(s)["run"]["run_id"]        # 'sf-bragg-hr-small-5ep-s0-v1'
+    """
+    path = s.layout.root / "run.json"
+    return read_json(path) if path.is_file() else None
+
+
+def frames_shown(s: HRStudy, passes: int) -> tuple[int, int]:
+    """Training frames shown to every system in all passes, and how many of them are different.
+
+    The prepared schedule counts them up to its own largest number of passes. A run with more has counted its own.
+
+    .. code-block:: python
+
+        frames_shown(s, 50)        # (801600, 160173)
+    """
+    run = run_record(s)
+    if run is None:
+        seen = finished(s, "schedule")["record"]["seen"][str(passes)]
+        return seen["frames_shown"], seen["distinct_frames"]
+    last = run["shown"][-1]
+    if last["epoch"] * run["run"]["passes_per_epoch"] != passes:
+        raise RuntimeError(f"run.json counts the frames of {last['epoch']} epochs, not of {passes} passes")
+    return last["frames"], last["different"]
+
+
+def run_jobs(s: HRStudy) -> dict[str, Any]:
+    """Every GPU job of a run with one job per model: the time that it saw itself, and what Slurm charged.
+
+    A job that ended before Python started is known from the GPU samples of its batch script. ``charged_gpu_hours`` is
+    ``None`` if Slurm does not answer or does not know every job.
+
+    .. code-block:: python
+
+        run_jobs(s)["charged_gpu_hours"]        # 76.4
+    """
+    jobs: dict[str, dict[str, Any]] = {p.stem.removeprefix("gpu_util_"): {"system": None, "observed_seconds": None}
+                                       for p in sorted(s.layout.logs.glob("gpu_util_*.csv"))}
+    first: dict[str, float] = {}
+    for line in (s.layout.accounting / "gpu_units.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        job, start = str(row["job"]), first.setdefault(str(row["job"]), row["time"])
+        own = jobs.setdefault(job, {"system": None})
+        own |= {"system": row.get("system") or own["system"], "observed_seconds": row["time"] - start}
+    for job, start in first.items():                      # a killed job wrote no last line, but its memory samples
+        samples = s.layout.logs / f"memory_{job}.csv"
+        if samples.is_file():
+            last = float(samples.read_text().splitlines()[-1].split(",")[0])
+            jobs[job]["observed_seconds"] = max(jobs[job]["observed_seconds"], last - start)
+    ids = [k for k in jobs if k.isdigit()]
+    try:
+        text = Scheduler().run("sacct", "-X", "-n", "-P", "-j", ",".join(ids), "-o",
+                               "JobID,JobName%60,State,ElapsedRaw,AllocTRES") if ids else ""
+    except BudgetError:
+        text = ""
+    for line in text.splitlines():
+        job, name, state, elapsed, tres = line.split("|")
+        jobs[job] |= {"name": name, "state": state, "charged_seconds": int(elapsed) * gpu_count(tres)}
+    known = bool(jobs) and all("charged_seconds" in r for r in jobs.values())
+    return {"attempts": [{"job": k, **r} for k, r in jobs.items()],
+            "observed_gpu_hours": sum(r["observed_seconds"] or 0.0 for r in jobs.values()) / 3600,
+            "charged_gpu_hours": sum(r["charged_seconds"] for r in jobs.values()) / 3600 if known else None}
 
 
 def gpu_record(s: HRStudy) -> dict[str, Any]:
@@ -673,8 +742,7 @@ def training_text(s: HRStudy, tables: Mapping[str, pd.DataFrame], names: Mapping
 
         training_text(s, tables, names)
     """
-    plan = P.chosen(s)
-    seen = finished(s, "schedule")["record"]["seen"][str(plan["passes"])]
+    plan, run, (frames, distinct) = P.chosen(s), run_record(s), frames_shown(s, P.chosen(s)["passes"])
     rows = [[names[r["system"]], pct(r["final"]), pct(r["best"]), points_of(r["change_before_last"]),
              points_of(r["change_last"]), r["state"]] for r in tables["learning_summary"].to_dict("records")]
     policy, t, w = plan["policy"], tables["diagnostics"], s.cfg["training"]["warmup"]
@@ -700,8 +768,8 @@ def training_text(s: HRStudy, tables: Mapping[str, pd.DataFrame], names: Mapping
     return ["## Training", "",
             (f"Every system had {plan['passes']} passes with {plan['updates_per_system']:,} updates of "
              f"{s.v2['train']['effective_batch']} frames, "
-             f"{seen['frames_shown']:,} frames in the same order, {seen['distinct_frames']:,} of them distinct. "
-             f"Chosen before the first fit from times measured in the GPU job: {plan['reason']}. All systems used "
+             f"{frames:,} frames in the same order, {distinct:,} of them distinct. Chosen before the first fit"
+             f"{'' if run else ' from times measured in the GPU job'}: {plan['reason']}. All systems used "
              f"{policy['precision'].upper()} and {policy['batch']} images at a time"
              + (", with blocks recomputed in the backward pass" if policy["save_memory"] else "") + "."), "",
             (f"The learning rate rose from {w['start']:g} to {s.v2['train']['lr']:g} over the first "
@@ -711,7 +779,12 @@ def training_text(s: HRStudy, tables: Mapping[str, pd.DataFrame], names: Mapping
              "the first updates of this schedule."), "",
             ("Measured before the first fit. The hours of a system are its fit, new statistics and predictions; those "
              "of the whole study add setup, checks, margin and reserves. The limit is "
-             f"{float(s.cfg['resources']['gpu_hours_ceiling']):g} h:"), "",
+             f"{float(s.cfg['resources']['gpu_hours_ceiling']):g} h:") if run is None else
+            ("Measured by the parent study before the first fit "
+             f"({read_json(s.layout.root / 'timing.json')['source']}), with its own batch and for its own numbers of "
+             "passes; its GPU limit did not hold for this run. This run was planned with "
+             + ", ".join(f"{plan['cost']['update'][k]:.3f} s ({names[k]})" for k in SYSTEMS)
+             + f" per update and {plan['needed'] / 3600:.1f} GPU-hours in total:"), "",
             grid(["System", "Precision", "Images at a time", f"s per update of {s.v2['train']['effective_batch']}",
                   "Peak memory, GB", *(f"{x} passes, h" for x in P.REPORTED)], costs), "",
             "Learning curves, **with the running statistics of the training** (not the final results):", "",
@@ -859,14 +932,23 @@ def provenance_text(m: Mapping[str, Any]) -> list[str]:
         provenance_text(manifest)
     """
     jobs, code = ", ".join(str(a["job"]) for a in m["gpu"]["attempts"]) or "none recorded", f"code `{m['revision']}`"
+    run, seen = m.get("run"), f"{m['gpu']['observed_gpu_hours']:.2f} GPU-hours as seen by the jobs"
     if m["uncommitted"]:
-        code += (f" with {len(m['uncommitted'])} uncommitted changes (the exact sources are in `source.zip` of the run "
-                 "folder, their digests in its `protocol.json`)")
+        where = ("`source.zip` of the run folder, their digests in its `protocol.json`" if run is None else
+                 "`code` of the run folder, their digests in its `run.json`")
+        code += f" with {len(m['uncommitted'])} uncommitted changes (the exact sources are in {where})"
+    if run is None:
+        origin = f"Experiment `{m['experiment_id']}`, protocol `{m['protocol'][:16]}`, {code}"
+        cost = f"{seen}; the launcher's `status` shows the final charge"
+    else:
+        parent, charged = m["parent"], m["gpu"]["charged_gpu_hours"]
+        origin = (f"Run `{m['run_id']}`, {code}. Data, numerical checks and protocol `{m['protocol'][:16]}` come from "
+                  f"its parent study `{parent['experiment_id']}`, code `{parent['revision']}`")
+        cost = f"{seen}, " + (f"{charged:.2f} charged by Slurm" if charged is not None else
+                              "the charge of Slurm was not available")
     return ["## Provenance", "",
-            (f"Experiment `{m['experiment_id']}`, protocol `{m['protocol'][:16]}`, {code}. GPU jobs: "
-             f"{jobs}, {m['gpu']['observed_gpu_hours']:.2f} GPU-hours as seen by the jobs; the launcher's `status` "
-             "shows the final charge. DCNv4 adds gradients atomically on the GPU, so a repeated training may differ in "
-             "the last digits."), "",
+            (f"{origin}. GPU jobs: {jobs}, {cost}. DCNv4 adds gradients atomically on the GPU, so a repeated training "
+             "may differ in the last digits."), "",
             ("An independent recount from the saved candidates agreed with every table, interval and decision. "
              "`run_manifest.json` holds environment, data and stream digests, schedule, timing, calibration, cutoffs, "
              "checkpoint hashes and the support of the resamples; `checksums.sha256` covers this package. "
@@ -922,17 +1004,27 @@ def run_manifest(s: HRStudy, d: Mapping[str, Any]) -> dict[str, Any]:
     """
     protocol, plan = read_json(s.layout.root / "protocol.json"), P.chosen(s)
     choices, frozen = finished(s, "choices")["record"], finished(s, "frozen")["record"]
-    revision = protocol["revision"]
+    run, own = run_record(s), {}
+    revision = (run or protocol)["revision"]                              # the sources that the fits ran from
+    if run is not None:
+        parent = protocol["revision"]
+        own = {"run_id": s.layout.root.name, "run": {k: run[k] for k in ("run", "created_utc", "shown", "order_sha256",
+                                                                         "sources")},
+               "evaluated_with": code_revision(s.layout.project), "parent": {
+                   "experiment_id": protocol["experiment_id"], "folder": run["prepared_by"], "protocol": protocol[
+                       "identity_sha256"], "revision": parent["commit"], "uncommitted": parent["status"].splitlines(),
+                   "gpu": gpu_record(s)}}
     fits = {k: read_json(s.layout.fit_dir(k, s.seed) / "done.json") for k in SYSTEMS}
     recount = finished(s, "recount")["record"]
-    return {
+    return own | {
         "experiment_id": s.cfg["experiment_id"], "protocol": protocol["identity_sha256"],
         "revision": revision["commit"], "uncommitted": revision["status"].splitlines(),
         "identity": protocol["identity"], "environment": protocol["environment"], "operators": protocol["operators"],
         "random_streams": protocol["random_streams"], "cohort": protocol["cohort"]["parts"],
         "schedule": {k: plan[k] for k in ("passes", "updates_per_system", "policy", "evidence", "cost", "reason",
                                           "ledger")},
-        "timing_source": read_json(s.layout.root / "timing.json")["source"], "gpu": gpu_record(s),
+        "timing_source": read_json(s.layout.root / "timing.json")["source"],
+        "gpu": gpu_record(s) if run is None else run_jobs(s),
         "normalization": {k: finished(s, N.unit(s, k))["record"] for k in SYSTEMS},
         "batch_agreement": A.require(s), "unmatched": finished(s, "unmatched")["record"],
         "streams": fits[BASE]["streams"], "fits": frozen["fits"], "numerics": fits[BASE]["numerics"],
@@ -991,5 +1083,6 @@ def write_report(s: HRStudy) -> dict[str, Any]:
 
 
 __all__ = ["RAW", "compose", "cost_table", "decision_text", "draw_examples", "draw_unmatched", "export_tables",
-           "gains_text", "gpu_record", "learning_summary", "reading", "run_manifest", "training_tables",
+           "frames_shown", "gains_text", "gpu_record", "learning_summary", "reading", "run_jobs", "run_manifest",
+           "run_record", "training_tables",
            "unmatched_text", "warnings_of", "write_report"]

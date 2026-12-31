@@ -9,5 +9,6 @@ passes_per_epoch: 10                     # 160,320 of the 160,350 training frame
 batch: 4                                 # frames that pass the network at once; an update still uses 16
 keep_best: 3                             # weights kept beside the final ones; they decide nothing in the comparison
 best_by: val_all50                       # share of all sites found at 50 false positives per frame, mean of Z and F
-update_seconds:                          # batch 4; jobs 64280450 and 64280452 (80 GB), for the U-Net job 64276327
+update_seconds:                          # 20 timed updates each. HRFormer and HRVMamba: batch 4 on 80 GB (jobs 64280450,
+                                         # 64280452); U-Net: batch 2 on 40 GB (job 64276327), not repeated with 4
   {spotiflow: 0.167, hrformer_s: 1.487, hrvmamba_s: 3.700}
