@@ -3,9 +3,10 @@
 It uses the second implementation of the rotated study: matching, matched rates, resamples and intervals of
 :mod:`~bragg_spotiflow.round7.reference`, areas, cutoffs and rules of :mod:`~bragg_spotiflow.rotated.recount` and the
 detailed tables of :mod:`~bragg_spotiflow.rotated.recount_tables`. None of it shares code with the scoring. What this
-study adds is written here a second time: six lists, counts at every radius, reasons of misses, paired position errors,
-recall at fixed cutoffs over the resamples, the three contrasts and the recommendation. Any difference raises, so
-nothing is frozen or reported.
+study adds is written here a second time: six lists, counts at every radius, reasons of misses, paired and signed
+position errors, recall at fixed cutoffs over the resamples, the groups of sites by visibility and their parts of a
+difference, ignored detections charged as false positives, the six cells of view and angle, the four guards, the three
+contrasts and the recommendation. Any difference raises, so nothing is frozen or reported.
 
 .. code-block:: python
 
@@ -50,7 +51,10 @@ RC.SYSTEM_OF.update(OWNER)
 LISTS = (*SYSTEMS, *RAW.values())
 RADII, TOLERANCE = RC.RADII, RC.TOLERANCE
 LIST = ["system", "seed", "scope"]
-KEYS = {**RT.KEYS, "radius_counts": [*LIST, "radius_px"], "paired_errors": [*LIST, "radius_px"], "missed": LIST}
+KEYS = {**RT.KEYS, "radius_counts": [*LIST, "radius_px"], "paired_errors": [*LIST, "radius_px"], "missed": LIST,
+        "residuals": [*LIST, "position", "matches"]}
+SEEN_AS = ("visible", "below_cutoff", "undefined")
+SPLIT = tuple(f"{k}{w}{p}" for p in ("", "_part") for w in ("", "_weak") for k in SEEN_AS)
 # Reasons in the words of the reference module; "moved away" cannot occur for raw positions.
 REASON = {"no raw maximum": "no_maximum", "suppressed": "all_suppressed", "below the cutoff": "below_cutoff",
           "matched elsewhere": "competition"}
@@ -112,10 +116,62 @@ def _cutoff_task(job: tuple[Path, str, str, np.ndarray, float]) -> dict[str, np.
                 f"f1@cutoff{end}": np.where(true + false + sites > 0, 2 * true / (true + false + sites), np.nan)}
 
 
+def _split_task(job: tuple[Path, Path, str, int, str]) -> dict[str, dict[str, Any]]:
+    """Save two more rankings of one list and view from its verified matches: with the groups by visibility, and with
+    the ignored detections as false positives. Returns the values of the three cells at 50 false positives per frame."""
+    root, folder, system, seed, kind = job
+    frames, sites = RT.frame_places(root), RT.site_groups(root)
+    t = pd.read_parquet(root / "matches" / f"{system}-s{seed}_primary.parquet",
+                        columns=["frame", "logit", "status", "ref", "bright"])
+    t = t[(frames["view"] == kind).to_numpy()[t["frame"].to_numpy()]]
+    n, here = int(frames["family"].max()) + 1, frames["view"] == kind
+    status, ref, own = t["status"].to_numpy(), t["ref"].to_numpy(), (sites["view"] == kind).to_numpy()
+    family, hit = frames["family"].to_numpy()[t["frame"].to_numpy()], status == R.TRUE
+    known, seen, weak = (sites[k].to_numpy(bool) for k in ("defined", "visible", "weak"))
+    member = {"visible": seen, "below_cutoff": known & ~seen, "undefined": ~known}
+    member |= {f"{k}_weak": v & weak for k, v in member.items()}
+
+    def families(mask: np.ndarray) -> np.ndarray:
+        return np.bincount(sites["family"].to_numpy()[mask], minlength=n)
+
+    count, every = np.bincount(frames.loc[here, "family"], minlength=n), families(own)
+    gains, totals = {"fp": status == R.FALSE, "all": hit}, {"all": every}
+    for k, v in member.items():
+        gains[k] = gains[f"{k}_part"] = hit & v[np.where(hit, ref, 0)]
+        totals |= {k: families(own & v), f"{k}_part": every}
+    ranked = {"split": R.build(t["logit"].to_numpy(np.float64), family, gains, count, totals)}
+    ranked["charged"] = R.build(t["logit"].to_numpy(np.float64), family, {"fp": ~hit, "all": hit}, count,
+                                {"all": every})
+    for name, r in ranked.items():
+        k = RC.needed(r, 50.0)
+        short = R.Replay(r.score[:k], r.family[:k], {g: v[:k].astype(np.int8) for g, v in r.gains.items()},
+                         r.ends[r.ends < k], r.frames, r.totals)
+        RC._save(folder / f"{name}-{kind}-all.npz", short, np.zeros(k))
+    out, angle = {}, frames["angle"].to_numpy()
+    for a in RT.ANGLES:
+        use = (angle[t["frame"].to_numpy()] == a) & (status != R.IGNORED)
+        r = R.build(t["logit"].to_numpy(np.float64)[use], family[use], {
+            "fp": (status == R.FALSE)[use], "all": hit[use],
+            "bright_fp": ((status == R.FALSE) & t["bright"].to_numpy(bool))[use]},
+            np.bincount(frames.loc[here & (angle == a), "family"], minlength=n), {
+                "all": families(own & (sites["angle"] == a).to_numpy())})
+        whole, bright = R.values(r, np.ones(n, int), ["all", "bright_fp"], budget=50.0)
+        out[f"{kind}_{a}"] = {"recall_at_50": whole, "bright_fp_at_50": bright, "totals": r.totals["all"]}
+    return out
+
+
+def _part_task(job: tuple[Path, str, np.ndarray]) -> np.ndarray:
+    """The quantities of :data:`SPLIT` and the recall with charged detections for some bootstrap rows."""
+    folder, kind, rows = job
+    split, charged = (RC._load(folder, f"{x}-{kind}")[0] for x in ("split", "charged"))
+    return np.array([[*R.values(split, m, SPLIT, budget=50.0), *R.values(charged, m, ["all"], budget=50.0)]
+                     for m in rows])
+
+
 def _table_task(job: tuple[Any, ...]) -> list[tuple[str, pd.DataFrame]]:
     kind, *arguments = job
     own = {"radius": ("radius_counts", radius_again), "paired": ("paired_errors", paired_again),
-           "missed": ("missed", missed_again)}
+           "missed": ("missed", missed_again), "residuals": ("residuals", residuals_again)}
     return [(own[kind][0], own[kind][1](*arguments))] if kind in own else RC._table_task(job)
 
 
@@ -176,6 +232,41 @@ def paired_again(root: Path, system: str, seed: int, radius: float, cutoffs: Map
             row |= {f"{k}_mean_px": RT.average(d), f"{k}_rmse_px": math.sqrt(RT.average(d * d)),
                     f"{k}_median_px": RT.quantile(d, 0.5), f"{k}_p90_px": RT.quantile(d, 0.9)}
         rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def residuals_again(root: Path, system: str, seed: int, cutoffs: Mapping[str, float]) -> pd.DataFrame:
+    """The rows of ``residuals`` of one system: signed errors from the saved candidates and the verified matches.
+
+    .. code-block:: python
+
+        residuals_again(root, "spotiflow", 0, {"Z": 0.3, "F": 0.2})[["scope", "position", "row_mean_px"]]
+    """
+    frames, rows, matched = RT.frame_places(root), [], {}
+    sites = pd.read_parquet(root / "references" / "primary_sites.parquet", columns=["row", "col"])
+    table = pd.read_parquet(root / "proposals" / f"{system}-s{seed}_primary.parquet",
+                            columns=["frame", "site", "row", "col", "raw_row", "raw_col"])
+    for name, x, ends in (("raw", RAW[system], ("raw_row", "raw_col")), ("refined", system, ("row", "col"))):
+        t = RT.listed(root, f"{x}-s{seed}", "", cutoffs, frames, [])
+        t = t[t["status"] == R.TRUE].merge(table, on=["frame", "site"], validate="one_to_one")
+        at = sites.iloc[t["ref"].to_numpy()]
+        matched[name] = t[["frame", "site", "ref"]].assign(
+            down=t[ends[0]].to_numpy(np.float64) - at["row"].to_numpy(np.float64),
+            right=t[ends[1]].to_numpy(np.float64) - at["col"].to_numpy(np.float64))
+    keys = ["frame", "site", "ref"]
+    both = matched["raw"][keys].merge(matched["refined"][keys], on=keys)
+    for name, t in matched.items():
+        for which, own in (("all", t), ("same", t.merge(both, on=keys))):
+            place = frames.iloc[own["frame"].to_numpy()]
+            for scope in RT.SCOPES:
+                here, row = own[RT.in_scope(place, scope)], {}
+                for axis, column in (("row", "down"), ("col", "right")):
+                    d = here[column].to_numpy(np.float64)
+                    mean = RT.average(d)
+                    row |= {f"{axis}_mean_px": mean, f"{axis}_median_px": RT.quantile(d, 0.5),
+                            f"{axis}_sd_px": math.sqrt(RT.average((d - mean) ** 2)) if len(d) else math.nan}
+                rows.append({"system": system, "seed": int(seed), "position": name, "matches": which, "scope": scope,
+                             "radius_px": 2.0, "count": len(here), **row})
     return pd.DataFrame(rows)
 
 
@@ -259,6 +350,7 @@ def replay_run(s: HRStudy, choices: Mapping[str, Any], workers: int) -> dict[str
                 jobs += [("flow", root, x, seed, float(r), limits[x], close) for x in SYSTEMS for r in e["radii_px"]]
                 jobs += [("paired", root, x, seed, float(r), limits[x]) for x in SYSTEMS for r in e["radii_px"]]
                 jobs += [("missed", root, x, seed, outcome[x], limits[x]) for x in SYSTEMS]
+                jobs += [("residuals", root, x, seed, limits[x]) for x in SYSTEMS]
                 names = {fit_name(x, seed): limits[x] for x in SYSTEMS}
                 jobs += [("rescues", root, x, seed, names, edges, close) for x in SYSTEMS if x != BASE]
                 parts = [v for part in pool.map(_table_task, jobs) for v in part]
@@ -269,6 +361,10 @@ def replay_run(s: HRStudy, choices: Mapping[str, Any], workers: int) -> dict[str
                                                for x, k, end in keys for i in range(0, len(m), step)]))
             real = list(pool.map(_cutoff_task, [(folder[x], k, end, m, float(limits[x][k])) for x, k, end in keys]))
             views = [(x, k) for x in LISTS for k in KINDS]
+            cells = dict(zip(views, pool.map(_split_task, [(root, folder[x], x, seed, k) for x, k in views]),
+                             strict=True))
+            split = list(pool.map(_part_task, [(folder[x], k, m[i:i + step]) for x, k in views
+                                               for i in range(0, len(m), step)]))
             single = dict(zip(views, pool.map(_single_task, [
                 (root, folder[x], k, few, float(limits[x][k]), x in SYSTEMS) for x, k in views]), strict=True))
             sigma, reach = float(s.v2["loss"]["sigma_px"]), float(s.v2["decode"]["max_offset_px"])
@@ -282,7 +378,12 @@ def replay_run(s: HRStudy, choices: Mapping[str, Any], workers: int) -> dict[str
         table = np.concatenate(done[i * count:(i + 1) * count])
         values[x, k] |= {q: table[:, j] for j, q in enumerate((*RC.PUBLISHED[end], *(() if end else ("fp@recall",))))}
         values[x, k] |= real[i]
+    for i, v in enumerate(views):
+        table = np.concatenate(split[i * count:(i + 1) * count])
+        values[v] |= {f"{q}@50": table[:, j] for j, q in enumerate(SPLIT)} | {"all@50_charged": table[:, -1]}
     return {"values": values, "single": single, "targets": targets, "matches": matches, "decoded": decoded,
+            "cells": {(x, scope): r for (x, _), v in cells.items() for scope, r in v.items()},
+            "sites": {k: int(n) for k, n in RT.site_groups(root).groupby("view").size().items()},
             "tables": {k: pd.concat([t for name, t in parts if name == k], ignore_index=True) for k in KEYS if parts}}
 
 
@@ -396,6 +497,7 @@ def summary_problems(s: HRStudy, run: Mapping[str, Any]) -> list[str]:
 
     saved, rows = pd.read_parquet(folder / "points.parquet"), []
     groups = {end: [q.split("@")[0] for q in RC.PUBLISHED[end] if "@50" in q] for end in RADII}
+    groups[""] += [k for k in SPLIT if not k.endswith("_part")]
     for x, k, (end, names) in itertools.product(LISTS, KINDS, groups.items()):
         for g in names:
             v = float(run["values"][x, k][f"{g}@50{end}"][0])
@@ -404,7 +506,99 @@ def summary_problems(s: HRStudy, run: Mapping[str, Any]) -> list[str]:
     saved = saved[(saved["point"] == "50") & saved["scope"].isin(KINDS)]
     use = [g in groups[_ending(r)] for g, r in zip(saved["group"], saved["radius_px"], strict=True)]
     check("points", rows, saved[use], [*LIST, "radius_px", "group"])
+    out += RT.differences("contributions", parts_again(run, s.layout.root), pd.read_parquet(
+        folder / "contributions.parquet"), ["new", "reference", "scope", "group"], 1e-7)
+    if "counts" in run["tables"]:
+        out += RT.differences("cells", cells_again(s, run), pd.read_parquet(folder / "cells.parquet"),
+                              ["system", "scope"], 1e-8)
     return out
+
+
+def parts_again(run: Mapping[str, Any], root: Path) -> pd.DataFrame:
+    """The rows of ``contributions``: what every group of sites adds to each difference, over all sites of a view.
+
+    .. code-block:: python
+
+        parts_again(run, root).query("scope == 'ZF' and group == 'visible'")
+    """
+    t, rows = RT.site_groups(root), []
+    t = t.assign(group=np.where(t["visible"], "visible", np.where(t["defined"], "below_cutoff", "undefined")))
+    size = pd.concat([t.groupby(["view", "group"]).size(), t[t["weak"]].assign(group=t["group"] + "_weak").groupby(
+        ["view", "group"]).size()])
+    for new, reference in CONTRASTS:
+        for scope, views in {"ZF": KINDS, **{k: (k,) for k in KINDS}}.items():
+            for group in (f"{k}{w}" for k in SEEN_AS for w in ("", "_weak")):
+                a, b = (both(run, x, f"{group}_part@50", views) for x in (new, reference))
+                hits = [sum(run["values"][x, k][f"{group}_part@50"][0] * run["sites"].get(k, 0) for k in views)
+                        for x in (new, reference)]
+                rows.append({"new": new, "reference": reference, "scope": scope, "group": group,
+                             "sites": sum(int(size.get((k, group), 0)) for k in views),
+                             "all_sites": sum(run["sites"].get(k, 0) for k in views), "hits_new": float(hits[0]),
+                             "hits_reference": float(hits[1]), **RC.interval(a - b)})
+    return pd.DataFrame(rows)
+
+
+def cells_again(s: HRStudy, run: Mapping[str, Any]) -> pd.DataFrame:
+    """The rows of ``cells`` from the recounted counts at the cutoffs and the recounted values of every cell.
+
+    .. code-block:: python
+
+        cells_again(s, run).query("scope == 'F_4'")
+    """
+    e, rows = s.r7["evaluation"], []
+    for r in run["tables"]["counts"].to_dict("records"):
+        if r["system"] in SYSTEMS and "_" in r["scope"]:
+            own = run["cells"][r["system"], r["scope"]]
+            large = int((own["totals"] >= int(e["family_support_sites"])).sum())
+            rows.append({k: r[k] for k in ("system", "seed", "scope", "cutoff", "frames", "sites", "recall",
+                                           "fp_per_frame", "bright_fp_per_frame", "ignored_per_frame")} | {
+                "recall_at_50": own["recall_at_50"], "bright_fp_at_50": own["bright_fp_at_50"],
+                "families": int((own["totals"] > 0).sum()), "supported": bool(np.isfinite(own["recall_at_50"])),
+                "sparse": large < int(e["family_support_families"])})
+    return pd.DataFrame(rows)
+
+
+def guard_state(name: str, e: Mapping[str, Any], rules: Mapping[str, float]) -> str:
+    """The state of one guard, written from the brief: a recall needs its lower bound at minus one point or above, the
+    bright false positives their upper bound at zero or below.
+
+    .. code-block:: python
+
+        guard_state("weak", {"delta": -0.02, "low": -0.03, "high": -0.01, "valid": 9, "draws": 9}, rules)
+    """
+    if not np.isfinite([e["delta"], e["low"], e["high"]]).all() or e["valid"] < 0.99 * e["draws"]:
+        return "unsupported"
+    if name == "bright_fp":
+        if e["low"] > rules["bright_fp"]:
+            return "increase shown"
+        return "uncertain" if e["high"] > rules["bright_fp"] else "kept"
+    if e["low"] < -rules["guard"]:
+        return "loss shown" if e["high"] < 0 else "not shown"
+    return "kept"
+
+
+def reading(primary: Mapping[str, Any], states: Mapping[str, str], rules: Mapping[str, float]) -> str:
+    """The word of one comparison from its main effect and the states of the four guards.
+
+    .. code-block:: python
+
+        reading(primary, dict.fromkeys(("visible", "bright_ref", "weak", "bright_fp"), "kept"), rules)
+    """
+    if guard_state("all", primary, rules) == "unsupported":
+        return "unresolved"
+    if primary["low"] <= 0 or primary["delta"] < rules["gain"]:
+        if primary["low"] > 0:
+            return "smaller gain"
+        if primary["high"] < 0:
+            return "worse"
+        return "uncertain" if primary["high"] >= rules["gain"] else "useful gain excluded"
+    found = set(states.values())
+    for state, word in (("loss shown", "trade-off"), ("increase shown", "trade-off"),
+                        ("not shown", "gain without all guards"), ("unsupported", "unresolved"),
+                        ("uncertain", "promising but inconclusive")):
+        if state in found:
+            return word
+    return "useful gain"
 
 
 def recommend(words: Mapping[str, str], back: str, times: Mapping[str, float]) -> tuple[list[str], str | None]:
@@ -438,6 +632,7 @@ def decision_problems(s: HRStudy, run: Mapping[str, Any]) -> list[str]:
         decision_problems(s, run)        # []
     """
     d, out, words, rules, back = read_json(s.layout.root / "decisions.json"), [], {}, s.cfg["rules"], ""
+    names = ("visible", "bright_ref", "weak", "bright_fp")
 
     def compare(what: str, e: Mapping[str, Any], old: Mapping[str, Any]) -> None:
         out.extend(f"{what}: {k} is {e[k]} instead of {old[k]}" for k in ("delta", "low", "high", "valid", "draws")
@@ -446,19 +641,39 @@ def decision_problems(s: HRStudy, run: Mapping[str, Any]) -> list[str]:
     arrays = {}
     for new, reference in CONTRASTS:
         name = f"{new} - {reference}"
-        moved = {q: both(run, new, f"{q}@50") - both(run, reference, f"{q}@50") for q in (
-            "all", "visible", "bright_ref", "bright_fp")}
+        moved = {q: both(run, new, f"{q}@50") - both(run, reference, f"{q}@50") for q in ("all", *names)}
         arrays[name], (primary, *guards) = moved["all"], [RC.interval(v) for v in moved.values()]
-        words[name] = RC.word(primary, *guards, rules)
+        states = {g: guard_state(g, e, rules) for g, e in zip(names, guards, strict=True)}
+        words[name] = reading(primary, states, rules)
         if (new, reference) == CONTRASTS[2]:
-            back = "unresolved" if words[name] == "unresolved" else RC.word(
-                RC.negated(primary), *map(RC.negated, guards), rules)
+            back = reading(RC.negated(primary), {g: guard_state(g, RC.negated(e), rules)
+                                                 for g, e in zip(names, guards, strict=True)}, rules)
         old = d["comparisons"][name]
         compare(name, primary, old["primary"])
-        for g, e in zip(("visible", "bright_ref", "bright_fp"), guards, strict=True):
+        for g, e in zip(names, guards, strict=True):
             compare(f"{name}, {g}", e, old["guards"][g])
-        if old["verdict"] != words[name]:
+            if old["guards"][g]["state"] != states[g]:
+                out.append(f"{name}, {g}: {states[g]} instead of {old['guards'][g]['state']}")
+        if old["verdict"] != words[name] or old["passed"] != (words[name] == "useful gain") or set(
+                old["guards"]) != set(names):
             out.append(f"{name}: {words[name]} instead of {old['verdict']}")
+        # The parts must be those of the recount, and their sum its own main difference.
+        parts = {k: float((both(run, new, f"{k}_part@50") - both(run, reference, f"{k}_part@50"))[0])
+                 for k in SEEN_AS}
+        if set(d["contributions"][name]) != set(parts) or _differ(
+                [*parts.values(), sum(parts.values())],
+                [*(d["contributions"][name].get(k, math.nan) for k in parts), primary["delta"]], 1e-8):
+            out.append(f"{name}: other contributions of the visibility groups, or they do not add up")
+        charged = RC.interval(both(run, new, "all@50_charged") - both(run, reference, "all@50_charged"))
+        other = d["ignored_as_false"][name]
+        compare(f"{name}, ignored detections charged", charged, other["charged"])
+        compare(f"{name}, beside the charged result", primary, other["usual"])
+        reached = [guard_state("all", e, rules) != "unsupported" and e["delta"] >= rules["gain"] and e["low"] > 0
+                   for e in (primary, charged)]
+        said = (primary["delta"] * charged["delta"] < 0, reached[0] != reached[1],
+                guard_state("all", charged, rules) != "unsupported")
+        if said != tuple(other[k] for k in ("reversed", "gain_changes", "supported")):
+            out.append(f"{name}: another statement on a reversal by ignored detections")
     if set(d["comparisons"]) != set(words):
         out.append("the decision holds other contrasts")
     valid = np.isfinite(np.array(list(arrays.values()))[:, 1:]).all(axis=0).sum()
@@ -474,6 +689,12 @@ def decision_problems(s: HRStudy, run: Mapping[str, Any]) -> list[str]:
     if chosen["viable"] != viable or chosen["deployment"] != deploy or chosen["direct"]["backward"] != back or \
             chosen["recommendation"] != (viable[0] if len(viable) == 1 else None):
         out.append(f"recommendation: {viable}, deploy {deploy}, instead of {chosen}")
+    first, second = CONTRASTS[0][0], CONTRASTS[1][0]
+    better = second if words[f"{second} - {first}"] == "useful gain" else first if back == "useful gain" else None
+    said = {k: [x for x in (first, second) if words[f"{x} - {BASE}"] == w] for k, w in (
+        ("qualified", "useful gain"), ("promising", "promising but inconclusive"))}
+    if chosen["better"] != better or any(chosen[k] != v for k, v in said.items()):
+        out.append(f"recommendation: qualified {said['qualified']}, better of the two {better}, instead of {chosen}")
     if _differ(list(scores.values()), [d["primary_scores"][x] for x in SYSTEMS], 1e-8):
         out.append("other primary scores")
     return out
@@ -511,8 +732,8 @@ def verify_run(s: HRStudy, workers: int) -> dict[str, Any]:
     run = replay_run(s, choices, workers)
     problems = problems_of(s, run, choices) + RC.brightness_problems(s, [(x, s.seed) for x in LISTS])
     record = {"problems": problems, "lists": [fit_name(x, s.seed) for x in LISTS], "tolerance": TOLERANCE,
-              "quantities": sorted(run["values"][BASE, KINDS[0]]), "tables": [*KEYS, "scorecard", "flow_scorecard",
-                                                                            "flow_gains", "effects", "points"],
+              "quantities": sorted(run["values"][BASE, KINDS[0]]), "tables": [
+                  *KEYS, "scorecard", "flow_scorecard", "flow_gains", "effects", "points", "contributions", "cells"],
               "rows": int(s.cfg["evaluation"]["bootstrap"]["draws"]) + 1}
     write_json(s.layout.root / "recount.json", record)
     if problems:
@@ -521,5 +742,6 @@ def verify_run(s: HRStudy, workers: int) -> dict[str, Any]:
     return record
 
 
-__all__ = ["CARD", "FLOW", "KEYS", "LISTS", "both", "decision_problems", "draw_problems", "missed_again",
-           "paired_again", "problems_of", "radius_again", "recommend", "replay_run", "summary_problems", "verify_run"]
+__all__ = ["CARD", "FLOW", "KEYS", "LISTS", "SPLIT", "both", "cells_again", "decision_problems", "draw_problems",
+           "guard_state", "missed_again", "paired_again", "parts_again", "problems_of", "radius_again", "reading",
+           "recommend", "replay_run", "residuals_again", "summary_problems", "verify_run"]

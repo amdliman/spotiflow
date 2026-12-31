@@ -2,7 +2,11 @@
 
 All updates use the native four-grid loss of the project (MS4) with 32-bit reductions over the 16 images of an update,
 also if they pass the network in several smaller batches. Only the weights after the last scheduled pass are used;
-the progress curves choose nothing.
+the progress curves choose nothing. The learning rate rises linearly over the first 500 updates and then falls along a
+cosine; both belong to the horizon of the fit. A flat curve at its end shows a small learning rate, not convergence.
+
+Every update looks at its loss and at all gradients before the optimizer does. If one of them is not finite, the fit
+stops there, its last saved state stays, and a record keeps an unchanged study from another attempt.
 
 Dropout and drop path of an update draw from a stream named after that update. A resumed fit therefore continues as an
 uninterrupted one would, up to the atomic additions in the backward pass of the DCNv4 kernel.
@@ -35,6 +39,7 @@ import pandas as pd
 import torch
 
 from bragg_spotiflow.config import code_revision, json_sha256, read_json, sha256_file, write_json
+from bragg_spotiflow.hr_small.checks import gradient_problems
 from bragg_spotiflow.hr_small.models import build_model, identity, matched_hashes, save_memory
 from bragg_spotiflow.hr_small.prepare import make_schedule
 from bragg_spotiflow.hr_small.settings import (
@@ -63,13 +68,15 @@ from bragg_spotiflow.round5.training import loader
 from bragg_spotiflow.round6.grids import coefficients
 from bragg_spotiflow.round6.loss import grid_loss
 from bragg_spotiflow.round7.arrays import Part
+from bragg_spotiflow.round7.census import ANGLES
 from bragg_spotiflow.round7.sampler import stream_sha256
 from bragg_spotiflow.round7.settings import fit_name
 from bragg_spotiflow.round7.training import masked_ranking
-from bragg_spotiflow.train import configure_determinism, lr_at
+from bragg_spotiflow.train import configure_determinism
 
 FP32, BF16 = "fp32", "bf16"
 LOSS = "MS4"                                   # the four native grids with factors 1, 1/4, 1/16 and 1/64
+FAILURE = "nonfinite.json"                     # in the folder of a fit; closes the study until someone decides
 
 
 @dataclass(frozen=True)
@@ -136,8 +143,79 @@ def fit_data(s: HRStudy) -> FitData:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Learning rate
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def warm_updates(s: HRStudy, horizon: int) -> int:
+    """Updates of the linear warm-up: 500, but at least two and at most a quarter of the horizon.
+
+    Every allowed number of passes has more than 10,000 updates, so only synthetic fits get a shorter one.
+
+    .. code-block:: python
+
+        warm_updates(s, 10020), warm_updates(s, 12)        # (500, 3)
+    """
+    return min(int(s.cfg["training"]["warmup"]["updates"]), max(2, horizon // 4))
+
+
+def lr_at(s: HRStudy, update: int, horizon: int) -> float:
+    """Learning rate of an update: linear from the start value to ``lr``, then a cosine to ``min_lr`` at the last one.
+
+    The first ``warm_updates`` indices do not depend on the horizon in the study, whatever number of passes is chosen.
+
+    .. code-block:: python
+
+        [lr_at(s, u, 18036) for u in (0, 499, 18035)]        # [1e-05, 0.0001, 1e-06]
+    """
+    t, peak = s.v2["train"], warm_updates(s, horizon) - 1                            # index with the full rate
+    if update <= peak:
+        part = update / peak
+        return float(t["lr"] * part + float(s.cfg["training"]["warmup"]["start"]) * (1.0 - part))
+    part = (update - peak) / (horizon - 1 - peak)
+    return float(t["min_lr"] + 0.5 * (t["lr"] - t["min_lr"]) * (1.0 + math.cos(math.pi * part)))
+
+
+def schedule_record(s: HRStudy, horizon: int) -> dict[str, Any]:
+    """What fixes the learning rate of every update of a fit; saved with each state and compared on resuming.
+
+    .. code-block:: python
+
+        schedule_record(s, 18036)["warmup_updates"]        # 500
+    """
+    t = s.v2["train"]
+    return {"horizon": int(horizon), "warmup_updates": warm_updates(s, horizon),
+            "start": float(s.cfg["training"]["warmup"]["start"]), "peak": float(t["lr"]), "end": float(t["min_lr"])}
+
+
+def probe_horizon(s: HRStudy, slots: int) -> int:
+    """Updates of the longest schedule, for throwaway updates: with an index below 500 they get the learning rate that
+    this update has in every allowed schedule.
+
+    .. code-block:: python
+
+        probe_horizon(s, 16032)        # 22044
+    """
+    return max(s.cfg["training"]["passes"]) * int(slots) // int(s.v2["train"]["effective_batch"])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # One update
 # ---------------------------------------------------------------------------------------------------------------------
+
+
+class NonFinite(FloatingPointError):
+    """A loss or a gradient that is not finite, found before the optimizer used it.
+
+    .. code-block:: python
+
+        NonFinite("hrformer_s", 7, ["flow: nan"]).quantities        # ['flow: nan']
+    """
+
+    def __init__(self, system: str, update: int, quantities: Sequence[str]) -> None:
+        more = f"; and {len(quantities) - 3} more" if len(quantities) > 3 else ""
+        super().__init__(f"{system}: not finite at update {update}: {'; '.join(quantities[:3])}{more}")
+        self.system, self.update, self.quantities = system, int(update), list(quantities)
 
 
 def component(name: str) -> str:
@@ -174,7 +252,9 @@ class Arm:
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=t["lr"], betas=tuple(t["betas"]),
                                            weight_decay=t["weight_decay"])
         self.factors = coefficients(s.r6, LOSS)
-        self.every = int(s.cfg["training"]["gradient_every"])
+        own = s.cfg["training"]
+        self.every, self.near = int(own["gradient_every"]), float(own["inspected"]["near"])
+        self.marks = {int(u) for u in own["inspected"]["updates"]}           # a fit adds the ends of its passes
 
     def forward(self, batch: Mapping[str, torch.Tensor], precision: str | None = None) -> dict[str, Any]:
         """The four heatmaps and the flow of a batch on the device, in the precision of the policy."""
@@ -192,44 +272,74 @@ class Arm:
         cfg = self.s.v2["loss"]
         return grid_loss(out, batch, den, {}, self.factors, float(cfg["pos_weight"]), float(cfg["positive_threshold"]))
 
-    def step(self, microbatches: Sequence[Mapping[str, torch.Tensor]], update: int,
-             inspect: Callable[[], None] | None = None) -> dict[str, float]:
+    def inspected(self, update: int) -> bool:
+        """Whether an update also logs its norms and the use of the loss weights."""
+        return update % self.every == 0 or update in self.marks
+
+    def weighting(self, out: Mapping[str, Any], batch: Mapping[str, torch.Tensor]) -> torch.Tensor:
+        """Pixels of a microbatch on the full grid: valid, background, background with the weight 11, and valid ones
+        whose logit lies close to the threshold of this weight. The comparisons are those of the loss."""
+        z, threshold = out["heatmaps"][0].detach(), float(self.s.v2["loss"]["positive_threshold"])
+        valid = batch["valid_lv0"] > 0
+        background = valid & (batch["heatmap_lv0"].to(z.dtype) < threshold)
+        near = valid & ((z.float() - threshold).abs() <= self.near)
+        return torch.stack([x.sum() for x in (valid, background, background & (z >= threshold), near)])
+
+    def step(self, microbatches: Sequence[Mapping[str, torch.Tensor]], update: int) -> dict[str, float]:
         """One update: accumulate the gradients of all microbatches, step once and return the logged terms.
 
-        ``inspect`` is called between the backward pass and the optimizer; only throwaway updates use it.
+        Raises
+        ------
+        NonFinite
+            If a term of the loss or a gradient is not finite. Weights and optimizer are then unchanged.
         """
         den = merge_denominators([denominators(b, LEVELS) for b in microbatches])
         for g in self.optimizer.param_groups:
-            g["lr"] = lr_at(self.s.v2, update, self.horizon)
+            g["lr"] = lr_at(self.s, update, self.horizon)
         torch.manual_seed(stream_seed(self.s.cfg["experiment_id"], self.seed, "stochastic", self.system, update)
                           % 2**63)
         self.optimizer.zero_grad(set_to_none=True)
         logs: dict[str, Any] = {}
+        inspected, pixels = self.inspected(update), []
         for cpu in microbatches:
             batch = {k: v.to(self.device, non_blocking=True) for k, v in cpu.items()}
-            terms = self.losses(self.forward(batch), batch, den)
+            out = self.forward(batch)
+            terms = self.losses(out, batch, den)
             terms["loss"].backward()
+            if inspected:
+                pixels.append(self.weighting(out, batch))
             for k, v in terms.items():
                 logs[k] = logs.get(k, 0.0) + v.detach()
         logs |= {f"scaled_{side}": logs[f"raw_{side}"] * f for side, f in self.factors.items()}
-        if update % self.every == 0:
-            logs |= self.gradient_norms()
+        # The largest entry is finite only if every entry of every gradient is.
+        logs["gradient_max"] = torch.nn.utils.get_total_norm(
+            [p.grad for p in self.model.parameters() if p.grad is not None], math.inf)
+        if inspected:
+            valid, background, weighted, near = torch.stack(pixels).sum(dim=0)
+            logs |= self.norms() | {
+                "valid_pixels": valid, "background_pixels": background,
+                "background_weight_11": weighted / background.clamp(min=1), "logit_near": near / valid.clamp(min=1)}
         values = dict(zip(logs, torch.stack([v.float() for v in logs.values()]).tolist(), strict=True))
-        if not all(map(math.isfinite, values.values())):
-            raise FloatingPointError(f"{self.system}: non-finite value at update {update}: {values}")
-        if inspect is not None:
-            inspect()
+        bad = [f"{k}: {v}" for k, v in values.items() if not math.isfinite(v)]
+        if bad:
+            raise NonFinite(self.system, update, [x for x in bad if not x.startswith("gradient_max")]
+                            + gradient_problems(self.model))
         self.optimizer.step()
         return values
 
-    def gradient_norms(self) -> dict[str, torch.Tensor]:
-        """L2 norms of the present gradients of each part of the detector and of all together."""
+    def norms(self) -> dict[str, torch.Tensor]:
+        """L2 norms of the present gradients of each part of the detector and of all together, and of the weights of
+        the backbone before the update."""
         parts: dict[str, list[torch.Tensor]] = {}
+        weights = []
         for name, p in self.model.named_parameters():
             if p.grad is not None:
                 parts.setdefault(component(name), []).append(p.grad.float().square().sum())
+            if component(name) == "backbone":
+                weights.append(p.detach().float().square().sum())
         squares = {k: torch.stack(v).sum() for k, v in parts.items()}
-        return {f"gradient_{k}": v.sqrt() for k, v in (squares | {"all": sum(squares.values())}).items()}
+        return {f"gradient_{k}": v.sqrt() for k, v in (squares | {"all": sum(squares.values())}).items()} | {
+            "weights_backbone": torch.stack(weights).sum().sqrt()}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -241,7 +351,8 @@ class Progress:
     """The fixed learning panel of validation frames: losses now, rankings in the background.
 
     The curves describe the training. They choose no checkpoint, schedule or system. Every row holds the metrics with
-    the refined positions and with the raw ones (``_raw``). Predictions are made in 32-bit floats.
+    the refined positions and with the raw ones (``_raw``). Predictions are made in 32-bit floats, with the running
+    statistics that batch normalization has at that moment. ``angles`` adds the recall of every view and angle.
 
     .. code-block:: python
 
@@ -259,6 +370,7 @@ class Progress:
         self.ctx = SC.build_context(s, "validation", positions, part.labels) if labels is None else \
             SC.build_context(s, "validation", None, labels)
         self.kind = self.ctx.frames["kind"].to_numpy()
+        self.angle = self.ctx.frames["alpha_mrad"].to_numpy().astype(int)
         examples = DetectorExamples(s, part.windows, part.labels, detector_spec(s, "B0"), positions)
         # A batch holds one kind of view only, so that its losses can be told apart.
         self.batches = []
@@ -270,7 +382,7 @@ class Progress:
         self.waiting: list[Future] = []
 
     @torch.no_grad()
-    def start(self, arm: Arm, row: dict[str, Any]) -> None:
+    def start(self, arm: Arm, row: dict[str, Any], angles: bool = False) -> None:
         """Evaluate the present weights in evaluation mode; :meth:`finish` returns the completed row."""
         arm.model.eval()
         totals: dict[tuple[str, str], float] = {}
@@ -286,9 +398,9 @@ class Progress:
             jobs.append((frames, self.pool.submit(map_tables, job) if self.pool else map_tables(job)))
         arm.model.train()
         row |= {f"val_{name}_{kind}": v / int((self.kind == kind).sum()) for (name, kind), v in totals.items()}
-        self.waiting.append(self.thread.submit(self._score, jobs, row))
+        self.waiting.append(self.thread.submit(self._score, jobs, row, angles))
 
-    def _score(self, jobs: Sequence[tuple[np.ndarray, Any]], row: dict[str, Any]) -> dict[str, Any]:
+    def _score(self, jobs: Sequence[tuple[np.ndarray, Any]], row: dict[str, Any], angles: bool) -> dict[str, Any]:
         budget, tables = float(self.s.cfg["evaluation"]["budget"]), {}
         for frames, job in jobs:
             tables |= dict(zip(frames.tolist(), job.result() if isinstance(job, Future) else job, strict=True))
@@ -301,6 +413,9 @@ class Progress:
                 ranking = masked_ranking(self.ctx, ev, self.kind == kind)
                 row |= {f"val_{g}50{label}_{kind}": float(ranking.froc(one, budget, g)["y"][0])
                         for g in ("all", "weak")}
+                for a in ANGLES if angles else ():               # NaN if a list ends below 50 false positives per frame
+                    ranking = masked_ranking(self.ctx, ev, (self.kind == kind) & (self.angle == a))
+                    row[f"val_all50{label}_{kind}_{a}"] = float(ranking.froc(one, budget, "all")["y"][0])
             row |= {f"val_{g}50{label}": float(np.mean([row[f"val_{g}50{label}_{k}"] for k in KINDS]))
                     for g in ("all", "weak")}
         return row
@@ -395,6 +510,45 @@ def committed_state(folder: Path) -> Path | None:
     return path
 
 
+def record_failure(s: HRStudy, system: str, err: NonFinite, details: Mapping[str, Any]) -> Path:
+    """Write why a fit stopped at a value that is not finite, atomically and once.
+
+    .. code-block:: python
+
+        record_failure(s, "spotiflow", NonFinite("spotiflow", 7, ["loss: nan"]), {"pass": 0, "precision": "fp32"})
+    """
+    folder = s.layout.fit_dir(system, int(s.cfg["training"]["seeds"][0]))
+    path, new = folder / FAILURE, folder / f"{FAILURE}.new"
+    write_json(new, {"system": system, "update": err.update, "quantities": err.quantities[:20],
+                     "quantities_in_total": len(err.quantities), "experiment_id": s.cfg["experiment_id"],
+                     "science_sha256": science_sha256(s), "code_sha256": code_digest("hr-training"), "utc": utc(),
+                     "job": os.environ.get("SLURM_JOB_ID"), **details})
+    sync(new)
+    os.replace(new, path)
+    sync(folder)
+    return path
+
+
+def failures(s: HRStudy) -> list[str]:
+    """One line per fit that stopped at a value that is not finite; a record that cannot be read counts as well.
+
+    Repeating such a fit unchanged would reach the same update, so any record closes the study until someone decides.
+
+    .. code-block:: python
+
+        failures(s)        # ['hrformer_s stopped at update 7 (pass 1, fp32): loss: nan']
+    """
+    out = []
+    for path in sorted(s.layout.fits.glob(f"*/*/{FAILURE}")):
+        try:
+            r = read_json(path)
+            out.append(f"{r['system']} stopped at update {r['update']} (pass {r['pass'] + 1}, {r['precision']}): "
+                       f"{'; '.join(r['quantities'][:3])}; see {path}")
+        except (OSError, ValueError, KeyError, TypeError) as err:
+            out.append(f"the record {path} of a value that is not finite cannot be read ({type(err).__name__})")
+    return out
+
+
 def load_state(s: HRStudy, system: str) -> dict[str, Any]:
     """The final state of a complete fit of this study; no other checkpoint can be loaded through the study.
 
@@ -430,6 +584,11 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
     ``initial`` is the frozen starting identity of the system; other starting weights are refused.
     ``guard(updates_left, seconds_per_update)`` is asked every hundred updates; a reason saves the state and pauses.
 
+    Raises
+    ------
+    NonFinite
+        If a loss or a gradient is not finite. The last saved state stays valid and :func:`failures` names the fit.
+
     .. code-block:: python
 
         run_fit(s, "spotiflow", 18, policy, data, "cuda")["update"]        # 18036
@@ -442,12 +601,14 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
     if data.schedule.slots % eff or eff % policy.batch:
         raise ValueError(f"invalid schedule: batch {eff}/{policy.batch}, {data.schedule.slots} slots")
     signature, horizon = fit_signature(s, system, passes, policy, data), passes * per_pass
+    rate = schedule_record(s, horizon)
     if (folder / "done.json").is_file():
         done = read_json(folder / "done.json")
         if done["signature"] != signature:
             raise RuntimeError(f"{name} was trained under another configuration, schedule, data or code")
         return done
     arm = Arm(s, system, horizon, device, policy)
+    arm.marks |= {k * per_pass - 1 for k in range(1, passes + 1)}
     if initial is not None and any(arm.init[k] != initial[k] for k in arm.init):
         raise RuntimeError(f"{name} does not start from the frozen weights")
     trained = {id(p) for g in arm.optimizer.param_groups for p in g["params"]}
@@ -455,13 +616,16 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
     if len(listed) != len(trained) or trained != {id(p) for p in arm.model.parameters()}:
         raise RuntimeError(f"{name}: the optimizer does not hold every parameter exactly once")
     begin = {"init": arm.init, "optimizer_states": len(arm.optimizer.state), "parameter_groups": len(
-        arm.optimizer.param_groups), "optimizer": {k: t[k] for k in ("lr", "min_lr", "weight_decay", "betas")}}
+        arm.optimizer.param_groups), "schedule": rate,
+        "optimizer": {k: t[k] for k in ("lr", "min_lr", "weight_decay", "betas")}}
     state: dict[str, Any] = {"update": 0, "history": [], "trace": [], "wall": 0.0, "delivered": [], "streams": {}}
     resume = committed_state(folder)
     if resume is not None:
         saved = torch.load(resume, map_location="cpu", weights_only=False)
         if saved["signature"] != signature:
             raise RuntimeError(f"{name}: resume file from another configuration, schedule, data or code")
+        if saved["schedule"] != rate or not 0 < saved["state"]["update"] <= horizon:
+            raise RuntimeError(f"{name}: the saved learning-rate schedule {saved['schedule']} is not {rate}")
         arm.model.load_state_dict(saved["model"])
         arm.optimizer.load_state_dict(saved["optimizer"])
         _set_rng_state(saved["rng"])
@@ -487,13 +651,14 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
         if state["trace"]:
             atomic_parquet(pd.DataFrame(state["trace"]), folder / "trace.parquet")
         commit_state(folder, {"signature": signature, "system": system, "seed": seed, "model": arm.model.state_dict(),
-                              "optimizer": arm.optimizer.state_dict(), "rng": _rng_state(), "state": state},
-                     {"update": state["update"], "signature": signature, "utc": utc()})
+                              "optimizer": arm.optimizer.state_dict(), "rng": _rng_state(), "state": state,
+                              "schedule": rate},
+                     {"update": state["update"], "horizon": horizon, "signature": signature, "utc": utc()})
 
     def observe(index: int) -> None:
         """Losses and ranking of the state after ``index`` passes."""
         row = {"pass": index, "update": state["update"], "train_seconds": state["wall"],
-               "lr": lr_at(s.v2, max(state["update"] - 1, 0), horizon)}
+               "lr": lr_at(s, max(state["update"] - 1, 0), horizon)}
         if index:
             recent = pd.DataFrame(state["trace"][-per_pass:]).drop(columns=["update", "lr"]).mean()
             row |= {f"train_{k}": float(v) for k, v in recent.items()}
@@ -535,7 +700,16 @@ def run_fit(s: HRStudy, system: str, passes: int, policy: Policy, data: FitData,
         t0, since = time.time(), step
         for _ in range(step, per_pass):
             group = [next(batches) for _ in range(eff // policy.batch)]
-            logs = arm.step(group, state["update"])
+            try:
+                logs = arm.step(group, state["update"])
+            except NonFinite as err:
+                saved = read_json(folder / "resume.json") if committed_state(folder) else {"update": 0, "file": None}
+                record_failure(s, system, err, {
+                    "seed": seed, "pass": index, "precision": policy.precision, "batch": policy.batch,
+                    "horizon": horizon, "signature": signature, "frames": [int(i) for x in group for i in x["index"]],
+                    "last_valid_state": {k: saved.get(k) for k in ("update", "file", "sha256")},
+                    "recent": state["trace"][-10:]})
+                raise
             state["delivered"] += [int(i) for x in group for i in x["index"]]
             state["trace"].append({"update": state["update"], "lr": arm.optimizer.param_groups[0]["lr"], **logs})
             state["update"] += 1
@@ -581,6 +755,7 @@ def check_fits(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
     one, wrong = records[SYSTEMS[0]], []
     same = {"updates": lambda r: (r["horizon"], r["update"]), "frames": lambda r: r["streams"],
             "optimizer": lambda r: (r["begin"]["optimizer"], r["begin"]["parameter_groups"]),
+            "learning-rate schedule": lambda r: r["begin"]["schedule"],
             "hardware policy": lambda r: r["policy"], "numerical settings": lambda r: r["numerics"],
             "starting heads and angle input": lambda r: r["begin"]["init"]["matched"]}
     for system, r in records.items():
@@ -595,5 +770,6 @@ def check_fits(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
     return wrong
 
 
-__all__ = ["BF16", "FP32", "Arm", "FitData", "Policy", "Progress", "check_fits", "commit_state", "committed_state",
-           "component", "configure", "fit_data", "fit_signature", "load_state", "run_fit"]
+__all__ = ["BF16", "FAILURE", "FP32", "Arm", "FitData", "NonFinite", "Policy", "Progress", "check_fits", "commit_state",
+           "committed_state", "component", "configure", "failures", "fit_data", "fit_signature", "load_state", "lr_at",
+           "probe_horizon", "record_failure", "run_fit", "schedule_record", "sync", "warm_updates"]

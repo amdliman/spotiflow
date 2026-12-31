@@ -5,19 +5,20 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import pytest
 import torch
-from hr_small_helpers import sliced, small_batch, tiny_data, tiny_study
+from hr_small_helpers import copied, sliced, small_batch, tiny_data, tiny_study
 
 from bragg_spotiflow.config import read_json, write_json
 from bragg_spotiflow.hr_small import timing as M
 from bragg_spotiflow.hr_small import training as T
 from bragg_spotiflow.hr_small.models import build_model, identity
-from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy
+from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, load_study
 
 POLICY = T.Policy("fp32", 2, 2)
 PASSES = 2                                                              # of three updates each
@@ -42,7 +43,8 @@ def test_the_three_fits_share_everything_but_the_backbone(fitted: tuple) -> None
     trace = {k: pd.read_parquet(s.layout.fit_dir(k, 0) / "trace.parquet") for k in SYSTEMS}
     assert all(t["update"].tolist() == list(range(6)) for t in trace.values())
     assert trace["spotiflow"]["lr"].equals(trace["hrvmamba_s"]["lr"])
-    assert trace["spotiflow"]["lr"].iloc[0] == s.v2["train"]["lr"]
+    rates = trace["spotiflow"]["lr"].tolist()
+    assert rates == [T.lr_at(s, u, 6) for u in range(6)] and (rates[0], rates[-1]) == pytest.approx((1e-5, 1e-6))
     assert {"loss", "flow", "heatmap", "raw_256", "raw_32", "scaled_128", "gradient_backbone", "gradient_film",
             "gradient_flow_head", "gradient_heatmap_heads", "gradient_angle_encoder"} <= set(trace["hrformer_s"])
     history = pd.read_csv(s.layout.fit_dir("hrformer_s", 0) / "history.csv")
@@ -215,6 +217,107 @@ def test_a_not_finite_loss_stops_before_the_update(tmp_path: Path) -> None:
     with pytest.raises(FloatingPointError, match="update 0"):
         arm.step([batch], 0)
     assert all(torch.equal(v, before[k]) for k, v in arm.model.named_parameters()) and not arm.optimizer.state
+
+
+@pytest.mark.parametrize("where", ["image", "gradient"])
+def test_a_value_that_is_not_finite_ends_a_fit_with_a_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                             where: str) -> None:
+    """In the loss or only in a gradient: the update is not made, the last state stays and the record names all."""
+    s = tiny_study(tmp_path)
+    data, folder, real = tiny_data(s, 32), s.layout.fit_dir("spotiflow", 0), T.Arm.step
+    assert T.failures(s) == []
+
+    def spoiled(arm: T.Arm, group: Any, update: int) -> dict[str, float]:
+        if update < 4:
+            return real(arm, group, update)
+        if where == "image":
+            group[0]["img"][0, 0, 3, 3] = float("inf")
+            return real(arm, group, update)
+        name, p = next((n, p) for n, p in arm.model.named_parameters() if n.startswith("net._flow"))
+        hook = p.register_hook(lambda g: g.index_fill(0, torch.tensor([0]), float("nan")))
+        before = {k: v.clone() for k, v in arm.model.named_parameters()}
+        try:
+            return real(arm, group, update)
+        finally:
+            hook.remove()
+            assert all(torch.equal(v, before[k]) for k, v in arm.model.named_parameters()) and name in before
+
+    monkeypatch.setattr(T.Arm, "step", spoiled)
+    with pytest.raises(T.NonFinite, match="spotiflow: not finite at update 4"):
+        T.run_fit(s, "spotiflow", PASSES, POLICY, data, "cpu")
+    record = read_json(folder / T.FAILURE)
+    state = torch.load(T.committed_state(folder), weights_only=False)["state"]
+    assert record["last_valid_state"]["update"] == state["update"] == 4
+    assert (record["update"], record["pass"], record["precision"], record["horizon"]) == (4, 1, "fp32", 6)
+    assert len(record["frames"]) == 2 and [r["update"] for r in record["recent"]] == [0, 1, 2, 3]
+    assert any(("net._flow" if where == "gradient" else "loss") in q for q in record["quantities"])
+    (text,) = T.failures(s)
+    assert text.startswith("spotiflow stopped at update 4 (pass 2, fp32): ") and record["quantities"][0] in text
+    assert not (folder / "done.json").exists()
+
+
+@pytest.mark.parametrize("passes", [10, 14, 18, 22])
+def test_the_learning_rate_of_the_study(passes: int) -> None:
+    """The frozen order has 1,002 updates per pass; the first 500 do not depend on the number of passes."""
+    s = load_study()
+    n = 1002 * passes
+    rate = [T.lr_at(s, u, n) for u in range(n)]
+    assert (rate[0], rate[499], rate[-1]) == pytest.approx((1e-5, 1e-4, 1e-6), rel=1e-12)
+    assert rate[:500] == [T.lr_at(s, u, 22044) for u in range(500)] and rate[250] == pytest.approx(
+        1e-5 + 9e-5 * 250 / 499)
+    assert all(a < b for a, b in pairwise(rate[:500])) and all(a > b for a, b in pairwise(rate[499:]))
+    half = 499 + (n - 1 - 499) / 2                                                           # the middle of the cosine
+    assert rate[int(half)] == pytest.approx((1e-4 + 1e-6) / 2, rel=2e-3)
+
+
+def test_the_use_of_the_loss_weights_is_counted_as_by_hand(tmp_path: Path) -> None:
+    """Weight 11 needs a valid pixel with a target or a logit of 0.01. Counts add up over the parts of an update."""
+    s = tiny_study(tmp_path)
+    arm = T.Arm(s, "spotiflow", 6, "cpu", POLICY)
+    target = torch.tensor([[0.0, 0.0, 0.0, 0.009, 0.01, 0.5, 0.0, 0.0]]).view(1, 1, 2, 4)
+    logit = torch.tensor([[-3.0, 0.0, 0.01, 0.02, -1.0, 2.0, 5.0, 0.1]]).view(1, 1, 2, 4)
+    valid = torch.tensor([[1, 1, 1, 1, 1, 1, 0, 1]]).view(1, 1, 2, 4).float()
+    found = arm.weighting({"heatmaps": [logit]}, {"heatmap_lv0": target, "valid_lv0": valid})
+    near = int((((logit - 0.01).abs() <= arm.near) & (valid > 0)).sum())
+    assert found.tolist() == [7, 5, 3, near] and near >= 2
+    batch, logs = small_batch(4, 32), []
+    model = copied(arm.model.state_dict())
+    for sizes in ((4,), (2, 2)):
+        arm = T.Arm(s, "spotiflow", 6, "cpu", POLICY)
+        arm.model.load_state_dict(model)
+        for m in arm.model.modules():                         # fixed statistics, so that the parts see the same model
+            if isinstance(m, torch.nn.modules.batchnorm._BatchNorm):
+                m.eval()
+        logs.append(arm.step(sliced(batch, *sizes), 0))
+    ok = batch["valid_lv0"] > 0
+    assert logs[0]["valid_pixels"] == int(ok.sum())
+    assert logs[0]["background_pixels"] == int((ok & (batch["heatmap_lv0"] < 0.01)).sum())
+    for k in ("valid_pixels", "background_pixels", "background_weight_11", "logit_near", "loss", "weights_backbone"):
+        assert logs[0][k] == pytest.approx(logs[1][k], rel=1e-5), k
+    names = {n for n, _ in arm.model.named_parameters() if T.component(n) == "backbone"}
+    before = torch.cat([v.double().flatten() for n, v in model.items() if n in names])          # before the update
+    assert logs[0]["weights_backbone"] == pytest.approx(float(before.norm()), rel=1e-5)
+
+
+def test_every_part_of_an_update_counts_once_for_the_running_statistics(tmp_path: Path) -> None:
+    s = tiny_study(tmp_path)
+    for system in SYSTEMS:
+        for save in (False, True):
+            arm = T.Arm(s, system, 6, "cpu", T.Policy("fp32", 2, 2, save))
+            arm.step(sliced(small_batch(4, 32), 2, 2), 0)
+            assert {int(v) for k, v in arm.model.named_buffers() if k.endswith("num_batches_tracked")} == {2}, system
+
+
+def test_the_inspected_updates(fitted: tuple, tmp_path: Path) -> None:
+    """Updates 0, 25, 250, 499 and the ends of the passes, whatever the ordinary interval is."""
+    s = tiny_study(tmp_path)
+    s.cfg["training"]["gradient_every"] = 10**9
+    arm = T.Arm(s, "spotiflow", 6, "cpu", POLICY)
+    assert [u for u in range(600) if arm.inspected(u)] == [0, 25, 250, 499]
+    T.run_fit(s, "spotiflow", PASSES, POLICY, tiny_data(s, 32), "cpu")
+    trace = pd.read_parquet(s.layout.fit_dir("spotiflow", 0) / "trace.parquet")
+    assert trace.loc[trace["weights_backbone"].notna(), "update"].tolist() == [0, 2, 5]
+    assert trace["gradient_max"].notna().all()
 
 
 def test_random_layers_depend_on_system_and_update_only(tmp_path: Path) -> None:

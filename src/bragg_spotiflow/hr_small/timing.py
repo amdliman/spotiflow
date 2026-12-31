@@ -7,6 +7,10 @@ restored afterwards and no weight of a throwaway model reaches a fit.
 Every throwaway update is refused if a gradient holds NaN or infinity. In 32-bit floats that ends the study before any
 fit; in BF16 it only rules out BF16.
 
+Throwaway updates take their learning rate from the longest schedule. The first 500 indices belong to the warm-up and
+are the same in every schedule, so the timed updates 0 to 24 run at the small rates of a real start. BF16 is compared
+with FP32 at index 499, where the rate has its largest value, 1e-4.
+
 .. code-block:: python
 
     timing = measure_all(s, data, "cuda", pool, setup=140.0, source="job 1234")
@@ -28,10 +32,11 @@ from typing import Any
 import numpy as np
 import torch
 
+from bragg_spotiflow.hr_small import normalization as N
 from bragg_spotiflow.hr_small import plan as P
 from bragg_spotiflow.hr_small import predict as I
 from bragg_spotiflow.hr_small import training as T
-from bragg_spotiflow.hr_small.checks import distance, gradient_problems, nonfinite, quiet
+from bragg_spotiflow.hr_small.checks import distance, nonfinite, quiet
 from bragg_spotiflow.hr_small.prepare import comparison_frames
 from bragg_spotiflow.hr_small.settings import BASE, SYSTEMS, HRStudy, batched
 from bragg_spotiflow.rotated.fcunet import labels_at
@@ -94,13 +99,8 @@ def groups(s: HRStudy, data: T.FitData, positions: np.ndarray, batch: int, devic
         yield [next(batches) for _ in range(eff // batch)]
 
 
-def probe_step(arm: T.Arm, group: list[Any], update: int) -> tuple[dict[str, float], float]:
-    """One throwaway update that looks at every gradient before the optimizer uses it.
-
-    Returns
-    -------
-    tuple
-        The logged terms, and the seconds of that look: the updates of a fit do not make it.
+def probe_step(arm: T.Arm, group: list[Any], update: int) -> dict[str, float]:
+    """One throwaway update, which looks at the loss and at every gradient like an update of a fit; the logged terms.
 
     Raises
     ------
@@ -109,23 +109,12 @@ def probe_step(arm: T.Arm, group: list[Any], update: int) -> tuple[dict[str, flo
 
     .. code-block:: python
 
-        probe_step(arm, group, 0)[0]["loss"]
+        probe_step(arm, group, 0)["loss"]
     """
-    spent = [0.0]
-
-    def look() -> None:
-        start = now(arm.device)
-        bad = gradient_problems(arm.model)
-        spent[0] = now(arm.device) - start
-        if bad:
-            more = f"; and {len(bad) - 3} more" if len(bad) > 3 else ""
-            raise FailedCheck(arm.policy.precision, f"{arm.system}, batch {arm.policy.batch}, throwaway update "
-                                                    f"{update}: {'; '.join(bad[:3])}{more}")
-
     try:
-        return arm.step(group, update, look), spent[0]
-    except FloatingPointError as err:
-        raise FailedCheck(arm.policy.precision, str(err)) from err
+        return arm.step(group, update)
+    except T.NonFinite as err:
+        raise FailedCheck(arm.policy.precision, f"batch {arm.policy.batch}, throwaway update, {err}") from err
 
 
 def free_limit(s: HRStudy, device: str) -> float:
@@ -155,14 +144,14 @@ def try_updates(s: HRStudy, system: str, data: T.FitData, policy: T.Policy, devi
 
         try_updates(s, "hrvmamba_s", data, policy, "cuda")["fits"]
     """
-    eff = int(s.v2["train"]["effective_batch"])
+    eff, horizon = int(s.v2["train"]["effective_batch"]), T.probe_horizon(s, data.schedule.slots)
     typical, worst = data.schedule.positions(0, 0)[:eff], np.resize(crowded(s, data.part), 2 * eff)
     clean(device)
     row: dict[str, Any] = {"system": system, "precision": policy.precision, "batch": policy.batch,
                            "save_memory": policy.save_memory, "fits": False}
     arm = None
     try:
-        arm = T.Arm(s, system, 1000, device, policy)
+        arm = T.Arm(s, system, horizon, device, policy)
         for k, group in enumerate(groups(s, data, np.concatenate([typical, worst]), policy.batch, device)):
             probe_step(arm, group, k + 1)
         if device.startswith("cuda"):
@@ -274,15 +263,16 @@ def time_updates(s: HRStudy, system: str, data: T.FitData, policy: T.Policy, dev
     """
     r, eff = s.cfg["resources"], int(s.v2["train"]["effective_batch"])
     warm, steps, every = int(r["warmup_updates"]), int(r["timed_updates"]), int(s.cfg["training"]["gradient_every"])
-    order = np.resize(data.schedule.positions(0, 0), eff * (warm + steps))
+    order, horizon = np.resize(data.schedule.positions(0, 0), eff * (warm + steps)), T.probe_horizon(
+        s, data.schedule.slots)
     clean(device)
     group = next(groups(s, data, order[:eff], policy.batch, device))
-    first = [probe_step(T.Arm(s, system, 1000, device, policy), group, 0)[0]]
+    first = [probe_step(T.Arm(s, system, horizon, device, policy), group, 0)]
     clean(device)
-    arm, times, start = T.Arm(s, system, 1000, device, policy), [], now(device)
+    arm, times, start = T.Arm(s, system, horizon, device, policy), [], now(device)
     for k, group in enumerate(groups(s, data, order, policy.batch, device)):
-        logs, look = probe_step(arm, group, k)
-        times.append(now(device) - start - look)
+        logs = probe_step(arm, group, k)
+        times.append(now(device) - start)
         if k == 0:
             first.append(logs)
         start = now(device)
@@ -291,11 +281,11 @@ def time_updates(s: HRStudy, system: str, data: T.FitData, policy: T.Policy, dev
         raise FailedCheck(policy.precision, f"{system}: the same first step gave the losses {losses}")
     group = next(groups(s, data, order[:eff], policy.batch, device))
     pair = []
-    for update in (every, every + 1):                              # with and without the gradient norms
+    for update in (every, every + 1):                              # with and without norms and pixel counts
         start = now(device)
-        look = probe_step(arm, group, update)[1]
-        pair.append(now(device) - start - look)
-    return arm, {"update": spread(times[warm:]), "gradient_norms": max(0.0, pair[0] - pair[1]),
+        probe_step(arm, group, update)
+        pair.append(now(device) - start)
+    return arm, {"update": spread(times[warm:]), "inspection": max(0.0, pair[0] - pair[1]),
                  "first_loss_twice": losses,
                  "peak_allocated_bytes": int(torch.cuda.max_memory_allocated()) if device.startswith("cuda") else None,
                  "peak_reserved_bytes": int(torch.cuda.max_memory_reserved()) if device.startswith("cuda") else None}
@@ -342,14 +332,14 @@ def measure(s: HRStudy, data: T.FitData, policy: T.Policy, device: str, pool: Ex
 
         policy, cost, states, rows = measure(s, data, policy, "cuda", pool, ask)
     """
-    every = int(s.cfg["training"]["gradient_every"])
-    cost: dict[str, Any] = {"update": {}, "pass_end": {}, "frame": {}, "latency": {}, "details": {}}
+    share = inspected_share(s, data.schedule.slots)
+    cost: dict[str, Any] = {k: {} for k in ("update", "pass_end", "normalization", "frame", "latency", "details")}
     states = {}
     for system in SYSTEMS:
         ask("the timing of updates")
         arm, seen = time_updates(s, system, data, policy, device)
         states[system], cost["details"][system] = snapshot(arm), seen
-        cost["update"][system] = seen["update"]["mean"] + seen["gradient_norms"] / every
+        cost["update"][system] = seen["update"]["mean"] + seen["inspection"] * share
         del arm
     size, rows = prediction_batch(s, data, policy, states, device, ask)
     if size is None:
@@ -360,6 +350,9 @@ def measure(s: HRStudy, data: T.FitData, policy: T.Policy, device: str, pool: Ex
     chosen = training_panel(s, part)
     panel = T.Progress(s, size, device, pool, part, chosen, labels_at(part, chosen))
     scratch, table = s.layout.root / "timing-state", s.layout.root / "timing.parquet"
+    panel_, alphas = N.panel_frames(s), part.frames["alpha_mrad"].to_numpy(np.float64)
+    group = N.panel_batch(s, size, len(panel_))
+    some = panel_[:min(len(panel_), 4 * group)]
     for system in SYSTEMS:
         ask("the timing of predictions")
         clean(device)
@@ -383,11 +376,31 @@ def measure(s: HRStudy, data: T.FitData, policy: T.Policy, device: str, pool: Ex
         I.latency_rows(s, arm.model, part, latency_frames(part, size), [1, size], device, repeats=5)
         cost["pass_end"][system] = ALLOWANCE * (max(panels[-2:]) + files)
         cost["frame"][system], cost["latency"][system] = max(frames), 3.5 * (now(device) - start)
-        cost["details"][system] |= {"progress_panel": panels, "two_checkpoints": files, "predicted_frame": frames}
+        # The final statistics: one run over the panel, two evaluations of the progress panel, files and hashes.
+        start = now(device)
+        N.reestimate(arm.model, part.windows, alphas, some, group, device)
+        again = (now(device) - start) * len(panel_) / len(some)
+        cost["normalization"][system] = ALLOWANCE * (again + 2 * max(panels[-2:]) + files)
+        cost["details"][system] |= {"progress_panel": panels, "two_checkpoints": files, "predicted_frame": frames,
+                                    "normalization_panel": again, "normalization_batch": group}
         del arm
     shutil.rmtree(scratch, ignore_errors=True)
     table.unlink(missing_ok=True)
     return policy, cost, states, rows
+
+
+def inspected_share(s: HRStudy, slots: int) -> float:
+    """Share of the updates that also log norms and pixel counts, in the shortest schedule, where it is largest.
+
+    .. code-block:: python
+
+        inspected_share(s, 16032)        # 0.0052
+    """
+    per_pass, own = slots // int(s.v2["train"]["effective_batch"]), s.cfg["training"]
+    horizon = min(own["passes"]) * per_pass
+    marks = {*range(0, horizon, int(own["gradient_every"])), *range(per_pass - 1, horizon, per_pass),
+             *(u for u in own["inspected"]["updates"] if u < horizon)}
+    return len(marks) / horizon
 
 
 def latency_frames(part: Any, batch: int) -> np.ndarray:
@@ -446,9 +459,12 @@ def compare_precisions(s: HRStudy, system: str, data: T.FitData, state: Mapping[
     """
     row: dict[str, Any] = {"system": system, "batch": policy.batch, "save_memory": policy.save_memory}
     positions, found = np.array(comparison_frames(s, data.schedule)), []
+    horizon = T.probe_horizon(s, data.schedule.slots)
+    peak = T.warm_updates(s, horizon) - 1
+    row |= {"update_index": peak, "learning_rate": T.lr_at(s, peak, horizon)}
     for precision in (T.FP32, T.BF16):
         clean(device)
-        arm = T.Arm(s, system, 1000, device, replace(policy, precision=precision))
+        arm = T.Arm(s, system, horizon, device, replace(policy, precision=precision))
         restore(arm, state)
         quiet(arm.model)
         group = next(groups(s, data, positions, policy.batch, device))
@@ -462,7 +478,7 @@ def compare_precisions(s: HRStudy, system: str, data: T.FitData, state: Mapping[
             maps = torch.cat([out["heatmaps"][0], out["flow"]], dim=1).double().cpu().flatten()
             arm.model.train()
             before = torch.cat([p.detach().double().cpu().flatten() for p in arm.model.parameters()])
-            loss = probe_step(arm, group, 100)[0]["loss"]
+            loss = probe_step(arm, group, peak)["loss"]
         except FailedCheck as err:
             if precision == T.FP32:
                 raise
@@ -570,5 +586,6 @@ def measure_all(s: HRStudy, data: T.FitData, device: str, pool: Executor | None,
 
 
 __all__ = ["ALLOWANCE", "HEAVY_FIRST", "FailedCheck", "clean", "compare_precisions", "free_limit", "groups",
-           "latency_frames", "measure", "measure_all", "out_of_memory", "precision_evidence", "prediction_batch",
-           "probe_step", "restore", "snapshot", "state_sha256", "time_updates", "training_batch", "try_updates"]
+           "inspected_share", "latency_frames", "measure", "measure_all", "out_of_memory", "precision_evidence",
+           "prediction_batch", "probe_step", "restore", "snapshot", "state_sha256", "time_updates", "training_batch",
+           "try_updates"]

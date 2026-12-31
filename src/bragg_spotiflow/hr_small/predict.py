@@ -9,7 +9,7 @@ pixels would tie.
 
 .. code-block:: python
 
-    model = load_model(s, "hrformer_s", "cuda")
+    model = final_model(s, "hrformer_s", "cuda")        # of the module `normalization`
     write_predictions(s, model, part, 16, "cuda", pool, table_path(s, "hrformer_s"))["frames"]
 """
 
@@ -28,9 +28,7 @@ import pandas as pd
 import torch
 
 from bragg_spotiflow import a7
-from bragg_spotiflow.hr_small.models import build_model
 from bragg_spotiflow.hr_small.settings import HRStudy
-from bragg_spotiflow.hr_small.training import load_state
 from bragg_spotiflow.inputs import log_window
 from bragg_spotiflow.labels import geometric_mask
 from bragg_spotiflow.rotated.positions import map_table, statistics
@@ -62,18 +60,6 @@ def table_path(s: HRStudy, system: str) -> Path:
         table_path(s, "spotiflow").name        # 'spotiflow-s0_primary.parquet'
     """
     return s.layout.proposals / f"{system}-s{int(s.cfg['training']['seeds'][0])}_primary.parquet"
-
-
-def load_model(s: HRStudy, system: str, device: str) -> torch.nn.Module:
-    """A finished detector with its verified final weights, frozen and in evaluation mode.
-
-    .. code-block:: python
-
-        load_model(s, "hrvmamba_s", "cuda")
-    """
-    model = build_model(s, system)
-    model.load_state_dict(load_state(s, system)["model"])
-    return model.to(device).eval().requires_grad_(False)
 
 
 def limits(s: HRStudy) -> tuple[float, float]:
@@ -361,5 +347,5 @@ def batch_agreement(s: HRStudy, model: torch.nn.Module, windows: np.ndarray, alp
             "flow_max": float(np.abs(d[:, 1:]).max()), "same_maxima": shared / either if either else 1.0}
 
 
-__all__ = ["batch_agreement", "example_maps", "film_tables", "latency_rows", "limits", "load_model",
-           "maps_of", "predict_tables", "sampled_layer", "table_path", "write_predictions"]
+__all__ = ["batch_agreement", "example_maps", "film_tables", "latency_rows", "limits", "maps_of",
+           "predict_tables", "sampled_layer", "table_path", "write_predictions"]

@@ -187,6 +187,35 @@ def paired_rows(t: SplitTables, raw: pd.DataFrame, refined: pd.DataFrame, cutoff
             for scope, use in scopes(t).items()]
 
 
+def residual_rows(t: SplitTables, raw: pd.DataFrame, refined: pd.DataFrame, cutoffs: Mapping[str, float], radius: float,
+                  **labels: Any) -> list[dict[str, Any]]:
+    """Signed position errors, candidate minus site, in rows and columns: a mean away from zero is a common shift.
+
+    ``matches`` is ``all`` for every match of a list and ``same`` for candidates that find the same site before and
+    after the flow, so only the second compares two positions of the same matches.
+
+    .. code-block:: python
+
+        residual_rows(t, raw, refined, cutoffs, 2.0, system="spotiflow", seed=0)[0]["row_mean_px"]
+    """
+    sites, rows = t.ctx.refs[["row", "col"]].to_numpy(np.float64), []
+    lists = [_listed(t, ev, cutoffs).sort_values(["frame", "site"], kind="stable") for ev in (raw, refined)]
+    hits = [ev["status"].to_numpy() == TP for ev in lists]
+    same = hits[0] & hits[1] & (lists[0]["ref"].to_numpy() == lists[1]["ref"].to_numpy())
+    for position, ev, hit in zip(("raw", "refined"), lists, hits, strict=True):
+        frame, shift = ev["frame"].to_numpy(), np.full((len(ev), 2), np.nan)
+        shift[hit] = ev[["row", "col"]].to_numpy(np.float64)[hit] - sites[ev["ref"].to_numpy()[hit]]
+        for name, chosen in (("all", hit), ("same", same)):
+            for scope, use in scopes(t).items():
+                d = shift[chosen & use[frame]]
+                rows.append({**labels, "position": position, "matches": name, "scope": scope,
+                             "radius_px": float(radius), "count": len(d), **{
+                                 f"{axis}_{k}_px": float(f(d[:, i])) if len(d) else math.nan
+                                 for i, axis in enumerate(("row", "col"))
+                                 for k, f in (("mean", np.mean), ("median", np.median), ("sd", np.std))}})
+    return rows
+
+
 def reconcile(counts: pd.DataFrame, missed: pd.DataFrame, flow: pd.DataFrame, raw_name: Mapping[str, str]
               ) -> list[str]:
     """Contradictions between the count, miss and flow tables of the same lists; empty if they agree.
@@ -237,4 +266,4 @@ def film_rows(t: SplitTables, lists: Sequence[tuple[bool, pd.DataFrame]], panel:
 
 
 __all__ = ["IDENTITY", "REASONS", "check_identity", "film_rows", "missed_rows", "paired_rows", "radius_rows",
-           "reconcile", "surroundings"]
+           "reconcile", "residual_rows", "surroundings"]

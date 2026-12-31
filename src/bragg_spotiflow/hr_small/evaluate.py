@@ -4,7 +4,9 @@ Every system has one candidate table with two positions per candidate. The refin
 raw ones are listed as ``<system>-raw`` and share its cutoffs. Matching, curves, operating points and resamples are the
 functions of the rotated study. New here are the three contrasts, the choice between two challengers, the effect of the
 flow at fixed cutoffs compared between systems, and a joint interval for the three main contrasts beside the pointwise
-one that decides.
+one that decides. Three more questions are answered at the same operating point: which sites carry a difference (by
+visibility and strength), what charging the ignored detections would change, and how the angles behave at the common
+cutoff of their view.
 
 .. code-block:: python
 
@@ -25,6 +27,7 @@ import pandas as pd
 
 from bragg_spotiflow.config import read_json, sha256_file, write_json
 from bragg_spotiflow.hr_small import misses as X
+from bragg_spotiflow.hr_small import rules as U
 from bragg_spotiflow.hr_small.prepare import verify_protocol
 from bragg_spotiflow.hr_small.settings import (
     BASE,
@@ -46,13 +49,16 @@ from bragg_spotiflow.rotated import decide as D
 from bragg_spotiflow.rotated import scorecard as SC
 from bragg_spotiflow.rotated import tables as T
 from bragg_spotiflow.rotated.positions import view
-from bragg_spotiflow.round7.census import write_table
+from bragg_spotiflow.round4.froc import FP, IGNORED
+from bragg_spotiflow.round5.scoring import SplitTables
+from bragg_spotiflow.round7 import scoring as S7
+from bragg_spotiflow.round7.census import ANGLES, write_table
 from bragg_spotiflow.round7.prepare import log_step
 from bragg_spotiflow.round7.settings import fit_name
 from bragg_spotiflow.train import decode_pool
 
 # Quantities whose loss is flagged beside a verdict, and the sign of a loss.
-BESIDE = {"weak@50": ("weak-site recall", -1), "strength@50": ("strength-weighted recall", -1), "irap": ("IR-AP", -1),
+BESIDE = {"strength@50": ("strength-weighted recall", -1), "irap": ("IR-AP", -1),
           "bright_fp@recall": ("bright FP per frame at equal recall", 1)}
 CARD = {"recall": "all@50", "weak_recall": "weak@50", "visible_recall": "visible@50", "bright_ref_recall":
         "bright_ref@50", "bright_fp": "bright_fp@50", "strength_recall": "strength@50", "pair_recall":
@@ -61,6 +67,9 @@ CARD = {"recall": "all@50", "weak_recall": "weak@50", "visible_recall": "visible
 FLOW_CARD = SC.FLOW_CARD | {"recall_at_cutoff_1px": "all@cutoff_1px", "recall_at_cutoff_0.5px": "all@cutoff_0.5px"}
 FEW = ("all", "weak", "visible", "pair_primary")                 # groups also read at the cutoff of the stricter radii
 ENDS = {"": 2.0, "_1px": 1.0, "_0.5px": 0.5}                     # ending of a quantity and its matching radius
+VISIBILITY = ("visible", "below_cutoff", "undefined")             # every accepted site is in exactly one of them
+CELLS = tuple(f"{k}_{a}" for k in KINDS for a in ANGLES)
+CHARGED = "all@50_charged"                                        # every ignored detection counts as a false positive
 
 
 def lists_of() -> list[str]:
@@ -81,6 +90,23 @@ def difference(draws: Mapping[str, Mapping[str, np.ndarray]], new: str, referenc
         difference(draws, "hrformer_s", "spotiflow", "all@50")[0]
     """
     return SC.difference(draws, new, reference, f"{quantity}|ZF")
+
+
+def visibility(t: SplitTables) -> dict[str, np.ndarray]:
+    """Accepted sites by their contrast in the measured pattern, all of them and those of the weakest quarter.
+
+    A site is visible above the calibrated contrast of its angle, below it or at it otherwise, and undefined where the
+    disk or its rim is not valid. The three groups are disjoint and complete.
+
+    .. code-block:: python
+
+        {k: int(v.sum()) for k, v in visibility(t).items()}
+    """
+    seen, known, weak = (t.ctx.refs[k].to_numpy(bool) for k in ("visible", "valid_C", "weak"))
+    if (seen & ~known).any():
+        raise RuntimeError("a site without a valid contrast is called visible")
+    groups = {"visible": seen, "below_cutoff": known & ~seen, "undefined": ~known}
+    return groups | {f"{k}_weak": v & weak for k, v in groups.items()}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -110,6 +136,7 @@ def score_system(s: HRStudy, system: str, table: pd.DataFrame, pool: Executor | 
         for name, ev in ((system, refined[r]), (raw_name, raw[r])):
             out["radius_counts"] += X.radius_rows(t, ev, cutoffs, float(r), system=name, **label)
     out["missed"] = X.missed_rows(t, table, raw[match], refined[match], cutoffs, match, system=system, **label)
+    out["residuals"] = X.residual_rows(t, raw[match], refined[match], cutoffs, match, system=system, **label)
     out["film"] = film_effects(s, t, system, cutoffs, pool)
     return out
 
@@ -195,10 +222,36 @@ def freeze_choices(s: HRStudy, scored: Mapping[str, Mapping[str, Any]]) -> dict[
 # ---------------------------------------------------------------------------------------------------------------------
 
 
+def split_values(s: HRStudy, t: SplitTables, ev: pd.DataFrame, use: np.ndarray, m: np.ndarray
+                 ) -> tuple[dict[str, np.ndarray], T.Ranked]:
+    """Recall of every visibility group and its share of the whole recall, at the all-site operating point, and the
+    recall with every ignored detection charged as a false positive.
+
+    ``<group>_part@50`` are the interpolated hits of the group over *all* accepted sites, so the parts of the three
+    groups add up to ``all@50`` in every resample. For ``all@50_charged`` only the outcome of the ignored detections
+    changes: the hits, their ranks and the sites stay, and the curve is built and read at 50 again.
+
+    .. code-block:: python
+
+        values, ranked = split_values(s, t, ev, scopes(t)["Z"], m)
+        values["visible_part@50"][0]
+    """
+    r, groups = T.Ranked.build(s, t, ev, use), visibility(t)
+    split, budget = S7.kind_curves(s, t, ev, use, 2.0, groups), float(s.cfg["evaluation"]["budget"])
+    for k in groups:
+        r.c.groups |= {k: split.groups[k], f"{k}_part": split.groups[k]}
+        r.c.totals |= {k: split.totals[k], f"{k}_part": split.totals["all"]}
+    names = [*groups, *(f"{k}_part" for k in groups)]
+    out = {f"{k}@{budget:g}": v for k, v in r.at_budget(m, budget, names).items() if k in names}
+    status = ev["status"].to_numpy()
+    charged = S7.kind_curves(s, t, ev.assign(status=np.where(status == IGNORED, FP, status)), use)
+    return out | {CHARGED: charged.at_budget(m, budget, ["all"])["all"]}, r
+
+
 def draw_task(job: tuple[HRStudy, str, int, str, float, float]
               ) -> tuple[dict[str, np.ndarray], list[dict[str, Any]], pd.DataFrame | None]:
-    """The resampled quantities of the rotated study, recall at the real cutoff within 1 and 0.5 px, and the curve of
-    the visible sites.
+    """The resampled quantities of the rotated study, those of :func:`split_values`, recall at the real cutoff within 1
+    and 0.5 px, and the curve of the visible sites.
 
     .. code-block:: python
 
@@ -208,9 +261,13 @@ def draw_task(job: tuple[HRStudy, str, int, str, float, float]
     s, system, seed, scope, cutoff, _ = job
     t = T.load_tables(s)
     m, use = SC.family_rows(s, t.ctx.n_families), T.scopes(t)[scope]
+    values, r = split_values(s, t, pd.read_parquet(SC.paths(s, system, seed)["events"], columns=SC.EVENTS), use, m)
+    out |= {f"{k}|{scope}": np.asarray(v, np.float64) for k, v in values.items()}
+    rows += T.ranked_rows(r, s.cfg["evaluation"]["fp_marks"], None, s.r7["evaluation"], VISIBILITY[1:], system=system,
+                          seed=int(seed), scope=scope, radius_px=2.0)
     if curve is not None:
         # The published curves lack the visible sites; they are read after the same score blocks.
-        c = T.Ranked.build(s, t, pd.read_parquet(SC.paths(s, system, seed)["events"], columns=SC.EVENTS), use).c
+        c = r.c
         blocks = np.searchsorted(-c.scores, -curve["score"].to_numpy(np.float64), side="right")
         whole = np.ones((len(blocks), t.ctx.n_families), np.int64)
         curve = curve.assign(visible=c._values(whole, blocks, ["visible"])["visible"])
@@ -253,7 +310,8 @@ def draw_all(s: HRStudy, choices: Mapping[str, Any], workers: int) -> list[Path]
 
 
 def judge(s: HRStudy, draws: Mapping[str, Mapping[str, np.ndarray]]) -> dict[str, dict[str, Any]]:
-    """The practical rule on the three contrasts, with the quantities beside it that got worse.
+    """The rule of :mod:`~bragg_spotiflow.hr_small.rules` on the three contrasts, with the quantities beside it that got
+    worse.
 
     .. code-block:: python
 
@@ -261,9 +319,9 @@ def judge(s: HRStudy, draws: Mapping[str, Mapping[str, np.ndarray]]) -> dict[str
     """
     least, out = float(s.cfg["evaluation"]["min_valid_fraction"]), {}
     for new, reference in CONTRASTS:
-        v = D.verdict(D.effect(difference(draws, new, reference, "all@50")),
-                      {g: D.effect(difference(draws, new, reference, f"{g}@50")) for g in D.GUARDS}, s.cfg["rules"],
-                      least)
+        v = U.read(D.effect(difference(draws, new, reference, "all@50")),
+                   {g: D.effect(difference(draws, new, reference, f"{g}@50")) for g in U.GUARDS}, s.cfg["rules"],
+                   least)
         beside = {}
         for quantity, (name, bad) in BESIDE.items():
             if all(f"{quantity}|ZF" in draws[k] for k in (new, reference)):
@@ -298,6 +356,10 @@ def select(s: HRStudy, verdicts: Mapping[str, Mapping[str, Any]], scores: Mappin
            latency: Mapping[str, float]) -> dict[str, Any]:
     """The recommendation: the U-Net unless a challenger passes against it, then the direct contrast in both directions.
 
+    ``qualified`` holds the challengers that pass against the U-Net, ``better`` the challenger with a useful gain over
+    the other one; the second says nothing about the U-Net. ``promising`` ones reach the gain, but their effect on
+    bright false positives is uncertain, so they do not replace the U-Net.
+
     ``viable`` holds every system that may be used. If both challengers pass and neither beats the other by the rule,
     both stay viable and ``recommendation`` is ``None``; ``deployment`` then prefers the lower median time per frame
     with decoding, or stays ``None`` on a tie. ``numerical_leader`` decides nothing.
@@ -310,15 +372,13 @@ def select(s: HRStudy, verdicts: Mapping[str, Mapping[str, Any]], scores: Mappin
     old, new = CHALLENGERS
     direct = verdicts[f"{new} - {old}"]
     # The other direction of the same comparison: interval ends change places and signs.
-    back = direct["verdict"] if direct["verdict"] == "unresolved" else D.verdict(
-        D.reverse(direct["primary"]), {g: D.reverse(e) for g, e in direct["guards"].items()}, s.cfg["rules"],
-        float(s.cfg["evaluation"]["min_valid_fraction"]))["verdict"]
-    reason = "no challenger meets the four conditions against the U-Net"
+    back = U.backwards(direct, s.cfg["rules"], float(s.cfg["evaluation"]["min_valid_fraction"]))["verdict"]
+    winner = new if direct["passed"] else old if back == U.GAIN else None
+    reason = "no challenger has the gain and all four guards against the U-Net"
     viable = passed or [BASE]
     if len(passed) == 1:
-        reason = f"only {passed[0]} meets the four conditions against the U-Net"
+        reason = f"only {passed[0]} has the gain and all four guards against the U-Net"
     elif passed:
-        winner = new if direct["passed"] else old if back == "useful gain" else None
         viable = [winner] if winner else passed
         reason = f"both challengers qualify, and {winner} has a useful gain over the other" if winner else \
             "both challengers qualify, and neither has a clear practical advantage over the other"
@@ -329,6 +389,8 @@ def select(s: HRStudy, verdicts: Mapping[str, Mapping[str, Any]], scores: Mappin
     return {"recommendation": viable[0] if len(viable) == 1 else None, "viable": viable, "reason": reason,
             "replace_unet": viable != [BASE], "deployment": fastest[0] if len(fastest) == 1 else None,
             "deployment_ms_per_frame": times, "direct": {"forward": direct["verdict"], "backward": back},
+            "qualified": passed, "better": winner,
+            "promising": [k for k in CHALLENGERS if verdicts[f"{k} - {BASE}"]["verdict"] == U.PROMISING],
             "unresolved": [k for k, v in verdicts.items() if v["verdict"] == "unresolved"],
             "numerical_leader": max(finite, key=finite.get) if finite else None}
 
@@ -395,6 +457,88 @@ def flow_gains(draws: Mapping[str, Mapping[str, np.ndarray]]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def contributions(draws: Mapping[str, Mapping[str, np.ndarray]], points: pd.DataFrame, sites: Mapping[str, int]
+                  ) -> pd.DataFrame:
+    """Which sites carry the difference of the main recall: its parts by visibility, and those of the weakest quarter.
+
+    A part is the change of the interpolated hits of a group over all accepted sites of the view; ``ZF`` is the mean of
+    both views. The rows ``visible``, ``below_cutoff`` and ``undefined`` add up to the whole difference; a row
+    ``..._weak`` is contained in the one of its group. ``points`` gives the sites of every group, ``sites`` all of them.
+
+    Raises
+    ------
+    RuntimeError
+        If the parts do not add up to the difference in every resample.
+
+    .. code-block:: python
+
+        contributions(draws, tables["points"], {"Z": 90000, "F": 80000}).query("scope == 'ZF'")
+    """
+    own = points[(points["point"] == "50") & (points["radius_px"] == 2.0)]
+    count = own.set_index(["system", "scope", "group"])["total"]
+    rows = []
+    for new, reference in CONTRASTS:
+        for scope in ("ZF", *KINDS):
+            whole = SC.difference(draws, new, reference, f"all@50|{scope}")
+            parts = {k: SC.difference(draws, new, reference, f"{k}_part@50|{scope}") for v in VISIBILITY
+                     for k in (v, f"{v}_weak")}
+            if not np.allclose(sum(parts[k] for k in VISIBILITY), whole, rtol=0, atol=1e-9, equal_nan=True):
+                raise RuntimeError(f"the parts of {new} - {reference} in {scope} do not add up to the difference")
+            for k, v in parts.items():
+                views = KINDS if scope == "ZF" else (scope,)
+                n = sum(int(count[(new, x, k)]) for x in views)
+                e = D.effect(v)
+                rows.append({"new": new, "reference": reference, "scope": scope, "group": k, "sites": n,
+                             "all_sites": sum(int(sites[x]) for x in views),
+                             **{f"hits_{name}": sum(float(draws[x][f"{k}_part@50|{y}"][0]) * int(sites[y])
+                                                    for y in views)
+                                for name, x in (("new", new), ("reference", reference))},
+                             **{x: e[x] for x in ("delta", "low", "high", "valid", "draws")}})
+    return pd.DataFrame(rows)
+
+
+def ignored_effects(s: HRStudy, draws: Mapping[str, Mapping[str, np.ndarray]]) -> dict[str, dict[str, Any]]:
+    """The three main contrasts with every ignored detection charged as a false positive, and whether one turns round.
+
+    A sensitivity check: an unresolved site is neither a hit nor an error in the main result. ``reversed`` compares the
+    signs of the estimates, ``gain_changes`` the condition on the gain alone.
+
+    .. code-block:: python
+
+        ignored_effects(s, draws)["hrformer_s - spotiflow"]["reversed"]
+    """
+    out, least = {}, float(s.cfg["evaluation"]["min_valid_fraction"])
+
+    def reached(e: Mapping[str, Any]) -> bool:
+        return bool(D.usable(e, least) and e["delta"] >= float(s.cfg["rules"]["gain"]) and e["low"] > 0)
+
+    for new, reference in CONTRASTS:
+        usual, charged = (D.effect(difference(draws, new, reference, q)) for q in ("all@50", CHARGED))
+        out[f"{new} - {reference}"] = {"usual": usual, "charged": charged, "supported": D.usable(charged, least),
+                                       "reversed": bool(usual["delta"] * charged["delta"] < 0),
+                                       "gain_changes": reached(usual) != reached(charged)}
+    return out
+
+
+def cell_rows(counts: pd.DataFrame, points: pd.DataFrame) -> pd.DataFrame:
+    """Every deployed list in every view and angle: at the frozen cutoff of the view, and at 50 false positives per
+    frame of the cell itself.
+
+    .. code-block:: python
+
+        cell_rows(tables["counts"], tables["points"])[["system", "scope", "fp_per_frame", "recall_at_50"]]
+    """
+    p = points[(points["point"] == "50") & (points["radius_px"] == 2.0)].set_index(["system", "scope", "group"])
+    rows = []
+    for r in counts[counts["system"].isin(SYSTEMS) & counts["scope"].isin(CELLS)].to_dict("records"):
+        whole, bright = (p.loc[(r["system"], r["scope"], k)] for k in ("all", "bright_fp"))
+        rows.append({k: r[k] for k in ("system", "seed", "scope", "cutoff", "frames", "sites", "recall", "fp_per_frame",
+                                       "bright_fp_per_frame", "ignored_per_frame")} | {
+            "recall_at_50": float(whole["value"]), "bright_fp_at_50": float(bright["value"]),
+            "families": int(whole["families"]), "supported": bool(whole["supported"]), "sparse": bool(whole["sparse"])})
+    return pd.DataFrame(rows)
+
+
 def conclude(s: HRStudy, scored: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
     """All effects, the recommendation and the tables behind them.
 
@@ -428,11 +572,16 @@ def conclude(s: HRStudy, scored: Mapping[str, Mapping[str, Any]]) -> dict[str, A
         "counts": pd.DataFrame([x for r in lists for x in r["counts"]]),
         "center_errors": pd.DataFrame([x for r in lists for x in r["errors"]]),
         **{k: pd.DataFrame([x for r in scored.values() for x in r[k]]) for k in (
-            "flow", "radius_counts", "paired_errors", "missed", "film")},
+            "flow", "radius_counts", "paired_errors", "missed", "residuals", "film")},
         "rescues": pd.DataFrame([x for k in CHALLENGERS for x in SC.rescue_rows(s, t, k, seed)]),
         "pair_rescues": pd.DataFrame([x for k in CHALLENGERS for x in SC.pair_rescue_rows(s, t, k, seed)])}
     if problems := X.reconcile(tables["radius_counts"], tables["missed"], tables["flow"], RAW):
         raise RuntimeError("; ".join(problems[:5]))
+    of_site = t.ctx.refs["frame"].to_numpy()
+    sites = {k: int(use[of_site].sum()) for k, use in T.scopes(t).items()}
+    tables["contributions"] = contributions(draws, tables["points"], sites)
+    tables["cells"], parts = cell_rows(tables["counts"], tables["points"]), tables["contributions"]
+    parts = parts[(parts["scope"] == "ZF") & parts["group"].isin(VISIBILITY)]
     gains, moved = tables["flow_scorecard"].set_index(["system", "quantity"]), tables["flow_gains"]
     record: dict[str, Any] = {
         "utc": utc(), "families": int(t.ctx.n_families), "primary_scores": scores,
@@ -440,6 +589,9 @@ def conclude(s: HRStudy, scored: Mapping[str, Mapping[str, Any]]) -> dict[str, A
                     "per frame; both views count equally",
         "intervals": "paired percentile 95% over whole material families", "scope": ONE_SEED, "data": SEEN,
         "comparisons": verdicts, "joint_intervals": joint(s, draws),
+        "contributions": {f"{a} - {b}": {r["group"]: r["delta"] for r in parts[
+            (parts["new"] == a) & (parts["reference"] == b)].to_dict("records")} for a, b in CONTRASTS},
+        "ignored_as_false": ignored_effects(s, draws),
         "flow": {k: {q: gains.loc[(k, q)].to_dict() for q in FLOW_CARD} for k in SYSTEMS},
         "flow_gains": moved.to_dict("records"), "selection": select(s, verdicts, scores, single)}
     outputs = [write_table(s.layout.scored / f"{k}.parquet", v) for k, v in tables.items()]
@@ -486,7 +638,7 @@ def freeze(s: HRStudy) -> dict[str, Any]:
 
 
 def run_post(s: HRStudy, workers: int) -> dict[str, Any]:
-    """Run every unfinished step after the GPU; the recount must agree before anything is frozen or reported.
+    """Run every unfinished step after the GPU; the recount must agree before anything is frozen, inspected or reported.
 
     .. code-block:: python
 
@@ -494,6 +646,7 @@ def run_post(s: HRStudy, workers: int) -> dict[str, Any]:
     """
     from bragg_spotiflow.hr_small.recount import verify_run
     from bragg_spotiflow.hr_small.report import write_report
+    from bragg_spotiflow.hr_small.unmatched import inspect
 
     verify_protocol(s)
 
@@ -517,6 +670,7 @@ def run_post(s: HRStudy, workers: int) -> dict[str, Any]:
     record = step("decisions", lambda: conclude(s, scored))
     step("recount", lambda: verify_run(s, workers))
     step("freeze", lambda: freeze(s))
+    step("bright unmatched detections", lambda: inspect(s, workers))
     step("report", lambda: write_report(s))
     return record
 
@@ -532,6 +686,7 @@ def names_of(s: HRStudy, keys: Sequence[str] = SYSTEMS) -> dict[str, str]:
     return {k: s.cfg["systems"][owner.get(k, k)]["name"] + (", raw" if k in owner else "") for k in keys}
 
 
-__all__ = ["CARD", "ENDS", "FLOW_CARD", "KINDS", "conclude", "difference", "draw_all", "draw_task", "film_effects",
-           "flow_gains", "flow_scorecard", "freeze", "freeze_choices", "joint", "judge", "lists_of", "names_of",
-           "run_post", "score_all", "score_system", "scorecard", "select"]
+__all__ = ["CARD", "CELLS", "CHARGED", "ENDS", "FLOW_CARD", "KINDS", "VISIBILITY", "cell_rows", "conclude",
+           "contributions", "difference", "draw_all", "draw_task", "film_effects", "flow_gains", "flow_scorecard",
+           "freeze", "freeze_choices", "ignored_effects", "joint", "judge", "lists_of", "names_of", "run_post",
+           "score_all", "score_system", "scorecard", "select", "split_values", "visibility"]

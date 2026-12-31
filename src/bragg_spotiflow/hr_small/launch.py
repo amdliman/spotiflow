@@ -42,6 +42,7 @@ from bragg_spotiflow.hr_small.prepare import verify_protocol
 from bragg_spotiflow.hr_small.settings import HRStudy, gpu_limit, minutes, receipt
 from bragg_spotiflow.rotated.gpu import WARNING
 from bragg_spotiflow.rotated.launch import ACCOUNTING, ORDER, PAUSED, wall_limit
+from bragg_spotiflow.rotated.settings import GPU_HOURS as ROUND_B_HOURS
 from bragg_spotiflow.rotated.settings import RotatedLayout
 from bragg_spotiflow.round7.census import Blocked
 from bragg_spotiflow.round7.launch import Refused, accounts, free_space
@@ -121,7 +122,7 @@ def gpu_seconds(s: HRStudy, most: int, wall: int) -> dict[str, Any]:
 
     .. code-block:: python
 
-        gpu_seconds(s, 28500, 14400)["request"]        # 14400
+        gpu_seconds(s, 24900, 14400)["request"]        # 14400
     """
     reserve, plan = float(s.cfg["resources"]["exit_reserve_seconds"]), P.chosen(s)
     measured = receipt(s, "timing", hashes=True) is not None
@@ -162,7 +163,7 @@ def another_session(s: HRStudy, scheduler: B.Scheduler, cap: int) -> dict[str, A
 
     .. code-block:: python
 
-        another_session(s, B.Scheduler(), 28800)["left"]
+        another_session(s, B.Scheduler(), 25200)["left"]
     """
     path = s.layout.accounting / P.LAST_PAUSE
     pause = read_json(path) if path.is_file() else {"next_session": False, "reason": "unknown"}
@@ -184,7 +185,7 @@ def command(s: HRStudy, job: str, seconds: int, token: str, cap: int, account: t
 
     .. code-block:: python
 
-        command(s, "gpu", 14400, "ab12cd34", 28800, ("m0000_g", None), {}, None)
+        command(s, "gpu", 14400, "ab12cd34", 25200, ("m0000_g", None), {}, None)
     """
     r, scripts = s.cfg["resources"], s.layout.project / "slurm"
     config = f"BRAGG_HR_SMALL_CONFIG={s.config_path}"                 # the jobs must read the same configuration
@@ -341,7 +342,11 @@ def status(s: HRStudy, scheduler: B.Scheduler | None = None, earlier: BB.Schedul
         out["finished"] = str(err)
     plan = P.chosen(s)
     out["schedule"] = None if plan is None else {k: plan.get(k) for k in (
-        "passes", "policy", "reason", "sessions", "needed", "limited_evidence", "affordable")}
+        "passes", "policy", "reason", "sessions", "needed", "limited_evidence", "affordable")} | {
+            "shortfall_h": P.shortfall(plan)}
+    # Stays available after a refusal: what an update cost, and what 10, 18 and 22 passes would take.
+    out["measured"] = P.measurements(s, read_json(s.layout.root / "timing.json")) \
+        if receipt(s, "timing", hashes=True) is not None else None
     out["fits"] = {k: f"complete, {read_json(p.with_name('done.json'))['update']} updates" if
                    p.with_name("done.json").is_file() else f"saved at update {read_json(p)['update']}"
                    if p.is_file() else "not started" for k, p in (
@@ -362,8 +367,8 @@ def status(s: HRStudy, scheduler: B.Scheduler | None = None, earlier: BB.Schedul
         out["gpu_hours"] = f"unknown: {err}"
     try:                                        # the record of the earlier studies is only shown, never written
         before = RotatedLayout.budget.fget(s.layout)
-        out["round_b_gpu_hours"] = _hours(BB.balance(before, BB.cap_seconds(None, limit), earlier or BB.Scheduler())) \
-            if Path(before).is_dir() else None
+        out["round_b_gpu_hours"] = _hours(BB.balance(before, BB.cap_seconds(None, ROUND_B_HOURS), earlier or
+                                                     BB.Scheduler())) if Path(before).is_dir() else None
     except B.BudgetError as err:
         out["round_b_gpu_hours"] = f"unknown: {err}"
     return out

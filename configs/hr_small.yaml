@@ -1,5 +1,6 @@
 # Does a full-resolution HRFormer-Small or HRVMamba-Small in place of the Spotiflow U-Net detect Bragg centers better?
-# Brief: prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md
+# Brief: prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md, revised before any fit by
+# prompts/Spotiflow_HR_Small_Revision_2.md
 #
 # Three independent fits from random weights, seed 0, on native rotated zone (Z) and free (F) frames. All have the four
 # heatmap heads, the flow head and the angle input of the project's Spotiflow. A8 rule, input window, targets, loss,
@@ -44,7 +45,9 @@ training:
   seeds: [0]                             # the only training seed; how much a new training run varies stays unknown
   passes: [22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10]       # matched passes, in the order they are tried
   target_passes: 18                      # fewer passes are reported as limited training evidence
-  gradient_every: 250                    # updates between measurements of the gradient norm of every component
+  warmup: {updates: 500, start: 1.0e-5}  # linear to `lr` at index 499, then cosine to `min_lr` at the last update
+  gradient_every: 250                    # updates between measurements of the norms and of the loss weights
+  inspected: {updates: [0, 25, 250, 499], near: 0.05}      # further ones, beside the last update of every pass
   batches: [16, 8, 4, 2, 1]              # physical batches; the largest that fits all three models is used by all
   prediction_batches: [32, 16, 8, 4, 2, 1]
 
@@ -75,15 +78,25 @@ evaluation:
 
 rules:                                   # fractions of sites; frozen before any prediction exists
   gain: 0.02
-  guard: 0.01                            # largest loss of visible-site and bright true-site recall, lower bound
-  bright_fp: 0.0                         # allowed increase of the mean bright FP per frame
+  guard: 0.01                            # largest loss of visible, bright true and weak recall, lower bounds
+  bright_fp: 0.0                         # allowed increase of the mean bright FP per frame, upper bound
 
 panels:
   progress: {text: rotated-progress-v1, frames: 64}          # per view and angle, learning curves only
   examples: {text: rotated-example-v1, frames: 1}            # per view and angle; the most crowded frame is added
   film: {text: hr-small-film-v1, triplets: 16}               # complete triplets per view for the angle diagnostic
   crowded: 32                                                # most crowded training frames, for the memory test
+  # Training frames per view and angle, on which the final statistics of batch normalization are estimated.
+  normalization: {text: hr-small-norm-v1, frames: 80, covered: 0.99}
 film_swap: {1: 2, 2: 4, 4: 1}                                # mrad; angle given to the FiLM layers only
+
+unmatched:                               # bright unmatched detections; describes them and decides nothing
+  text: hr-small-unmatched-v1            # draws the control and orders the examples
+  candidate_px: 2.0                      # reach of an A8 candidate of any score
+  peer_px: 1.0                           # reach of a detection of another model or of another angle
+  control_px: 6.0                        # eight positions at this distance give the agreement by chance
+  mask_px: [0, 5, 15, 40, 200]           # edges of the distance to the beam mask and to the detector edge
+  overlays: 6                            # examples, one for each contrasting case that occurs
 
 operators:                               # compiled DCNv4 and selective scan, from src/bragg_spotiflow/hr_small/csrc
   cache: /pscratch/sd/i/iman/0_conda/hr_small_ops
@@ -91,7 +104,7 @@ operators:                               # compiled DCNv4 and selective scan, fr
   compiler: gcc-14
 
 resources:                               # not part of the identity
-  gpu_hours_ceiling: 8.0                 # this study: setup, tests, fits, predictions, failures and repeats
+  gpu_hours_ceiling: 7.0                 # this study: setup, tests, fits, predictions, failures and repeats
   gpu_cpus: 32
   decode_workers: 8
   session_hours: 4.0                     # longest request in an interactive QOS; a run may take several sessions

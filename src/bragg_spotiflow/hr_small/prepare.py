@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -22,9 +22,11 @@ import pandas as pd
 
 from bragg_spotiflow.config import PROJECT_ROOT, code_revision, json_sha256, read_json, sha256_file, write_json
 from bragg_spotiflow.hr_small import operators as O
+from bragg_spotiflow.hr_small.candidates import keep_candidates
 from bragg_spotiflow.hr_small.models import build_model, identity, parameter_rows
 from bragg_spotiflow.hr_small.settings import (
     KINDS,
+    LEVELS,
     ONE_SEED,
     SEEN,
     SYSTEMS,
@@ -36,19 +38,22 @@ from bragg_spotiflow.hr_small.settings import (
     write_receipt,
 )
 from bragg_spotiflow.prepare import environment_report
-from bragg_spotiflow.rotated.arrays import check_expected, prepare_inputs, prepare_labels, spread
+from bragg_spotiflow.rotated.arrays import check_expected, load_part, prepare_inputs, prepare_labels, spread
 from bragg_spotiflow.rotated.calibration import calibrate, measure_references
 from bragg_spotiflow.rotated.census import run_census
 from bragg_spotiflow.rotated.fcunet import read_planes
 from bragg_spotiflow.rotated.integrity import run_integrity
 from bragg_spotiflow.rotated.sampler import SiblingSchedule
+from bragg_spotiflow.round5.data import DetectorExamples
+from bragg_spotiflow.round5.settings import detector_spec
 from bragg_spotiflow.round7.arrays import Part
 from bragg_spotiflow.round7.census import ANGLES, Blocked, write_table
 from bragg_spotiflow.round7.integrity import stable_key
 from bragg_spotiflow.round7.prepare import architecture_file, log_step
 from bragg_spotiflow.round7.sampler import make_triplets
 
-STEPS = ("census", "integrity", "labels", "inputs", "calibration", "references", "schedule", "planes")
+STEPS = ("census", "integrity", "labels", "inputs", "calibration", "references", "schedule", "normalization",
+         "candidates", "planes")
 # A change of this code after the first fit needs a new experiment.
 FROZEN_CODE = ("census", "prepare", "hr-prepare", "hr-schedule", "hr-training", "hr-inference")
 LARGE = ("labels", "inputs", "planes")                          # hashed again beside the GPU work
@@ -181,6 +186,85 @@ def freeze_schedule(s: HRStudy) -> dict[str, Any]:
     return record
 
 
+def mixed_order(frames: pd.DataFrame, keys: Sequence[str]) -> np.ndarray:
+    """Rows of a balanced panel in turns over the six cells, so that neighbors differ in view and in angle.
+
+    ``keys`` orders the frames within a cell.
+
+    .. code-block:: python
+
+        mixed_order(panel, keys)[:6]        # Z 1, F 2, Z 4, F 1, Z 2, F 4 mrad
+    """
+    turns = [(KINDS[i % 2], ANGLES[i % 3]) for i in range(6)]
+    kind, angle, key = frames["kind"].to_numpy(), frames["alpha_mrad"].to_numpy(), np.asarray(keys)
+    columns = []
+    for k, a in turns:
+        rows = np.flatnonzero((kind == k) & (angle == a))
+        columns.append(rows[np.argsort(key[rows], kind="stable")])
+    if len({len(c) for c in columns}) != 1:
+        raise ValueError("the panel does not hold equally many frames of every view and angle")
+    return np.stack(columns, axis=1).reshape(-1)
+
+
+def freeze_normalization(s: HRStudy) -> dict[str, Any]:
+    """The ordered training frames on which every fit gets its final statistics of batch normalization.
+
+    Equally many frames come from every view and angle, spread over families and thickness bands, with views and angles
+    in turns. The same frames show how much of each target grid lies above ``covered``.
+
+    Raises
+    ------
+    Blocked
+        If the training part cannot fill a cell or a frame occurs twice.
+
+    .. code-block:: python
+
+        freeze_normalization(s)["frames"]        # 480
+    """
+    done = receipt(s, "normalization", hashes=True)
+    if done is not None:
+        return done["record"]
+    own, part = s.cfg["panels"]["normalization"], load_part(s, "train", tables=False)
+    chosen = part.frames.iloc[spread(part.frames, own["text"], int(own["frames"]), s.r5["evaluation"][
+        "thickness_bands_A"])]
+    sizes = chosen.groupby(["kind", "alpha_mrad"]).size()
+    if chosen["frame_id"].duplicated().any() or len(sizes) != len(KINDS) * len(ANGLES) or set(sizes) != {
+            int(own["frames"])} or not (chosen["role"] == "detector").all():
+        raise Blocked(f"the normalization panel is not balanced: {sizes.to_dict()}")
+    # Within a cell the order follows a key, so that neighbors in the list are unrelated.
+    panel = chosen.iloc[mixed_order(chosen, [stable_key(own["text"], f) for f in chosen["frame_id"]])]
+    table = panel[["frame", "frame_id", "kind", "alpha_mrad", "thickness_A", "family_id", "parent_uuid", "child_uuid",
+                   "depth_index"]].assign(part="train", position=np.arange(len(panel)))
+    coverage = target_coverage(s, part, panel, float(own["covered"]))
+    out = s.layout.manifest
+    outputs = [write_table(out / f"{k}.parquet", v) for k, v in (
+        ("normalization", table), ("target_coverage", coverage))]
+    total = coverage.groupby("level")[["valid", "covered"]].sum()
+    record = {"frames": len(table), "per_cell": int(own["frames"]), "families": int(table["family_id"].nunique()),
+              "sha256": json_sha256(table["frame_id"].tolist()), "covered_above": float(own["covered"]),
+              "target_coverage": {str(k): float(v) for k, v in (total["covered"] / total["valid"]).items()}}
+    write_receipt(s, "normalization", "hr-prepare", outputs, record, after=["labels", "inputs", "schedule"])
+    return record
+
+
+def target_coverage(s: HRStudy, part: Part, panel: pd.DataFrame, above: float) -> pd.DataFrame:
+    """Valid pixels of every target grid, and those with a target above ``above``, by view and angle.
+
+    .. code-block:: python
+
+        target_coverage(s, part, panel, 0.99).groupby("level")[["valid", "covered"]].sum()
+    """
+    examples = DetectorExamples(s, part.windows, part.labels, detector_spec(s, "B0"), panel["frame"].to_numpy(np.int64))
+    rows = []
+    for k, (kind, angle) in enumerate(zip(panel["kind"], panel["alpha_mrad"], strict=True)):
+        item = examples[k]
+        for level in range(LEVELS):
+            y, valid = item[f"heatmap_lv{level}"], item[f"valid_lv{level}"] > 0
+            rows.append({"level": level, "side": int(y.shape[-1]), "kind": kind, "alpha_mrad": angle,
+                         "valid": int(valid.sum()), "covered": int(((y > above) & valid).sum())})
+    return pd.DataFrame(rows).groupby(["level", "side", "kind", "alpha_mrad"], as_index=False).sum()
+
+
 def prepare_planes(s: HRStudy, threads: int) -> dict[str, Any]:
     """The original measured planes of the validation frames, for the recount of all brightness values and for figures.
 
@@ -302,7 +386,8 @@ def freeze_protocol(s: HRStudy) -> dict[str, Any]:
         "sources": {str(f.relative_to(PROJECT_ROOT)): sha256_file(f) for f in files},
         "study": {k: v for k, v in s.cfg.items() if k not in ("resources", "package")},
         "science": {"a8_rule": s.rule, "inputs": s.v2["inputs"], "loss": s.v2["loss"], "optimizer": {
-            k: s.v2["train"][k] for k in ("lr", "min_lr", "weight_decay", "betas", "effective_batch", "deterministic")},
+            k: s.v2["train"][k] for k in ("lr", "min_lr", "weight_decay", "betas", "effective_batch", "deterministic")}
+            | {"warmup": s.cfg["training"]["warmup"]},
             "measurement": s.r5["measurement"], "evaluation": s.r5["evaluation"]},
         "cohort": {k: records["census"][k] for k in ("usable", "exclusion", "rejected_unrotated_folders")}
         | {"parts": records["labels"]["parts"]}, "environment": environment_report(s.v2),
@@ -360,6 +445,7 @@ def run_prepare(s: HRStudy, workers: int) -> dict[str, Any]:
         "integrity": lambda: run_integrity(s, workers), "labels": lambda: prepare_labels(s, workers),
         "inputs": lambda: prepare_inputs(s, min(workers, 64)), "calibration": lambda: calibrate(s, workers),
         "references": lambda: measure_references(s, workers), "schedule": lambda: freeze_schedule(s),
+        "normalization": lambda: freeze_normalization(s), "candidates": lambda: keep_candidates(s, workers),
         "planes": lambda: prepare_planes(s, min(workers, 32)), "protocol": lambda: freeze_protocol(s)}
     seconds = {}
     for name, action in actions.items():
@@ -371,6 +457,7 @@ def run_prepare(s: HRStudy, workers: int) -> dict[str, Any]:
     return {"seconds": seconds, "protocol": verify_protocol(s)["identity_sha256"]}
 
 
-__all__ = ["FROZEN_CODE", "LARGE", "STEPS", "altered", "comparison_frames", "film_triplets", "freeze_protocol",
-           "freeze_schedule", "initial_models", "make_schedule", "prepare_planes", "protocol_identity",
-           "random_streams", "run_prepare", "source_files", "stream_record", "verify_protocol"]
+__all__ = ["FROZEN_CODE", "LARGE", "STEPS", "altered", "comparison_frames", "film_triplets", "freeze_normalization",
+           "freeze_protocol", "freeze_schedule", "initial_models", "make_schedule", "mixed_order", "prepare_planes",
+           "protocol_identity", "random_streams", "run_prepare", "source_files", "stream_record", "target_coverage",
+           "verify_protocol"]

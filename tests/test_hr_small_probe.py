@@ -32,7 +32,8 @@ from bragg_spotiflow.hr_small import training as T
 from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, load_study, receipt, write_receipt
 from bragg_spotiflow.round2.training import Stop
 
-SLOW, FAST = cost(0.15, 0.8, 0.9), cost(0.1, 0.4, 0.5)          # 11 to 12 and more than 20 passes in eight hours
+SLOW, FAST = cost(0.15, 0.8, 0.9), cost(0.1, 0.4, 0.5)          # 10 and at least 18 passes in seven hours
+CAP = 25200
 NAN, INF = math.nan, math.inf
 GOOD = {"output": 0.01, "loss": 0.001, "gradient": 0.05, "cosine": 0.999, "update": 0.1}
 
@@ -50,7 +51,7 @@ class Bench:
     measured: list[str] = field(default_factory=list)
     started: list[tuple[str, str]] = field(default_factory=list)
 
-    def run(self, cap: float = 28800.0, project: float | None = None) -> int:
+    def run(self, cap: float = CAP, project: float | None = None) -> int:
         now = time.time()
         Stop.flag = False
         return J.run_gpu(self.study, "cpu", {"start": now, "deadline": now + 1e5, "cap": cap, "charged_before": 0.0,
@@ -99,7 +100,7 @@ def bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Bench:
     for name, f in (("training_batch", training_batch), ("measure", measure), ("compare_precisions", compare)):
         monkeypatch.setattr(M, name, f)
     monkeypatch.setattr(J.Job, "fit", lambda self, system: b.started.append((system, self.policy.precision)))
-    for name in ("predict", "film", "latency"):
+    for name in ("normalize", "predict", "film", "latency"):
         monkeypatch.setattr(J.Job, name, lambda self, *_: None)
     return b
 
@@ -548,13 +549,13 @@ def test_a_throwaway_update_looks_at_its_gradients_first(tmp_path: Path, value: 
     name, p = [(n, p) for n, p in arm.model.named_parameters() if n.startswith("backbone")][-1]
     before = {k: v.clone() for k, v in arm.model.named_parameters()}
     handle = p.register_hook(lambda g: g.index_fill(0, torch.tensor([0]), value))
-    with pytest.raises(M.FailedCheck, match=f"throwaway update 1: gradient of {name}") as err:
+    with pytest.raises(M.FailedCheck, match=f"throwaway update, hrvmamba_s: not finite at update 1: gradient of {name}"
+                       ) as err:
         M.probe_step(arm, [small_batch(2, 32)], 1)
     assert err.value.precision == "fp32" and not arm.optimizer.state
     assert all(torch.equal(v, before[k]) for k, v in arm.model.named_parameters())
     handle.remove()
-    logs, look = M.probe_step(arm, [small_batch(2, 32)], 1)
-    assert math.isfinite(logs["loss"]) and look > 0 and arm.optimizer.state
+    assert math.isfinite(M.probe_step(arm, [small_batch(2, 32)], 1)["loss"]) and arm.optimizer.state
 
 
 def test_a_failed_throwaway_update_in_fp32_ends_the_study(bench: Bench) -> None:
@@ -568,12 +569,12 @@ def test_a_failed_throwaway_update_in_fp32_ends_the_study(bench: Bench) -> None:
 
 
 def test_one_hour_of_the_project_starts_no_long_fit(bench: Bench) -> None:
-    """Eight hours are left in the study and one in the project."""
+    """Seven hours are left in the study and one in the project."""
     s, bench.policies["bf16"] = bench.study, None
     assert bench.run(project=3600.0) == J.INFEASIBLE and bench.started == []
     choice = read_json(s.layout.accounting / "schedule_choice.json")
     assert choice["passes"] is None and choice["ledger"]["project_before"] == 3600.0
-    assert 3290 < choice["seconds_left"] <= 3300 and choice["ledger"]["limit"] == 28800
+    assert 3290 < choice["seconds_left"] <= 3300 and choice["ledger"]["limit"] == CAP
     # Only the project is short, so the study is not closed, and its measurement is used again.
     assert bench.plan is None and J.blocker(s) is None and receipt(s, "timing") is not None
     assert bench.run(project=28800.0) == 0 and bench.started == fits("fp32") and bench.measured == ["fp32"]
@@ -587,10 +588,10 @@ def test_a_study_that_is_too_expensive_itself_stays_closed(bench: Bench) -> None
 
 def test_past_charges_and_the_reserve_come_off_once(bench: Bench) -> None:
     now = time.time()
-    grant = {"start": now - 600, "deadline": now + 13000, "cap": 28800, "charged_before": 10000.0, "job": "1",
+    grant = {"start": now - 600, "deadline": now + 13000, "cap": CAP, "charged_before": 6400.0, "job": "1",
              "token": None}
     left = {p: J.Job(bench.study, "cpu", grant | {"project": p}) for p in (None, 7200.0, 99999.0)}
-    # Ledger: 28800 - 10000 charged - 300 never requested - 600 elapsed. The project's balance has no old charges in it.
+    # Ledger: 25200 - 6400 charged - 300 never requested - 600 elapsed. The project's balance has no old charges in it.
     assert [left[p].credit() for p in (None, 99999.0)] == pytest.approx([17900, 17900], abs=2)
     assert left[7200.0].credit() == pytest.approx(7200 - 300 - 600, abs=2)
     assert left[7200.0].study_credit() == pytest.approx(17900, abs=2)
@@ -602,7 +603,7 @@ def test_the_pace_check_knows_the_project(bench: Bench) -> None:
     s = bench.study
     assert bench.run(project=28800.0) == 0
     now = time.time()
-    grant = {"start": now, "deadline": now + 14000, "cap": 28800, "charged_before": 0.0, "job": "1", "token": None}
+    grant = {"start": now, "deadline": now + 14000, "cap": CAP, "charged_before": 0.0, "job": "1", "token": None}
     rich, poor = (J.Job(s, "cpu", grant | {"project": p}) for p in (28800.0, 3600.0))
     for job in (rich, poor):
         job.plan = bench.plan

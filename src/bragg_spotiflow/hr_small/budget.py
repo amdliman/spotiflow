@@ -7,7 +7,7 @@ expect and hides the real jobs of Round 7. The records of the earlier rounds are
 
 .. code-block:: python
 
-    balance(s.layout.budget, cap_seconds(None, 8.0), Scheduler())["left"]
+    balance(s.layout.budget, cap_seconds(None, 7.0), Scheduler())["left"]
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ def authorize_runner(folder: Path, cap: int, scheduler: Scheduler, environment: 
 
     .. code-block:: python
 
-        authorize_runner(folder, 28800, Scheduler(), os.environ, 180)["deadline"]
+        authorize_runner(folder, 25200, Scheduler(), os.environ, 180)["deadline"]
     """
     if not environment.get(TOKEN) or not environment.get("SLURM_JOB_ID"):
         raise BudgetError("the GPU runner needs a Slurm allocation made by slurm/launch_hr_small.sh")

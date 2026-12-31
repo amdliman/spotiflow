@@ -3,7 +3,8 @@
 Nothing is matched, scored or drawn here. Finished units are skipped from their receipts, so the same command resumes
 and a completed study spends no more GPU time. The job ends itself at its deadline, on the signal before the limit, or
 if host memory runs out; the running fit is saved first (exit 75). If a check fails, or not even the shortest schedule
-fits, no production fit is started (exit 76). A system is never dropped and no fit is shortened.
+fits, no production fit is started (exit 76). A system is never dropped and no fit is shortened. A value that is not
+finite in a fit ends the job as well (exit 76), and an unchanged study does not try it again.
 
 .. code-block:: python
 
@@ -23,25 +24,28 @@ import pandas as pd
 import torch
 
 from bragg_spotiflow.config import read_json, write_json
+from bragg_spotiflow.hr_small import normalization as N
 from bragg_spotiflow.hr_small import operators as O
 from bragg_spotiflow.hr_small import plan as P
 from bragg_spotiflow.hr_small import predict as I
 from bragg_spotiflow.hr_small import training as T
 from bragg_spotiflow.hr_small.checks import run_checks
 from bragg_spotiflow.hr_small.prepare import altered, verify_protocol
-from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, receipt, write_receipt
+from bragg_spotiflow.hr_small.settings import GPU_HOURS, SYSTEMS, HRStudy, receipt, write_receipt
 from bragg_spotiflow.hr_small.timing import clean, latency_frames, measure_all
 from bragg_spotiflow.rotated.arrays import load_part
 from bragg_spotiflow.rotated.gpu import EARLY, WARNING, decode_pool
 from bragg_spotiflow.round2.training import Stop, atomic_parquet
 from bragg_spotiflow.round7.arrays import Part
+from bragg_spotiflow.round7.budget import BudgetError
 from bragg_spotiflow.round7.gpu import INFEASIBLE, PAUSED, GpuJob, Infeasible, Paused
 from bragg_spotiflow.round7.settings import fit_name
 
 
 def blocker(s: HRStudy) -> str | None:
-    """Why no further GPU time may be used: failed checks, a schedule that does not fit, a precision without valid
-    evidence, or a locked schedule whose record is damaged. ``None`` if nothing does.
+    """Why no further GPU time may be used: failed checks, a fit that met a value that is not finite, a schedule that
+    does not fit, a precision without valid evidence, or a locked schedule whose record is damaged. ``None`` if nothing
+    does.
 
     The outcome stays until configuration or code changes, so an unchanged plan is not calibrated a second time. Once
     a fit exists, no other schedule is chosen either.
@@ -55,6 +59,9 @@ def blocker(s: HRStudy) -> str | None:
         return "numerical checks failed on the GPU: " + "; ".join(checks["record"]["failed"])
     if timing is not None and timing["record"].get("failed"):
         return "numerical checks failed in the throwaway updates: " + "; ".join(timing["record"]["failed"])
+    failed = T.failures(s)
+    if failed:
+        return "a fit met a value that is not finite: " + " | ".join(failed)
     if plan is not None and plan["passes"] is None:
         return f"{plan['reason']}; see {s.layout.accounting / 'schedule_choice.json'}"
     if plan is not None:
@@ -74,6 +81,8 @@ class Job(GpuJob):
     """
 
     def __init__(self, s: HRStudy, device: str, grant: Mapping[str, Any]) -> None:
+        if not 0 < float(grant["cap"]) <= 3600 * GPU_HOURS:
+            raise BudgetError(f"this study has {GPU_HOURS:g} GPU-hours in total, not {float(grant['cap']) / 3600:g}")
         super().__init__(s, device, grant, ["compare"])
         self.r = s.cfg["resources"]
         # The allocation never outlasts the credit, not even if other charges appeared after its request.
@@ -114,6 +123,8 @@ class Job(GpuJob):
             self.latency()
         elif "updates" in u:
             self.fit(u["system"])
+        elif name.startswith("normalization-"):
+            self.normalize(u["system"])
         elif name.startswith("film-"):
             self.film(u["system"])
         else:
@@ -157,6 +168,8 @@ class Job(GpuJob):
             open if only the present balance of the project is too small.
         """
         s, cuda = self.s, self.device.startswith("cuda")
+        if blocker(s):
+            raise Infeasible(blocker(s))
         if cuda:
             O.load(s)
         T.configure(s)
@@ -261,10 +274,14 @@ class Job(GpuJob):
     def fit(self, system: str) -> None:
         """Train one fit to the end of the common schedule."""
         s, name = self.s, self.name(system)
-        r = T.run_fit(s, system, self.plan["passes"], self.policy, self.fit_data, self.device,
-                      initial={k: self.protocol["initial"][system][k] for k in ("state_sha256", "matched",
-                                                                               "backbone_seed")},
-                      progress=self.panel, guard=lambda left, pace: self.guard(name, left, pace))
+        try:
+            r = T.run_fit(s, system, self.plan["passes"], self.policy, self.fit_data, self.device,
+                          initial={k: self.protocol["initial"][system][k] for k in (
+                              "state_sha256", "matched", "backbone_seed")},
+                          progress=self.panel, guard=lambda left, pace: self.guard(name, left, pace))
+        except T.NonFinite as err:
+            self.log(f"fit-{name}", "not finite", update=err.update, quantities=err.quantities[:3])
+            raise Infeasible(blocker(s) or str(err)) from err
         if r["status"] != "complete":
             self.log(f"fit-{name}", "paused", reason=r["reason"], update=r["update"])
             raise Paused(f"{name} paused at update {r['update']}: {r['reason']}")
@@ -275,12 +292,23 @@ class Job(GpuJob):
             "system": system, "passes": r["passes"], "updates": r["update"], "train_seconds": r["train_seconds"],
             "checkpoint_sha256": r["checkpoint"]["sha256"]}, after=["plan"])
 
+    def finished_fit(self, system: str) -> None:
+        """Raise unless the files of a finished fit still have their recorded hashes."""
+        if receipt(self.s, f"fit-{self.name(system)}", hashes=True) is None:
+            raise RuntimeError(f"fit-{self.name(system)} is missing or its files changed")
+
+    def normalize(self, system: str) -> None:
+        """The final statistics of batch normalization from the frozen training panel, and what they change."""
+        self.finished_fit(system)
+        found = N.calibrate(self.s, system, self.fit_data.part, self.policy, self.device, self.panel)
+        self.intact()
+        self.log(f"normalization-{self.name(system)}", "measured", batch=found["batch"], change=found["change"])
+
     def model(self, system: str) -> torch.nn.Module:
-        """The final weights of a finished fit whose files still have their recorded hashes."""
-        name = self.name(system)
-        if receipt(self.s, f"fit-{name}", hashes=True) is None:
-            raise RuntimeError(f"fit-{name} is missing or its files changed")
-        return I.load_model(self.s, system, self.device)
+        """The final weights of a finished fit with its recalibrated statistics; both files are verified. Every final
+        list, diagnostic, batch check and latency uses this model."""
+        self.finished_fit(system)
+        return N.final_model(self.s, system, self.device)
 
     def predict(self, system: str) -> None:
         """All candidates of a finished fit on every validation frame, exactly once, and the maps of the examples."""
@@ -292,7 +320,7 @@ class Job(GpuJob):
         self.intact()
         write_receipt(s, f"proposals-{name}", "hr-inference", [path, shown], {
             "system": system, "batch": self.policy.predict, "statistics": found, "seconds": time.time() - started},
-            after=[f"fit-{name}"])
+            after=[f"normalization-{name}"])
 
     def film(self, system: str) -> None:
         """The angle diagnostic on its frozen panel; it never influences weights or cutoffs."""
@@ -304,7 +332,7 @@ class Job(GpuJob):
         for table, path in zip(found, paths, strict=True):
             atomic_parquet(table, path)
         write_receipt(s, f"film-{name}", "hr-inference", paths, {"system": system, "frames": len(positions)},
-                      after=[f"fit-{name}"])
+                      after=[f"normalization-{name}"])
 
     def latency(self) -> None:
         """Synchronized time per frame of all systems, and the agreement of batched with single-frame prediction."""
@@ -325,7 +353,8 @@ class Job(GpuJob):
             "device": torch.cuda.get_device_name() if self.device.startswith("cuda") else "cpu",
             "frames": part.frames["frame_id"].iloc[positions].tolist(), "agreement_with_batch_1": agreement,
             "boundary": "measured plane in memory to maps in host memory, and to the ranked list; reading files and "
-                        "loading weights are excluded"})
+                        "loading weights are excluded"},
+            after=[f"normalization-{self.name(k)}" for k in SYSTEMS])
 
 
 def run_gpu(s: HRStudy, device: str, grant: Mapping[str, Any]) -> int:

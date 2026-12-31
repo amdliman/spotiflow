@@ -16,6 +16,7 @@ There is no confirmation here. Test, reserved head and withheld families cannot 
 from __future__ import annotations
 
 import copy
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, fields, replace
@@ -33,7 +34,6 @@ from bragg_spotiflow.rotated.settings import (
     Study,
     code_digest,
     finished,
-    gpu_limit,
     minutes,
     receipt,
     science_sha256,
@@ -50,6 +50,8 @@ CONTRASTS = (("hrformer_s", BASE), ("hrvmamba_s", BASE), ("hrvmamba_s", "hrforme
 RAW = {k: f"{k}-raw" for k in SYSTEMS}                 # name of the same candidates before the flow moves them
 LEVELS = 4                                             # supervised heatmaps, also the outputs of every backbone
 PASSES = tuple(range(22, 9, -1))
+GPU_HOURS = 7.0                                        # cumulative limit of this study; no setting raises it
+RULES = {"gain": 0.02, "guard": 0.01, "bright_fp": 0.0}
 ONE_SEED = ("Every system was trained once, with seed 0. All intervals describe the choice of material families for "
             "these fitted weights. How much the results vary between independent training runs is unknown.")
 SEEN = ("The validation families were used in earlier rounds, and all patterns are simulated. Nothing here is a "
@@ -68,15 +70,19 @@ _MODEL = ("hr_small/settings.py", "hr_small/operators.py", "hr_small/layers.py",
           "round4/models.py", "round5/predict.py", "model.py")
 # Source files behind each step, as in `rotated.settings.CODE`; the names must not collide with the ones there.
 CODE = {
-    "hr-prepare": ("hr_small/settings.py", "hr_small/prepare.py", "rotated/sampler.py", "rotated/fcunet.py",
+    "hr-prepare": ("hr_small/settings.py", "hr_small/prepare.py", "hr_small/candidates.py", "rotated/sampler.py",
+                   "rotated/fcunet.py", "round5/data.py", "targets.py",
                    *R.CODE["prepare"]),
     "hr-model": _MODEL,
-    "hr-schedule": ("hr_small/plan.py", "hr_small/timing.py", "hr_small/checks.py", *_MODEL),
-    "hr-training": ("hr_small/training.py", "rotated/sampler.py", "rotated/positions.py", *_MODEL,
+    "hr-schedule": ("hr_small/plan.py", "hr_small/timing.py", "hr_small/checks.py", "hr_small/normalization.py",
+                    *_MODEL),
+    "hr-training": ("hr_small/training.py", "hr_small/checks.py", "rotated/sampler.py", "rotated/positions.py", *_MODEL,
                     *S7.CODE["training"]),
-    "hr-inference": ("hr_small/predict.py", "rotated/positions.py", *_MODEL, *S7.CODE["inference"]),
+    "hr-inference": ("hr_small/predict.py", "hr_small/normalization.py", "rotated/positions.py", *_MODEL,
+                     *S7.CODE["inference"]),
     "hr-job": ("hr_small/gpu.py", "round7/gpu.py"),
-    "hr-evaluation": ("hr_small/evaluate.py", "hr_small/misses.py", *R.CODE["evaluation"]),
+    "hr-evaluation": ("hr_small/evaluate.py", "hr_small/misses.py", "hr_small/rules.py", *R.CODE["evaluation"]),
+    "hr-unmatched": ("hr_small/unmatched.py", "a8/rule.py", "labels.py", "a7.py", "round5/measure.py"),
     "hr-recount": ("hr_small/recount.py", *R.CODE["recount"]),
     "hr-export": ("hr_small/report.py", "hr_small/figures.py", "rotated/report.py", "rotated/figures.py")}
 R.CODE.update(CODE)
@@ -119,6 +125,25 @@ class HRStudy(Study):
         raise PermissionError("this study has no confirmation; a separate decision of the PI would need its own study")
 
 
+def gpu_limit(hours: float) -> float:
+    """A cumulative GPU limit in hours that this study allows: 7 h or less. The earlier studies keep their 8 h.
+
+    Raises
+    ------
+    ValueError
+        If it is not a number, not positive or above :data:`GPU_HOURS`.
+
+    .. code-block:: python
+
+        gpu_limit(6.5)        # 6.5
+    """
+    hours = float(hours)
+    if not (math.isfinite(hours) and 0 < hours <= GPU_HOURS):
+        raise ValueError(f"the GPU limit of this study must be positive and at most {GPU_HOURS:g} GPU-hours, not "
+                         f"{hours:g}")
+    return hours
+
+
 def check_config(cfg: Mapping[str, Any]) -> None:
     """Refuse a configuration that contradicts the brief.
 
@@ -141,6 +166,13 @@ def check_config(cfg: Mapping[str, Any]) -> None:
             b["hrformer_s"]["window"], b["hrvmamba_s"]["ssm_ratio"], b["hrvmamba_s"]["mlp_ratio"]) != (
             [32, 64, 128, 256], [1, 4, 2], 2, 64, 0.1, [1, 2, 4, 8], 7, 2, 2),
         "the passes and their order are fixed": not smoke and tuple(t["passes"]) != PASSES,
+        "the warm-up is linear from 1e-5 over 500 updates": not smoke and dict(t["warmup"]) != {
+            "updates": 500, "start": 1e-5},
+        "updates 0, 25, 250 and 499 are inspected": not smoke and not {0, 25, 250, 499} <= set(
+            t["inspected"]["updates"]),
+        "the normalization panel has 80 frames per view and angle": not smoke and int(
+            cfg["panels"]["normalization"]["frames"]) != 80,
+        "the decision rule is fixed": dict(cfg["rules"]) != RULES,
         "physical batches must divide 16": any(16 % n for n in t["batches"]) and not smoke,
         "the smallest batches are one frame": t["batches"][-1] != 1 or t["prediction_batches"][-1] != 1,
         "a CPU stage may ask for at most 60 minutes": not 0 < minutes(cfg["resources"]["cpu_walltime"]) <= 60,
@@ -197,6 +229,6 @@ def batched(s: HRStudy, size: int) -> HRStudy:
     return replace(s, v2=s.v2 | {"train": s.v2["train"] | {"microbatch": int(size)}})
 
 
-__all__ = ["BASE", "CHALLENGERS", "CODE", "CONTRASTS", "DEFAULT", "KINDS", "LEVELS", "ONE_SEED", "PASSES", "RAW",
-           "SEEN", "SYSTEMS", "HRLayout", "HRStudy", "batched", "check_config", "code_digest", "finished", "gpu_limit",
-           "load_study", "minutes", "receipt", "science_sha256", "utc", "write_receipt"]
+__all__ = ["BASE", "CHALLENGERS", "CODE", "CONTRASTS", "DEFAULT", "GPU_HOURS", "KINDS", "LEVELS", "ONE_SEED", "PASSES",
+           "RAW", "RULES", "SEEN", "SYSTEMS", "HRLayout", "HRStudy", "batched", "check_config", "code_digest",
+           "finished", "gpu_limit", "load_study", "minutes", "receipt", "science_sha256", "utc", "write_receipt"]

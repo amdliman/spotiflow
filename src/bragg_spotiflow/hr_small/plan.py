@@ -233,7 +233,7 @@ def units(s: HRStudy, passes: int, cost: Mapping[str, Any]) -> list[dict[str, An
 
     .. code-block:: python
 
-        [u["unit"] for u in units(s, 18, cost)]
+        [u["unit"] for u in units(s, 18, cost)][:2]        # ['fit-spotiflow-s0', 'normalization-spotiflow-s0']
     """
     n, out = counts(s), []
     seed = int(s.cfg["training"]["seeds"][0])
@@ -241,6 +241,8 @@ def units(s: HRStudy, passes: int, cost: Mapping[str, Any]) -> list[dict[str, An
         name, updates = fit_name(system, seed), passes * n["updates_per_pass"]
         out.append({"unit": f"fit-{name}", "system": system, "updates": updates,
                     "seconds": updates * cost["update"][system] + (passes + 1) * cost["pass_end"][system]})
+        # The final statistics of batch normalization, before anything is predicted for a result.
+        out.append({"unit": f"normalization-{name}", "system": system, "seconds": cost["normalization"][system] + 5.0})
         out.append({"unit": f"proposals-{name}", "system": system,
                     "seconds": n["frames"] * cost["frame"][system] + 5.0})
         # Tables and maps of the small panel, with the true and with the exchanged angles.
@@ -365,6 +367,48 @@ def affordable(s: HRStudy, timing: Mapping[str, Any], credit: float, wall: float
             for p in timing["policies"] if p["usable"] and policy_problem(s, p) is None}
 
 
+def measurements(s: HRStudy, timing: Mapping[str, Any], spent: float = 0.0) -> list[dict[str, Any]]:
+    """What the GPU measured, one row per usable policy and system: seconds per update of 16 frames, batches, memory and
+    the hours of 10, 18 and 22 passes.
+
+    ``system_h`` holds the fit of the system with its statistics and predictions, ``study_h`` all three systems with
+    margin, reserves and the ``spent`` seconds of the measurement itself. Both belong to a study without saved work.
+
+    .. code-block:: python
+
+        measurements(s, read_json(s.layout.root / "timing.json"))[0]["study_h"]["18"]        # 6.3
+    """
+    out, r = [], s.cfg["resources"]
+    for p in (p for p in timing["policies"] if p["usable"]):
+        work = {n: units(s, n, p["cost"]) for n in REPORTED}
+        whole = {n: with_sessions(s, (sum(u["seconds"] for u in w) + fixed(s)["finish"]) * float(r["margin"]),
+                                  3600 * float(r["session_hours"]) - spent)[0] + spent for n, w in work.items()}
+        attempts = [a for a in timing.get("training_attempts", []) if a["fits"] and (a["precision"], a["batch"], a[
+            "save_memory"]) == tuple(p["policy"][k] for k in ("precision", "batch", "save_memory"))]
+        for system in SYSTEMS:
+            peak = [a.get("peak_reserved_bytes") for a in attempts if a["system"] == system]
+            out.append({"system": system, "precision": p["policy"]["precision"], "batch": p["policy"]["batch"],
+                        "prediction_batch": p["policy"]["predict"], "recomputed_blocks": p["policy"]["save_memory"],
+                        "seconds_per_update": p["cost"]["update"][system],
+                        "training_peak_gb": peak[0] / 1e9 if peak and peak[0] else None,
+                        "system_h": {str(n): sum(u["seconds"] for u in w if u.get("system") == system) / 3600
+                                     for n, w in work.items()},
+                        "study_h": {str(n): v / 3600 for n, v in whole.items()}})
+    return out
+
+
+def shortfall(plan: Mapping[str, Any]) -> dict[str, float] | None:
+    """Hours that are missing for the shortest schedule of every usable policy, if none fits.
+
+    .. code-block:: python
+
+        shortfall(chosen(s))        # {'fp32': 1.2}
+    """
+    if plan["passes"] is not None:
+        return None
+    return {o["policy"]["precision"]: o["schedules"][-1]["shortfall"] / 3600 for o in plan["options"] if o["schedules"]}
+
+
 def table(options: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The priced schedules of all policies as rows for the report.
 
@@ -378,5 +422,6 @@ def table(options: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 __all__ = ["COMPARED", "LAST_PAUSE", "REFERENCE", "REPORTED", "affordable", "choose", "chosen", "conditions", "counts",
-           "evidence_identity", "evidence_problem", "fixed", "lock_problem", "outside", "policy_problem", "price",
-           "remaining", "table", "unfinished", "units", "usable_credit", "whole_minutes", "with_sessions"]
+           "evidence_identity", "evidence_problem", "fixed", "lock_problem", "measurements", "outside",
+           "policy_problem", "price", "remaining", "shortfall", "table", "unfinished", "units", "usable_credit",
+           "whole_minutes", "with_sessions"]

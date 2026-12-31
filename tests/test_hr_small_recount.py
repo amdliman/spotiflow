@@ -182,8 +182,22 @@ def test_the_visible_sites_have_a_curve_of_their_own(done: Finished) -> None:
 # ------------------------------------------------------------------------------------------------- one error at a time
 
 
+def test_the_groups_by_visibility_occur_and_add_up(done: Finished) -> None:
+    parts, d = pd.read_parquet(saved(done, "contributions")), json.loads(
+        (done.s.layout.root / "decisions.json").read_text())
+    assert (parts[parts["group"].isin(E.VISIBILITY)]["sites"] > 10).all() and len(parts) == 3 * 3 * 6
+    for name, own in d["contributions"].items():
+        assert sum(own.values()) == pytest.approx(d["comparisons"][name]["primary"]["delta"], abs=1e-12)
+        assert len({round(v, 6) for v in own.values()}) == 3                          # three different numbers
+    # Charging the ignored detections changes the recall of these lists, so the recount had something to find.
+    v = done.run["values"]["hrformer_s", "Z"]
+    assert abs(v["all@50_charged"][0] - v["all@50"][0]) > 1e-4
+    cells = pd.read_parquet(saved(done, "cells"))
+    assert len(cells) == 3 * 6 and cells["recall_at_50"].notna().any()
+
+
 @pytest.mark.parametrize("name", ["radius_counts", "paired_errors", "missed", "flow", "counts", "center_errors",
-                                  "rescues", "pair_rescues"])
+                                  "rescues", "pair_rescues", "residuals"])
 def test_an_altered_cell_of_a_counted_table_is_found(done: Finished, name: str) -> None:
     table = pd.read_parquet(saved(done, name))
     with done.changed(saved(done, name)) as path:
@@ -203,13 +217,15 @@ def test_an_altered_cell_of_a_counted_table_is_found(done: Finished, name: str) 
 MEASURED = ("name", "network_", "with_decoding_", "total", "families", "sparse")
 
 
-@pytest.mark.parametrize("name", ["scorecard", "flow_scorecard", "flow_gains", "effects", "points"])
+@pytest.mark.parametrize("name", ["scorecard", "flow_scorecard", "flow_gains", "effects", "points", "contributions",
+                                  "cells"])
 def test_an_altered_cell_of_a_summary_is_found(done: Finished, name: str) -> None:
     table = pd.read_parquet(saved(done, name))
     keys = {"scorecard": ["system"], "flow_scorecard": ["system", "quantity"],
             "flow_gains": ["new", "reference", "point", "radius_px"],
             "effects": ["new", "reference", "quantity", "scope"],
-            "points": ["system", "seed", "scope", "radius_px", "point", "group"]}[name]
+            "points": ["system", "seed", "scope", "radius_px", "point", "group"],
+            "contributions": ["new", "reference", "scope", "group"], "cells": ["system", "scope"]}[name]
     # A quantity of the decision, where the table also holds others.
     main = {"effects": "quantity == 'all@50'", "points": "point == '50' and group == 'all' and scope == 'Z'"}.get(name)
     i, checked = int(table.query(main).index[0]) if main else 0, 0
@@ -227,7 +243,8 @@ def test_an_altered_cell_of_a_summary_is_found(done: Finished, name: str) -> Non
 @pytest.mark.parametrize("quantity", ["all@50|Z", "all@50_1px|F", "all@cutoff_0.5px|F", "all@cutoff|Z", "f1@cutoff|Z",
                                       "precision@cutoff|F", "bright_fp@50|F", "strength@50|Z", "visible@50|F",
                                       "bright_ref@50|Z", "weak@50|F", "ap|F", "irap|Z", "bright_fp@recall|Z",
-                                      "fp@recall|F"])
+                                      "fp@recall|F", "below_cutoff@50|Z", "undefined@50|F", "visible_part@50|Z",
+                                      "below_cutoff_weak_part@50|F", "all@50_charged|Z"])
 def test_an_altered_resample_is_found(done: Finished, quantity: str) -> None:
     path = done.s.layout.scored / "draws" / "hrvmamba_s-raw-s0_primary.npz"
     with np.load(path) as z:
@@ -259,6 +276,19 @@ def edits() -> dict[str, Callable[[dict[str, Any]], Any]]:
             "valid": put("comparisons", pair, "primary", "valid", value=lambda x: x - 1),
             "guard": put("comparisons", pair, "guards", "visible", "low", value=more),
             "bright": put("comparisons", pair, "guards", "bright_fp", "delta", value=more),
+            "weak": put("comparisons", pair, "guards", "weak", "low", value=more),
+            "bright interval": put("comparisons", pair, "guards", "bright_fp", "high", value=more),
+            "state": put("comparisons", pair, "guards", "weak", "state", value=lambda x: "other"),
+            "passed": put("comparisons", pair, "passed", value=lambda x: not x),
+            "missing guard": lambda d: d["comparisons"][pair]["guards"].update(other={}),
+            "part": put("contributions", pair, "undefined", value=more),
+            "missing part": lambda d: d["contributions"][pair].pop("undefined"),
+            "charged": put("ignored_as_false", pair, "charged", "delta", value=more),
+            "reversal": put("ignored_as_false", pair, "reversed", value=lambda x: not x),
+            "changed gain": put("ignored_as_false", pair, "gain_changes", value=lambda x: not x),
+            "qualified": put("selection", "qualified", value=lambda x: [*x, "hrformer_s"]),
+            "promising": put("selection", "promising", value=lambda x: [*x, "hrformer_s"]),
+            "better": put("selection", "better", value=lambda x: "nothing"),
             "verdict": put("comparisons", pair, "verdict", value=lambda x: "worse" if x != "worse" else "uncertain"),
             "joint": put("joint_intervals", pair, "high", value=more),
             "score": put("primary_scores", "hrvmamba_s", value=more),

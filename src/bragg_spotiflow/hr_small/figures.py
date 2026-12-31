@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -92,7 +93,86 @@ def learning_curves(path: Path, table: pd.DataFrame, names: Mapping[str, str]) -
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         for ax in axes[-1]:
             ax.set_xlabel("completed passes")
-        legend_below(fig, axes[0, 0], "recall at 50 false positives per frame, refined positions")
+        legend_below(fig, axes[0, 0], "recall at 50 false positives per frame, refined positions, with the "
+                     "batch statistics of the training (not the final results)")
+        save(fig, path)
+
+
+def unmatched_trend(path: Path, summary: pd.DataFrame, names: Mapping[str, str]) -> None:
+    """Bright false positives against the thickness: how many per eligible frame, and three shares of them.
+
+    The control is the same share of bright found sites of the same frames, dotted and only where it means something.
+
+    .. code-block:: python
+
+        unmatched_trend(path, tables["unmatched_summary"], names)
+    """
+    own = summary[summary["by"] == "thickness_A"]
+    own = own.assign(thickness=own["value"].astype(float)).sort_values("thickness")
+    panels = (("per_frame", "class_absent", "per eligible frame", 1), ("share", "class_absent",
+              "without an A8 candidate within 2 px (%)", 100), ("share", "any_angle",
+              "also at another angle (%)", 100), ("share", "every_model", "also in both other systems (%)", 100))
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, 4, figsize=(15.5, 3.9))
+        for ax, (column, feature, title, scale) in zip(axes, panels, strict=True):
+            for system in SYSTEMS:
+                for population, line, width in (("bright_fp", LINE[system], 1.8), ("bright_found", ":", 1.1)):
+                    if population == "bright_found" and feature == "class_absent":
+                        continue
+                    t = own[(own["system"] == system) & (own["feature"] == feature) & (own["population"] == population)]
+                    ax.plot(t["thickness"], scale * t[column], color=COLOR[system], linestyle=line, linewidth=width,
+                            marker=MARK[system] if population == "bright_fp" else None, markersize=4,
+                            label=names[system] if population == "bright_fp" else None)
+            shown = own[(own["feature"] == feature) & (own["population"] == "bright_fp")][column]
+            ax.set_ylim(0, 103 if scale == 100 else top_of(shown))
+            ax.set_title(title, fontsize=9.5)
+            ax.set_xlabel("thickness (Å)")
+        axes[0].set_ylabel("bright false positives")
+        legend_below(fig, axes[0], "dotted: bright found sites of the same frames")
+        save(fig, path)
+
+
+def unmatched_examples(path: Path, items: Sequence[Mapping[str, Any]], names: Mapping[str, str], size: int = 44
+                       ) -> None:
+    """The surroundings of some bright false positives, linear and logarithmic, with all systems and A8 candidates.
+
+    Every item holds ``title``, ``plane``, ``row``, ``col``, ``lists`` (positions by system), ``sites``, ``unresolved``
+    and ``weak`` (candidates below 3).
+
+    .. code-block:: python
+
+        unmatched_examples(path, items, names)
+    """
+    if not items:
+        return
+    marks = {"sites": ("#ec4647", "x", 8, "accepted A8 site"), "unresolved": ("#ec4647", "D", 7, "unresolved"),
+             "weak": ("#ee7fac", ".", 5, "candidate below 3")}
+    with plt.rc_context(PICTURE):
+        fig, axes = plt.subplots(2, len(items), figsize=(3.5 * len(items), 7.6), squeeze=False)
+        for column, item in zip(axes.T, items, strict=True):
+            top, left = (int(np.clip(round(item[k]) - size // 2, 0, 256 - size)) for k in ("row", "col"))
+            window = item["plane"][top:top + size, left:left + size]
+            for ax, (image, low, high, _) in zip(column, _pictures(window), strict=True):
+                ax.imshow(image, cmap="gray", vmin=low, vmax=max(high, low + 1e-12), interpolation="nearest",
+                          extent=(left - 0.5, left + size - 0.5, top + size - 0.5, top - 0.5))
+                for key, (color, mark, width, _) in marks.items():
+                    ax.plot(item[key]["col"], item[key]["row"], linestyle="none", **shape(color, mark),
+                            markersize=width)
+                for i, system in enumerate(SYSTEMS):
+                    own = item["lists"][system]
+                    ax.plot(own["col"], own["row"], linestyle="none", **shape(COLOR[system], MARK[system]),
+                            markersize=4.5 + 1.5 * i)
+                ax.plot(item["col"], item["row"], marker="o", markersize=22, markerfacecolor="none",
+                        markeredgecolor="#f2a600", markeredgewidth=1.6)
+                ax.set(xlim=(left - 0.5, left + size - 0.5), ylim=(top + size - 0.5, top - 0.5), xticks=[], yticks=[])
+            column[0].set_title(item["title"], fontsize=8)
+        for ax, scale in zip(axes[:, 0], ("linear", "logarithmic"), strict=True):
+            ax.set_ylabel(scale)
+        handles = [Line2D([], [], linestyle="none", **shape(COLOR[k], MARK[k]), label=names[k]) for k in SYSTEMS]
+        handles += [Line2D([], [], linestyle="none", **shape(c, m), label=t) for c, m, _, t in marks.values()]
+        handles += [Line2D([], [], linestyle="none", marker="o", markersize=11, markerfacecolor="none",
+                           markeredgecolor="#f2a600", label="the bright false positive")]
+        fig.legend(handles=handles, loc="outside lower center", ncol=4)
         save(fig, path)
 
 
@@ -239,4 +319,4 @@ def sampling(path: Path, plane: np.ndarray, title: str, pixel: Sequence[int], po
 
 
 __all__ = ["COLOR", "INK", "MUTED", "busiest", "by_angle", "differences", "displacements", "flow_effects", "heatmaps",
-           "learning_curves", "outcomes", "recall_curves", "sampling"]
+           "learning_curves", "outcomes", "recall_curves", "sampling", "unmatched_examples", "unmatched_trend"]

@@ -10,7 +10,7 @@
 #
 #   --preflight all checks and `srun` or `sbatch --test-only`; creates no job and writes nothing
 #   --dry-run   print the Slurm commands; nothing is submitted, recorded or written
-#   --gpu-hours cumulative GPU limit of this study; at most 8, which is also the default
+#   --gpu-hours cumulative GPU limit of this study; at most 7, which is also the default
 #
 # The jobs run one after another in this terminal (interactive QOS, short queues): start it inside tmux. With
 # GPU_QOS=shared CPU_QOS=shared in front, the launcher submits an unattended chain instead, which waits in the queue.

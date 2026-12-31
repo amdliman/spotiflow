@@ -40,6 +40,7 @@ def smoke_config(path: Path = DEFAULT) -> dict[str, Any]:
     cfg["backbone"]["hrvmamba_s"]["ssm_ratio"] = 1
     cfg["training"] |= {"passes": [2, 1], "target_passes": 2, "gradient_every": 2, "batches": [2, 1],
                         "prediction_batches": [5, 1]}                    # 72 frames leave an incomplete last batch
+    cfg["panels"]["normalization"]["frames"] = 5                      # 30 frames: six batches of five
     cfg["evaluation"]["bootstrap"]["draws"] = 40
     cfg["panels"]["progress"]["frames"], cfg["panels"]["crowded"] = 1, 4
     cfg["panels"]["film"]["triplets"] = 2

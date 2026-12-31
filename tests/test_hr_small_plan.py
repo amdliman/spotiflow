@@ -38,6 +38,7 @@ def s(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> HRStudy:
 def cost(*update: float) -> dict[str, Any]:
     """Prices with the given seconds per update of the three systems and round numbers for the rest."""
     return {"update": dict(zip(SYSTEMS, update, strict=True)), "pass_end": dict.fromkeys(SYSTEMS, 15.0),
+            "normalization": dict.fromkeys(SYSTEMS, 40.0),
             "frame": dict.fromkeys(SYSTEMS, 0.02), "latency": dict.fromkeys(SYSTEMS, 20.0)}
 
 
@@ -59,12 +60,13 @@ def passed(s: HRStudy) -> dict[str, Any]:
 def test_the_work_of_a_schedule(s: HRStudy) -> None:
     c = cost(0.1, 0.4, 0.5)
     rows = P.units(s, 18, c)
-    assert [u["unit"] for u in rows] == [*(f"{x}-{k}-s0" for k in SYSTEMS for x in ("fit", "proposals", "film")),
+    assert [u["unit"] for u in rows] == [*(f"{x}-{k}-s0" for k in SYSTEMS for x in (
+        "fit", "normalization", "proposals", "film")),
                                          "latency"]
     assert [u["updates"] for u in rows if "updates" in u] == [18036] * 3
     assert P.counts(s) == {"updates_per_pass": 1002, "frames": 5550, "film": 96}
     assert sum(u["updates"] for u in P.units(s, 22, c) if "updates" in u) == 66132
-    by_hand = 18036 * 1.0 + 3 * 19 * 15 + 3 * (5550 * 0.02 + 5) + 3 * (4 * 96 * 0.02 + 5) + 65
+    by_hand = 18036 * 1.0 + 3 * 19 * 15 + 3 * (40 + 5) + 3 * (5550 * 0.02 + 5) + 3 * (4 * 96 * 0.02 + 5) + 65
     assert sum(u["seconds"] for u in rows) == pytest.approx(by_hand)
 
 
@@ -88,25 +90,45 @@ def test_the_last_second_decides(s: HRStudy, passes: int) -> None:
 
 
 def test_the_check_of_the_brief(s: HRStudy) -> None:
-    """Eighteen passes need the three update times to stay below about 1.33 s in 8 GPU-hours."""
-    assert 28800 / 1.2 / 18036 == pytest.approx(1.33, abs=0.005)
-    credit = P.usable_credit(s, 28800, 180)
-    assert credit == 28800 - 300 - 180
-    assert P.choose(s, timing((FP32, cost(0.11, 0.6, 0.62))), credit)["passes"] < 18
+    """Eighteen passes need the three update times to stay below about 1.16 s in 7 GPU-hours."""
+    assert 25200 / 1.2 / 18036 == pytest.approx(1.164, abs=0.001)
+    credit = P.usable_credit(s, 25200, 180)
+    assert credit == 25200 - 300 - 180
+    assert P.choose(s, timing((FP32, cost(0.11, 0.5, 0.56))), credit)["passes"] < 18
+
+
+def test_the_measurement_of_every_system_is_reported(s: HRStudy) -> None:
+    """Seconds per update, batch, memory, precision and the hours of 10, 18 and 22 passes, spent time included."""
+    slow = cost(0.1, 0.4, 0.5)
+    t = timing((FP32, slow), (BF16, None)) | {"training_attempts": [
+        {"system": k, "precision": "fp32", "batch": 4, "save_memory": False, "fits": True, "peak_reserved_bytes": 3e10}
+        for k in SYSTEMS]}
+    rows = P.measurements(s, t, spent=600.0)
+    assert [(r["system"], r["seconds_per_update"], r["batch"], r["precision"], r["training_peak_gb"]) for r in rows] \
+        == [(k, v, 4, "fp32", 30.0) for k, v in slow["update"].items()]
+    own = 18 * 1002 * 0.4 + 19 * 15 + 45 + (5550 * 0.02 + 5) + (4 * 96 * 0.02 + 5)
+    assert rows[1]["system_h"]["18"] == pytest.approx(own / 3600)
+    work = sum(u["seconds"] for u in P.units(s, 18, slow)) + 30
+    need, sessions = P.with_sessions(s, 1.2 * work, 14400 - 600)
+    assert rows[0]["study_h"]["18"] == pytest.approx((need + 600) / 3600) and sessions == 2
+    assert list(rows[0]["study_h"]) == ["10", "18", "22"] and rows[0]["study_h"] == rows[2]["study_h"]
+    short = P.choose(s, timing((FP32, cost(1.0, 2.0, 3.0))), 24000.0)
+    assert P.shortfall(short)["fp32"] == pytest.approx((short["options"][0]["schedules"][-1]["needed"] - 24000) / 3600)
+    assert P.shortfall(P.choose(s, t, 24000.0)) is None
 
 
 def test_32_bit_floats_are_kept_if_they_reach_the_target_or_tie(s: HRStudy) -> None:
-    # One second for three updates: (26000 - 180) / 1.2 = 21517 s, less 526 s for the rest, are 20 passes of 1047 s.
-    # The slow one needs 1.85 s: 21517 s less 526 s are 11 passes of 1854 s.
+    # One second for three updates: (26000 - 180) / 1.2 = 21517 s, less 661 s for the rest, are 19 passes of 1047 s.
+    # The slow one needs 1.85 s: 21517 s less 661 s are 10 passes of 1899 s.
     slow, fast = cost(0.15, 0.8, 0.9), cost(0.1, 0.4, 0.5)
 
     def chosen(a: dict | None, b: dict | None, credit: float = 26000) -> tuple[Any, Any]:
         r = P.choose(s, timing((FP32, a), (BF16, b), evidence=passed(s)), credit)
         return r["passes"], (r.get("policy") or {}).get("precision")
 
-    assert chosen(fast, cost(0.01, 0.01, 0.01)) == (20, "fp32")                       # the target range is enough
-    assert chosen(slow, fast) == (20, "bf16") and chosen(slow, slow) == (11, "fp32")  # a gain, and a tie
-    assert chosen(slow, None) == (11, "fp32") and chosen(None, fast) == (20, "bf16")
+    assert chosen(fast, cost(0.01, 0.01, 0.01)) == (19, "fp32")                       # the target range is enough
+    assert chosen(slow, fast) == (19, "bf16") and chosen(slow, slow) == (10, "fp32")  # a gain, and a tie
+    assert chosen(slow, None) == (10, "fp32") and chosen(None, fast) == (19, "bf16")
     assert chosen(None, None) == (None, None)
     assert "out of memory" in P.choose(s, timing((FP32, None), (BF16, None)), 26000)["reason"]
     # Without a comparison BF16 is not even taken if nothing else can be trained.
@@ -236,7 +258,13 @@ def test_the_configuration_is_that_of_the_brief(s: HRStudy) -> None:
     (("backbone", "modules"), [1, 1, 1], "published Small"),
     (("evaluation", "radii_px"), [2.0, 1.0], "2, 1 and 0.5 px"),
     (("evaluation", "bootstrap"), {"draws": 500, "seed": 0}, "2,000 resamples"),
-    (("resources", "gpu_hours_ceiling"), 8.5, "8 GPU-hours|at most 8"),
+    (("resources", "gpu_hours_ceiling"), 8.0, "at most 7 GPU-hours"),
+    (("resources", "gpu_hours_ceiling"), 7.0001, "at most 7 GPU-hours"),
+    (("resources", "gpu_hours_ceiling"), math.nan, "at most 7 GPU-hours"),
+    (("training", "warmup"), {"updates": 0, "start": 1e-5}, "warm-up is linear"),
+    (("training", "inspected"), {"updates": [0], "near": 0.05}, "are inspected"),
+    (("rules", "guard"), 0.02, "decision rule is fixed"), (("rules", "bright_fp"), 0.5, "decision rule is fixed"),
+    (("panels", "normalization"), {"text": "x", "frames": 8, "covered": 0.99}, "80 frames per view and angle"),
     (("resources", "cpu_walltime"), "01:30:00", "60 minutes")])
 def test_a_configuration_against_the_brief_is_refused(s: HRStudy, path: tuple[str, str], value: Any, match: str
                                                              ) -> None:

@@ -30,9 +30,12 @@ from bragg_spotiflow.config import read_json, sha256_file, write_json
 from bragg_spotiflow.hr_small import budget as B
 from bragg_spotiflow.hr_small import evaluate as E
 from bragg_spotiflow.hr_small import launch as L
+from bragg_spotiflow.hr_small import normalization as N
 from bragg_spotiflow.hr_small import plan as P
 from bragg_spotiflow.hr_small import predict as I
 from bragg_spotiflow.hr_small import recount as RC
+from bragg_spotiflow.hr_small import report as RP
+from bragg_spotiflow.hr_small import unmatched as M
 from bragg_spotiflow.hr_small.gpu import INFEASIBLE, PAUSED, Job, run_gpu
 from bragg_spotiflow.hr_small.prepare import run_prepare
 from bragg_spotiflow.hr_small.settings import CONTRASTS, RAW, SYSTEMS, HRStudy, load_study, receipt
@@ -57,7 +60,7 @@ def job(s: HRStudy) -> int:
     """One GPU job on the CPU, with a permission of the launcher for a long time."""
     Stop.flag = False                                                    # a new process starts without the signal
     now = time.time()
-    return run_gpu(s, "cpu", {"start": now, "deadline": now + 1e5, "cap": 1e5, "charged_before": 0.0,
+    return run_gpu(s, "cpu", {"start": now, "deadline": now + 1e5, "cap": 25200, "charged_before": 0.0,
                               "job": "synthetic", "token": None})
 
 
@@ -182,7 +185,7 @@ def test_a_finished_run_spends_no_gpu_time_and_changes_nothing(done: Finished, m
                                                                ) -> None:
     s = done.study
     monkeypatch.setattr(Job, "unit", lambda self, u: pytest.fail(f"{u['unit']} ran again"))
-    before = {k: hashes(getattr(s.layout, k)) for k in ("fits", "proposals", "stages", "scored")}
+    before = {k: hashes(getattr(s.layout, k)) for k in ("fits", "proposals", "stages", "scored", "manifest")}
     report = (s.package / "report.md").read_bytes()
     assert job(s) == 0
     E.run_post(s, WORKERS)
@@ -212,16 +215,26 @@ def test_every_frame_has_exactly_one_result_of_every_system(done: Finished) -> N
 def test_the_report_holds_every_part_of_the_brief(done: Finished) -> None:
     s = done.study
     text, tables = (s.package / "report.md").read_text(), {p.name for p in (s.package / "tables").iterdir()}
-    for part in ("Keep the Spotiflow U-Net", "One training run per system", "Weak @50", "Visible @50", "IR-AP",
-                 "joint 95%", "What the flow changes", "Views and angles", "Rescued and missed sites", "Cost",
-                 "limited training evidence", "Use of the angle input", "Batch normalization saw", "Provenance",
-                 "reports/sf-bragg-hr-small-preflight.md", "updates of 8 frames"):
+    d = read_json(s.package / "decisions.json")
+    for part in (RP.decision_text(d, E.names_of(s)), "One training run per system", "Weak @50", "Visible @50", "IR-AP",
+                 "joint 95%", "State of the guards", "Former point test of bright FP", "within 0.5 px",
+                 "Where the differences come from", "**sum = difference**", "ignored charged", "Signed errors",
+                 "What the flow changes", "Views and angles", "Rescued and missed sites", "Cost",
+                 "Bright detections without a site", "None of it proves dynamical diffraction", "18 passes, h",
+                 "does not show convergence", "with the running statistics of the training", "historical context",
+                 "Statistics of batch normalization", "limited training evidence", "Use of the angle input",
+                 "Batch normalization saw", "Provenance", "reports/sf-bragg-hr-small-preflight.md",
+                 "updates of 8 frames"):
         assert part in text, part
+    if P.chosen(s)["policy"]["batch"] <= 2:
+        assert "**All three systems were trained with only" in text
     assert {"scorecard.csv", "flow_scorecard.csv", "flow_gains.csv", "missed.csv", "radius_counts.csv", "cost.csv",
-            "paired_errors.csv", "film.csv", "latency.csv", "learning.csv", "parameters.csv", "schedules.csv"} <= tables
+            "paired_errors.csv", "film.csv", "latency.csv", "learning.csv", "parameters.csv", "schedules.csv",
+            "contributions.csv", "cells.csv", "residuals.csv", "diagnostics.csv", "normalization.csv", "measured.csv",
+            "target_coverage.csv", "unmatched.csv", "unmatched_summary.csv", "unmatched_examples.csv"} <= tables
     figures = {p.name for p in (s.package / "figures").glob("*.png")}
     assert {"recall_curves.png", "differences.png", "flow.png", "by_angle.png", "learning_curves.png",
-            "sampling.png"} <= figures
+            "sampling.png", "unmatched_trend.png", "unmatched_examples.png"} <= figures
     assert all(f"figures/{x}" in text for x in figures)
     for line in (s.package / "checksums.sha256").read_text().splitlines():
         digest, name = line.split(maxsplit=1)
@@ -229,7 +242,7 @@ def test_the_report_holds_every_part_of_the_brief(done: Finished) -> None:
     m = read_json(s.package / "run_manifest.json")
     assert m["recount"]["problems"] == [] and set(m["fits"]) == set(SYSTEMS) and m["test_access"].startswith("none")
     assert len(m["revision"]) == 40 and isinstance(m["uncommitted"], list)
-    d = read_json(s.package / "decisions.json")
+    assert set(m["normalization"]) == set(SYSTEMS) and m["unmatched"]
     assert set(d["comparisons"]) == {f"{a} - {b}" for a, b in CONTRASTS} and d["selection"]["viable"]
     assert read_json(s.layout.root / "frozen.json")["fits"].keys() == set(SYSTEMS)
 
@@ -251,6 +264,39 @@ def test_a_wrong_measured_value_or_coordinate_stops_the_recount(copy: HRStudy, s
     assert receipt(copy, "recount") is None and receipt(copy, "report") is None
 
 
+def test_the_inspection_of_bright_detections_changes_nothing_else(done: Finished, copy: HRStudy) -> None:
+    """Labels, references, lists, matches and decisions stay byte for byte; a repeat writes the same tables."""
+    own = {str(p.relative_to(copy.layout.root)) for k, p in M.paths(copy).items()}
+    before = {k: v for k, v in hashes(copy.layout.root).items() if k not in own}
+    first = {k: sha256_file(p) for k, p in M.paths(copy).items()}
+    for p in M.paths(copy).values():
+        p.unlink()
+    forget(copy, "unmatched")
+    M.inspect(copy, 2)                                                    # another number of processes
+    after = {k: v for k, v in hashes(copy.layout.root).items() if k not in own}
+    signed = "stages/unmatched.json"                                      # holds the time
+    assert after.keys() == before.keys() and [k for k in after if after[k] != before[k]] == [signed]
+    assert {k: sha256_file(p) for k, p in M.paths(copy).items()} == first
+    records = pd.read_parquet(M.paths(copy)["records"])
+    counts = pd.read_parquet(copy.layout.root / "analysis" / "candidates.parquet")
+    assert len(counts) and set(records["population"]) <= {"bright_fp", "bright_ignored", "bright_found"}
+
+
+def test_changed_statistics_stop_the_run_and_a_lost_file_is_made_again(copy: HRStudy) -> None:
+    path, _ = N.paths(copy, "hrformer_s")
+    raw, last = path.read_bytes(), hashes(copy.layout.proposals)
+    data = bytearray(raw)
+    data[len(data) // 2] ^= 1
+    path.write_bytes(bytes(data))
+    forget(copy, "latency")
+    with pytest.raises(RuntimeError, match="no other statistics take its place"):
+        job(copy)
+    path.unlink()
+    assert job(copy) == 0                                                 # estimated again from the same final weights
+    assert path.read_bytes() == raw and hashes(copy.layout.proposals) == last
+    assert L.finished(copy)["gpu"]
+
+
 def test_damaged_weights_are_never_used(copy: HRStudy) -> None:
     path = next(copy.layout.fit_dir("hrformer_s", 0).glob("pass-*.pt"))
     data = bytearray(path.read_bytes())
@@ -268,8 +314,8 @@ def test_damaged_weights_are_never_used(copy: HRStudy) -> None:
 def simulated(done: Finished, copy: HRStudy, tmp_path: Path) -> Callable[[dict[str, Any]], tuple[HRSimulation, dict]]:
     """A scheduler for a copy in which HRFormer-Small and everything after it is undone; one-hour sessions."""
     shutil.rmtree(copy.layout.fit_dir("hrformer_s", 0))
-    forget(copy, *(f"{k}-hrformer_s-s0" for k in ("fit", "proposals", "film", "scored")), "latency", "choices", "draws",
-           "decisions", "recount", "frozen", "report")
+    forget(copy, *(f"{k}-hrformer_s-s0" for k in ("fit", "normalization", "proposals", "film", "scored")), "latency",
+           "choices", "draws", "decisions", "recount", "frozen", "unmatched", "report")
 
     def make(events: dict[str, Any]) -> tuple[HRSimulation, dict[str, str]]:
         config = yaml.safe_load((done.home / "hr_small_smoke.yaml").read_text()) | {"package": str(copy.package)}
@@ -309,7 +355,7 @@ def test_the_real_scripts_continue_over_sessions_and_a_crash(done: Finished, cop
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PATH", f"{slurm.root / 'bin'}:{os.environ['PATH']}")
         patch.setenv("SIMULATED_SLURM", str(slurm.root))
-        balance = [B.balance(copy.layout.budget, 28800, B.Scheduler()) for _ in range(2)][-1]
+        balance = [B.balance(copy.layout.budget, 25200, B.Scheduler()) for _ in range(2)][-1]
     gpu = [j for j in jobs if j["gpus"]]
     assert balance["open"] == [] and len({a["token"] for a in balance["attempts"]}) == len(gpu)
     assert balance["charged"] == pytest.approx(sum(j["elapsed"] for j in gpu), abs=8)

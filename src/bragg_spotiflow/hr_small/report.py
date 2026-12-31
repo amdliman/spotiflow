@@ -17,9 +17,14 @@ import numpy as np
 import pandas as pd
 
 from bragg_spotiflow.config import read_json, sha256_file, write_json
+from bragg_spotiflow.hr_small import candidates as C
 from bragg_spotiflow.hr_small import figures as G
+from bragg_spotiflow.hr_small import normalization as N
 from bragg_spotiflow.hr_small import plan as P
-from bragg_spotiflow.hr_small.evaluate import lists_of, names_of
+from bragg_spotiflow.hr_small import rules as U
+from bragg_spotiflow.hr_small import training as T
+from bragg_spotiflow.hr_small import unmatched as M
+from bragg_spotiflow.hr_small.evaluate import CELLS, VISIBILITY, lists_of, names_of
 from bragg_spotiflow.hr_small.misses import REASONS
 from bragg_spotiflow.hr_small.predict import sampled_layer
 from bragg_spotiflow.hr_small.settings import (
@@ -36,15 +41,16 @@ from bragg_spotiflow.hr_small.settings import (
     receipt,
     write_receipt,
 )
-from bragg_spotiflow.rotated.report import agreement, grid, number, pct, points_of, sentence, signed
+from bragg_spotiflow.rotated.report import agreement, grid, number, pct, points_of, signed
 from bragg_spotiflow.rotated.scorecard import paths
 from bragg_spotiflow.round7.budget import events
 from bragg_spotiflow.round7.settings import fit_name
 
 MOVED = 0.01                             # change of the panel recall that is worth a flag
 EVALUATED = ("scorecard", "flow_scorecard", "flow_gains", "effects", "flow", "points", "counts", "radius_counts",
-             "paired_errors", "missed", "center_errors", "rescues", "pair_rescues", "film")
-CELLS = tuple(f"{k}_{a}" for k in KINDS for a in (1, 2, 4))
+             "paired_errors", "missed", "center_errors", "rescues", "pair_rescues", "film", "contributions", "cells",
+             "residuals")
+SEEN_AS = {"visible": "visible", "below_cutoff": "below the visibility threshold", "undefined": "visibility undefined"}
 PREFLIGHT = "reports/sf-bragg-hr-small-preflight.md"
 
 
@@ -124,10 +130,36 @@ def export_tables(s: HRStudy, folder: Path) -> dict[str, pd.DataFrame]:
     out["film_changes"] = pd.concat([pd.read_parquet(
         s.layout.proposals / f"{fit_name(k, s.seed)}_film_changes.parquet").assign(system=k) for k in SYSTEMS],
         ignore_index=True)
+    out |= training_tables(s) | {name: pd.read_parquet(M.paths(s)[k]) for name, k in (
+        ("unmatched", "records"), ("unmatched_summary", "summary"), ("unmatched_examples", "examples"))}
     for k, t in out.items():
         t.to_parquet(folder / f"{k}.parquet", index=False) if len(t) > 5000 else t.to_csv(folder / f"{k}.csv",
                                                                                          index=False)
     return out
+
+
+def training_tables(s: HRStudy) -> dict[str, pd.DataFrame]:
+    """What the fits logged: the diagnostics of the inspected updates, the comparison of the normalization statistics,
+    the target coverage and the costs that the GPU measured before the first fit.
+
+    .. code-block:: python
+
+        training_tables(s)["normalization"][["system", "statistics", "val_all50"]]
+    """
+    traces, compared = [], []
+    for k in SYSTEMS:
+        t = pd.read_parquet(s.layout.fit_dir(k, s.seed) / "trace.parquet")
+        traces.append(t[t["weights_backbone"].notna()].assign(system=k))
+        r = read_json(N.paths(s, k)[1])
+        compared += [{"system": k, "panel_batch": r["batch"], **x} for x in r["panel"]]
+        compared.append({"system": k, "panel_batch": r["batch"], "statistics": "change", **r["change"]})
+    measured = []
+    for r in P.measurements(s, read_json(s.layout.root / "timing.json")):
+        flat = {f"{x}_{n}_passes": v for x in ("system_h", "study_h") for n, v in r[x].items()}
+        measured.append({k: v for k, v in r.items() if k not in ("system_h", "study_h")} | flat)
+    return {"diagnostics": pd.concat(traces, ignore_index=True), "normalization": pd.DataFrame(compared),
+            "target_coverage": pd.read_parquet(s.layout.manifest / "target_coverage.parquet"),
+            "measured": pd.DataFrame(measured)}
 
 
 def gpu_record(s: HRStudy) -> dict[str, Any]:
@@ -168,12 +200,15 @@ def warnings_of(s: HRStudy, tables: Mapping[str, pd.DataFrame], d: Mapping[str, 
     if plan["limited_evidence"]:
         out.append(f"{plan['passes']} passes were affordable, fewer than the target of {plan['target_passes']}: "
                    "limited training evidence, valid for this training horizon only")
-    batch = int(s.v2["train"]["effective_batch"])
-    if plan["policy"]["batch"] < batch:
-        out.append(f"Batch normalization saw {plan['policy']['batch']} images at a time in all three systems, although "
-                   f"one update used {batch}; results may differ with larger physical batches")
+    batch, physical = int(s.v2["train"]["effective_batch"]), int(plan["policy"]["batch"])
+    if physical < batch:
+        out.append(("**" if physical <= 2 else "") + f"Batch normalization saw {physical} image"
+                   + ("s" if physical > 1 else "") + " at a time during the training of all three systems, although "
+                   f"one update used {batch}" + ("**" if physical <= 2 else "") + ". New statistics after the training "
+                   "correct the running averages, not the noise that small batches put into the gradients")
+    out.append("the learning rate falls along a cosine, so a flat end of a learning curve does not show convergence")
     for r in tables["learning_summary"].to_dict("records"):
-        if r["state"] != "steady":
+        if r["state"] not in ("steady", "undefined"):
             out.append(f"{names[r['system']]} was {r['state']} at the end: its panel recall changed by "
                        f"{points_of(r['change_before_last'])} and {points_of(r['change_last'])} points in the last two "
                        "passes, so conclusions hold for this training horizon only")
@@ -251,6 +286,40 @@ def draw_examples(s: HRStudy, folder: Path, names: Mapping[str, str]) -> list[st
     return written
 
 
+def draw_unmatched(s: HRStudy, folder: Path, summary: pd.DataFrame, names: Mapping[str, str]) -> list[str]:
+    """The trend of the bright false positives with thickness, and the chosen examples with everything around them.
+
+    .. code-block:: python
+
+        draw_unmatched(s, package / "figures", tables["unmatched_summary"], names)
+    """
+    written = []
+    if (summary["population"] == "bright_fp").any():
+        G.unmatched_trend(folder / "unmatched_trend.png", summary, names)
+        written.append("unmatched_trend.png")
+    chosen = pd.read_parquet(M.paths(s)["examples"])
+    if chosen.empty:
+        return written
+    raw, items = np.load(s.layout.fcunet / "meas.npy", mmap_mode="r"), []
+    frames, sites, unresolved = (pd.read_parquet(s.layout.references / f"primary_{k}.parquet") for k in (
+        "frames", "sites", "unresolved"))
+    cutoffs = finished(s, "choices")["record"]["cutoffs"]
+    lists = {k: M.retained(s, k, cutoffs[fit_name(k, s.seed)], frames["kind"].to_numpy()) for k in SYSTEMS}
+    weak = pd.read_parquet(C.path(s), filters=[("child_uuid", "in", frames["child_uuid"].iloc[chosen[
+        "frame"]].tolist()), ("z", "<", float(s.rule["unresolved_z"]))])
+    for r in chosen.to_dict("records"):
+        i, f = int(r["frame"]), frames.iloc[int(r["frame"])]
+        here = weak[(weak["child_uuid"] == f["child_uuid"]) & (weak["depth_index"] == f["depth_index"])
+                    & weak[f"eligible_{int(f['alpha_mrad'])}mrad"]]
+        items.append({"title": f"{r['case'].replace(', ', ',' + chr(10), 1)}\n{names[r['system']]}, {f['kind']}, "
+                               f"{int(f['alpha_mrad'])} mrad, {int(f['thickness_A'])} Å",
+                      "plane": np.asarray(raw[i], np.float64), "row": r["row"], "col": r["col"],
+                      "lists": {k: v[v["frame"] == i] for k, v in lists.items()}, "sites": sites[sites["frame"] == i],
+                      "unresolved": unresolved[unresolved["frame"] == i], "weak": here})
+    G.unmatched_examples(folder / "unmatched_examples.png", items, names)
+    return [*written, "unmatched_examples.png"]
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Text
 # ---------------------------------------------------------------------------------------------------------------------
@@ -265,15 +334,28 @@ def decision_text(d: Mapping[str, Any], names: Mapping[str, str]) -> str:
     """
     c = d["selection"]
     if not c["replace_unet"]:
-        text = f"**Keep the {names[BASE]}.** No challenger meets all four conditions of a useful gain over it."
+        text = (f"**Keep the {names[BASE]}.** No challenger has a gain of two points over it with a lower bound above "
+                "zero and all four guards kept.")
+        for k in c["promising"]:
+            text += (f" {names[k]} is promising but inconclusive: it has the gain and keeps the recall guards, but its "
+                     "effect on bright false positives is uncertain.")
     elif c["recommendation"]:
-        text = f"**Prefer {names[c['recommendation']]}.** " + c["reason"].replace(
-            c["recommendation"], names[c["recommendation"]]).capitalize() + "."
+        text = f"**Prefer {names[c['recommendation']]}.** " + (
+            f"Only this challenger has the gain and all four guards against the {names[BASE]}."
+            if len(c["qualified"]) == 1 else "Both challengers have the gain and all four guards against the "
+            f"{names[BASE]}, and this one has a useful gain over the other.")
     else:
         text = (f"**{' and '.join(names[k] for k in c['viable'])} are both viable.** Both have a useful gain over the "
                 f"{names[BASE]}, and neither has one over the other.")
         text += f" For deployment {names[c['deployment']]} is preferred: it is faster at batch 1 with decoding." if \
             c["deployment"] else " Their times per frame do not decide between them."
+    new, reference = CONTRASTS[-1]
+    direct = d["comparisons"][f"{new} - {reference}"]
+    text += (f" Direct comparison of the challengers, {names[new]} against {names[reference]}: {direct['verdict']}, "
+             f"{signed(direct['primary'])} points.")
+    if c["better"] and len(c["qualified"]) < 2:
+        text += f" {names[c['better']]} has a useful gain over the other challenger" + (
+            ", which does not replace the missing one over the U-Net." if c["better"] not in c["qualified"] else ".")
     leader = c["numerical_leader"]
     if leader:
         text += f" The highest measured recall belongs to {names[leader]}" + (
@@ -295,7 +377,8 @@ def scorecard_text(tables: Mapping[str, pd.DataFrame]) -> list[str]:
                   "Recall (cutoff)", "F1 (cutoff)", "Strength recall @50", "Count AP", "IR-AP"], rows), "",
             ("*@50*: at 50 counted false positives per frame. *Cutoff*: the real list with the best recall at no more "
              "than 50. AP and IR-AP cover the whole list. Recall, precision and F1 in percent; positions after the "
-             "flow, matched within 2 px, mean of zone and free views."), ""]
+             "flow, matched within 2 px, mean of zone and free views. All final results use the final weights with "
+             "batch statistics estimated again on training frames."), ""]
 
 
 def cost_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
@@ -323,21 +406,28 @@ def cost_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> l
 
 def contrast_text(s: HRStudy, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]
                   ) -> list[str]:
-    """The three direct comparisons with their guardrails, the joint intervals and the errors at equal recall.
+    """The three direct comparisons with their guards, the joint intervals, the stricter radii and the errors at equal
+    recall.
 
     .. code-block:: python
 
         contrast_text(s, decisions, tables, names)
     """
-    rows, extra = [], []
+    rows, extra, checks = [], [], []
+    e = tables["effects"][tables["effects"]["scope"] == "ZF"].set_index(["new", "reference", "quantity"])
+    tight = []
     for new, reference in CONTRASTS:
         k = f"{new} - {reference}"
         v, j = d["comparisons"][k], d["joint_intervals"][k]
         g = v["guards"]
+        title, former = f"{names[new]} − {names[reference]}", g["bright_fp"]["point_test"]
         bright = "{delta:+.2f} [{low:+.2f}, {high:+.2f}]".format(**g["bright_fp"])
-        rows.append([f"{names[new]} − {names[reference]}", signed(v["primary"]), signed(j), signed(g["visible"]),
-                     signed(g["bright_ref"]), bright, v["verdict"]])
-        extra.append("- " + sentence(v, names[new], names[reference]) + agreement(tables["effects"], new, reference)
+        rows.append([title, signed(v["primary"]), signed(j), *(signed(g[x]) for x in U.RECALLS), bright, v["verdict"]])
+        checks.append([title, *(g[x]["state"] for x in U.GUARDS), "n/a" if former is None else
+                       "no increase" if former else "increase"])
+        tight.append([title, *(signed(e.loc[(new, reference, q)]) for q in (
+            "all@50", "all@50_1px", "all@50_0.5px", "pair_primary@50", "pair_primary@50_1px"))])
+        extra.append("- " + reading(v, names[new], names[reference]) + agreement(tables["effects"], new, reference)
                      + (" The direction holds with the joint interval." if j["direction_holds"] else
                         " With the joint interval zero is not excluded." if j["pointwise_excludes_zero"] else ""))
     r, card = s.cfg["rules"], tables["scorecard"].set_index("system")
@@ -345,14 +435,105 @@ def contrast_text(s: HRStudy, d: Mapping[str, Any], tables: Mapping[str, pd.Data
              for k in SYSTEMS]
     return ["## Direct comparisons", "",
             grid(["Comparison", "Recall @50, points [95%]", "joint 95%", "Visible recall", "Bright true sites",
-                  "Bright FP/frame", "Reading"], rows), "", *extra, "",
+                  "Weak recall", "Bright FP/frame", "Reading"], rows), "", *extra, "",
             (f"Intervals resample whole material families, {s.cfg['evaluation']['bootstrap']['draws']:,} draws. A "
-             f"useful gain needs at least {100 * r['gain']:g} points with a lower bound above zero, lower bounds of "
-             f"visible and bright true-site recall of at least −{100 * r['guard']:g} point, and no more bright false "
-             "positives. The joint intervals cover the three comparisons together; they are a sensitivity check and "
-             "decide nothing."), "",
+             f"useful gain needs at least {100 * r['gain']:g} points with a lower bound above zero and four guards: "
+             f"lower bounds of visible, bright true-site and weak-site recall of at least −{100 * r['guard']:g} point, "
+             "and an upper bound of the change in bright false positives of at most zero. The joint intervals cover "
+             "the three comparisons together; they are a sensitivity check and decide nothing."), "",
+            "State of the guards:", "",
+            grid(["Comparison", "Visible", "Bright true sites", "Weak", "Bright FP", "Former point test of bright FP"],
+                 checks), "",
+            ("*Not shown*: a loss of more than one point cannot be excluded, but none is shown. *Loss shown*: the "
+             "whole interval lies below zero as well. *Uncertain*: the interval of the bright false positives holds "
+             "both a decrease and an increase. The former test asked only for the sign of the estimate; it is shown "
+             "for comparison and decides nothing."), "",
+            "The same comparisons with tighter matching, each at 50 false positives per frame of its own radius:", "",
+            grid(["Comparison", "within 2 px", "within 1 px", "within 0.5 px", "Close pairs, 2 px",
+                  "Close pairs, 1 px"], tight), "",
             f"At equal recall, that of the new {names[BASE]} at 50 false positives per frame in each view:", "",
             grid(["System", "FP/frame", "Bright FP/frame"], equal), ""]
+
+
+def reading(v: Mapping[str, Any], new: str, reference: str) -> str:
+    """One comparison in plain words with its numbers.
+
+    .. code-block:: python
+
+        reading(verdict, "HRFormer-Small", "Spotiflow U-Net")
+    """
+    text = f"{new} against {reference}: **{v['verdict']}** ({U.MEANING[v['verdict']]}), {signed(v['primary'])} points"
+    for key, words in (("shown_harm", "shown harm"), ("not_shown", "loss not excluded"),
+                       ("uncertain_guards", "uncertain"), ("unresolved_guards", "without support")):
+        if v[key]:
+            text += f"; {words}: " + ", ".join(U.GUARDS[k] for k in v[key])
+    if v.get("worsened"):
+        text += "; worse beside the rule: " + ", ".join(v["worsened"])
+    return text + "."
+
+
+def gains_text(d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
+    """Which sites carry the differences: recall by visibility, contributions, and the ignored detections.
+
+    .. code-block:: python
+
+        gains_text(decisions, tables, names)
+    """
+    e, p = tables["effects"], tables["points"]
+    e = e[e["scope"] == "ZF"].set_index(["new", "reference", "quantity"])
+    p = p[(p["point"] == "50") & (p["radius_px"] == 2.0)].set_index(["system", "scope", "group"])
+    rows, short = [], [f"{names[a]} − {names[b]}" for a, b in CONTRASTS]
+    for end, title in (("", ""), ("_weak", ", weakest quarter")):
+        for k in VISIBILITY:
+            own = [p.loc[(BASE, view, f"{k}{end}")] for view in KINDS]
+            few = " (few)" if any(r["sparse"] for r in own) else ""
+            of = {x: e.loc[(new, reference, f"{k}{end}@50")] for new, reference in CONTRASTS for x in (new,)}
+            values = {BASE: e.loc[(*CONTRASTS[0], f"{k}{end}@50")]["value_reference"], **{
+                x: r["value_new"] for x, r in of.items()}}
+            rows.append([f"{SEEN_AS[k]}{title}{few}", " / ".join(f"{int(r['total']):,}" for r in own),
+                         *(pct(values[x]) for x in SYSTEMS),
+                         *(signed(e.loc[(a, b, f"{k}{end}@50")]) for a, b in CONTRASTS)])
+    c = tables["contributions"]
+    c = c[c["scope"] == "ZF"].set_index(["new", "reference", "group"])
+    parts = []
+    for k in VISIBILITY:
+        parts.append([SEEN_AS[k], *(x for a, b in CONTRASTS for x in (
+            signed(c.loc[(a, b, k)], 2), points_of(c.loc[(a, b, f"{k}_weak"), "delta"], 2)))])
+    parts.append(["**sum = difference**", *(x for a, b in CONTRASTS for x in (
+        points_of(sum(d["contributions"][f"{a} - {b}"].values()), 2), points_of(sum(
+            c.loc[(a, b, f"{k}_weak"), "delta"] for k in VISIBILITY), 2)))])
+    n, ignored = tables["counts"].set_index(["system", "scope"]), []
+    for x in SYSTEMS:
+        new, reference = next(q for q in CONTRASTS if x in q)
+        side = "value_new" if x == new else "value_reference"
+        ignored.append([names[x], " / ".join(number(n.loc[(x, view), "ignored_per_frame"]) for view in KINDS),
+                        *(pct(e.loc[(new, reference, q)][side]) for q in ("all@50", "all@50_charged"))])
+    turned, lines = [], []
+    for (a, b), title in zip(CONTRASTS, short, strict=True):
+        r = d["ignored_as_false"][f"{a} - {b}"]
+        said = "**reversed**" if r["reversed"] else "same direction"
+        lines.append([title, signed(r["usual"]), signed(r["charged"]) if r["supported"] else "n/a",
+                      (said if r["supported"] else "no support")
+                      + (", the condition on the gain changes" if r["gain_changes"] else "")])
+        turned += [title] if r["reversed"] else []
+    return ["## Where the differences come from", "",
+            ("Accepted sites by the contrast of their disk in the measured pattern, at the same operating point as the "
+             "main result (50 counted false positives per frame over all sites). Recall in percent, differences in "
+             "points with 95% intervals:"), "",
+            grid(["Accepted sites", "Number, Z / F", *(names[x] for x in SYSTEMS), *short], rows), "",
+            ("*(few)* marks groups that are too small for a statement. *Undefined* means that the disk or its rim is "
+             "not completely valid, mostly at the beam mask and the border; it does not mean invisible."), "",
+            ("What each group adds to the whole difference: the change of its hits over **all** accepted sites of a "
+             "view, mean of both views, in points; beside it the part of the weakest quarter:"), "",
+            grid(["Accepted sites", *(x for t in short for x in (t, "of which weakest quarter"))], parts), "",
+            ("Detections at unresolved sites are ignored: they are neither hits nor errors. As a check, each of them "
+             "is charged as a false positive; the hits, their order and the sites stay, and the operating point is "
+             "found again at 50:"), "",
+            grid(["System", "Ignored/frame at the cutoff, Z / F", "Recall @50", "Recall @50, ignored charged"],
+                 ignored), "",
+            grid(["Comparison", "Usual, points [95%]", "Ignored charged", "Result"], lines), "",
+            (f"The direction of {' and '.join(turned)} is reversed by the ignored detections." if turned else
+             "No comparison changes its direction."), ""]
 
 
 def flow_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
@@ -378,10 +559,19 @@ def flow_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> l
                    & (flow["radius_px"] == r["radius_px"])].iloc[0]
         fallback = sum(own[x] for x in own.index if x.startswith("fallback_"))
         lines.append([names[r["system"]], r["scope"], f"{r['radius_px']:g} px", f"{int(own['gained']):,}",
-                      f"{int(own['lost']):,}", f"{int(own['switched']):,}", f"{int(fallback):,}",
+                      f"{int(own['lost']):,}", f"{int(own['retained']):,}", f"{int(own['switched']):,}",
+                      f"{int(fallback):,}",
                       f"{int(own['pairs_raw']):,} → {int(own['pairs_refined']):,} of {int(own['pairs']):,}",
                       f"{r['matches']:,}", *(f"{number(r[f'raw_{x}_px'], 3)} → {number(r[f'refined_{x}_px'], 3)}"
                                              for x in ("mean", "rmse", "median", "p90"))])
+    q, shifts = tables["residuals"], []
+    q = q[(q["matches"] == "same") & q["scope"].isin(KINDS)].set_index(["system", "scope", "position"])
+    for k in SYSTEMS:
+        for view in KINDS:
+            old, new = (q.loc[(k, view, x)] for x in ("raw", "refined"))
+            shifts.append([names[k], view, f"{int(new['count']):,}", *(
+                f"{old[f'{axis}_{x}_px']:{f}} → {new[f'{axis}_{x}_px']:{f}}" if new["count"] else "n/a"
+                for axis in ("row", "col") for x, f in (("mean", "+.3f"), ("median", "+.3f"), ("sd", ".3f")))])
     return ["## What the flow changes", "",
             ("The flow moves candidates and changes nothing else. At a fixed cutoff both columns hold the same "
              "candidates, so the change is the effect of moving them. At 50 false positives per frame the two lists "
@@ -393,26 +583,36 @@ def flow_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> l
             grid(["Comparison", "Within", "Difference of the gains [95%]"], between), "",
             ("Sites and positions at the fixed cutoffs. Position errors cover only candidates that find the same site "
              "before and after:"), "",
-            grid(["System", "View", "Within", "Sites gained", "lost", "Moved to another site", "Kept raw position",
+            grid(["System", "View", "Within", "Sites gained", "lost", "retained", "Moved to another site",
+                  "Kept raw position",
                   "Close pairs (2.5 to 4 px) resolved", "Same matches", "Mean error, px", "RMS", "Median",
-                  "90th percentile"], lines), ""]
+                  "90th percentile"], lines), "",
+            ("Signed errors, candidate minus site, of the same matches within 2 px (raw → refined). A mean away from "
+             "zero is a common shift of the grid or of the decoding, not scatter:"), "",
+            grid(["System", "View", "Matches", "Row: mean, px", "median", "standard deviation", "Column: mean, px",
+                  "median", "standard deviation"], shifts), ""]
 
 
 def cells_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
-    """Recall in the six cells of view and angle.
+    """Every view and angle at the common cutoff of its view, and at the same rate of false positives.
 
     .. code-block:: python
 
         cells_text(tables, names)
     """
-    p, real = tables["points"], tables["counts"].set_index(["system", "scope"])
-    p = p[(p["point"] == "50") & (p["group"] == "all") & (p["radius_px"] == 2.0)].set_index(["system", "scope"])
-    rows = [[names[k], *(f"{pct(p.loc[(k, x), 'value'])} / {pct(real.loc[(k, x), 'recall'])} "
-                         f"({number(real.loc[(k, x), 'fp_per_frame'], 0)})" for x in CELLS)] for k in SYSTEMS]
+    t, rows = tables["cells"].set_index(["scope", "system"]), []
+    for x in CELLS:
+        for k in SYSTEMS:
+            r = t.loc[(x, k)]
+            rows.append([x.replace("_", " ") + " mrad", names[k], pct(r["recall"]), number(r["fp_per_frame"]),
+                         number(r["bright_fp_per_frame"], 2), pct(r["recall_at_50"]) + (
+                             " (few)" if r["sparse"] and r["supported"] else ""), number(r["bright_fp_at_50"], 2)])
     return ["## Views and angles", "",
-            ("Recall in percent at 50 false positives per frame within the cell / at the real cutoff of the view, with "
-             "the false positives per frame there in brackets:"), "",
-            grid(["System", *(x.replace("_", " ") + " mrad" for x in CELLS)], rows), "",
+            ("One cutoff per view is used for all its angles, so an angle can have far more or fewer false positives "
+             "than 50. Left: the real list at that cutoff. Right: every cell at 50 false positives per frame of its "
+             "own, *n/a* where the list ends before; *(few)* marks too few sites or families:"), "",
+            grid(["View and angle", "System", "Recall, cutoff", "FP/frame", "Bright FP/frame", "Recall @50 in the cell",
+                  "Bright FP/frame @50 in the cell"], rows), "",
             ("`tables/points` holds all groups of sites (strength quarters and top tenth, crowding, thickness, crystal "
              "system, pairs by separation) with their numbers of sites and families; `sparse` marks groups that are "
              "too small for a statement. `tables/counts` holds all integer counts."), ""]
@@ -455,7 +655,26 @@ def training_text(s: HRStudy, tables: Mapping[str, pd.DataFrame], names: Mapping
     seen = finished(s, "schedule")["record"]["seen"][str(plan["passes"])]
     rows = [[names[r["system"]], pct(r["final"]), pct(r["best"]), points_of(r["change_before_last"]),
              points_of(r["change_last"]), r["state"]] for r in tables["learning_summary"].to_dict("records")]
-    policy = plan["policy"]
+    policy, t, w = plan["policy"], tables["diagnostics"], s.cfg["training"]["warmup"]
+    marks = sorted({*(u for u in s.cfg["training"]["inspected"]["updates"] if u < plan["updates_per_system"]),
+                    plan["updates_per_system"] - 1})
+    looks = [[names[r["system"]], f"{int(r['update']):,}", f"{r['lr']:.2e}", number(r["loss"], 4), number(
+        r["heatmap"], 4), number(r["flow"], 4), f"{r['gradient_backbone']:.2e}", number(r["weights_backbone"], 2),
+        pct(r["background_weight_11"], 2), pct(r["logit_near"], 2)]
+        for k in SYSTEMS for r in t[(t["system"] == k) & t["update"].isin(marks)].to_dict("records")]
+    n = tables["normalization"].set_index(["system", "statistics"])
+    versions = [[names[k], *(pct(n.loc[(k, v), "val_all50"]) for v in ("of the training", "recalibrated")),
+                 points_of(n.loc[(k, "change"), "val_all50"]) if np.isfinite(n.loc[(k, "change"), "val_all50"]) else
+                 "n/a", *(points_of(n.loc[(k, "change"), f"val_all50_{x}"]) if np.isfinite(
+                     n.loc[(k, "change"), f"val_all50_{x}"]) else "n/a" for x in CELLS)] for k in SYSTEMS]
+    cover = tables["target_coverage"].groupby("side")[["valid", "covered"]].sum().sort_index(ascending=False)
+    costs = [[names[r["system"]], r["precision"].upper(), str(r["batch"]), number(r["seconds_per_update"], 3),
+              number(r["training_peak_gb"]), *(number(r[f"system_h_{x}_passes"], 2) for x in P.REPORTED)]
+             for r in tables["measured"].to_dict("records")]
+    for name, own in tables["measured"].groupby("precision", sort=False):
+        costs.append([f"**whole study, {name.upper()}**", "", "", "", "", *(
+            f"**{number(own[f'study_h_{x}_passes'].iloc[0], 2)}**" for x in P.REPORTED)])
+    inspected = finished(s, "normalization")["record"]
     return ["## Training", "",
             (f"Every system had {plan['passes']} passes with {plan['updates_per_system']:,} updates of "
              f"{s.v2['train']['effective_batch']} frames, "
@@ -463,10 +682,42 @@ def training_text(s: HRStudy, tables: Mapping[str, pd.DataFrame], names: Mapping
              f"Chosen before the first fit from times measured in the GPU job: {plan['reason']}. All systems used "
              f"{policy['precision'].upper()} and {policy['batch']} images at a time"
              + (", with blocks recomputed in the backward pass" if policy["save_memory"] else "") + "."), "",
+            (f"The learning rate rose from {w['start']:g} to {s.v2['train']['lr']:g} over the first "
+             f"{T.warm_updates(s, plan['updates_per_system']):,} updates and then fell along a cosine to "
+             f"{s.v2['train']['min_lr']:g} at the last one. A flat end of the curves below is what such a schedule "
+             "produces; it does not show convergence. The throwaway updates of the timing had the learning rates of "
+             "the first updates of this schedule."), "",
+            ("Measured before the first fit. The hours of a system are its fit, new statistics and predictions; those "
+             "of the whole study add setup, checks, margin and reserves. The limit is "
+             f"{float(s.cfg['resources']['gpu_hours_ceiling']):g} h:"), "",
+            grid(["System", "Precision", "Images at a time", f"s per update of {s.v2['train']['effective_batch']}",
+                  "Peak memory, GB", *(f"{x} passes, h" for x in P.REPORTED)], costs), "",
+            "Learning curves, **with the running statistics of the training** (not the final results):", "",
             grid(["System", "Panel recall at the end", "best pass", "change before last, points", "last change",
                   "State"], rows), "",
             ("The panel is a small fixed set of validation frames. It only describes the training: the final weights "
-             "are used, whatever the curve says."), ""]
+             "are used, whatever the curve says."), "",
+            "Diagnostics at some updates (all of them in `tables/diagnostics`):", "",
+            grid(["System", "Update", "Learning rate", "Loss", "Heatmaps", "Flow", "Gradient of the backbone",
+                  "Weights of the backbone", "Background with weight 11, %", "Logits near the threshold, %"], looks),
+            "",
+            ("*Background* are valid pixels with a target below 0.01; the loss gives them the weight 11 as soon as the "
+             f"logit reaches 0.01. *Near* counts valid pixels within {s.cfg['training']['inspected']['near']:g} of "
+             f"that threshold. On {inspected['frames']} fixed training frames, targets above "
+             f"{inspected['covered_above']:g} cover " + ", ".join(
+                 f"{pct(r['covered'] / r['valid'], 2)}% of the valid pixels at {side} x {side}"
+                 for side, r in cover.iterrows()) + "."), "",
+            "### Statistics of batch normalization", "",
+            (f"Training kept its own running averages. For all final results they were estimated again from "
+             f"{inspected['frames']} training frames, {inspected['per_cell']} of every view and angle, in batches of "
+             f"{int(tables['normalization']['panel_batch'].iloc[0])}, with the final weights unchanged. Recall on the "
+             "small validation panel at 50 false positives per frame with both versions, and the change by view and "
+             "angle in points. The new statistics were fixed as the final version beforehand; this table selects "
+             "nothing:"), "",
+            grid(["System", "Statistics of the training", "Estimated again", "Change, points", *(
+                x.replace("_", " ") + " mrad" for x in CELLS)], versions), "",
+            ("The 23.4% of the earlier rotated study belongs to a U-Net that was trained further from older weights. "
+             "It is historical context and no baseline here."), ""]
 
 
 def film_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
@@ -491,6 +742,80 @@ def film_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> l
              "changed no weights and no cutoffs."), "",
             grid(["System", "Change of the logits, RMS", "Change of the flow direction, degrees",
                   "Recall at the cutoff", "FP/frame at the cutoff", "Recall @50"], rows), ""]
+
+
+def unmatched_text(tables: Mapping[str, pd.DataFrame], names: Mapping[str, str]) -> list[str]:
+    """What lies at the bright false positives, and which patterns are worth a look.
+
+    .. code-block:: python
+
+        unmatched_text(tables, names)
+    """
+    t = tables["unmatched_summary"]
+    t = t.set_index(["population", "system", "by", "value", "feature"]).sort_index()
+
+    def row(system: str, feature: str, by: str = "all", value: str = "all", population: str = "bright_fp") -> Any:
+        key = (population, system, by, value, feature)
+        return t.loc[key] if key in t.index else None
+
+    def share(r: Any) -> str:
+        return "n/a" if r is None or not r["comparable"] else pct(r["share"], 0)
+
+    def rate(r: Any) -> str:
+        return "0" if r is None else number(r["per_frame"], 2)
+
+    kinds, peers, trend, place = [], [], [], []
+    for k in SYSTEMS:
+        whole = row(k, "class_absent")
+        ignored = row(k, "class_absent", population="bright_ignored")
+        kinds.append([names[k], "0" if whole is None else f"{int(whole['detections']):,}", rate(whole), rate(ignored),
+                      *(share(row(k, f"class_{c}")) for c in M.CLASSES), share(row(k, "above_visibility")),
+                      share(row(k, "on_disk")) + ("" if whole is None else
+                                                  f" ({pct(row(k, 'on_disk')['chance'], 0)})")])
+        others = [(f"model_{x}", names[x]) for x in SYSTEMS if x != k]
+        for feature, title in (*others, ("every_model", "both other systems"), ("any_angle", "any other angle"),
+                               ("every_angle", "every other angle")):
+            r, control = row(k, feature), row(k, feature, population="bright_found")
+            peers.append([names[k], title, "0" if r is None else f"{int(r['comparable']):,}", share(r),
+                          "n/a" if r is None else pct(r["chance"], 0), share(control)])
+        for by, target in (("thickness_band", trend), ("alpha_mrad", trend), ("beam_px", place), ("edge_px", place)):
+            text = {"thickness_band": "{}", "alpha_mrad": "{} mrad", "beam_px": "{} px from the beam mask",
+                    "edge_px": "{} px from the edge"}[by]
+            values = [v for v in dict.fromkeys(tables["unmatched_summary"].query("by == @by")["value"])]
+            for v in sorted(values, key=lambda x: float(x.replace("-", " ").split()[0])):
+                target.append([names[k], text.format(v), rate(row(k, "class_absent", by, v)), *(
+                    share(row(k, f, by, v)) for f in ("class_absent", "above_visibility", "every_model",
+                                                      "any_angle"))])
+    head = ["per frame", "no candidate, %", "contrast above the visibility threshold, %", "in both other systems, %",
+            "at another angle, %"]
+    return ["## Bright detections without a site", "",
+            ("An inspection after the decision; no label, cutoff, score or recommendation depends on it. It covers the "
+             "false positives of the real refined lists whose intensity at the original maximum reaches the 90th "
+             "percentile of the training frames. What lies within 2 px in the A8 table, in percent:"), "",
+            grid(["System", "Bright FP", "per frame", "Bright ignored, per frame", "accepted site, already claimed",
+                  "unresolved site, already used", "candidate below 3", "only masked candidates", "no candidate",
+                  "Disk contrast above the visibility threshold",
+                  "On the disk of an accepted site, more than 2 px from its center (by chance)"], kinds), "",
+            ("Is there a listed detection within 1 px elsewhere? *Chance* is the same share at eight positions 6 px "
+             "away and grows with the density of the lists. *Found sites* is the share for bright found sites of the "
+             "same frames. Other angles are compared only for the same view and depth, where the label grids agree and "
+             "the position is valid at both angles; the other cases are counted in `tables/unmatched`:"), "",
+            grid(["System", "Compared with", "Possible comparisons", "Agreement, %", "Chance, %", "Found sites, %"],
+                 peers), "",
+            "By thickness and angle, over the eligible frames of each row:", "",
+            grid(["System", "Group", *head], trend), "",
+            "By distance, over all frames:", "", grid(["System", "Group", *head], place), "",
+            "How to read this:", "",
+            ("- *Detector error* is the likely reading where a detection occurs in one system and at one angle only, "
+             "at about the level of chance, without contrast of a disk, or close to the mask or the edge. On the disk "
+             "of an accepted site it is a misplaced center, also if the disk has contrast."),
+            ("- *A missed or misplaced reference* deserves a look where a candidate below 3 or an unresolved site lies "
+             "within 2 px, or where all systems and angles agree far above chance and the disk has contrast."),
+            ("- *A scattering effect* that the kinematic reference does not hold is possible where such a detection "
+             "lies on no known disk, has disk contrast and no candidate, and becomes more frequent with thickness."),
+            ("- These are clues. The three systems share data and labels and can share an error, the angles share the "
+             "specimen, and thicker specimens change the background as well. None of it proves dynamical diffraction "
+             "or makes a new label."), ""]
 
 
 def provenance_text(m: Mapping[str, Any]) -> list[str]:
@@ -526,20 +851,26 @@ def compose(s: HRStudy, d: Mapping[str, Any], tables: Mapping[str, pd.DataFrame]
     names, frames = names_of(s, lists_of()), P.counts(s)["frames"]
     caption = {"recall_curves.png": "Recall against false positives", "differences.png": "Direct comparisons",
                "flow.png": "Recall before and after the flow", "by_angle.png": "Views and angles",
-               "learning_curves.png": "Training losses and panel recall", "sampling.png": "Sampling positions of one "
-               "DCNv4 layer: a diagnostic, not evidence of a physical cause"}
+               "learning_curves.png": "Training losses and panel recall, statistics of the training",
+               "unmatched_trend.png": "Bright false positives against the thickness", "unmatched_examples.png":
+               "One bright false positive for each case that occurs, chosen by a fixed key",
+               "sampling.png": "Sampling positions of one DCNv4 layer: a diagnostic, not evidence of a physical cause"}
+    batch = int(P.chosen(s)["policy"]["batch"])
+    small = [(f"> **All three systems were trained with only {batch} image{'s' if batch > 1 else ''} at a time in "
+              "batch normalization.** See the limits below."), ""] if batch <= 2 else []
     kinds = {"outcomes": "Outcomes", "heatmaps": "Predicted heatmaps", "flow": "Positions before and after the flow"}
     return "\n".join([
         "# HRFormer-Small and HRVMamba-Small against the Spotiflow U-Net", "",
         (f"> **One training run per system, and validation families that earlier rounds already used.** {ONE_SEED} "
-         f"{SEEN}"), "",
+         f"{SEEN}"), "", *small,
         "## Result", "", decision_text(d, names), "",
         (f"{d['families']} material families, {frames:,} rotated zone and free patterns at 1, 2 and 4 mrad. The three "
          "systems share the four heatmap heads, the flow head, the angle input, data, frame order and loss; only the "
          "network between image and heads differs."), "",
-        *scorecard_text(tables), *contrast_text(s, d, tables, names), *flow_text(tables, names),
-        *cells_text(tables, names), *misses_text(tables, names), *cost_text(tables, names),
-        *training_text(s, tables, names), *film_text(tables, names),
+        *scorecard_text(tables), *contrast_text(s, d, tables, names), *gains_text(d, tables, names),
+        *flow_text(tables, names), *cells_text(tables, names), *misses_text(tables, names),
+        *unmatched_text(tables, names), *cost_text(tables, names), *training_text(s, tables, names),
+        *film_text(tables, names),
         "## Limits", "", *(f"- {x[0].upper()}{x[1:]}." for x in flags),
         ("- A bright false positive is a bright detection without a site under the chosen A8 rule. That does not prove "
          "a forbidden reflection."),
@@ -568,6 +899,8 @@ def run_manifest(s: HRStudy, d: Mapping[str, Any]) -> dict[str, Any]:
         "schedule": {k: plan[k] for k in ("passes", "updates_per_system", "policy", "evidence", "cost", "reason",
                                           "ledger")},
         "timing_source": read_json(s.layout.root / "timing.json")["source"], "gpu": gpu_record(s),
+        "normalization": {k: finished(s, N.unit(s, k))["record"] for k in SYSTEMS},
+        "unmatched": finished(s, "unmatched")["record"],
         "streams": fits[BASE]["streams"], "fits": frozen["fits"], "numerics": fits[BASE]["numerics"],
         "checks": {k: v for k, v in finished(s, "checks")["record"].items() if k in ("passed", "strict", "tolerances",
                                                                                      "not_deterministic", "device")},
@@ -607,7 +940,7 @@ def write_report(s: HRStudy) -> dict[str, Any]:
                own)
     G.learning_curves(folder / "learning_curves.png", tables["learning"], own)
     figures = ["recall_curves.png", "differences.png", "flow.png", "by_angle.png", "learning_curves.png",
-               *draw_examples(s, folder, own)]
+               *draw_unmatched(s, folder, tables["unmatched_summary"], own), *draw_examples(s, folder, own)]
     manifest = run_manifest(s, d)
     (part / "report.md").write_text(compose(s, d, tables, figures, warnings_of(s, tables, d, own), manifest))
     write_json(part / "decisions.json", d)
@@ -618,9 +951,10 @@ def write_report(s: HRStudy) -> dict[str, Any]:
     shutil.rmtree(s.package, ignore_errors=True)                   # only ever holds what this function wrote
     part.rename(s.package)
     record = {"file": str(s.package / "report.md"), "figures": figures, "files": files}
-    write_receipt(s, "report", "hr-export", [], record, after=["recount", "decisions", "frozen"])
+    write_receipt(s, "report", "hr-export", [], record, after=["recount", "decisions", "frozen", "unmatched"])
     return record
 
 
-__all__ = ["RAW", "compose", "cost_table", "decision_text", "draw_examples", "export_tables", "gpu_record",
-           "learning_summary", "run_manifest", "warnings_of", "write_report"]
+__all__ = ["RAW", "compose", "cost_table", "decision_text", "draw_examples", "draw_unmatched", "export_tables",
+           "gains_text", "gpu_record", "learning_summary", "reading", "run_manifest", "training_tables",
+           "unmatched_text", "warnings_of", "write_report"]

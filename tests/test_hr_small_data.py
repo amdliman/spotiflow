@@ -19,7 +19,8 @@ import pytest
 from rotated_helpers import copy_runs
 
 from bragg_spotiflow.a8.rule import PEAK, UNRESOLVED, eligible_sites, frame_masks, label_mean, mean_plane
-from bragg_spotiflow.config import json_sha256, read_json, write_json
+from bragg_spotiflow.config import json_sha256, read_json, sha256_file, write_json
+from bragg_spotiflow.hr_small import candidates as K
 from bragg_spotiflow.hr_small import prepare as P
 from bragg_spotiflow.hr_small import settings as S
 from bragg_spotiflow.hr_small.settings import SYSTEMS, HRStudy, load_study, receipt, science_sha256
@@ -28,6 +29,8 @@ from bragg_spotiflow.rotated import arrays as A
 from bragg_spotiflow.rotated import guard as G
 from bragg_spotiflow.rotated.settings import ARCHIVE
 from bragg_spotiflow.rotated.smoke import CLOSED
+from bragg_spotiflow.round5.data import DetectorExamples
+from bragg_spotiflow.round5.settings import detector_spec
 from bragg_spotiflow.round7 import census as C
 from bragg_spotiflow.round7.census import Blocked
 
@@ -174,6 +177,53 @@ def test_the_frame_order_is_frozen_balanced_and_shared(s: HRStudy) -> None:
     assert again["streams"] == record["streams"] and again["seen"] == record["seen"]
     with pytest.raises(Blocked, match="full batches"):
         P.stream_record(schedule, train, 7, 0, 1)
+
+
+def test_the_normalization_panel_is_balanced_training_data_with_small_disks(s: HRStudy) -> None:
+    train, panel = A.load_part(s, "train"), table(s, "normalization")
+    assert set(panel["part"]) == {"train"} and not panel["frame_id"].duplicated().any()
+    own = train.frames.iloc[panel["frame"]]
+    assert own["frame_id"].tolist() == panel["frame_id"].tolist() and set(own["role"]) == {"detector"}
+    sizes = panel.groupby(["kind", "alpha_mrad"]).size()
+    assert len(sizes) == 6 and set(sizes) == {s.cfg["panels"]["normalization"]["frames"]}
+    assert not set(panel["frame_id"]) & set(A.load_part(s, "primary").frames["frame_id"])
+    # Neighbors differ in view and angle, and the same call writes the same table.
+    assert (panel["kind"].to_numpy()[1:] != panel["kind"].to_numpy()[:-1]).all()
+    path = s.layout.manifest / "normalization.parquet"
+    before = sha256_file(path)
+    (s.layout.stages / "normalization.json").unlink()
+    P.freeze_normalization(s)
+    assert sha256_file(path) == before
+    # The coverage of the finest grid, counted from its definition on two frames of the panel.
+    cover = table(s, "target_coverage")
+    assert sorted(set(cover["level"])) == [0, 1, 2, 3] and set(cover["side"]) == {256, 128, 64, 32}
+    assert (cover["covered"] <= cover["valid"]).all() and (cover["covered"] > 0).any()
+    two = P.target_coverage(s, train, panel.iloc[:2], 0.99)
+    examples = DetectorExamples(s, train.windows, train.labels, detector_spec(s, "B0"), panel["frame"].to_numpy()[:2])
+    for level in range(4):
+        y, ok = (np.stack([examples[i][f"{k}_lv{level}"].numpy() for i in range(2)]) for k in ("heatmap", "valid"))
+        row = two[two["level"] == level][["valid", "covered"]].sum()
+        assert row["valid"] == (ok > 0).sum() and row["covered"] == ((y > 0.99) & (ok > 0)).sum()
+
+
+def test_all_a8_candidates_of_the_validation_views_are_kept(s: HRStudy) -> None:
+    """Of the inspection only: the same rule on the same planes, with the weak candidates that the labels drop."""
+    primary, kept = table(s, "primary"), pd.read_parquet(K.path(s))
+    views = [set(map(tuple, t[["child_uuid", "depth_index"]].drop_duplicates().to_numpy())) for t in (primary, kept)]
+    assert views[1] <= views[0] and K.disagreements(kept, primary) == []
+    child, depth = primary.iloc[0]["child_uuid"], int(primary.iloc[0]["depth_index"])
+    planes = []
+    for path in sorted((s.root(ARCHIVE) / child).glob("*_training.h5")):
+        with h5py.File(path) as f:
+            planes.append(f["dataPots"][:, :, depth])
+    sites = label_mean(mean_plane(planes), s.rule)
+    own = kept[(kept["child_uuid"] == child) & (kept["depth_index"] == depth)].reset_index(drop=True)
+    pd.testing.assert_frame_equal(own, K.table_of(sites, child, depth), check_dtype=False)
+    assert (kept["z"] < 3).any() and set(kept["label"]) >= {PEAK}
+    assert kept.loc[(kept["z"] < 3), "label"].isin([PEAK, UNRESOLVED]).sum() == 0
+    # A lost candidate of the labels is noticed.
+    strong = kept.index[(kept["label"] == PEAK) & kept["eligible_1mrad"]][0]
+    assert K.disagreements(kept.drop(index=strong), primary)
 
 
 def test_the_angle_panel_holds_complete_triplets_of_validation_frames(s: HRStudy) -> None:

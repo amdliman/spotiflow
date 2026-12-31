@@ -29,7 +29,7 @@ def run_gpu(s: HRStudy, device: str, hours: str | None, project: float | None = 
 
     .. code-block:: python
 
-        run_gpu(load_study(), "cuda", "8", 14400.0)
+        run_gpu(load_study(), "cuda", "7", 14400.0)
     """
     from bragg_spotiflow.hr_small import budget as B
 
