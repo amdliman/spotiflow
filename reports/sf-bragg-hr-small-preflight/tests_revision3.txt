@@ -1,0 +1,102 @@
+Test runs of revision 3, 2026-12-30, CPU of a login node, synthetic data only
+
+Tested snapshot: 16f28eb (full: 16f28eb86fbc0426c8235c104d4b7b672b357271).
+Part a of the end-to-end study ran on it. All other runs used 6a2860d (6a2860d2ce86f65ee6cc7bf9f7df2b996dcf4514),
+which has the same src/, configs/ and slurm/ and differs only in test_a_final_model_that_depends_on_its_batch_never_gives_a_result, a test of part a.
+
+Commands: PYTHONPATH=src PYTHONNOUSERSITE=1 CUDA_VISIBLE_DEVICES="" python -m pytest -p no:cacheprovider -q tests/test_hr_small_<name>.py, one process per file;
+earlier studies with -m "not slow and not gpu and not data". Exit code 5 means that every test of the file is marked data, slow or gpu and was left out.
+Left out as whole files for the same reason: test_rotated_study, test_round7_miniature (slow), test_round2_gpu (gpu). No GPU was visible; the skipped tests need one.
+test_hr_small_probe ran in three parts: 1 = -k value_that_is_not_finite_stops; 2 = -k "checks_pass or must_move or throwaway or snapshot or real_comparison or reference"; 3 = the rest.
+test_hr_small_study ran in three parts: a = -k "not wrong_measured and not real_scripts and not batch_chain", b = wrong_measured, c = "real_scripts or batch_chain".
+
+Runs that do not count: too many groups ran at once and filled the 30 GiB that a login node allows per user. The memory guard of the synthetic GPU jobs paused them
+("host memory 29 to 32 of 32.2 GB", exit 75), or the system ended a process (exit 137). This hit parts a, b and c of the study once, c a second time, and part 3 of the probe
+tests twice. They were repeated with fewer groups at once and are listed below with the repeated result. On 6a2860d part a had one failure: the new test tried to
+remove a report that its copy of the study does not have. 16f28eb corrects this test.
+
+Tests of this study: 720 passed, 0 failed; end to end: 14 passed, 0 failed
+test_hr_small_agreement exit=0 70 passed in 60.47s (0:01:00)
+test_hr_small_calibration exit=0 14 passed in 102.39s (0:01:42)
+test_hr_small_data exit=0 25 passed, 38 warnings in 53.51s
+test_hr_small_launcher exit=0 68 passed in 35.40s
+test_hr_small_loss exit=0 16 passed, 2 warnings in 116.22s (0:01:56)
+test_hr_small_models exit=0 29 passed in 52.57s
+test_hr_small_operators exit=0 43 passed in 16.48s
+test_hr_small_plan exit=0 146 passed in 24.84s
+test_hr_small_predict exit=0 15 passed, 2 warnings in 35.84s
+test_hr_small_probe part 1 exit=0 6 passed, 85 deselected in 94.58s (0:01:34)
+test_hr_small_probe part 2 exit=0 10 passed, 81 deselected in 99.06s (0:01:39)
+test_hr_small_probe part 3 exit=0 75 passed, 16 deselected in 313.98s (0:05:13)
+test_hr_small_recount exit=0 67 passed in 160.84s (0:02:40)
+test_hr_small_rules exit=0 84 passed in 8.34s
+test_hr_small_training exit=0 30 passed in 188.30s (0:03:08)
+test_hr_small_unmatched exit=0 22 passed in 16.15s
+test_hr_small_study part a exit=0 10 passed, 4 deselected, 49 warnings in 1656.19s (0:27:36)
+test_hr_small_study part b exit=0 2 passed, 12 deselected, 49 warnings in 2222.66s (0:37:02)
+test_hr_small_study part c exit=0 2 passed, 12 deselected, 49 warnings in 2147.49s (0:35:47)
+
+Defects reproduced on the sources of 05741d2 (focused tests, not part of the repository; each passes only where the defect is present): 10 passed in 18.58s
+1. HRFormer-Small differs by 0.05 in the logits (limit 0.005): exit code 0, no reason to stop, next job of the launcher: hr_small_cpu.sbatch post
+2. Partners at positions 1-4 and 1-4, 1-4 and 5-8, 1-4 and 3-6, for networks and for angles: always 0.25 for all and 0.75 for at least one
+3. Comparison at update 0 and rate 1e-5, at update 0 without a rate, or without both fields, all metrics passing: no objection, BF16 chosen
+
+Earlier studies: 1273 passed, 0 failed, 5 skipped, 58 files
+test_a8_cases exit=5 16s 2 deselected in 3.66s
+test_a8_guards exit=0 34s 17 passed in 27.37s
+test_a8_pipeline exit=5 26s 10 deselected in 19.37s
+test_a8_rejection exit=5 34s 1 deselected in 6.81s
+test_a8_rule exit=0 16s 23 passed in 10.33s
+test_a8_scoring exit=0 16s 21 passed in 4.84s
+test_data_guards exit=0 16s 4 passed, 2 deselected in 3.60s
+test_e1_six_frame_review exit=0 24s 2 passed in 15.45s
+test_rotated_budget exit=0 34s 13 passed in 17.76s
+test_rotated_data exit=0 132s 33 passed, 44 warnings in 120.50s (0:02:00)
+test_rotated_flow exit=0 132s 20 passed, 1 warning in 124.54s (0:02:04)
+test_rotated_launcher exit=0 38s 75 passed in 28.78s
+test_rotated_models exit=0 572s 23 passed, 5 skipped, 1 warning in 563.26s (0:09:23)
+test_rotated_recount exit=0 90s 34 passed in 72.84s (0:01:12)
+test_rotated_rules exit=0 16s 71 passed in 9.34s
+test_round2_audit exit=0 44s 12 passed, 7 warnings in 20.76s
+test_round2_metrics exit=0 16s 18 passed, 2 warnings in 4.45s
+test_round2_pipeline exit=0 48s 9 passed, 2 warnings in 32.67s
+test_round2_training exit=0 132s 13 passed in 114.23s (0:01:54)
+test_round3_decoding exit=0 24s 13 passed, 81 warnings in 13.26s
+test_round3_guards exit=0 32s 20 passed in 15.97s
+test_round3_launcher exit=0 146s 10 passed in 139.73s (0:02:19)
+test_round3_scoring exit=0 24s 21 passed in 8.29s
+test_round3_training exit=0 222s 14 passed in 213.73s (0:03:33)
+test_round4_contract exit=0 16s 15 passed in 7.84s
+test_round4_launcher exit=0 32s 9 passed in 20.18s
+test_round4_models exit=0 24s 8 passed in 17.40s
+test_round4_run exit=0 146s 9 passed in 130.60s (0:02:10)
+test_round4_scoring exit=0 16s 10 passed in 8.33s
+test_round5_heads exit=0 16s 13 passed, 1 warning in 9.74s
+test_round5_launcher exit=0 56s 16 passed in 43.95s
+test_round5_limit exit=0 48s 65 passed in 36.44s
+test_round5_run exit=0 32s 14 passed in 22.93s
+test_round5_scoring exit=0 26s 22 passed in 15.89s
+test_round5_targets exit=0 26s 18 passed in 13.04s
+test_round5_training exit=0 158s 7 passed in 150.16s (0:02:30)
+test_round5_views exit=0 16s 18 passed in 6.74s
+test_round6_evaluation exit=0 76s 64 passed in 64.68s (0:01:04)
+test_round6_grids exit=0 24s 55 passed in 10.76s
+test_round6_launcher exit=0 84s 61 passed in 77.40s (0:01:17)
+test_round6_outputs exit=0 16s 23 passed in 8.52s
+test_round6_training exit=0 148s 12 passed, 1 warning in 140.01s (0:02:20)
+test_round7_decoder exit=0 60s 11 passed in 49.05s
+test_round7_diagnostics exit=0 32s 31 passed, 2 warnings in 13.44s
+test_round7_evaluation exit=0 28s 45 passed in 18.88s
+test_round7_identity exit=0 40s 28 passed, 89 warnings in 33.67s
+test_round7_labels exit=0 64s 11 passed, 1 deselected, 62 warnings in 38.92s
+test_round7_launcher exit=0 60s 47 passed, 1 deselected in 45.48s
+test_round7_training exit=0 64s 9 passed in 52.93s
+test_roundb_evaluation exit=0 24s 26 passed in 14.14s
+test_roundb_frozen exit=0 212s 9 passed in 197.86s (0:03:17)
+test_roundb_models exit=0 32s 28 passed, 1 warning in 18.86s
+test_roundb_plan exit=0 32s 41 passed in 19.62s
+test_roundb_training exit=0 188s 22 passed in 181.15s (0:03:01)
+test_scoring exit=0 16s 13 passed in 3.94s
+test_targets_decode exit=0 16s 12 passed in 6.97s
+test_training exit=0 112s 12 passed, 1 deselected, 1 warning in 102.27s (0:01:42)
+test_write_guard exit=0 16s 23 passed, 1 warning in 8.75s

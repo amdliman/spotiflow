@@ -670,7 +670,7 @@ python -m pytest tests/test_rotated_study.py               # both runs end to en
 
 Asks whether a network that keeps the full 256 x 256 grid throughout finds Bragg centers better than the U-Net of Spotiflow. Brief:
 `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md`, amended by `prompts/Spotiflow_HR_Small_Revision_2.md` (warm-up, new batch statistics, stricter
-decision, 7 GPU-hours). Settings: `configs/hr_small.yaml`; code: `src/bragg_spotiflow/hr_small/`.
+decision, 7 GPU-hours) and `prompts/Spotiflow_HR_Small_Revision_3.md` (binding batch check of the final models, joint local control, update of the BF16 comparison). Settings: `configs/hr_small.yaml`; code: `src/bragg_spotiflow/hr_small/`.
 
 | System | Backbone | Everything else |
 |---|---|---|
@@ -699,13 +699,17 @@ bash slurm/launch_hr_small.sh compare                  # the study: CPU, GPU, CP
   produces and does not show convergence.
 - **A value that is not finite** in a loss or gradient stops the fit before the optimizer step. `nonfinite.json` beside the fit names it, and the study stays closed
   until someone decides.
-- **BF16 needs evidence.** It is used only if FP32 does not reach 18 passes and a saved comparison with FP32 passes for all three networks.
+- **BF16 needs evidence.** It is used only if FP32 does not reach 18 passes and a saved comparison with FP32 passes for all three networks. That comparison must come from
+  the last update of the warm-up, index 499 at a learning rate of 1e-4. Both are derived from the frozen schedule and checked again on resuming.
 - **The schedule is locked.** Once it is chosen, its record must agree with `schedule_choice.json` and `timing.json`. If a file is damaged or lost after a fit has begun, the study stops until it is restored.
 - **Resuming a fit.** `resume.json` names the valid state `resume-<hash>.pt`. A save that was cut off leaves the last state valid. A damaged state is refused.
 - **Physical batch.** Gradients of 16 frames make one update, but batch normalization sees only the frames that pass the network together. This number is the same
   for all three and stands in the report, with a warning if it is 1 or 2.
 - **Final statistics.** After a fit, the running statistics of batch normalization are estimated again on 480 fixed training frames, on a copy of the final model.
   All final results use them. The checkpoint does not change, and nothing replaces damaged statistics silently. The report compares both versions on a small panel.
+- **The final models must not depend on the batch.** After the fits, each final model predicts the same frames in batches and one by one. The root mean square
+  difference of logits and of flow must be at most 0.005 for all three. Otherwise nothing is selected, frozen or reported. Fits and predictions stay,
+  `accounting/batch_agreement.json` and `status` name the network, value and limit, and the unchanged command starts no further job.
 - **Compiled operators.** DCNv4 and the selective scan are built from `hr_small/csrc/` into `operators.cache`, outside the environment. The preparation
   builds them if sources, compiler or PyTorch changed. On a GPU a missing kernel is an error; nothing falls back to a slow version.
 - **Six lists from three predictions.** Every candidate is stored at its raw and at its refined position, as in the rotated study. Decisions use the refined one.
@@ -714,8 +718,9 @@ bash slurm/launch_hr_small.sh compare                  # the study: CPU, GPU, CP
   positives (upper bound of the change of at most 0). If only the bright false positives are uncertain, the gain is called promising but inconclusive. Otherwise the U-Net stays.
 - **Where a gain comes from.** The report splits recall by disk contrast, adds up what each group contributes, repeats the comparison within 1 and 0.5 px and with
   ignored detections charged as errors, and shows every view and angle at the common cutoff.
-- **Bright false positives.** After the decision, `unmatched.py` looks up what the A8 table holds there and whether other networks and angles see the same. This changes no
-  label, score or decision, and it does not prove dynamical diffraction.
+- **Bright false positives.** After the decision, `unmatched.py` looks up what the A8 table holds there and whether other networks and angles see the same. Each
+  agreement stands beside a *local control*: the same question at eight positions 6 px away, for several partners always at the same positions. This changes no label, score or
+  decision, and it cannot establish the physical origin of a detection.
 - **Only open data.** The readers of the rotated study admit rotated Z and F views of training and validation families. No command opens test families.
 - **Recount.** `hr_small/recount.py` counts everything again from the saved candidates. One differing cell stops the run before anything is frozen or reported.
 

@@ -4,11 +4,74 @@ For the PI and the reviewers of branch `round-b`. The study trains three network
 flow head, angle input, labels, loss, optimizer and frame order are the same. **Nothing was submitted, no fit exists, and no real array was opened.** This page
 shows that the code works. It says nothing about which network is better.
 
-**Assessment: READY FOR MANUAL LAUNCH, once the PI decides.** The second revision is implemented and passed its CPU checks on commit `161887c`. Everything that needs a GPU or real data
-is pending. It runs first inside the job, before any time goes into a fit.
+**Assessment: READY FOR MANUAL LAUNCH, once the PI decides.** The third revision is implemented and passed its CPU checks on commit `16f28eb`. Everything that needs a GPU or real data
+is pending. It runs first inside the job, before any time goes into a fit. The one exception is the final batch check, which needs the finished fits (see *Known limits*, 1).
 
-Briefs: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`) and `prompts/Spotiflow_HR_Small_Revision_2.md` (commit `1186e66`). Experiment:
-`sf-bragg-hr-small-s0-v1`. Usage: README, *HR Small study*. Status and next step: first section of `STATUS.md`.
+Briefs: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`), `prompts/Spotiflow_HR_Small_Revision_2.md` (commit `1186e66`) and
+`prompts/Spotiflow_HR_Small_Revision_3.md` (commit `4c64e71`). Experiment: `sf-bragg-hr-small-s0-v1`. Usage: README, *HR Small study*. Status and next step: first section of `STATUS.md`.
+
+## Revision 3: three corrections
+
+Compared with `05741d2`. Networks, seed, data, loss, angle input, tolerances, decision rule and the limit of 7 GPU-hours are as before. There is no new fit and no new GPU request.
+Each defect was first reproduced with a focused test on the sources of `05741d2`.
+
+| Correction | Example | Before (`05741d2`) | Now |
+|---|---|---|---|
+| 1. The final models must predict in batches what they predict frame by frame | HRFormer-Small differs by 0.05 in the logits (root mean square, limit 0.005); the other two agree | GPU job ends with success, the launcher asks for the evaluation | GPU job ends with exit 76: `hrformer_s: logit_rms 0.05 (above the limit; limit 0.005)`. Launcher, evaluation, freeze and report refuse with this reason |
+| 2. Several partners are compared at the same displaced positions | partners hit positions 1-4 and 1-4 | all 25%, at least one 75% | 50%, 50% |
+| | 1-4 and 5-8 | 25%, 75% | 0%, 100% |
+| | 1-4 and 3-6 | 25%, 75% | 25%, 75% |
+| 3. A BF16 comparison must come from the last update of the warm-up | all metrics pass, but the update is number 0 at 1e-5, or neither is recorded | BF16 is chosen | BF16 is excluded, the affordable FP32 schedule is taken; a locked BF16 schedule is refused before a GPU request |
+
+**1. Final batch check** (`agreement.py`; tests `agreement`, `study`)
+
+- All three systems need a finite root mean square difference of logits and of flow between 0 and 0.005, unrounded; equality passes. Largest differences and equal maxima are only reported.
+- `accounting/batch_agreement.json` is written in one step, passed or not: values, limits, failures, batch, frame IDs, checkpoint and statistics of each model, code. Every later step judges the
+  numbers again and compares the rest with the present study. Evidence of other models, statistics, batches, frames, limits or code is refused.
+- A failure keeps fits and predictions, blocks selection, freeze and report, shows in `status`, and the unchanged command starts no job. A check that was cut off has left no file and runs again.
+- At batch 1 the check is called *repeat at batch 1*, because it then says nothing about batches.
+
+**2. Local control of the inspection** (`unmatched.py`; tests `unmatched`, `study`)
+
+- Every partner keeps one byte for its hits and one for its valid positions among the eight at 6 px. Partners are fixed at the detection itself. A joint rate counts only positions that are valid for
+  all of them. With one partner both joint rates are its own. Without a partner or a shared position there is no control, never a zero.
+- The report shows agreement and control over the same detections, how many have one or two partners and how many have a control. It says *local control* instead of *chance*. The control cannot
+  establish the physical origin of a detection.
+- The inspection still runs after the frozen decision. All other files of the study stay byte for byte the same.
+
+**3. Update of the BF16 comparison** (`plan.py`; tests `plan`, `probe`)
+
+- Index 499 and rate 1e-4 are derived from the frozen schedule and the learning-rate function of the fits. Short synthetic schedules get their own pair. Both fields are checked in the row of
+  every system, when a schedule is chosen and when a locked one is loaded. Copies that agree with each other do not make a wrong value right.
+
+### Choices made here, for the PI to correct
+
+- **A failed final check stays closed until someone decides**, like a value that is not finite, also after a change of code. To repeat it after a decision, move `accounting/batch_agreement.json` away; the
+  launch command then runs only this unit again.
+- **The launcher names a lasting stop also when only CPU work is left.** Before, it looked for one only if GPU work was missing.
+- **The learning rate must match to the last digit.** Both sides come from the same function, and JSON keeps all digits.
+- **Compared frames.** One full batch and one of half the size, from the fixed frames of the latency measurement, as before.
+
+## Tests of revision 3
+
+CPU of a login node, synthetic data, no GPU visible. Tested snapshot: commit `16f28eb`. Only part of the end-to-end study ran on it directly; everything else ran on `6a2860d`, which has the
+same `src/`, `configs/` and `slurm/` and differs in one end-to-end test. BF16 fits and the scheduler are simulated, as before.
+
+| Group | Result |
+|---|---|
+| Tests of this study: agreement 70 (new), calibration 14, data 25, launcher 68, loss 16, models 29, operators 43, plan 146, predict 15, probe 91, recount 67, rules 84, training 30, unmatched 22 | 720 passed, none failed |
+| The whole study on synthetic patterns, `test_hr_small_study.py`: too small balance, signal, end of an allocation, crash and resume with the real scripts, a final model that depends on its batch, inspection, report | 14 passed in three parts |
+| Tests of the earlier studies, 58 files, `-m "not slow and not gpu and not data"` | 1,273 passed, none failed, 5 skipped because they need a GPU |
+| `status`, `compare --dry-run`, `compare --preflight` at the site | Slurm accepts all three requests; nothing was submitted or recorded |
+| `ruff check` on the files of the study, `bash -n` on the launcher | pass |
+
+Results per file and all commands: `sf-bragg-hr-small-preflight/tests_revision3.txt`.
+
+**Repeated runs.** At first too many groups ran at once and filled the 30 GiB that a login node allows per user. The memory guard then paused synthetic GPU jobs, or the system ended a test
+process. These runs do not count and were repeated with fewer groups at once. On `6a2860d` one new end-to-end test failed because of a mistake in the test; `16f28eb` corrects it.
+
+**Not run:** any code of this study on a GPU, any real frame, the full data size, a real Slurm job, and the tests of earlier studies marked `gpu`, `slow` or `data`. The networks of real width and
+depth were last tried on `161887c`; their code did not change. **BF16 is still likely to be refused**, for the reasons in *History: tests of revision 2*.
 
 ## Revision 2: what changed and where it is tested
 
@@ -26,7 +89,7 @@ before. Nothing had been trained under the earlier version, so the experiment ke
 | Visible, weak and undefined sites; contributions | recall and differences by disk contrast, also in the weakest quarter; contributions over all sites add up to the primary difference | `rules`, `recount` |
 | Localization, ignored detections, angles | 1 and 0.5 px, close pairs, signed errors, retained hits; ignored detections charged as errors; every view and angle at the common cutoff and at 50 of its own | `rules`, `recount` |
 | Decision | gain of 2 points and four guards; an uncertain change of the bright false positives gives *promising but inconclusive*; loss not excluded and loss shown are different words; a gain of 3 points with a loss of 2 at weak sites no longer qualifies | `rules`; every state is derived again in `recount` |
-| Bright detections without a site | A8 candidate and class at the place, agreement of other networks and angles against chance and found sites, disk contrast, trends with thickness and distance, examples | `unmatched`; `study`: no other file changes |
+| Bright detections without a site | A8 candidate and class at the place, agreement of other networks and angles against a local control (corrected in revision 3) and found sites, disk contrast, trends with thickness and distance, examples | `unmatched`; `study`: no other file changes |
 
 ## Choices made here, for the PI to correct
 
@@ -36,10 +99,10 @@ before. Nothing had been trained under the earlier version, so the experiment ke
 - **Short warm-up for synthetic fits only.** At most a quarter of the updates. Every allowed schedule has more than 10,000 updates and gets all 500.
 - **Learning rates of the measurements before the fits.** The throwaway updates of the timing have the rates of the first updates of every schedule; these do not depend on the
   number of passes. The one update that compares BF16 with FP32 has the full rate of 1e-4 (index 499). Its starting state comes from those few updates, not from a trained network.
-- **Bright false positives.** An interval that touches zero from below clears the guard. Agreement with another list means a detection within 1 px; chance is measured 6 px away.
+- **Bright false positives.** An interval that touches zero from below clears the guard. Agreement with another list means a detection within 1 px; the local control is measured 6 px away.
 - **Other angles** are compared only if view, depth and label grid agree and the position is valid at both. Everything else is counted as unavailable.
 
-## Tests of revision 2
+## History: tests of revision 2
 
 CPU of a login node, synthetic data, commit `161887c5b32139191b009a15bc20e20f6637297d`. A guard refuses every write outside the temporary folder of the tests. BF16 fits and the scheduler
 are simulated: the autocast of the CPU and a fake `srun` stand in for the real ones.
@@ -133,16 +196,18 @@ All values: `sf-bragg-hr-small-preflight/precision_cpu.csv`; script and command:
 
 ## Known limits, most important first
 
-1. **The study may stop without a comparison.** Nobody has timed the two Small networks at 256 x 256 pixels on an A100. The job measures them. If 10 passes for all
+1. **The final batch check comes after the fits.** If one final model misses 0.005, up to 7 GPU-hours are spent and there is no verdict. Before the fits the same limits are applied to
+   briefly trained weights, so only a change through training can cause this. The brief keeps the limits. How to go on would be a decision of the PI.
+2. **The study may stop without a comparison.** Nobody has timed the two Small networks at 256 x 256 pixels on an A100. The job measures them. If 10 passes for all
    three do not fit into 7 GPU-hours, or into what the project has left, it ends before the first fit and reports how many hours would be missing. There is no forecast.
-2. **The physical batch may be small.** All three networks use the largest batch that the most memory-hungry one can train with. Gradients still add up to 16 frames
+3. **The physical batch may be small.** All three networks use the largest batch that the most memory-hungry one can train with. Gradients still add up to 16 frames
    per update, but batch normalization sees only the physical batch. The report states the batch and warns if it is 1 or 2. The new statistics after a fit correct the running averages
    for prediction. They cannot undo the noise that small batches put into the gradients.
-3. **One training run per network.** The intervals describe the choice of validation families for these fitted weights. How much another training run would differ
+4. **One training run per network.** The intervals describe the choice of validation families for these fitted weights. How much another training run would differ
    is unknown.
-4. **The compiled kernels have never run on a GPU here.** They build and load. Whether they compute the right numbers is the first test of the job (tolerances below).
-5. **Repeated fits of HRVMamba need not be bitwise equal.** The backward pass of its deformable convolution adds with atomic operations. The job measures the size of the effect.
-6. **Reused validation families.** They were seen in earlier rounds. The result is exploratory, on simulated data only.
+5. **The compiled kernels have never run on a GPU here.** They build and load. Whether they compute the right numbers is the first test of the job (tolerances below).
+6. **Repeated fits of HRVMamba need not be bitwise equal.** The backward pass of its deformable convolution adds with atomic operations. The job measures the size of the effect.
+7. **Reused validation families.** They were seen in earlier rounds. The result is exploratory, on simulated data only.
 
 ## From the papers to the code
 
@@ -199,7 +264,7 @@ the same initial numbers in all three.
 
 ## Checks inside the GPU job, all pending
 
-They run before any fit. If one fails, the job ends with exit code 76, the reason is stored, and the same command refuses to spend GPU time until code or settings change. A value
+All but the last run before any fit. If one fails, the job ends with exit code 76, the reason is stored, and the same command refuses to spend GPU time until code or settings change. A value
 that is not finite is always a failure. In BF16 it only rules out BF16.
 
 | Check | Tolerance |
@@ -212,6 +277,7 @@ that is not finite is always a failure. In BF16 it only rules out BF16.
 | Predictions in the common batch against one frame at a time | 5e-3 |
 | BF16 against FP32 for all three networks, only if FP32 trained and does not reach 18 passes | cosine of the gradients at least 0.98; output 0.05, loss 0.01, gradient 0.15, update 0.35 |
 | Time of complete updates, end of a pass, predictions, latency | then the largest of 22, 21, ..., 10 passes that fits with 20% margin |
+| After the fits: predictions of the three final models in the common batch against one frame at a time | 5e-3 for logits and for flow, all three; otherwise no result |
 
 ## Budget
 
@@ -268,7 +334,7 @@ What the first brief asked for, and where it is tested:
 
 ## Slurm
 
-Checked at the site on 2026-12-30 with `compare --preflight`, on `8464b6c` and again on `161887c`; it creates no job. Slurm accepts all three requests. The start times in the table are from the check of `2612576`
+Checked at the site on 2026-12-30 with `compare --preflight`, on `8464b6c`, `161887c` and the sources of `16f28eb`; it creates no job. Slurm accepts all three requests. The start times in the table are from the check of `2612576`
 on the same day.
 
 | Route | GPU step | CPU steps |
@@ -302,6 +368,7 @@ memory of those jobs was 217 GiB; half a node gives 238 GiB, and an equal reques
 | Loss, one update, one fit, recovery | `training.py` |
 | Checks, timing, choice of the passes, GPU job, ledger | `checks.py`, `timing.py`, `plan.py`, `gpu.py`, `budget.py` |
 | Predictions, both positions, angle diagnostic, latency | `predict.py` |
+| Final batch check | `agreement.py` |
 | Scores, reasons of missed sites, decision | `evaluate.py`, `misses.py` |
 | Second implementation of the numbers | `recount.py` |
 | Figures, report, launcher | `figures.py`, `report.py`, `launch.py`, `slurm/launch_hr_small.sh` |
