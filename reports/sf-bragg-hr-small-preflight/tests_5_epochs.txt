@@ -1,0 +1,36 @@
+Tests of the corrections after the review of the 5-epoch run (prompts/Spotiflow_HR_Small_5_Epoch_Review.md)
+2026-12-31, login node, CPU only (CUDA_VISIBLE_DEVICES=""), one process per file, PYTHONPATH=src
+
+Quick tests, all passed
+  test_hr_small_epochs.py -m "not slow"   31    lock, saved failure, signed success, interruption, input arrays, space, best three weights, accounting, frames
+  test_hr_small_agreement.py              70
+  test_hr_small_rules.py                  84
+  test_hr_small_unmatched.py              22
+  test_hr_small_training.py               30
+  test_hr_small_plan.py                  146
+  test_hr_small_recount.py                67
+  test_hr_small_data.py                   25
+  test_hr_small_predict.py                15
+  test_hr_small_launcher.py               68
+  test_hr_small_calibration.py            14
+
+The new tests against copies of epochs.py with one defect put back
+  lock without effect                     3 fail
+  saved failure not looked up             2 fail
+  inputs not hashed before the units      7 fail
+  no reconciliation of the best weights   4 fail
+
+Lock on the scratch file system (Lustre, mounted with "flock"), holder on login07
+  second process on login07: refused; process on login01: refused; after kill -9 of the holder both got it
+
+Real data, prepared run: labels, inputs and planes (48 GB) hashed in 59 s, no difference; 50 passes give 801,600 frames, 160,173 different
+
+End to end on synthetic patterns
+  test_hr_small_epochs.py -m slow          2 passed, 24 min: a prepared schedule of 2 passes, a run of 3; pause and restart; one changed byte in the linked
+                                           inputs refused before any update (exit 76, checkpoint unchanged); one final check; evaluation and report
+  test_hr_small_study.py                  14 passed, 57 min: the parent study with its report, whose text did not change
+
+Two earlier starts of these two files stopped without a result: too many tests ran at once, and their temporary files lie in memory. One process was
+killed for memory, and the memory monitor paused the synthetic jobs at 90% of the 30 GiB limit. Both files were repeated with nothing else beside them (peak 20.5 GB).
+
+Not run: anything on a GPU, and the tests of operators, networks, loss, probe and earlier studies, whose sources did not change
