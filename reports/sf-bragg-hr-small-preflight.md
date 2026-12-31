@@ -4,13 +4,71 @@ For the PI and the reviewers of branch `round-b`. The study trains three network
 flow head, angle input, labels, loss, optimizer and frame order are the same. **Nothing was submitted, no fit exists, and no real array was opened.** This page
 shows that the code works. It says nothing about which network is better.
 
-**Assessment: READY FOR MANUAL LAUNCH, once the PI decides.** Two independent reviews found six points in `2612576` and two more in `2a7c742`. All eight are corrected and tested; see the next
-two sections. The CPU checks passed on the final code, commit `8464b6c`. Everything that needs a GPU is pending and runs first inside the job, before any time goes into a fit.
+**Assessment: READY FOR MANUAL LAUNCH, once the PI decides.** The second revision is implemented and passed its CPU checks on commit `161887c`. Everything that needs a GPU or real data
+is pending. It runs first inside the job, before any time goes into a fit.
 
-Brief: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`). Experiment: `sf-bragg-hr-small-s0-v1`. Usage: README, *HR Small study*.
-Status and next step: first section of `STATUS.md`.
+Briefs: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`) and `prompts/Spotiflow_HR_Small_Revision_2.md` (commit `1186e66`). Experiment:
+`sf-bragg-hr-small-s0-v1`. Usage: README, *HR Small study*. Status and next step: first section of `STATUS.md`.
 
-## Corrections after the second review
+## Revision 2: what changed and where it is tested
+
+Brief: `prompts/Spotiflow_HR_Small_Revision_2.md` (commit `1186e66`); compared with `e646647`. The three fits, data, seed, frame order, loss, heads, matching, cutoffs and the primary number are as
+before. Nothing had been trained under the earlier version, so the experiment keeps its ID. Receipts of the earlier code or settings are refused.
+
+| Request | Now | Tested by (`tests/test_hr_small_*.py`, synthetic, CPU) |
+|---|---|---|
+| Limit of 7 GPU-hours for everything | 25,200 s in the configuration, launcher, direct runner and resume; a higher value is refused, a lower one is allowed; earlier charges count | `launcher`, `plan`, `probe` |
+| Costs before training | `status` and the report show, per network, seconds per update of 16 frames, batch, memory, precision and the hours of the whole study for 10, 18 and 22 passes, and the missing hours if 10 do not fit | `plan`, `launcher` |
+| Warm-up | 1e-5 at update 0, 1e-4 at 499, then a cosine to 1e-6 at the last one; schedule and position are saved and compared on resuming | `training`: end points for 10, 14, 18 and 22 passes, exact restart inside and after the warm-up |
+| Diagnostics of the training | updates 0, 25, 250, 499 and the last one of every pass: learning rate, loss terms, gradient and weight norms, background with weight 11, logits within 0.05 of 0.01; coverage of the targets above 0.99 on the 480 fixed training frames | `training`: counts by hand and over split updates; `data` |
+| New statistics of batch normalization | 480 training frames, 80 per view and angle, frozen before the fits; estimated on a copy of the final model; used by every final list, diagnostic, batch check and latency; compared with the training statistics on the small validation panel | `calibration`: known values, repeat, earlier buffers, random layers off, unchanged checkpoint and random state, damaged, missing or foreign files; `study`: a lost file comes back identical |
+| Values that are not finite | the fit stops before the optimizer step, a lasting record names update, frames and quantity, and no command goes on | `training`, `launcher` |
+| Visible, weak and undefined sites; contributions | recall and differences by disk contrast, also in the weakest quarter; contributions over all sites add up to the primary difference | `rules`, `recount` |
+| Localization, ignored detections, angles | 1 and 0.5 px, close pairs, signed errors, retained hits; ignored detections charged as errors; every view and angle at the common cutoff and at 50 of its own | `rules`, `recount` |
+| Decision | gain of 2 points and four guards; an uncertain change of the bright false positives gives *promising but inconclusive*; loss not excluded and loss shown are different words; a gain of 3 points with a loss of 2 at weak sites no longer qualifies | `rules`; every state is derived again in `recount` |
+| Bright detections without a site | A8 candidate and class at the place, agreement of other networks and angles against chance and found sites, disk contrast, trends with thickness and distance, examples | `unmatched`; `study`: no other file changes |
+
+## Choices made here, for the PI to correct
+
+- **Order.** The inspection of bright detections runs after recount and freeze, so it cannot reach a decision.
+- **Statistics.** The new variance is the mean of the batch variances (PyTorch, `momentum=None`), as in training. The panel is evaluated in FP32 in the largest safe
+  prediction batch that divides 480, also after a BF16 fit.
+- **Short warm-up for synthetic fits only.** At most a quarter of the updates. Every allowed schedule has more than 10,000 updates and gets all 500.
+- **Learning rates of the measurements before the fits.** The throwaway updates of the timing have the rates of the first updates of every schedule; these do not depend on the
+  number of passes. The one update that compares BF16 with FP32 has the full rate of 1e-4 (index 499). Its starting state comes from those few updates, not from a trained network.
+- **Bright false positives.** An interval that touches zero from below clears the guard. Agreement with another list means a detection within 1 px; chance is measured 6 px away.
+- **Other angles** are compared only if view, depth and label grid agree and the position is valid at both. Everything else is counted as unavailable.
+
+## Tests of revision 2
+
+CPU of a login node, synthetic data, commit `161887c5b32139191b009a15bc20e20f6637297d`. A guard refuses every write outside the temporary folder of the tests. BF16 fits and the scheduler
+are simulated: the autocast of the CPU and a fake `srun` stand in for the real ones.
+
+| Group | Result |
+|---|---|
+| Tests of this study: calibration 14, data 25, launcher 68, loss 16, models 29, operators 43, plan 37, predict 15, probe 79, recount 67, rules 84, training 30, unmatched 14 | 521 passed, none failed |
+| The whole study on synthetic patterns, `test_hr_small_study.py`: too small balance, signal, end of an allocation, crash and resume with the real scripts, new statistics, inspection, report | 13 passed, 35 min in three parallel parts |
+| Networks of real width and depth: check stage at 32 px, four updates at 128 px, new batch statistics at 64 px | passed for all three: gradients finite, every sampling and scan parameter moved, repeated statistics equal, weights unchanged; at most 15.0 GiB of memory |
+| Compiled operators | the stored build belongs to the present sources, compiler and PyTorch; it was not run on a GPU |
+| Tests of the earlier studies on `7c12768`, 58 files, `-m "not slow and not gpu and not data"` | 1,278 passed, none failed, none skipped. Five of them, in `test_rotated_models.py`, ran on the shared A100 of the login node; they test the rotated study and no code of this one |
+| `status`, `compare --dry-run`, `compare --preflight` at the site | Slurm accepts all three requests; nothing was submitted or recorded |
+
+Command per file: `PYTHONPATH=src python -m pytest -p no:cacheprovider -q tests/test_hr_small_<name>.py`. Results per file: `sf-bragg-hr-small-preflight/tests_revision2.txt`.
+
+**One failure on the way.** On `7c12768` one of the 13 end-to-end tests failed, because the test named the folder of the receipts wrongly. `161887c` corrects that line and changes nothing else. All
+tests of this study then ran again on `161887c`.
+
+**Not run:** any code of this study on a GPU, any real frame, the full data size, and the tests of earlier studies marked `gpu`, `slow` or `data`. These include three whole files:
+`test_rotated_study.py`, `test_round7_miniature.py` and `test_round2_gpu.py`. No source file of an earlier study changed, and none of them imports code of this study.
+
+**BF16 is still likely to be refused.** The small CPU experiment of the first version, repeated with the new learning rates, stays outside the unchanged limits in all 12 BF16 runs: gradient
+cosine 0.15 to 0.60 (U-Net), 0.80 to 0.95 (HRFormer) and 0.65 to 0.80 (HRVMamba) against 0.98. HRFormer is further away than before (0.94 to 0.98). A likely reason is the warm-up: the compared state is
+now closer to the random start. FP32 with noise of the size of BF16 rounding fails as well, and FP32 against FP32 differs by nothing. If the real networks behave the same way, FP32 must reach 10
+passes within 7 GPU-hours, or the study stops before training. Values: `precision_cpu_revision2.csv`.
+
+## History: corrections after the second review
+
+This section and the next two describe commit `8464b6c`. The limit of 8 GPU-hours named there is replaced by 7.
 
 Review of `2a7c742`: `prompts/Spotiflow_HR_Small_Review_2a7c742.md` on branch `hr-small-review-request`. Models, data, seed, loss, thresholds, tolerances and budget are unchanged.
 
@@ -23,7 +81,7 @@ Review of `2a7c742`: `prompts/Spotiflow_HR_Small_Review_2a7c742.md` on branch `h
 
 Run on the sources of `2a7c742`, 33 of these new test cases fail because of its behavior; two more cannot run there because a function got a new argument. The balance is kept within one run of the launch command; a new command starts from a fresh reading.
 
-## Corrections after the first review
+## History: corrections after the first review
 
 Review of `2612576`: `prompts/Spotiflow_HR_Small_Prelaunch_Review_2612576.md`. The design of the study, all numerical tolerances and the minimum of 10 passes are unchanged.
 
@@ -42,7 +100,9 @@ concerns the step counter, so BF16 would have started one step later than FP32. 
 **Rules chosen here.** If a reference is exactly zero, the plain difference is compared with the same tolerance. The balance of an unattended batch chain is the one at submission,
 because nothing runs between its jobs.
 
-## BF16 may be refused although it works
+## History: BF16 may be refused although it works
+
+Measured on `8464b6c`, with a cosine from the first update on. The tolerances and the comparison are unchanged; its one update now has the full learning rate of the warm-up.
 
 **These are small CPU experiments, not the check of the job.** They use the small networks of the tests (32 and 64 px, two synthetic frames, state after four updates). The check that counts uses the
 real networks, 256 px, 16 real training frames and an A100. It is pending.
@@ -74,9 +134,10 @@ All values: `sf-bragg-hr-small-preflight/precision_cpu.csv`; script and command:
 ## Known limits, most important first
 
 1. **The study may stop without a comparison.** Nobody has timed the two Small networks at 256 x 256 pixels on an A100. The job measures them. If 10 passes for all
-   three do not fit into 8 GPU-hours, or into what the project has left, it ends before the first fit and reports how many hours would be missing. There is no forecast.
+   three do not fit into 7 GPU-hours, or into what the project has left, it ends before the first fit and reports how many hours would be missing. There is no forecast.
 2. **The physical batch may be small.** All three networks use the largest batch that the most memory-hungry one can train with. Gradients still add up to 16 frames
-   per update, but batch normalization sees only the physical batch. The report states the batch and this limit.
+   per update, but batch normalization sees only the physical batch. The report states the batch and warns if it is 1 or 2. The new statistics after a fit correct the running averages
+   for prediction. They cannot undo the noise that small batches put into the gradients.
 3. **One training run per network.** The intervals describe the choice of validation families for these fitted weights. How much another training run would differ
    is unknown.
 4. **The compiled kernels have never run on a GPU here.** They build and load. Whether they compute the right numbers is the first test of the job (tolerances below).
@@ -122,6 +183,7 @@ Pinned sources: HRFormer `1245b88`, HRVMamba `7222bc4`, VMamba `2ed52ea` (select
 | Drop path | none | 0 to 0.1 over 14 positions | 0 to 0.1 over 14 positions |
 | Dropout | none | none | 0.1 after the state-space layer and twice in the feed-forward part |
 | Weight decay | 0.01 | 0.01 | 0.01 |
+| Learning rate | 1e-5 to 1e-4 over 500 updates, cosine to 1e-6 | the same | the same |
 | BatchNorm | eps 1e-5, momentum 0.1 | the same | the same |
 | Augmentation, early stopping, averaging of weights | none | none | none |
 
@@ -153,14 +215,14 @@ that is not finite is always a failure. In BF16 it only rules out BF16.
 
 ## Budget
 
-- **Ceiling: 8.00 GPU-hours**, on a ledger of this study's own, with 0.00 used. The PI confirmed on 2026-12-30 that this study has its own
-  budget. The ledger of Round B (6.61 of 8.00 h charged) is only read and shown. `--gpu-hours` can set a lower limit, never a higher one.
+- **Ceiling: 7.00 GPU-hours**, on a ledger of this study's own, with 0.00 used. The second revision lowered it from 8. The PI confirmed on 2026-12-30 that this study has its
+  own budget. The ledger of Round B (6.61 of 8.00 h charged) is only read and shown. `--gpu-hours` can set a lower limit, never a higher one.
 - **Project balance** on 2026-12-30: 342 GPU-hours left on `m5483_g`, so the ceiling of the study is the lowest limit. The launcher reads the
   balance at the start and again right before every GPU request, keeps the lowest one, never asks for more than the smaller of the two, and hands the balance to the job.
 - **Sessions.** One interactive allocation lasts four hours at most. If more is needed, the launcher starts the next session by itself from the saved state.
 - **Without a forecast.** Setup, checks and timing are planned with about 0.28 h. This is a planning number, not a measurement.
 
-## Tests
+## History: tests of `8464b6c`
 
 All on the CPU of a login node, with synthetic data. A guard refuses every write outside the temporary folder of the tests.
 
@@ -179,7 +241,7 @@ The last correction changed only files of this study, and no test of an earlier 
 
 Results per file: `sf-bragg-hr-small-preflight/tests.txt`.
 
-What the brief asked for, and where it is tested:
+What the first brief asked for, and where it is tested:
 
 | Request | Test file `tests/test_hr_small_*.py` |
 |---|---|
@@ -206,7 +268,7 @@ What the brief asked for, and where it is tested:
 
 ## Slurm
 
-Checked at the site on 2026-12-30 with `compare --preflight` on `8464b6c`; it creates no job. Slurm accepts all three requests. The start times in the table are from the check of `2612576`
+Checked at the site on 2026-12-30 with `compare --preflight`, on `8464b6c` and again on `161887c`; it creates no job. Slurm accepts all three requests. The start times in the table are from the check of `2612576`
 on the same day.
 
 | Route | GPU step | CPU steps |
@@ -222,7 +284,7 @@ memory of those jobs was 217 GiB; half a node gives 238 GiB, and an equal reques
 - Anything on a GPU: numbers of the compiled kernels, memory, speed, BF16. Pending until the job runs.
 - Real data: no real frame was read. Pending until the first CPU step runs.
 - The HRVMamba repository has no license file. `hrvmamba.py` follows its published pose code but holds no copy of a file. Whether that needs a question to the authors is for the PI.
-- During a fit the loss is checked at every update and the size of the gradients every 250 updates, not every gradient at every update as in the throwaway updates.
+- During a fit every update checks the loss terms and the largest gradient entry before the optimizer step. Norms of the parts are logged every 250 updates and at the updates named above.
 - The full data size, a real Slurm limit, and a real change from one session to the next. The last was tested with the real scripts and a simulated scheduler.
 - Any scientific hypothesis.
 
@@ -231,6 +293,9 @@ memory of those jobs was 217 GiB; half a node gives 238 GiB, and an equal reques
 | Topic | File |
 |---|---|
 | Settings; everything not named there comes from `configs/round7.yaml` and its chain | `configs/hr_small.yaml` |
+| New batch statistics | `normalization.py` |
+| Decision rule | `rules.py` |
+| A8 candidates and bright detections without a site | `candidates.py`, `unmatched.py` |
 | Networks | `layers.py`, `hrformer.py`, `hrvmamba.py`, `models.py` |
 | Compiled operators, their origin and licenses | `operators.py`, `csrc/README.md` |
 | Data, labels, calibration, frame order, frozen protocol | `prepare.py`, with the guarded readers of `rotated/` |

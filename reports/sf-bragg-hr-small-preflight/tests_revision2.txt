@@ -1,0 +1,110 @@
+Test runs of revision 2, 2026-12-30, CPU of a login node, synthetic data only, commit 161887c5b32139191b009a15bc20e20f6637297d
+
+Commands: PYTHONPATH=src python -m pytest -p no:cacheprovider -q tests/test_hr_small_<name>.py, one process per file; earlier studies with
+-m "not slow and not gpu and not data". Exit code 5 means that every test of the file is marked data, slow or gpu and was left out.
+Left out as whole files for the same reason: test_rotated_study, test_round7_miniature (slow), test_round2_gpu (gpu).
+Five tests of test_rotated_models, an earlier study, ran on the shared GPU of the login node. No code of this study ran on a GPU.
+
+test_hr_small_study.py ran in three processes at the same time, with -k: a = not wrong_measured and not real_scripts and not batch_chain, b = wrong_measured, c = real_scripts or batch_chain.
+On the commit before, 7c127687c01636749dbea3eb77533d16b2b557d7, one of its 13 tests failed: the test named the folder of the receipts wrongly. Only that line of the test changed.
+
+Tests of this study
+test_hr_small_calibration exit=0 14 passed in 87.21s (0:01:27)
+test_hr_small_data exit=0 25 passed, 38 warnings in 42.42s
+test_hr_small_launcher exit=0 68 passed in 32.42s
+test_hr_small_loss exit=0 16 passed, 2 warnings in 93.55s (0:01:33)
+test_hr_small_models exit=0 29 passed in 45.50s
+test_hr_small_operators exit=0 43 passed in 14.80s
+test_hr_small_plan exit=0 37 passed in 12.85s
+test_hr_small_predict exit=0 15 passed, 2 warnings in 24.58s
+test_hr_small_probe exit=0 79 passed in 341.57s (0:05:41)
+test_hr_small_recount exit=0 67 passed in 123.25s (0:02:03)
+test_hr_small_rules exit=0 84 passed in 8.76s
+test_hr_small_study part a exit=0 9 passed, 4 deselected, 49 warnings in 1347.84s (0:22:27)
+test_hr_small_study part b exit=0 2 passed, 11 deselected, 49 warnings in 2108.94s (0:35:08)
+test_hr_small_study part c exit=0 2 passed, 11 deselected, 49 warnings in 1878.41s (0:31:18)
+test_hr_small_training exit=0 30 passed in 146.04s (0:02:26)
+test_hr_small_unmatched exit=0 14 passed in 9.11s
+
+Real networks on the CPU: check stage of the GPU job at 32 px, four updates at 128 px, new batch statistics at 64 px
+passed True [] strict True None
+graphs {'spotiflow': {'blocks': {}, 'fusions': 0, 'dcnv4': 0}, 'hrformer_s': {'blocks': {'32x32': 14, '16x16': 14, '8x8': 12, '4x4': 4}, 'fusions': 7, 'dcnv4': 0}, 'hrvmamba_s': {'blocks': {'32x32': 14, '16x16': 14, '8x8': 12, '4x4': 4}, 'fusions': 7, 'dcnv4': 44}}
+stage: 19 s, 6 threads, peak 2.2 GiB
+128 px {'check': 'learning spotiflow', 'updates': 4, 'unmoved': []}
+new statistics: 29 layers, repeat equal True weights unchanged True parameters 10072835
+spotiflow: 3 s, 6 threads, peak 1.1 GiB
+128 px {'check': 'learning hrformer_s', 'updates': 4, 'unmoved': []}
+new statistics: 250 layers, repeat equal True weights unchanged True parameters 8580365
+hrformer_s: 10 s, 12 threads, peak 6.5 GiB
+128 px {'check': 'learning hrvmamba_s', 'updates': 4, 'unmoved': []}
+new statistics: 118 layers, repeat equal True weights unchanged True parameters 13119251
+hrvmamba_s: 60 s, 16 threads, peak 15.0 GiB
+
+Earlier studies, run on 7c127687c01636749dbea3eb77533d16b2b557d7; the commit under test differs from it only in one line of tests/test_hr_small_study.py
+test_a8_cases exit=5 15s 2 deselected in 7.21s
+test_a8_guards exit=0 24s 17 passed in 15.81s
+test_a8_pipeline exit=5 17s 10 deselected in 8.98s
+test_a8_rejection exit=5 15s 1 deselected in 7.21s
+test_a8_rule exit=0 21s 23 passed in 13.15s
+test_a8_scoring exit=0 9s 21 passed in 4.10s
+test_data_guards exit=0 9s 4 passed, 2 deselected in 3.41s
+test_e1_six_frame_review exit=0 15s 2 passed in 8.42s
+test_rotated_budget exit=0 21s 13 passed in 15.85s
+test_rotated_data exit=0 98s 33 passed, 44 warnings in 92.74s (0:01:32)
+test_rotated_flow exit=0 90s 20 passed, 1 warning in 85.08s (0:01:25)
+test_rotated_launcher exit=0 25s 75 passed in 19.65s
+test_rotated_models exit=0 386s 28 passed, 1 warning in 379.95s (0:06:19)
+test_rotated_recount exit=0 67s 34 passed in 61.77s (0:01:01)
+test_rotated_rules exit=0 15s 71 passed in 9.10s
+test_round2_audit exit=0 16s 12 passed, 7 warnings in 10.73s
+test_round2_metrics exit=0 10s 18 passed, 2 warnings in 4.23s
+test_round2_pipeline exit=0 31s 9 passed, 2 warnings in 25.04s
+test_round2_training exit=0 105s 13 passed in 98.98s (0:01:38)
+test_round3_decoding exit=0 15s 13 passed, 81 warnings in 9.57s
+test_round3_guards exit=0 15s 20 passed in 9.87s
+test_round3_launcher exit=0 104s 10 passed in 98.66s (0:01:38)
+test_round3_scoring exit=0 12s 21 passed in 7.12s
+test_round3_training exit=0 140s 14 passed in 134.04s (0:02:14)
+test_round4_contract exit=0 13s 15 passed in 7.20s
+test_round4_launcher exit=0 22s 9 passed in 17.08s
+test_round4_models exit=0 17s 8 passed in 11.76s
+test_round4_run exit=0 83s 9 passed in 77.65s (0:01:17)
+test_round4_scoring exit=0 13s 10 passed in 8.00s
+test_round5_heads exit=0 14s 13 passed, 1 warning in 8.31s
+test_round5_launcher exit=0 38s 16 passed in 34.02s
+test_round5_limit exit=0 39s 65 passed in 33.96s
+test_round5_run exit=0 26s 14 passed in 20.40s
+test_round5_scoring exit=0 20s 22 passed in 14.74s
+test_round5_targets exit=0 18s 18 passed in 12.18s
+test_round5_training exit=0 105s 7 passed in 99.18s (0:01:39)
+test_round5_views exit=0 10s 18 passed in 5.05s
+test_round6_evaluation exit=0 58s 64 passed in 53.61s
+test_round6_grids exit=0 16s 55 passed in 10.78s
+test_round6_launcher exit=0 56s 61 passed in 51.03s
+test_round6_outputs exit=0 12s 23 passed in 7.72s
+test_round6_training exit=0 93s 12 passed, 1 warning in 87.79s (0:01:27)
+test_round7_decoder exit=0 29s 11 passed in 24.35s
+test_round7_diagnostics exit=0 17s 31 passed, 2 warnings in 11.88s
+test_round7_evaluation exit=0 22s 45 passed in 15.35s
+test_round7_identity exit=0 35s 28 passed, 89 warnings in 28.52s
+test_round7_labels exit=0 40s 11 passed, 1 deselected, 62 warnings in 33.75s
+test_round7_launcher exit=0 39s 47 passed, 1 deselected in 32.74s
+test_round7_training exit=0 56s 9 passed in 50.47s
+test_roundb_evaluation exit=0 18s 26 passed in 12.38s
+test_roundb_frozen exit=0 121s 9 passed in 115.83s (0:01:55)
+test_roundb_models exit=0 26s 28 passed, 1 warning in 19.67s
+test_roundb_plan exit=0 24s 41 passed in 18.53s
+test_roundb_training exit=0 176s 22 passed in 169.57s (0:02:49)
+test_scoring exit=0 9s 13 passed in 3.86s
+test_targets_decode exit=0 13s 12 passed in 6.95s
+test_training exit=0 63s 12 passed, 1 deselected, 1 warning in 57.78s
+test_write_guard exit=0 14s 23 passed, 1 warning in 8.54s
+
+launch_hr_small.sh compare --preflight at the site, creates no job
+sf-bragg-hr-small-s0-v1
+  GPU budget: 7.00 h; used 0.00 h, reserved 0.00 h, left 7.00 h
+  project m5483_g: 342.0 GPU-h left
+  GPU: checks and timing need about 0.28 h; 6.92 h can be used; walltime 04:00:00, unused time is not charged
+  the time for training is unknown until this job has measured it; at most 6.92 GPU-h are used in total, in sessions of at most 4 h
+Slurm accepts all 3 requests (--test-only)
+exit 0

@@ -669,7 +669,8 @@ python -m pytest tests/test_rotated_study.py               # both runs end to en
 ## HR Small study: HRFormer-Small and HRVMamba-Small against the U-Net (`sf-bragg-hr-small-s0-v1`)
 
 Asks whether a network that keeps the full 256 x 256 grid throughout finds Bragg centers better than the U-Net of Spotiflow. Brief:
-`prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md`. Settings: `configs/hr_small.yaml`; code: `src/bragg_spotiflow/hr_small/`.
+`prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md`, amended by `prompts/Spotiflow_HR_Small_Revision_2.md` (warm-up, new batch statistics, stricter
+decision, 7 GPU-hours). Settings: `configs/hr_small.yaml`; code: `src/bragg_spotiflow/hr_small/`.
 
 | System | Backbone | Everything else |
 |---|---|---|
@@ -689,18 +690,32 @@ bash slurm/launch_hr_small.sh compare                  # the study: CPU, GPU, CP
 - **Measure first, then train.** No update time of the two new networks is known. The GPU job first tests the compiled kernels, finds the largest batch that
   fits all three networks and times complete updates. It then takes the largest of 22, 21, …, 10 passes that all three can afford. If a check fails or 10 passes
   do not fit, it ends before the first fit (exit 76), stores the reason, and does not measure again until code or settings change.
-- **Budget.** 8 GPU-hours on a ledger of its own, `<runs>/sf-bragg-hr-small-budget/`. The ledger of Round B is only read. `--gpu-hours` sets a smaller limit.
+- **Budget.** At most 7 GPU-hours (25,200 s) for everything together, failed and repeated sessions included, on a ledger of its own,
+  `<runs>/sf-bragg-hr-small-budget/`. The ledger of Round B is only read. `--gpu-hours` sets a smaller limit, never a larger one.
   If the project has less left, its balance is the limit, also for the choice of the passes. The study then continues with the same command once the project has more.
+- **Costs are visible.** `status` shows for each network the seconds per update, batch, memory and precision and the hours of the whole study for 10, 18 and 22
+  passes, and how many hours are missing if 10 passes do not fit.
+- **Learning rate.** Linear from 1e-5 to 1e-4 over the first 500 updates, then a cosine to 1e-6 at the last one. A flat end of a learning curve is what this schedule
+  produces and does not show convergence.
+- **A value that is not finite** in a loss or gradient stops the fit before the optimizer step. `nonfinite.json` beside the fit names it, and the study stays closed
+  until someone decides.
 - **BF16 needs evidence.** It is used only if FP32 does not reach 18 passes and a saved comparison with FP32 passes for all three networks.
 - **The schedule is locked.** Once it is chosen, its record must agree with `schedule_choice.json` and `timing.json`. If a file is damaged or lost after a fit has begun, the study stops until it is restored.
 - **Resuming a fit.** `resume.json` names the valid state `resume-<hash>.pt`. A save that was cut off leaves the last state valid. A damaged state is refused.
 - **Physical batch.** Gradients of 16 frames make one update, but batch normalization sees only the frames that pass the network together. This number is the same
-  for all three and stands in the report.
+  for all three and stands in the report, with a warning if it is 1 or 2.
+- **Final statistics.** After a fit, the running statistics of batch normalization are estimated again on 480 fixed training frames, on a copy of the final model.
+  All final results use them. The checkpoint does not change, and nothing replaces damaged statistics silently. The report compares both versions on a small panel.
 - **Compiled operators.** DCNv4 and the selective scan are built from `hr_small/csrc/` into `operators.cache`, outside the environment. The preparation
   builds them if sources, compiler or PyTorch changed. On a GPU a missing kernel is an error; nothing falls back to a slow version.
 - **Six lists from three predictions.** Every candidate is stored at its raw and at its refined position, as in the rotated study. Decisions use the refined one.
 - **Main number.** Recall of all A8 sites at 50 counted false positives per frame, within 2 px, Z and F equal. A challenger replaces the U-Net only with at least
-  2 points, a lower bound above zero and all guardrails. Otherwise the U-Net stays.
+  2 points, a lower bound above zero and all four guards: visible, bright true-site and weak-site recall (lower bounds of at least −1 point) and bright false
+  positives (upper bound of the change of at most 0). If only the bright false positives are uncertain, the gain is called promising but inconclusive. Otherwise the U-Net stays.
+- **Where a gain comes from.** The report splits recall by disk contrast, adds up what each group contributes, repeats the comparison within 1 and 0.5 px and with
+  ignored detections charged as errors, and shows every view and angle at the common cutoff.
+- **Bright false positives.** After the decision, `unmatched.py` looks up what the A8 table holds there and whether other networks and angles see the same. This changes no
+  label, score or decision, and it does not prove dynamical diffraction.
 - **Only open data.** The readers of the rotated study admit rotated Z and F views of training and validation families. No command opens test families.
 - **Recount.** `hr_small/recount.py` counts everything again from the saved candidates. One differing cell stops the run before anything is frozen or reported.
 
@@ -709,7 +724,7 @@ untested: `reports/sf-bragg-hr-small-preflight.md`.
 
 ```bash
 python -m pytest tests/test_hr_small_*.py --ignore tests/test_hr_small_study.py      # CPU, some minutes; one process per file is faster
-OMP_NUM_THREADS=10 python -m pytest tests/test_hr_small_study.py                     # the whole study on synthetic patterns, CPU, about 30 min
+OMP_NUM_THREADS=10 python -m pytest tests/test_hr_small_study.py                     # the whole study on synthetic patterns, CPU, about 45 min
 ```
 
 ## Tests

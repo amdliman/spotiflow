@@ -1,6 +1,47 @@
-# Project record — HR Small study: U-Net, HRFormer-Small, HRVMamba-Small (`sf-bragg-hr-small-s0-v1`): ready for manual launch
+# Project record — HR Small study, revision 2: U-Net, HRFormer-Small, HRVMamba-Small (`sf-bragg-hr-small-s0-v1`): ready for manual launch
 
-Stage: **implemented, corrected after two independent reviews and checked on the CPU (2026-12-30), not launched. No fit and no result exists. Every check that needs a GPU is pending.**
+Stage: **revision 2 is implemented and checked on the CPU with synthetic data (2026-12-30), not launched. No fit and no result exists. Every check that needs a GPU or real data is pending.**
+
+Briefs: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`), amended by `prompts/Spotiflow_HR_Small_Revision_2.md` (commit `1186e66`). Usage: README,
+*HR Small study*. Evidence, choices and limits: `reports/sf-bragg-hr-small-preflight.md`.
+
+## Stage definition
+
+- **Hypothesis.** A network that keeps the native 256 x 256 grid in parallel with coarser branches finds more Bragg centers on zone (Z) and free (F) views than the
+  U-Net, if heads, flow, angle input, labels, loss, optimizer, learning rate and frame order are the same.
+- **Physical assumptions and units.** 256 x 256 frames, beam at (128, 128), semiangles 1, 2 and 4 mrad, A8 labels, distances in detector pixels. No unrotated array is read.
+- **Baseline.** The Spotiflow U-Net, trained anew in the same run with the same number of passes. The 23.4% of the rotated study came from a continued U-Net and is only context.
+- **Acceptance (validation, seed 0, paired whole-family bootstrap, 2,000 draws).** Recall of all accepted sites after the flow, within 2 px at 50 counted false positives per
+  frame, Z and F equal: at least +2 points and a lower bound above zero. Four guards: lower bounds of visible, bright true-site and weak-site recall of at least -1 point; upper bound
+  of the change of bright false positives per frame of at most zero. Otherwise the U-Net stays. A gain whose only open point is the bright false positives is *promising but inconclusive*.
+- **Data.** 214 training parents in 210 families, 1,002 updates of 16 frames per pass; 37 validation families with 2,775 Z and 2,775 F frames. Test, head and withheld
+  families stay closed.
+- **Evidence needed to start the fits.** The numerical checks of the compiled kernels pass on the GPU, and at least 10 matched passes fit into 7 GPU-hours by measured times.
+- **Environment.** `/pscratch/sd/i/iman/0_conda/spotiflow`; compiled operators in `/pscratch/sd/i/iman/0_conda/hr_small_ops/`, rebuilt from source if missing.
+
+## Handoff
+
+- **Implementation.** Branch `round-b`, code of commit `161887c`; the commit after it only updates README and reports. New: limit of 7 GPU-hours, warm-up, training diagnostics,
+  final batch statistics from 480 training frames, four guards, sources of a gain, inspection of bright detections without a site, lasting stop at values that are not finite. Only files of this
+  study changed, besides the README and this page. Models, data, seed, loss, matching and numerical tolerances did not change.
+- **Static validation.** On `161887c`: `ruff check` passes on all files of the study, `bash -n` on the launcher. `launch_hr_small.sh status`, `compare --dry-run` and `compare --preflight` ran at the
+  site on 2026-12-30; Slurm accepts all three requests with `--test-only`, and nothing was created.
+- **Runtime testing.** CPU only, synthetic data, on `161887c`: 521 tests of this study passed, none failed; the whole study end to end: 13 passed, 35 min; networks of real size on small inputs:
+  passed; 58 test files of earlier studies, on `7c12768`: 1,278 passed, none failed; five of these used the GPU of the login node, none of them for code of this
+  study. BF16 fits and the scheduler were simulated. Not run: this study on a GPU, real frames, the full data size, a real Slurm job, and earlier tests marked `gpu`, `slow` or `data`.
+  Results per file: `reports/sf-bragg-hr-small-preflight/tests_revision2.txt`.
+- **Scientific validation.** Unrun. No fit, prediction or score on real frames exists. The known risk from the first version remains: BF16 may fail its unchanged limits, and then FP32 must
+  reach 10 passes alone within 7 GPU-hours, or the study stops before training and names the missing hours.
+- **PI approval.** Approved on 2026-12-30: implementation, tests, documentation, commit and push of revision 2 to `round-b`. Not given: the launch, which the PI does by hand after an
+  independent review; any use of test, head or withheld families; a merge into `main`.
+- **Next authorized action.** The PI, with the reviewer, looks at the changes since `e646647` and decides whether to start `bash slurm/launch_hr_small.sh compare` inside `tmux`. None for the
+  agent until then; no job may be submitted.
+
+# Project record — HR Small study before revision 2 (`sf-bragg-hr-small-s0-v1`)
+
+Stage: **history, replaced by the section above. The text below is the record of commit `8464b6c`; its limit of 8 GPU-hours and its decision rule no longer apply.**
+
+Then: implemented, corrected after two independent reviews and checked on the CPU (2026-12-30), not launched.
 
 Brief: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`). Usage: README, *HR Small study*. Evidence, adaptations of the published
 networks and limits: `reports/sf-bragg-hr-small-preflight.md`.
