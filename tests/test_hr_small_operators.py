@@ -182,6 +182,42 @@ def test_a_block_of_a_kernel_covers_whole_pixels(positions: int, channels: int, 
     assert step == stride and positions % pixels == 0 and (block <= most or pixels == 1)
 
 
+@pytest.mark.parametrize(("b", "h", "w", "groups"), [(3, 9, 16, 4), (2, 7, 5, 2), (5, 3, 3, 2), (3, 64, 64, 8),
+                                                     (3, 32, 32, 16)])
+def test_no_block_of_a_kernel_runs_across_two_images(b: int, h: int, w: int, groups: int,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """The kernel takes the image from the first pixel of a block. GPU job 64265332 stopped at the first shape."""
+    pixels = {}
+
+    class Kernel:
+        @staticmethod
+        def dcnv4_forward(value: torch.Tensor, packed: torch.Tensor, *rest: float) -> torch.Tensor:
+            pixels["forward"] = rest[-2] * rest[-3] // value.shape[3]
+            return value.clone()
+
+        @staticmethod
+        def dcnv4_backward(value: torch.Tensor, packed: torch.Tensor, *rest: float) -> list[torch.Tensor]:
+            pixels["backward"] = rest[-2] * rest[-3] // value.shape[3]
+            return [torch.zeros_like(value), torch.zeros_like(packed)]
+
+    monkeypatch.setattr(O, "_kernel", lambda name: Kernel)
+    value = torch.zeros(b, h, w, 32 * groups, requires_grad=True)
+    O._Deform.apply(value, torch.zeros(b, h, w, -(-27 * groups // 8) * 8), groups).sum().backward()
+    assert pixels.keys() == {"forward", "backward"}
+    for size in pixels.values():
+        first = torch.arange(b * h * w) // size * size                        # first pixel of the block of each pixel
+        assert size > 0 and torch.equal(first // (h * w), torch.arange(b * h * w) // (h * w))
+
+
+def test_the_blocks_on_the_grids_of_the_networks_do_not_depend_on_the_batch() -> None:
+    # Input sides 256 (study), 128 and 32 (checks). The search over the whole batch gave the same blocks here.
+    widths = load_study().cfg["backbone"]["widths"]
+    for side, (k, width) in ((s >> k, (k, c)) for s in (256, 128, 32) for k, c in enumerate(widths)):
+        for stride, most in ((8, 512), (1, 256)):
+            assert {O.launch_parameters(b * side * side, 2 * width, stride, most) for b in range(1, 65)} == {
+                O.launch_parameters(side * side, 2 * width, stride, most)}, (side, k)
+
+
 # ----------------------------------------------------------------------------------------------------------- attention
 
 

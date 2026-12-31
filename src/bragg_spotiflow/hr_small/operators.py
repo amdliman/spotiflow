@@ -197,13 +197,15 @@ def _kernel(name: str) -> ModuleType:
 
 @functools.lru_cache(maxsize=None)
 def launch_parameters(positions: int, channels: int, stride: int, most: int) -> tuple[int, int]:
-    """Stride and block size of a DCNv4 kernel for ``positions`` output pixels, by the search of the reference.
+    """Stride and block size of a DCNv4 kernel for images of ``positions`` output pixels each.
 
-    A block covers the largest divisor of ``positions`` up to 64 for which it has at most ``most`` threads.
+    A block covers the largest divisor of ``positions`` up to 64 for which it has at most ``most`` threads. The
+    reference searches with the pixels of the whole batch. A block can then run across two images, but the kernel takes
+    the image from the first pixel of the block and reads the wrong one for the rest.
 
     .. code-block:: python
 
-        launch_parameters(4 * 65536, 64, 8, 512)        # (8, 512)
+        launch_parameters(65536, 64, 8, 512)        # (8, 512)
     """
     fitting = [m for m in range(1, 65) if positions % m == 0 and m * channels // stride <= most]
     return stride, max(fitting or [1]) * channels // stride
@@ -214,22 +216,22 @@ class _Deform(torch.autograd.Function):
 
     @staticmethod
     def forward(ctx: Any, value: torch.Tensor, packed: torch.Tensor, groups: int) -> torch.Tensor:
-        b, h, w, c = value.shape
+        _, h, w, c = value.shape
         ctx.save_for_backward(value, packed)
         ctx.groups = groups
         return _kernel("dcnv4_ext").dcnv4_forward(
             value, packed, 3, 3, 1, 1, 1, 1, 1, 1, groups, c // groups, 1.0, IM2COL_STEP, 0,
-            *launch_parameters(b * h * w, c, 8, 512), False)
+            *launch_parameters(h * w, c, 8, 512), False)
 
     @staticmethod
     @torch.autograd.function.once_differentiable
     def backward(ctx: Any, grad: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, None]:
         value, packed = ctx.saved_tensors
-        b, h, w, c = value.shape
+        _, h, w, c = value.shape
         own = c // ctx.groups
         found = _kernel("dcnv4_ext").dcnv4_backward(
             value, packed, 3, 3, 1, 1, 1, 1, 1, 1, ctx.groups, own, 1.0, IM2COL_STEP, grad.contiguous(), 0,
-            *launch_parameters(b * h * w, c, 2 if own >= 64 else 1, 256), False)
+            *launch_parameters(h * w, c, 2 if own >= 64 else 1, 256), False)
         return found[0], found[1], None
 
 
