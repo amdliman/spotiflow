@@ -1,6 +1,6 @@
 # Project record — HR Small study: U-Net, HRFormer-Small, HRVMamba-Small (`sf-bragg-hr-small-s0-v1`): ready for manual launch
 
-Stage: **implemented and checked on the CPU (2026-12-30), not launched. No fit and no result exists. Every check that needs a GPU is pending.**
+Stage: **implemented, corrected after two independent reviews and checked on the CPU (2026-12-30), not launched. No fit and no result exists. Every check that needs a GPU is pending.**
 
 Brief: `prompts/Spotiflow_HRFormer_Small_HRVMamba_Small_Agent_Prompt.md` (commit `e4f9c82`). Usage: README, *HR Small study*. Evidence, adaptations of the published
 networks and limits: `reports/sf-bragg-hr-small-preflight.md`.
@@ -21,16 +21,19 @@ networks and limits: `reports/sf-bragg-hr-small-preflight.md`.
 
 ## Handoff
 
-- **Implementation.** Branch `round-b`, the commit that adds this section, on top of `e4f9c82`. The run stores the exact sources and their digests. New files only: `src/bragg_spotiflow/hr_small/`, `configs/hr_small.yaml`, `slurm/launch_hr_small.sh`, `slurm/hr_small_{cpu,gpu}.sbatch`,
+- **Implementation.** Branch `round-b`, code of commit `8464b6c`; the commit after it only updates the reports and the README. First version `2612576`, corrected after the first review in `2a7c742` (six points) and after the second in `8464b6c`
+  (lowest project balance kept across sessions; complete check of the BF16 comparison and of the locked schedule). Design, tolerances and budget did not change. The run stores the exact sources and their digests. New files only: `src/bragg_spotiflow/hr_small/`, `configs/hr_small.yaml`, `slurm/launch_hr_small.sh`, `slurm/hr_small_{cpu,gpu}.sbatch`,
   `tests/test_hr_small_*.py` with two helpers. `README.md` and this file got one section each. No source file of an earlier study changed.
-- **Static validation.** `ruff check` passes on all new files, `bash -n` on the scripts. `launch_hr_small.sh status`, `compare --dry-run` and `compare --preflight` ran at the site
+- **Static validation.** On `8464b6c`: `ruff check` passes on all files of the study, `bash -n` on the scripts. `launch_hr_small.sh status`, `compare --dry-run` and `compare --preflight` ran at the site
   on 2026-12-30; Slurm accepts all three requests with `--test-only`, and nothing was created.
-- **Runtime testing.** CPU only, synthetic data: 282 new tests passed; the whole study end to end: 11 tests passed; 1,273 tests of earlier studies passed, 5 skipped (GPU). Not run: anything on a GPU, the full data size, a real Slurm job of this study.
-- **Scientific validation.** Unrun. No fit, prediction or score on real frames exists.
-- **PI approval.** Approved on 2026-12-30: implementation, tests, preflight, and the commit and push to `round-b`. Decided: this study has its own budget of 8 GPU-hours; the ledger of
+- **Runtime testing.** CPU only, synthetic data, on `8464b6c`: 394 tests passed, none failed; the whole study end to end: 11 passed, 32 min; check stage of the job with the real networks on small inputs, and four updates of each at 128 px: passed. On `2a7c742`: tests of earlier studies, 1,273 passed, none failed, 5 skipped because they need a GPU; their files did not change
+  since. Not run: anything on a GPU, the full data size, a real Slurm job of this study. Results per file: `reports/sf-bragg-hr-small-preflight/tests.txt`.
+- **Scientific validation.** Unrun. No fit, prediction or score on real frames exists. Known risk: on the small test networks (CPU) BF16 fails its unchanged limits for all three, with gradient cosines of 0.32 to 0.59 (U-Net),
+  0.943 to 0.979 (HRFormer) and 0.78 to 0.89 (HRVMamba) against 0.98. If the real networks behave the same way, FP32 must reach 10 passes alone, or the study stops before training. The check on the GPU is pending.
+- **PI approval.** Approved on 2026-12-30: implementation, tests, preflight, the corrections of both reviews, and the commit and push to `round-b`. Decided: this study has its own budget of 8 GPU-hours; the ledger of
   Round B stays as it is, and the limits of the project apply. Not given: the launch, which the PI does by hand after an independent review; any use of test, head or withheld
   families; a merge into `main`.
-- **Next authorized action.** An independent review of the implementation. Then the PI decides whether to start `bash slurm/launch_hr_small.sh compare` inside `tmux`. None for
+- **Next authorized action.** The PI, with the reviewer if wanted, looks at the changes since `2a7c742` and decides whether to start `bash slurm/launch_hr_small.sh compare` inside `tmux`. None for
   the agent until then; no job may be submitted.
 
 # Project record — Rotated study, Run 1 (`sf-bragg-rotated-r4-seed0`, revision 4): complete and frozen

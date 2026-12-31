@@ -1,100 +1,89 @@
 Test runs before the first launch, 2026-12-30, CPU of a login node, synthetic data. One line per file: exit code, seconds, last line of pytest.
 Exit code 5 means that every test of the file is marked data, slow or gpu and was left out.
 
-New tests, final code
-test_hr_small_data exit=0 40s 23 passed, 34 warnings in 35.06s
-test_hr_small_launcher exit=0 25s 44 passed in 19.96s
-test_hr_small_loss exit=0 96s 16 passed, 2 warnings in 90.85s (0:01:30)
-test_hr_small_models exit=0 57s 29 passed in 51.43s
-test_hr_small_operators exit=0 22s 42 passed in 16.15s
-test_hr_small_plan exit=0 16s 26 passed in 10.93s
-test_hr_small_predict exit=0 33s 12 passed, 2 warnings in 27.43s
-test_hr_small_recount exit=0 104s 45 passed in 99.04s (0:01:39)
-test_hr_small_rules exit=0 14s 32 passed in 8.22s
-test_hr_small_training exit=0 71s 13 passed in 65.18s (0:01:05)
-test_hr_small_study exit=0 1643s 11 passed, 43 warnings in 1640.13s (0:27:20)
+Tests of this study, final code 8464b6c
+test_hr_small_data exit=0 40s 23 passed, 34 warnings in 34.17s
+test_hr_small_launcher exit=0 36s 62 passed in 31.39s
+test_hr_small_loss exit=0 93s 16 passed, 2 warnings in 87.82s (0:01:27)
+test_hr_small_models exit=0 55s 29 passed in 48.77s
+test_hr_small_operators exit=0 20s 43 passed in 15.19s
+test_hr_small_plan exit=0 17s 29 passed in 11.71s
+test_hr_small_predict exit=0 31s 15 passed, 2 warnings in 25.40s
+test_hr_small_probe exit=0 446s 79 passed in 435.24s (0:07:15)
+test_hr_small_recount exit=0 99s 45 passed in 93.30s (0:01:33)
+test_hr_small_rules exit=0 13s 32 passed in 8.13s
+test_hr_small_study exit=0 1920s 11 passed, 43 warnings in 1914.20s (0:31:54)
+test_hr_small_training exit=0 134s 21 passed in 127.50s (0:02:07)
 
-Earlier studies (-m "not slow and not gpu and not data")
-test_a8_cases exit=5 9s 2 deselected in 4.51s
-test_a8_guards exit=0 17s 17 passed in 11.96s
-test_a8_pipeline exit=5 10s 10 deselected in 4.73s
-test_a8_rejection exit=5 9s 1 deselected in 4.73s
-test_a8_rule exit=0 15s 23 passed in 9.71s
-test_a8_scoring exit=0 10s 21 passed in 4.54s
-test_data_guards exit=0 9s 4 passed, 2 deselected in 3.42s
-test_e1_six_frame_review exit=0 13s 2 passed in 7.47s
-test_rotated_budget exit=0 23s 13 passed in 17.15s
-test_rotated_data exit=0 114s 33 passed, 44 warnings in 108.41s (0:01:48)
-test_rotated_flow exit=0 124s 20 passed, 1 warning in 118.75s (0:01:58)
-test_rotated_launcher exit=0 26s 75 passed in 20.26s
-test_rotated_models exit=0 493s 23 passed, 5 skipped, 1 warning in 486.79s (0:08:06)
-test_rotated_recount exit=0 68s 34 passed in 62.40s (0:01:02)
-test_rotated_rules exit=0 14s 71 passed in 8.95s
-test_round2_audit exit=0 18s 12 passed, 7 warnings in 11.80s
-test_round2_metrics exit=0 8s 18 passed, 2 warnings in 3.97s
-test_round2_pipeline exit=0 33s 9 passed, 2 warnings in 27.42s
-test_round2_training exit=0 111s 13 passed in 105.07s (0:01:45)
-test_round3_decoding exit=0 20s 13 passed, 81 warnings in 13.34s
-test_round3_guards exit=0 16s 20 passed in 10.20s
-test_round3_launcher exit=0 107s 10 passed in 102.52s (0:01:42)
-test_round3_scoring exit=0 13s 21 passed in 7.40s
-test_round3_training exit=0 200s 14 passed in 194.41s (0:03:14)
-test_round4_contract exit=0 14s 15 passed in 7.77s
-test_round4_launcher exit=0 21s 9 passed in 16.82s
-test_round4_models exit=0 22s 8 passed in 14.34s
-test_round4_run exit=0 120s 9 passed in 114.48s (0:01:54)
-test_round4_scoring exit=0 13s 10 passed in 7.75s
-test_round5_heads exit=0 15s 13 passed, 1 warning in 8.85s
-test_round5_launcher exit=0 39s 16 passed in 34.30s
-test_round5_limit exit=0 40s 65 passed in 33.66s
-test_round5_run exit=0 24s 14 passed in 19.01s
-test_round5_scoring exit=0 20s 22 passed in 14.82s
-test_round5_targets exit=0 18s 18 passed in 12.69s
-test_round5_training exit=0 141s 7 passed in 135.15s (0:02:15)
-test_round5_views exit=0 11s 18 passed in 5.88s
-test_round6_evaluation exit=0 57s 64 passed in 52.48s
-test_round6_grids exit=0 17s 55 passed in 10.88s
-test_round6_launcher exit=0 56s 61 passed in 50.54s
-test_round6_outputs exit=0 12s 23 passed in 7.47s
-test_round6_training exit=0 134s 12 passed, 1 warning in 128.83s (0:02:08)
-test_round7_decoder exit=0 30s 11 passed in 23.86s
-test_round7_diagnostics exit=0 16s 31 passed, 2 warnings in 11.42s
-test_round7_evaluation exit=0 19s 45 passed in 13.96s
-test_round7_identity exit=0 33s 28 passed, 89 warnings in 27.64s
-test_round7_labels exit=0 40s 11 passed, 1 deselected, 62 warnings in 33.67s
-test_round7_launcher exit=0 41s 47 passed, 1 deselected in 35.25s
-test_round7_training exit=0 56s 9 passed in 50.40s
-test_roundb_evaluation exit=0 17s 26 passed in 12.37s
-test_roundb_frozen exit=0 186s 9 passed in 179.68s (0:02:59)
-test_roundb_models exit=0 25s 28 passed, 1 warning in 18.80s
-test_roundb_plan exit=0 25s 41 passed in 19.24s
-test_roundb_training exit=0 172s 22 passed in 166.78s (0:02:46)
-test_scoring exit=0 8s 13 passed in 4.12s
-test_targets_decode exit=0 12s 12 passed in 6.79s
-test_training exit=0 95s 12 passed, 1 deselected, 1 warning in 89.80s (0:01:29)
-test_write_guard exit=0 14s 23 passed, 1 warning in 7.93s
-
-Check stage of the GPU job at real network size, on the CPU
+Real networks on the CPU, final code 8464b6c. "learning": four updates at 128 px; "unmoved" lists parameters that did not change
+check stage of the GPU job, 32 px inputs:
+operators 39e2e3eae5b6e85b True
 passed True [] strict True None
-74 s 10 threads 13.5 GiB
+graphs {'spotiflow': {'blocks': {}, 'fusions': 0, 'dcnv4': 0}, 'hrformer_s': {'blocks': {'32x32': 14, '16x16': 14, '8x8': 12, '4x4': 4}, 'fusions': 7, 'dcnv4': 0}, 'hrvmamba_s': {'blocks': {'32x32': 14, '16x16': 14, '8x8': 12, '4x4': 4}, 'fusions': 7, 'dcnv4': 44}}
+128 px {'check': 'learning spotiflow', 'updates': 4, 'unmoved': []}
+spotiflow: 1 s, 8 threads, peak 1.0 GiB
+128 px {'check': 'learning hrformer_s', 'updates': 4, 'unmoved': []}
+hrformer_s: 9 s, 8 threads, peak 6.2 GiB
+128 px {'check': 'learning hrvmamba_s', 'updates': 4, 'unmoved': []}
+hrvmamba_s: 53 s, 12 threads, peak 15.9 GiB
+stage: 19 s, 14 threads, peak 2.0 GiB
 
-Largest relative errors of the 32-bit operators against 64 bits, on the CPU
-   0.0 s   0.7 GiB {'check': 'DCNv4 1x7x5, 64 channels', 'forward': '3.1e-07', 'backward': '4.6e-07', 'repeat': '0.0e+00'}
-   0.0 s   0.7 GiB {'check': 'selective scan 1x7x5, 64 channels', 'forward': '8.4e-08', 'backward': '2.7e-07', 'repeat': '0.0e+00'}
-   0.0 s   0.7 GiB {'check': 'DCNv4 3x9x16, 128 channels', 'forward': '6.5e-07', 'backward': '8.2e-07', 'repeat': '0.0e+00'}
-   0.0 s   0.7 GiB {'check': 'selective scan 3x9x16, 128 channels', 'forward': '1.1e-07', 'backward': '2.8e-07', 'repeat': '0.0e+00'}
-   3.2 s   1.4 GiB {'check': 'DCNv4 1x256x256, 64 channels', 'forward': '1.3e-05', 'backward': '1.3e-05', 'repeat': '0.0e+00'}
-   6.8 s   3.5 GiB {'check': 'selective scan 1x256x256, 64 channels', 'forward': '1.9e-07', 'backward': '4.4e-07', 'repeat': '0.0e+00'}
-   1.1 s   3.5 GiB {'check': 'DCNv4 1x128x128, 128 channels', 'forward': '7.5e-06', 'backward': '6.0e-06', 'repeat': '0.0e+00'}
-   3.2 s   3.5 GiB {'check': 'selective scan 1x128x128, 128 channels', 'forward': '1.7e-07', 'backward': '4.5e-07', 'repeat': '0.0e+00'}
-   2.9 s   3.5 GiB {'check': 'DCNv4 3x128x128, 128 channels', 'forward': '6.6e-06', 'backward': '5.0e-06', 'repeat': '0.0e+00'}
-   8.9 s   5.0 GiB {'check': 'selective scan 3x128x128, 128 channels', 'forward': '1.7e-07', 'backward': '5.3e-07', 'repeat': '0.0e+00'}
-   0.4 s   5.0 GiB {'check': 'DCNv4 1x64x64, 256 channels', 'forward': '3.0e-06', 'backward': '2.4e-06', 'repeat': '0.0e+00'}
-   1.3 s   5.0 GiB {'check': 'selective scan 1x64x64, 256 channels', 'forward': '3.1e-07', 'backward': '3.3e-07', 'repeat': '0.0e+00'}
-   1.0 s   5.0 GiB {'check': 'DCNv4 3x64x64, 256 channels', 'forward': '3.5e-06', 'backward': '2.8e-06', 'repeat': '0.0e+00'}
-   5.4 s   5.0 GiB {'check': 'selective scan 3x64x64, 256 channels', 'forward': '1.2e-07', 'backward': '3.7e-07', 'repeat': '0.0e+00'}
-   0.2 s   5.0 GiB {'check': 'DCNv4 1x32x32, 512 channels', 'forward': '1.2e-06', 'backward': '1.3e-06', 'repeat': '0.0e+00'}
-   0.4 s   5.0 GiB {'check': 'selective scan 1x32x32, 512 channels', 'forward': '1.4e-07', 'backward': '3.1e-07', 'repeat': '0.0e+00'}
-   0.4 s   5.0 GiB {'check': 'DCNv4 3x32x32, 512 channels', 'forward': '1.5e-06', 'backward': '1.8e-06', 'repeat': '0.0e+00'}
-   1.8 s   5.0 GiB {'check': 'selective scan 3x32x32, 512 channels', 'forward': '1.9e-07', 'backward': '3.2e-07', 'repeat': '0.0e+00'}
-total 42.2 threads 4
+Earlier studies (-m "not slow and not gpu and not data"), run on 2a7c742. The final code differs from it only in files of this study
+test_a8_cases exit=5 139s 2 deselected in 8.40s
+test_a8_guards exit=0 25s 17 passed in 14.70s
+test_a8_pipeline exit=5 11s 10 deselected in 5.50s
+test_a8_rejection exit=5 11s 1 deselected in 5.31s
+test_a8_rule exit=0 15s 23 passed in 10.44s
+test_a8_scoring exit=0 11s 21 passed in 5.27s
+test_data_guards exit=0 9s 4 passed, 2 deselected in 4.19s
+test_e1_six_frame_review exit=0 14s 2 passed in 8.18s
+test_rotated_budget exit=0 25s 13 passed in 17.99s
+test_rotated_data exit=0 116s 33 passed, 44 warnings in 107.04s (0:01:47)
+test_rotated_flow exit=0 103s 20 passed, 1 warning in 89.58s (0:01:29)
+test_rotated_launcher exit=0 27s 75 passed in 20.98s
+test_rotated_models exit=0 301s 23 passed, 5 skipped, 1 warning in 292.03s (0:04:52)
+test_rotated_recount exit=0 74s 34 passed in 64.58s (0:01:04)
+test_rotated_rules exit=0 35s 71 passed in 22.25s
+test_round2_audit exit=0 26s 12 passed, 7 warnings in 12.84s
+test_round2_metrics exit=0 9s 18 passed, 2 warnings in 4.21s
+test_round2_pipeline exit=0 32s 9 passed, 2 warnings in 25.62s
+test_round2_training exit=0 120s 13 passed in 111.19s (0:01:51)
+test_round3_decoding exit=0 40s 13 passed, 81 warnings in 21.08s
+test_round3_guards exit=0 21s 20 passed in 13.60s
+test_round3_launcher exit=0 320s 10 passed in 310.77s (0:05:10)
+test_round3_scoring exit=0 26s 21 passed in 14.20s
+test_round3_training exit=0 132s 14 passed in 122.70s (0:02:02)
+test_round4_contract exit=0 28s 15 passed in 15.48s
+test_round4_launcher exit=0 23s 9 passed in 17.77s
+test_round4_models exit=0 23s 8 passed in 15.59s
+test_round4_run exit=0 74s 9 passed in 67.53s (0:01:07)
+test_round4_scoring exit=0 18s 10 passed in 10.53s
+test_round5_heads exit=0 16s 13 passed, 1 warning in 9.87s
+test_round5_launcher exit=0 43s 16 passed in 38.60s
+test_round5_limit exit=0 55s 65 passed in 45.41s
+test_round5_run exit=0 48s 14 passed in 29.54s
+test_round5_scoring exit=0 24s 22 passed in 17.96s
+test_round5_targets exit=0 24s 18 passed in 16.17s
+test_round5_training exit=0 112s 7 passed in 101.95s (0:01:41)
+test_round5_views exit=0 13s 18 passed in 7.56s
+test_round6_evaluation exit=0 78s 64 passed in 68.10s (0:01:08)
+test_round6_grids exit=0 27s 55 passed in 16.04s
+test_round6_launcher exit=0 82s 61 passed in 75.54s (0:01:15)
+test_round6_outputs exit=0 32s 23 passed in 15.45s
+test_round6_training exit=0 95s 12 passed, 1 warning in 86.63s (0:01:26)
+test_round7_decoder exit=0 66s 11 passed in 49.87s
+test_round7_diagnostics exit=0 17s 31 passed, 2 warnings in 11.25s
+test_round7_evaluation exit=0 30s 45 passed in 23.03s
+test_round7_identity exit=0 44s 28 passed, 89 warnings in 32.67s
+test_round7_labels exit=0 42s 11 passed, 1 deselected, 62 warnings in 34.22s
+test_round7_launcher exit=0 46s 47 passed, 1 deselected in 37.00s
+test_round7_training exit=0 56s 9 passed in 50.60s
+test_roundb_evaluation exit=0 19s 26 passed in 12.65s
+test_roundb_frozen exit=0 101s 9 passed in 95.13s (0:01:35)
+test_roundb_models exit=0 24s 28 passed, 1 warning in 18.24s
+test_roundb_plan exit=0 24s 41 passed in 18.36s
+test_roundb_training exit=0 174s 22 passed in 169.12s (0:02:49)
+test_scoring exit=0 8s 13 passed in 3.99s
+test_targets_decode exit=0 12s 12 passed in 6.89s
+test_training exit=0 55s 12 passed, 1 deselected, 1 warning in 48.98s
+test_write_guard exit=0 13s 23 passed, 1 warning in 8.35s

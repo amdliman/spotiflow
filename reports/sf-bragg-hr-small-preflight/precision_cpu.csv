@@ -1,0 +1,61 @@
+threads,system,px,memory_saving,adamw_steps,second_run,output,loss,gradient,cosine,update,passed
+2,spotiflow,32,False,4,fp32,0,0,0,1,0,True
+2,spotiflow,32,False,4,bf16,0.0051231,0.0038349,1.1396,0.31784,0.70487,False
+2,spotiflow,32,False,4,fp32 with noise,0.002179,0.008082,1.0153,0.51067,0.57852,False
+2,spotiflow,32,True,4,fp32,0,0,0,1,0,True
+2,spotiflow,32,True,4,bf16,0.0051231,0.0038349,1.1396,0.31784,0.70487,False
+2,spotiflow,64,False,4,fp32,0,0,0,1,0,True
+2,spotiflow,64,False,4,bf16,0.0038682,0.0078659,0.88057,0.58917,0.60527,False
+2,spotiflow,64,False,4,fp32 with noise,0.0017493,0.00018843,0.70843,0.75206,0.49946,False
+2,spotiflow,64,True,4,fp32,0,0,0,1,0,True
+2,spotiflow,64,True,4,bf16,0.0038682,0.0078659,0.88057,0.58917,0.60527,False
+3,spotiflow,32,False,4,fp32,0,0,0,1,0,True
+3,spotiflow,32,False,4,bf16,0.0051231,0.0038349,1.1396,0.31784,0.70487,False
+3,spotiflow,32,False,4,fp32 with noise,0.002179,0.008082,1.0153,0.51067,0.57852,False
+3,spotiflow,32,True,4,fp32,0,0,0,1,0,True
+3,spotiflow,32,True,4,bf16,0.0051231,0.0038349,1.1396,0.31784,0.70487,False
+3,spotiflow,64,False,4,fp32,0,0,0,1,0,True
+3,spotiflow,64,False,4,bf16,0.003842,0.012072,0.93551,0.54365,0.63235,False
+3,spotiflow,64,False,4,fp32 with noise,0.0017479,0.002808,0.8042,0.66753,0.53363,False
+3,spotiflow,64,True,4,fp32,0,0,0,1,0,True
+3,spotiflow,64,True,4,bf16,0.003842,0.012072,0.93551,0.54365,0.63235,False
+2,hrformer_s,32,False,4,fp32,0,0,0,1,0,True
+2,hrformer_s,32,False,4,bf16,0.0013888,0.0084959,0.28323,0.95906,0.09062,False
+2,hrformer_s,32,False,4,fp32 with noise,0.00090451,0.00039819,0.19044,0.98176,0.078085,False
+2,hrformer_s,32,True,4,fp32,0,0,0,1,0,True
+2,hrformer_s,32,True,4,bf16,0.0013888,0.0084959,0.28323,0.95906,0.09062,False
+2,hrformer_s,64,False,4,fp32,0,0,0,1,0,True
+2,hrformer_s,64,False,4,bf16,0.0015972,0.0097957,0.33288,0.94344,0.077816,False
+2,hrformer_s,64,False,4,fp32 with noise,0.000895,0.00061426,0.22128,0.97521,0.068888,False
+2,hrformer_s,64,True,4,fp32,0,0,0,1,0,True
+2,hrformer_s,64,True,4,bf16,0.0015972,0.0097957,0.33288,0.94344,0.077816,False
+3,hrformer_s,32,False,4,fp32,0,0,0,1,0,True
+3,hrformer_s,32,False,4,bf16,0.0011681,0.0076456,0.25632,0.96779,0.088094,False
+3,hrformer_s,32,False,4,fp32 with noise,0.00090564,0.0003204,0.15531,0.98789,0.076039,False
+3,hrformer_s,32,True,4,fp32,0,0,0,1,0,True
+3,hrformer_s,32,True,4,bf16,0.0011681,0.0076456,0.25632,0.96779,0.088094,False
+3,hrformer_s,64,False,4,fp32,0,0,0,1,0,True
+3,hrformer_s,64,False,4,bf16,0.0011061,0.0090406,0.20431,0.97914,0.079478,False
+3,hrformer_s,64,False,4,fp32 with noise,0.00089637,0.0012063,0.094752,0.99559,0.067049,True
+3,hrformer_s,64,True,4,fp32,0,0,0,1,0,True
+3,hrformer_s,64,True,4,bf16,0.0011061,0.0090406,0.20431,0.97914,0.079478,False
+2,hrvmamba_s,32,False,4,fp32,0,0,0,1,0,True
+2,hrvmamba_s,32,False,4,bf16,0.0015822,0.0008701,0.68797,0.77859,0.13201,False
+2,hrvmamba_s,32,False,4,fp32 with noise,0.00090776,0.0045385,0.47718,0.88809,0.087831,False
+2,hrvmamba_s,32,True,4,fp32,0,0,0,1,0,True
+2,hrvmamba_s,32,True,4,bf16,0.0015822,0.0008701,0.68797,0.77859,0.13201,False
+2,hrvmamba_s,64,False,4,fp32,0,0,0,1,0,True
+2,hrvmamba_s,64,False,4,bf16,0.0016205,0.007198,0.58163,0.81509,0.11522,False
+2,hrvmamba_s,64,False,4,fp32 with noise,0.00091909,0.00033057,0.35248,0.93682,0.073352,False
+2,hrvmamba_s,64,True,4,fp32,0,0,0,1,0,True
+2,hrvmamba_s,64,True,4,bf16,0.0016205,0.007198,0.58163,0.81509,0.11522,False
+3,hrvmamba_s,32,False,4,fp32,0,0,0,1,0,True
+3,hrvmamba_s,32,False,4,bf16,0.001402,0.0093709,0.62731,0.80111,0.12955,False
+3,hrvmamba_s,32,False,4,fp32 with noise,0.00090683,0.00042149,0.44039,0.90096,0.084652,False
+3,hrvmamba_s,32,True,4,fp32,0,0,0,1,0,True
+3,hrvmamba_s,32,True,4,bf16,0.001402,0.0093709,0.62731,0.80111,0.12955,False
+3,hrvmamba_s,64,False,4,fp32,0,0,0,1,0,True
+3,hrvmamba_s,64,False,4,bf16,0.0015341,0.010459,0.47664,0.88894,0.0878,False
+3,hrvmamba_s,64,False,4,fp32 with noise,0.00092072,0.00067187,0.35281,0.93677,0.060223,False
+3,hrvmamba_s,64,True,4,fp32,0,0,0,1,0,True
+3,hrvmamba_s,64,True,4,bf16,0.0015341,0.010459,0.47664,0.88894,0.0878,False

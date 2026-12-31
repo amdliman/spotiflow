@@ -690,6 +690,10 @@ bash slurm/launch_hr_small.sh compare                  # the study: CPU, GPU, CP
   fits all three networks and times complete updates. It then takes the largest of 22, 21, …, 10 passes that all three can afford. If a check fails or 10 passes
   do not fit, it ends before the first fit (exit 76), stores the reason, and does not measure again until code or settings change.
 - **Budget.** 8 GPU-hours on a ledger of its own, `<runs>/sf-bragg-hr-small-budget/`. The ledger of Round B is only read. `--gpu-hours` sets a smaller limit.
+  If the project has less left, its balance is the limit, also for the choice of the passes. The study then continues with the same command once the project has more.
+- **BF16 needs evidence.** It is used only if FP32 does not reach 18 passes and a saved comparison with FP32 passes for all three networks.
+- **The schedule is locked.** Once it is chosen, its record must agree with `schedule_choice.json` and `timing.json`. If a file is damaged or lost after a fit has begun, the study stops until it is restored.
+- **Resuming a fit.** `resume.json` names the valid state `resume-<hash>.pt`. A save that was cut off leaves the last state valid. A damaged state is refused.
 - **Physical batch.** Gradients of 16 frames make one update, but batch normalization sees only the frames that pass the network together. This number is the same
   for all three and stands in the report.
 - **Compiled operators.** DCNv4 and the selective scan are built from `hr_small/csrc/` into `operators.cache`, outside the environment. The preparation
